@@ -33,7 +33,7 @@ func (missingBlockDomain) Consensus() externalapi.Consensus { return missingBloc
 
 func (missingBlockDomain) MiningManager() miningmanager.MiningManager { return nil }
 
-// TestBlockAddedNotificationSurvivesAnUndescribableBlock is HTN-225's regression test.
+// TestBlockAddedNotificationSurvivesAnUndescribableBlock is GDAG-225's regression test.
 //
 // notifyBlockAddedToDAG used to return the error from PopulateRPCBlockWithVerboseData to
 // initConsensusEventsHandler, which panics on it - and since that handler runs on a spawned

@@ -5,10 +5,10 @@ actually observes — a log line, a pool dashboard, a stalled sync — and works
 
 | Runbook | The symptom that sends you here |
 |---|---|
-| [htn-002-disqualification.md](htn-002-disqualification.md) | "UTXO commitment" / disqualification warnings; the node stops advancing |
+| [gdag-002-disqualification.md](gdag-002-disqualification.md) | "UTXO commitment" / disqualification warnings; the node stops advancing |
 | [stratum-zero-hashrate.md](stratum-zero-hashrate.md) | Pool shows 0 H/s, "Mining difficulty 0.000000", miners connect and drop |
 | [nearly-synced-lag.md](nearly-synced-lag.md) | Node reports nearly synced but block timestamps run minutes behind wall clock |
-| [htn-197-nil-blockhash.md](htn-197-nil-blockhash.md) | Every header rejected with "blockHash is nil"; IBD never progresses |
+| [gdag-197-nil-blockhash.md](gdag-197-nil-blockhash.md) | Every header rejected with "blockHash is nil"; IBD never progresses |
 
 ## Rules that apply to all of them
 

@@ -12,7 +12,7 @@ type lruKey struct {
 	// includeTrustedWindow separates the two windows a block can have. The difficulty path walks
 	// into a pruned block's trusted DAA window; every other caller stops at the pruning boundary.
 	// They are different answers for the same (hash, windowSize), so they must not share an entry -
-	// see dagtraversalmanager.calculateBlockWindowHeap (HTN-204).
+	// see dagtraversalmanager.calculateBlockWindowHeap (GDAG-204).
 	includeTrustedWindow bool
 }
 

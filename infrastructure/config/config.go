@@ -228,9 +228,9 @@ type Flags struct {
 	AutoUpdateDownload      Bool          `long:"autoupdate-download" description:"Automatically download available updates (opt-in, disabled by default)"`
 	AutoUpdateInstall       Bool          `long:"autoupdate-install" description:"Automatically install downloaded updates (requires autoupdate-download) (opt-in, disabled by default)"`
 	AutoReportIssues        Bool          `long:"autoreport-issues" description:"Automatically report issues to GitHub (opt-in, disabled by default)"`
-	// HTN-162: an update is installed only if its checksum appears in a list signed by this key.
+	// GDAG-162: an update is installed only if its checksum appears in a list signed by this key.
 	// No key is built in, so auto-install refuses to run until one is set here.
-	// HTN-166: 0 means the built-in default. The defaults are deliberately unchanged - a P2P
+	// GDAG-166: 0 means the built-in default. The defaults are deliberately unchanged - a P2P
 	// ceiling that is too low rejects legitimate large IBD messages and partitions this node - so
 	// these exist for an operator who has measured their own traffic, particularly one exposing RPC
 	// beyond localhost.

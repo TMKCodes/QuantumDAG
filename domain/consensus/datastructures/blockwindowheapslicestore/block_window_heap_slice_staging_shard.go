@@ -9,7 +9,7 @@ type shardKey struct {
 	hash       externalapi.DomainHash
 	windowSize int
 	// See the same field on the LRU cache's key: the trusted-window and pruning-boundary windows
-	// are different answers for the same block and size, so they need separate entries (HTN-204).
+	// are different answers for the same block and size, so they need separate entries (GDAG-204).
 	includeTrustedWindow bool
 }
 

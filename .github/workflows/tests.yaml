@@ -45,7 +45,7 @@ jobs:
 
   # A check that the main Tests job does not give us.
   #
-  # The -race packages are the ones whose bugs only appear under concurrency. HTN-213 (Disconnect
+  # The -race packages are the ones whose bugs only appear under concurrency. GDAG-213 (Disconnect
   # racing an in-flight send on the same gRPC stream) is invisible without -race, and the main Tests
   # job does not use it because a race build costs roughly 10x the memory.
   targeted:

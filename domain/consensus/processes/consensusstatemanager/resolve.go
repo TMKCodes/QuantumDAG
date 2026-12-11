@@ -772,7 +772,7 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	// every IBD round ends by calling ResolveVirtual - skipped it entirely, so a DAGKnight-ordered
 	// pending tip with LESS blue work than the current selected parent still became virtual's selected
 	// parent unconditionally, moving virtual off a heavier valid chain with no reorg backing it. See
-	// HTN-211.
+	// GDAG-211.
 	pendingTipIsNewSelectedParent, err := csm.isNewSelectedTip(readStagingArea, pendingTip, previousVirtualSelectedParent)
 	if err != nil {
 		return nil, false, err

@@ -334,7 +334,7 @@ func acceptedFee(txAcceptance *externalapi.TransactionAcceptanceData) uint64 {
 
 // calcMergedBlockReward computes the subsidy+fees a merge set block earns for being merged. Every
 // merge set block with acceptance data earns it, whether or not it landed in the merging block's
-// difficulty-adjustment window (HTN-216).
+// difficulty-adjustment window (GDAG-216).
 func (c *coinbaseManager) calcMergedBlockReward(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
 	blockAcceptanceData *externalapi.BlockAcceptanceData,
 ) (uint64, error) {

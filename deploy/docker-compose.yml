@@ -10,7 +10,7 @@ services:
     # build: .. # uncomment to build from this checkout instead of a published image
     container_name: gdag
 
-    # gdag no longer restarts itself after an automatic update (HTN-164): a process cannot hand its
+    # gdag no longer restarts itself after an automatic update (GDAG-164): a process cannot hand its
     # database lock to a child it spawns. The restart policy is what brings the new binary up.
     restart: unless-stopped
 
@@ -19,7 +19,7 @@ services:
     ports:
       - "42421:42421" # P2P
       # RPC is bound to localhost on purpose. Publish it as "42420:42420" only behind
-      # authentication or a trusted network - see HTN-166 in docs/REMEDIATION_STATUS.md.
+      # authentication or a trusted network - see GDAG-166 in docs/REMEDIATION_STATUS.md.
       - "127.0.0.1:42420:42420"
 
     volumes:

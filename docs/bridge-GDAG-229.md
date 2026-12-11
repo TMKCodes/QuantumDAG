@@ -1,4 +1,4 @@
-# HTN-229: the stratum bridge drops block submissions
+# GDAG-229: the stratum bridge drops block submissions
 
 **This defect is not in GDAG.** It is in `gdag-stratum-bridge`, a separate project (observed as image
 `eritonica/gdag-stratum-bridge:latest`, `gdag_bridge_v1.7.0`). GDAG contains no stratum code.
@@ -84,7 +84,7 @@ of a reader loop nobody here has read would be worse than describing the defect 
 
 ## Related
 
-- **HTN-228** — the bridge's `0 H/s` / `Mining difficulty 0.000000` display. A *separate* artifact,
+- **GDAG-228** — the bridge's `0 H/s` / `Mining difficulty 0.000000` display. A *separate* artifact,
   caused by network difficulty sitting at the `powMax` floor, not by this bug. Both can be true at
   once, which is what made the original report confusing.
 - [`docs/runbooks/stratum-zero-hashrate.md`](runbooks/stratum-zero-hashrate.md) — operator runbook

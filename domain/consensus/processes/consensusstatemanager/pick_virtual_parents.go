@@ -73,7 +73,7 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 	// Different candidate tips' merge-set BFS (inside mergeSetIncrease) walk the same shared DAG and
 	// visit heavily overlapping ancestors on a DAG with many tips - a live CPU profile showed this
 	// exact reachability check (IsAncestorOfAny, called once per BFS-visited node) as the largest
-	// single cost in block processing while nearly synced. See HTN-215.
+	// single cost in block processing while nearly synced. See GDAG-215.
 	knownPastOfSelectedVirtualParents := hashset.New()
 
 	// First condition implies that no point in searching since limit was already reached

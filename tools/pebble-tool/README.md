@@ -1,4 +1,4 @@
-# pebble-tool — removed (HTN-177)
+# pebble-tool — removed (GDAG-177)
 
 This directory used to contain `pebble-tool`, a 27,607,704-byte x86-64 ELF executable, committed
 without any source.

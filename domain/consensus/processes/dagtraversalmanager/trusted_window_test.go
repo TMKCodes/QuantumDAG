@@ -60,7 +60,7 @@ func stagePrunedBlockWithTrustedWindow(t *testing.T, tc testapi.TestConsensus,
 	return prunedBlock
 }
 
-// TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock is HTN-204's regression test.
+// TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock is GDAG-204's regression test.
 //
 // calculateBlockWindowHeap used to break on a virtual-genesis selected parent BEFORE the
 // daaWindowStore lookup, so the walk stopped one statement short of the data it came for and a
@@ -88,7 +88,7 @@ func TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock(t *testing.T) {
 
 		if len(window) != trustedWindowSize {
 			t.Fatalf("expected the trusted DAA window of %d blocks, but the window has %d blocks. "+
-				"An empty window here is HTN-204: every block above the pruning point inherits it and "+
+				"An empty window here is GDAG-204: every block above the pruning point inherits it and "+
 				"the node mines at genesis difficulty.", trustedWindowSize, len(window))
 		}
 	})
@@ -97,12 +97,12 @@ func TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock(t *testing.T) {
 // TestNonTrustedWindowStopsAtThePruningBoundary pins the includeTrustedWindow=false mode, which must
 // keep the OLD behaviour.
 //
-// This was first written as "the SERVING window stops at the boundary", because the first HTN-204
+// This was first written as "the SERVING window stops at the boundary", because the first GDAG-204
 // change left serving truncated. That turned out to be the wrong half to leave alone: it made the fix
 // work for exactly one hop, since a node syncing from a headers-proof peer received that peer's
 // truncated window. Serving now uses the trusted window too - see DAABlockWindow and
 // consensus.trustedWindowGHOSTDAGData - and the end-to-end proof lives in blockprocessor's
-// htn204_difficulty_sync_test.go.
+// gdag204_difficulty_sync_test.go.
 //
 // What still uses false, and why it must: pastMedianTimeManager, which feeds validateMedianTime - an
 // ENABLED check, so widening its window would change which blocks this node accepts - and

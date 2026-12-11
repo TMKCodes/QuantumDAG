@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// TestConcurrentRequestsDuringSetTimeoutDoNotRace is HTN-212: c.timeout was a plain time.Duration
+// TestConcurrentRequestsDuringSetTimeoutDoNotRace is GDAG-212: c.timeout was a plain time.Duration
 // field, written by connect() (briefly, around the initial GetInfo call on every (re)connection) and
 // by SetTimeout, with no synchronization at all, while every rpc_*.go request method read it
 // unguarded to build a DequeueWithTimeout call. This runs a goroutine issuing GetInfo calls and

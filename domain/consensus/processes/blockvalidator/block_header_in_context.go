@@ -90,7 +90,7 @@ func (v *blockValidator) ValidateHeaderInContext(stagingArea *model.StagingArea,
 	}
 
 	// A header's DAA score, blue work, blue score and pruning point must equal the ones this node
-	// computes for it (HTN-006, HTN-001), rather than being adopted as the peer claims them.
+	// computes for it (GDAG-006, GDAG-001), rather than being adopted as the peer claims them.
 	if checkComputedFields {
 		err = v.checkComputedHeaderFields(stagingArea, blockHash, header, ghostdagData)
 		if err != nil {

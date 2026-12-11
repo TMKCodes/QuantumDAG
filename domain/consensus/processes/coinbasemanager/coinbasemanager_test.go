@@ -166,7 +166,7 @@ func (s *singleBlockStore) Block(_ model.DBReader, _ *model.StagingArea, blockHa
 	return s.block, nil
 }
 
-// TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow is HTN-216's regression test: every merge set block with
+// TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow is GDAG-216's regression test: every merge set block with
 // valid acceptance data is paid its own subsidy, whether or not it landed in the merging block's
 // difficulty-adjustment window sample.
 func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow(t *testing.T) {

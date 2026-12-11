@@ -13,7 +13,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
 )
 
-// HTN-204 end to end.
+// GDAG-204 end to end.
 //
 // The unit tests in dagtraversalmanager stage a pruned block's shape by hand. This does a real
 // headers-proof sync - pruning point proof, trusted data for the pruning point and its anticone,
@@ -28,11 +28,11 @@ import (
 // the syncer's history, so the syncer's window fills from real blocks, and LARGER than the blocks
 // the syncee has above its pruning point, so the syncee can only fill it from the trusted window.
 
-const htn204WindowSize = 20
+const gdag204WindowSize = 20
 
-func htn204Config(consensusConfig *consensus.Config) {
+func gdag204Config(consensusConfig *consensus.Config) {
 	consensusConfig.DisableDifficultyAdjustment = false
-	consensusConfig.DifficultyAdjustmentWindowSize = htn204WindowSize
+	consensusConfig.DifficultyAdjustmentWindowSize = gdag204WindowSize
 	finalityDepth := 5
 	consensusConfig.FinalityDuration = time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock
 	consensusConfig.K = 0
@@ -206,7 +206,7 @@ type difficultyReport struct {
 func reportFor(t *testing.T, tc testapi.TestConsensus, blockHash *externalapi.DomainHash) difficultyReport {
 	t.Helper()
 	stagingArea := model.NewStagingArea()
-	window, err := tc.DAGTraversalManager().BlockWindowHeapSlice(stagingArea, blockHash, htn204WindowSize, true)
+	window, err := tc.DAGTraversalManager().BlockWindowHeapSlice(stagingArea, blockHash, gdag204WindowSize, true)
 	if err != nil {
 		t.Fatalf("BlockWindowHeapSlice: %+v", err)
 	}
@@ -222,16 +222,16 @@ func reportFor(t *testing.T, tc testapi.TestConsensus, blockHash *externalapi.Do
 func buildSyncerChain(t *testing.T, syncer testapi.TestConsensus, genesis *externalapi.DomainHash) {
 	t.Helper()
 	tip := genesis
-	for range 3 * htn204WindowSize {
+	for range 3 * gdag204WindowSize {
 		tip = addBlock(syncer, []*externalapi.DomainHash{tip}, t)
 	}
 }
 
-// TestHeadersProofNodeComputesTheSameDifficultyAsItsSyncer is the plan's required test for HTN-204:
+// TestHeadersProofNodeComputesTheSameDifficultyAsItsSyncer is the plan's required test for GDAG-204:
 // a node synced from a headers proof must compute the same difficulty as the node it synced from.
 func TestHeadersProofNodeComputesTheSameDifficultyAsItsSyncer(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		htn204Config(consensusConfig)
+		gdag204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
 		syncer, teardownSyncer, err := factory.NewTestConsensus(consensusConfig, "GDAG204OneHopSyncer")
@@ -254,7 +254,7 @@ func TestHeadersProofNodeComputesTheSameDifficultyAsItsSyncer(t *testing.T) {
 // it inherits the truncation no matter how correctly it reads the trusted window.
 func TestTwoHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		htn204Config(consensusConfig)
+		gdag204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
 		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "GDAG204TwoHopOrigin")
@@ -280,7 +280,7 @@ func TestTwoHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 // window while three would not.
 func TestThreeHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		htn204Config(consensusConfig)
+		gdag204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
 		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "GDAG204ThreeHopOrigin")
@@ -311,7 +311,7 @@ func TestThreeHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 // old one's trusted data, which is stored under the old pruning point's hash, not the new one's.
 func TestServingStillWorksAfterThePruningPointAdvances(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		htn204Config(consensusConfig)
+		gdag204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
 		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "GDAG204AdvanceOrigin")
@@ -336,7 +336,7 @@ func TestServingStillWorksAfterThePruningPointAdvances(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Tips: %+v", err)
 		}
-		for range htn204WindowSize / 2 {
+		for range gdag204WindowSize / 2 {
 			tip := addBlock(origin, tips, t)
 			tips = []*externalapi.DomainHash{tip}
 			block, _, err := origin.GetBlock(tip)
@@ -381,10 +381,10 @@ func assertSameDifficulty(t *testing.T, label string, reference, synced testapi.
 
 	// Guard against a vacuous pass: if the reference itself cannot fill its window, both nodes return
 	// genesis bits and agree for the wrong reason.
-	if want.windowLength < htn204WindowSize {
+	if want.windowLength < gdag204WindowSize {
 		t.Fatalf("%s: the reference node's window holds only %d of %d blocks, so this comparison "+
 			"cannot distinguish a fixed node from a broken one - the test chain is too short",
-			label, want.windowLength, htn204WindowSize)
+			label, want.windowLength, gdag204WindowSize)
 	}
 
 	t.Logf("%s: reference window %d bits %08x | synced window %d bits %08x | genesis bits %08x",
@@ -393,7 +393,7 @@ func assertSameDifficulty(t *testing.T, label string, reference, synced testapi.
 
 	if got.windowLength != want.windowLength {
 		t.Errorf("%s: the synced node's difficulty window holds %d blocks, the reference's holds %d. "+
-			"A short window is HTN-204.", label, got.windowLength, want.windowLength)
+			"A short window is GDAG-204.", label, got.windowLength, want.windowLength)
 	}
 	if got.bits != want.bits {
 		t.Errorf("%s: the synced node computes bits %08x, the reference computes %08x - they would "+

@@ -17,7 +17,7 @@ type rpcServer struct {
 
 // DefaultRPCMaxMessageSize is the built-in RPC message ceiling: 1GiB.
 //
-// HTN-166: an unauthenticated client can make the node buffer up to this. Unlike the P2P ceiling,
+// GDAG-166: an unauthenticated client can make the node buffer up to this. Unlike the P2P ceiling,
 // lowering this cannot partition the node from the network - it only bounds what RPC clients may
 // send and receive - but it can still break a legitimate large query (a very large
 // GetUtxosByAddresses response, say), so the default is left alone and the value is made settable

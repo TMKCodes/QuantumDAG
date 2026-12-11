@@ -37,7 +37,7 @@ func pruningPointUTXOs(t *testing.T, syncer testapi.TestConsensus, pruningPoint 
 	}
 }
 
-// TestImportedPruningPointListIsValidated is HTN-006's path: a syncee that holds only a headers proof,
+// TestImportedPruningPointListIsValidated is GDAG-006's path: a syncee that holds only a headers proof,
 // the pruning point headers and the headers above the pruning point imports the pruning point, and
 // ArePruningPointsInValidChain and IsValidPruningPoint run on it. The selected-chain walk
 // ArePruningPointsInValidChain used to do failed the import here with "Pruning point is not expected

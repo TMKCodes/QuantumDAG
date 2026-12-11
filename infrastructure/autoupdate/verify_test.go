@@ -17,7 +17,7 @@ import (
 	"testing"
 )
 
-// HTN-162: the auto-updater used to install whatever it downloaded. VerifyChecksum and
+// GDAG-162: the auto-updater used to install whatever it downloaded. VerifyChecksum and
 // VerifyFileSize existed in downloader.go but had no callers anywhere in the tree, so an attacker
 // who could serve a release asset - or anyone who could MITM the download, or a compromised release
 // pipeline - got code execution as the node's user on every node with auto-install enabled.

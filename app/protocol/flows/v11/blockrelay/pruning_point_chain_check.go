@@ -27,7 +27,7 @@ type namedBlock struct {
 // checkPruningPointMeetsChains returns a non-banning protocol error unless pruningPoint is on the
 // selected parent chain of every block in blocks (nil hashes are skipped).
 //
-// HTN-196: a headers-proof IBD used to commit the imported pruning point before anything checked that
+// GDAG-196: a headers-proof IBD used to commit the imported pruning point before anything checked that
 // it was the root of the chain it had just downloaded. When it was not, the node was left with a
 // pruning point that met the tip's chain only at virtual genesis, could sync no block bodies below
 // the tip, and could not recover in place. The IBD flow runs this check after the headers are in the
@@ -49,7 +49,7 @@ func checkPruningPointMeetsChains(consensus selectedChainReader, pruningPoint *e
 		}
 		if !isOnChain {
 			return protocolerrors.Errorf(false, "refusing pruning point %s: it is not on the selected parent "+
-				"chain of %s %s, so block bodies could not be synced below it (HTN-196)",
+				"chain of %s %s, so block bodies could not be synced below it (GDAG-196)",
 				pruningPoint, block.name, block.hash)
 		}
 	}

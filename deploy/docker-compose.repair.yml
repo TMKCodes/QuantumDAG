@@ -41,7 +41,7 @@ services:
   # re-marks every block that is neither invalid nor header-only as UTXO-valid - which is what
   # leaves blocks with no stored multiset and creates the problem the service above then fixes.
   # Prefer gdag-repair-multisets unless you know you need this. See
-  # docs/runbooks/htn-002-disqualification.md.
+  # docs/runbooks/gdag-002-disqualification.md.
   gdag-repair-block-statuses:
     image: gdag:latest
     container_name: gdag-repair-block-statuses

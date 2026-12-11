@@ -99,7 +99,7 @@ type consensusStateManager struct {
 	// header (see confirmBaselineOffsetIfBoundaryBlock). pruningPointBaselineIsOffset's usual check
 	// re-hashes that same pruning point multiset on every call and would keep reporting it verified
 	// forever, because the offset only becomes visible one block later. This makes it visible from
-	// here on, until the pruning point advances past the confirmed one. See HTN-208.
+	// here on, until the pruning point advances past the confirmed one. See GDAG-208.
 	boundaryOffsetConfirmedPruningPoint *externalapi.DomainHash
 
 	// rejectionReasons carries, per block hash, why each of that block's merge-set transactions was

@@ -6,7 +6,7 @@ node go into disqualified mode even though everyone else accepts this transactio
 
 **The block is almost certainly fine. The node's starting UTXO snapshot is not.**
 
-This is HTN-002. It is a **known, deliberately unfixed condition** — the tolerance that papers over
+This is GDAG-002. It is a **known, deliberately unfixed condition** — the tolerance that papers over
 it is load-bearing on today's mainnet, and removing it is a coordinated network decision, not an
 operator action. This runbook explains how to identify which side of the split you are on, what you
 can safely do, and what you must not do.
@@ -71,7 +71,7 @@ the UTXO set this node now serves does NOT match the chain's commitment for it.
 Every peer that syncs from this node inherits this set, gap included.
 ```
 
-Any peer syncing from it inherits the offset. That is HTN-005's half of the loop, and it means the
+Any peer syncing from it inherits the offset. That is GDAG-005's half of the loop, and it means the
 population of tolerant nodes grows over time rather than shrinking.
 
 ### Measured reality
@@ -179,8 +179,8 @@ activation score is chosen by the release captain.
 
 ## Related
 
-- **HTN-005** — the serving half: a node that inherited an offset serves it onward.
-- **HTN-004** — the transaction-level mechanism by which tolerant nodes with *different* offsets
+- **GDAG-005** — the serving half: a node that inherited an offset serves it onward.
+- **GDAG-004** — the transaction-level mechanism by which tolerant nodes with *different* offsets
   drift apart from each other.
-- **HTN-208** — a block above an imported pruning point being disqualified by a mismatch the
+- **GDAG-208** — a block above an imported pruning point being disqualified by a mismatch the
   toleration could not recognise. Fixed.

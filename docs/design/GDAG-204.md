@@ -1,4 +1,4 @@
-# HTN-204 — the trusted DAA window after a prune
+# GDAG-204 — the trusted DAA window after a prune
 
 **Status: Option 0 implemented.** See §9. The analysis below is what led to that choice and is kept
 because it is the record of why the obvious fix is wrong.
@@ -80,7 +80,7 @@ the same code path in the current tree:
 
 | Caller | Wants |
 |---|---|
-| difficulty | the **true** window, including trusted data — this is what HTN-204 is about |
+| difficulty | the **true** window, including trusted data — this is what GDAG-204 is about |
 | trusted-data serving | only blocks it can actually **serve** headers and GHOSTDAG data for |
 
 The serving path, confirmed in the tree:
@@ -183,7 +183,7 @@ When pruning, write a compact, self-contained record of the pruning point's DAA 
   still retained. The backfill is the awkward part and needs its own design.
 - **IBD-serving implications:** this record is *this node's* view. If it is also served, two nodes
   that pruned at different times could serve different windows for the same pruning point, which is
-  a new disagreement surface of exactly the kind HTN-001/002/005 are about. Safer to keep it local
+  a new disagreement surface of exactly the kind GDAG-001/002/005 are about. Safer to keep it local
   and never serve it — which means it does **not** on its own fix the serving side, so Option 0 is
   still needed alongside it.
 - **Strength:** the node's own difficulty becomes correct immediately and deterministically.
@@ -240,14 +240,14 @@ a headers proof; call `BuildBlockTemplate` on both; assert `Header.Bits()` is eq
 
 Today this fails on B with genesis bits. It is a stronger statement than "B's window is non-empty",
 because it is the property that actually matters — two nodes that disagree about difficulty build
-blocks each other may reject once HTN-007's gate activates.
+blocks each other may reject once GDAG-007's gate activates.
 
 Add to it, since the original patch's failure was invisible to a difficulty-only test:
 
 - `TestIBDWithPruning` must still pass — B must be able to **serve** what it now knows.
 - A third node syncing **from B** must also reach the same bits. That is the case that catches a
   served window which is self-consistent but wrong, which is precisely how the offset-baseline
-  problem in HTN-005 propagates.
+  problem in GDAG-005 propagates.
 
 ## 8. What this does not decide
 
@@ -310,20 +310,20 @@ blocks in the window before, 10 after.
 **This changes more than the bits.** `difficultyManager.blockWindow` feeds two things:
 
 1. `requiredDifficultyFromTargetsWindow` → the header's `bits`. Not validated by anything today
-   (HTN-007), so this half cannot change which blocks are accepted.
+   (GDAG-007), so this half cannot change which blocks are accepted.
 2. `stageDAAScoreAndAddedBlocks` → `daaScore = selectedParentDAAScore + len(daaAddedBlocks)`, where
    `daaAddedBlocks` is the block's merge set intersected with the window.
 
 A larger window can only find *more* merge-set members, so a block's computed DAA score can
 increase. DAA score is not cosmetic: it selects the block version (`BlockVersionForDAAScore`), and
-through that K, finality depth, pruning depth and the HTN-216 coinbase gate; `daaAddedBlocks` itself
+through that K, finality depth, pruning depth and the GDAG-216 coinbase gate; `daaAddedBlocks` itself
 feeds `calcMergedBlockReward`.
 
 **Why this is still convergence, not divergence.** A genesis-synced node already computes the full
 window and therefore the higher, correct DAA score. The truncation only ever affected headers-proof
 nodes. So this moves them *toward* the answer the rest of the network already has — it removes a
-disagreement rather than creating one. That is the same argument HTN-221 was deployed on, with one
-difference worth stating plainly: HTN-221 only moved bits, and this moves DAA score.
+disagreement rather than creating one. That is the same argument GDAG-221 was deployed on, with one
+difference worth stating plainly: GDAG-221 only moved bits, and this moves DAA score.
 
 **The transition wrinkle.** `daaBlocksStore` is persistent. A node that already synced keeps the DAA
 scores it computed under the truncated window for blocks it has already processed; only newly

@@ -20,7 +20,7 @@
 //	-reconstruct    Rebuild the pruning point's absolute UTXO set from virtual's UTXO table plus the
 //	                stored diff chain and diff it entry-by-entry against the served bucket, which
 //	                separates "the set has the wrong members" from "the set has the wrong values".
-//	-pplistcheck    Run the two checks ValidateIBDPruningListVersion gates (HTN-006) against this
+//	-pplistcheck    Run the two checks ValidateIBDPruningListVersion gates (GDAG-006) against this
 //	                datadir's pruning point and pruning point list, and report where each stops.
 //	-depthaudit N   Bracket the pruning depth the NETWORK selected with, by reading it out of mined
 //	                headers, and report which finality interval the stored pruning point sequence is
@@ -133,7 +133,7 @@ var (
 		"selected tip comparing each header's bits with the difficulty this node requires for the block "+
 		"(RequiredDifficulty over the block's own DAA window, mainnet parameters). The header-in-context check "+
 		"that would compare them is not run, so any bits up to powMax are accepted; this counts how often the "+
-		"committed bits and the required difficulty disagree (HTN-007). Computes one DAA window per block")
+		"committed bits and the required difficulty disagree (GDAG-007). Computes one DAA window per block")
 
 	supplyByDAA = flag.Uint64("supplybydaa", 0, "bucket size in DAA scores. Reports how much of this "+
 		"node's supply carries a stamp in each bucket, with a running total, so growth since a point "+
@@ -205,7 +205,7 @@ var (
 		"two DAA-stamp rules on the next selected-chain blocks")
 
 	ppListCheck = flag.Bool("pplistcheck", false, "run, read-only, the two checks IBD "+
-		"runs on an imported pruning point (HTN-006) - IsValidPruningPoint on the current pruning point and "+
+		"runs on an imported pruning point (GDAG-006) - IsValidPruningPoint on the current pruning point and "+
 		"ArePruningPointsInValidChain on the newest end of the stored list - step for step against this datadir, and report the "+
 		"verdict and where each one stops. Also walks the list through each pruning point's own header, which "+
 		"a pruned node can do. Mainnet parameters")
@@ -3118,7 +3118,7 @@ func pruningDepthAudit(s *stores, sa *model.StagingArea, depth int) {
 }
 
 // scanHeaderGHOSTDAGAgreement walks the selected chain back from the headers selected tip and compares each block's
-// header BlueScore and BlueWork with the GHOSTDAG data this node stored for the block (HTN-006). The header-in-context
+// header BlueScore and BlueWork with the GHOSTDAG data this node stored for the block (GDAG-006). The header-in-context
 // checks that would reject a disagreement are disabled (blockvalidator/block_header_in_context.go), and applying a
 // pruning point proof overwrites proof blocks' level-0 GHOSTDAG data with their header values, so a node synced through
 // a headers proof and one synced from genesis can hold different blue scores for the same blocks - and pruning and
@@ -3258,7 +3258,7 @@ func newDifficultyManager(s *stores, sa *model.StagingArea) (model.DifficultyMan
 }
 
 // scanDifficultyAgreement walks the selected chain back from the headers selected tip and compares each block's
-// header bits with the difficulty this node requires for it (HTN-007). The check that would reject a difference is
+// header bits with the difficulty this node requires for it (GDAG-007). The check that would reject a difference is
 // not run during validation, so a header may commit to any bits up to powMax. The required difficulty is computed with
 // the current rules - each block's DAA window sized by its own block version - so a mismatch can also come from a
 // window rule that differs from the one the block's miner used; the per-version breakdown separates the two.

@@ -146,6 +146,6 @@ Seven checks inherited from upstream had been commented out with no gate. Until 
 - Many of the test scripts have been temporarily disabled whilst they are repaired to a level that satisifies CI
 - `build_and_test.sh` rejects production writes to any hard-fork gate, except `MLDSA44SignaturesBlockVersion`, which a custom network's config may set.
 - `docs/script-engine.md` describes ML-DSA-44 signatures, its P2SH forms and multisig limits.
-- `ISSUES.md` and `docs/REMEDIATION_STATUS.md` record the HTN-006 pruning list defect and the mainnet measurements.
+- `ISSUES.md` and `docs/REMEDIATION_STATUS.md` record the GDAG-006 pruning list defect and the mainnet measurements.
 - Protobuf code is regenerated with protoc 36.0. Descriptors carry the `/v2` `go_package` path.
 - The README asks for Go 1.27.1 or later and installs with `-tags pebblegozstd`.

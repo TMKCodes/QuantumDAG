@@ -24,7 +24,7 @@ func newTestUpdater(t *testing.T, cfg *Config) *Updater {
 	return updater
 }
 
-// TestInstallUpdateRefusesAnArchiveThatWasNeverVerified pins HTN-162's last line of defence.
+// TestInstallUpdateRefusesAnArchiveThatWasNeverVerified pins GDAG-162's last line of defence.
 //
 // downloadUpdate already refuses to record an unverified archive, but InstallUpdate is exported and
 // can be driven directly, so installUpdate must not trust downloadedBinaryPath on its own. The
@@ -133,7 +133,7 @@ func TestVerifyDownloadedArchiveRefusesWhenTheKeyIsMalformed(t *testing.T) {
 	}
 }
 
-// TestInstallUpdateDoesNotLeakAWaitGroupCount is HTN-231.
+// TestInstallUpdateDoesNotLeakAWaitGroupCount is GDAG-231.
 //
 // InstallUpdate did u.wg.Add(1) and started installUpdate, which never called Done, so a single
 // InstallUpdate left the counter permanently above zero and Stop's wg.Wait blocked forever - the
@@ -172,7 +172,7 @@ func TestInstallUpdateDoesNotLeakAWaitGroupCount(t *testing.T) {
 	}
 }
 
-// TestRestartNodeRequestsShutdownInsteadOfExiting is HTN-164.
+// TestRestartNodeRequestsShutdownInsteadOfExiting is GDAG-164.
 //
 // RestartNode used to exec a second gdag and then call os.Exit(0): the replacement raced the
 // incumbent for a datadir that was still open, and os.Exit skipped app.main's deferred

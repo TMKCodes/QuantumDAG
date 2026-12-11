@@ -46,7 +46,7 @@ func (*FlowContext) HandleError(err error, flowName string, isStopping *uint32, 
 			// reaches a flow), so an error with this text reaching HandleError is a local failure -
 			// e.g. a corrupted local store record's raw UnmarshalVT error happens to contain the
 			// same "wire-format"/"protobuf ... parse" wording this heuristic matches on. Banning an
-			// honest peer for this node's own local read failure was the HTN-167/HTN-168 class of
+			// honest peer for this node's own local read failure was the GDAG-167/GDAG-168 class of
 			// bug the not-found branch above already treats as non-banning; this is the same
 			// mistake by another route.
 			log.Errorf("Wire format error from peer in %s, disconnecting: %v", flowName, err)

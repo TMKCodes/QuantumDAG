@@ -12,7 +12,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
 )
 
-// TestUnorphanCarriesThePriorityTheOrphanEarned is HTN-146's regression test.
+// TestUnorphanCarriesThePriorityTheOrphanEarned is GDAG-146's regression test.
 //
 // A compound transaction relayed before its parent is raised to high priority so it survives while it
 // waits in the orphan pool (raisePriorityIfCompound runs before maybeAddOrphan). unorphanTransaction

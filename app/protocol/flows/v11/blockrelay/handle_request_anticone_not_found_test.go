@@ -39,7 +39,7 @@ type anticoneNotFoundContext struct {
 func (c anticoneNotFoundContext) Domain() domain.Domain  { return c.domain }
 func (c anticoneNotFoundContext) Config() *config.Config { return c.config }
 
-// TestHandleRequestAnticoneDoesNotForceABanOnNotFound is HTN-168's regression test.
+// TestHandleRequestAnticoneDoesNotForceABanOnNotFound is GDAG-168's regression test.
 //
 // GetAnticone fails, among other reasons, whenever the peer asks about a hash this node has pruned or
 // never had - a legitimate case, not evidence of anything attributable to the peer's request. The flow

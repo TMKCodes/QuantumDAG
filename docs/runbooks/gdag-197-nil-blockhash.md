@@ -4,7 +4,7 @@
 never progresses. Restarting does not help, and the node retries the identical failure on every
 insert with no backoff.
 
-**Status: this is a known, unfixed stall (HTN-197).** This runbook tells you how to confirm you have
+**Status: this is a known, unfixed stall (GDAG-197).** This runbook tells you how to confirm you have
 it, how to get out of it, and what evidence to capture — because the fix is still blocked on exactly
 the information a live occurrence would provide.
 
@@ -65,8 +65,8 @@ whether the update should be deferred until the data exists or should surface a 
 
 Current theory, **not confirmed**: the preceding acceptance-data failure is itself the signature of a
 header-only block in that range, since acceptance data only exists once a block is UTXO-resolved.
-That is the same shape HTN-196 fixed — header-only blocks whose bodies never arrive because the
-syncer's chain and this node's pruning point do not reconcile. If so, HTN-196's fix may reduce how
+That is the same shape GDAG-196 fixed — header-only blocks whose bodies never arrive because the
+syncer's chain and this node's pruning point do not reconcile. If so, GDAG-196's fix may reduce how
 often this state is reached, because it stops IBD from silently "succeeding" while stuck on such a
 gap. Nobody has verified this against a fresh occurrence.
 
@@ -96,7 +96,7 @@ import an Exodus pruning-point bundle (`docs/exodus-pruning-point.md`).
 
 ## Capture this first — it is what the fix is blocked on
 
-HTN-197 has sat at `needs_info` because it has only ever been seen once, on a node that was not
+GDAG-197 has sat at `needs_info` because it has only ever been seen once, on a node that was not
 available for inspection, on a build (`993c95892`) that predates several pruning-manager changes. If
 you are looking at it now, you have something nobody has had since.
 
@@ -116,15 +116,15 @@ Please capture, **before** wiping:
    restarted mid-sync.
 5. **The peer it was syncing from**, if the log names one.
 
-File that against HTN-197. With a datadir copy the walk can be replayed offline against a
+File that against GDAG-197. With a datadir copy the walk can be replayed offline against a
 `TestConsensus` instance, which is the step that has never been possible.
 
 ---
 
 ## Related
 
-- **HTN-196** — fresh headers-proof sync getting stuck because the imported pruning point is not on
-  the headers tip's selected chain. Fixed; possibly reduces how often HTN-197's state is reached.
-- **HTN-204** — a freshly synced node mining at genesis difficulty because a block whose selected
+- **GDAG-196** — fresh headers-proof sync getting stuck because the imported pruning point is not on
+  the headers tip's selected chain. Fixed; possibly reduces how often GDAG-197's state is reached.
+- **GDAG-204** — a freshly synced node mining at genesis difficulty because a block whose selected
   parent was pruned never gets its trusted DAA window. Different symptom, same neighbourhood; the
   recorded fix is **not** safe to re-apply.

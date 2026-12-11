@@ -204,7 +204,7 @@ func TestMultisetSkipsACoinHeldOnlyInTheBase(t *testing.T) {
 
 // TestMultisetRestampsWhenDAADiffers: addEntry keeps the incoming BlockDAAScore when the same coin
 // is already held under a different stamp. The multiset must Remove(old)+Add(new) or the table and
-// the commitment disagree (HTN-005-shaped drift).
+// the commitment disagree (GDAG-005-shaped drift).
 func TestMultisetRestampsWhenDAADiffers(t *testing.T) {
 	const oldDAA, newDAA = uint64(400), uint64(500)
 	coinbase := coinbaseTransaction(100)

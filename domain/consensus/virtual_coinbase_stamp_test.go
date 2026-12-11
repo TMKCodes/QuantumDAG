@@ -12,7 +12,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
 )
 
-// TestVirtualTableRestampsTheSelectedParentsCoinbase is the HTN-005 repro attempt for the wrong stamps found on a
+// TestVirtualTableRestampsTheSelectedParentsCoinbase is the GDAG-005 repro attempt for the wrong stamps found on a
 // mainnet datadir: coinbase outputs of a chain block's selected parent held in virtual's UTXO table at virtual's DAA
 // score rather than the DAA score of the chain child that accepted them.
 //

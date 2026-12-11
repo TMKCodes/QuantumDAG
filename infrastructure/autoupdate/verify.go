@@ -51,7 +51,7 @@ type assetFetcher func(ctx context.Context, url, destPath string) (string, error
 
 // ReleaseVerifier decides whether a downloaded release archive may be installed.
 //
-// The rule it enforces is HTN-162's: no unsigned archive installs. An archive is installable only
+// The rule it enforces is GDAG-162's: no unsigned archive installs. An archive is installable only
 // when its SHA-256 appears in a checksum list that carries a valid ed25519 signature from the
 // pinned key. Everything else - no key configured, no checksum asset, no signature asset, a bad
 // signature, a checksum that does not match, an asset name absent from the list - is a refusal.

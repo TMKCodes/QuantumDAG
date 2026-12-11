@@ -16,7 +16,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
-// TestPastUTXOReconstructionDoesNotDependOnReorgHistory is the HTN-004 repro attempt: nodes holding the same blocks,
+// TestPastUTXOReconstructionDoesNotDependOnReorgHistory is the GDAG-004 repro attempt: nodes holding the same blocks,
 // received in orders that switch the selected tip a different number of times, must rebuild the same past UTXO set
 // for every block they can rebuild. The same transaction is merged at different heights on two branches (so its
 // output carries a different DAA stamp on each) and its output is spent on both, which is the shape the diff-algebra

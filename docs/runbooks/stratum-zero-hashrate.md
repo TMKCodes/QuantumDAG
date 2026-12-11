@@ -86,7 +86,7 @@ twice sent down the wrong path.
 
 ## Step 3: distinguishing the two non-node causes
 
-### 3a. Miner sessions restarting every few seconds (HTN-229)
+### 3a. Miner sessions restarting every few seconds (GDAG-229)
 
 ```sh
 docker logs <bridge-container> 2>&1 | grep -c "error unmarshalling event"
@@ -114,9 +114,9 @@ reconnect, which is why the 1h and 24h columns read `0.00 H/s` even though block
 the bridge: read the socket with a line-oriented reader (`bufio.Scanner`, or
 `bufio.Reader.ReadString('\n')`) and decode one complete newline-delimited message at a time. A
 parse failure should also not, by itself, drop a mining connection. See
-[`docs/bridge-HTN-229.md`](../bridge-HTN-229.md).
+[`docs/bridge-GDAG-229.md`](../bridge-GDAG-229.md).
 
-### 3b. Network difficulty pinned at the floor (HTN-228)
+### 3b. Network difficulty pinned at the floor (GDAG-228)
 
 ```sh
 gdagctl get-block-dag-info | grep -i difficulty
@@ -144,5 +144,5 @@ bounded, blue-work-ranked window naturally aging old samples out, which needs re
 | Finding | Cause | Action |
 |---|---|---|
 | `Multiset ... does not exist in db` | Leftover `--repair-block-statuses` | One-shot `--repair-missing-multisets`, then remove both flags |
-| Accepted > 0, invalid == 0, truncated JSON in bridge log | Bridge reads without line-buffering (HTN-229) | Fix the bridge; node needs no change |
-| Difficulty == 1 | Target at `powMax` floor (HTN-228) | Nothing; display artifact, lifts with hashrate |
+| Accepted > 0, invalid == 0, truncated JSON in bridge log | Bridge reads without line-buffering (GDAG-229) | Fix the bridge; node needs no change |
+| Difficulty == 1 | Target at `powMax` floor (GDAG-228) | Nothing; display artifact, lifts with hashrate |

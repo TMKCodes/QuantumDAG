@@ -33,8 +33,8 @@ index 2f9c686e0..54f6b4af4 100644
 +++ b/ISSUES.md
 @@ -199,6 +199,11 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
  - decision (user, 2026-09-15): run utxoforensics on /mnt/data/gdag5 after shutting down the node; no code changes before that.
- - measured 2026-09-15 (utxoforensics (built at 7c45a617c) on a copy (/mnt/data/.gdag5-forensics-copy) of the gdag5 mainnet datadir, taken after a clean SIGINT shutdown on 2026-09-15 07:33): -depthaudit 400000 - the pruning depth bracket implied by mined headers is EMPTY ((205387, 136884]), so headers in range were not produced with a single pruning depth (both 185798 and 136882 ruled out) - mainnet evidence of the HTN-001 disparity; 111,479 of 247,553 scanned headers commit to a pruning point this node does not hold (peers on different pruning point lineages). Recent pruning point blue scores are not near multiples of either 86400 or 54000. Header BlueScore/BlueWork vs stored GHOSTDAG data is NOT measured: utxoforensics has no such check (needs a tool-only addition).
- - measured 2026-09-15 (same copy, new utxoforensics -headerghostdagscan 400000): 247,553 retained selected-chain blocks, 0 unreadable: 82,558 header and stored GHOSTDAG agree; 154,799 differ in blue score AND blue work; 10,196 differ in blue work only; header minus stored blue score in [-8, 3]; mismatches span the whole retained chain (oldest chain index 1, DAA 226073568; newest 15 blocks below the tip, DAA 226677770). This node's GHOSTDAG results differ from what most recent blocks' miners committed - consistent with nodes coloring under different K/version rules (HTN-001/003); which side is right is not established. The disabled header BlueScore/BlueWork checks are load-bearing today: re-enabling them would reject most recent blocks on this node. Do not re-enable without a coordinated rule decision.
+ - measured 2026-09-15 (utxoforensics (built at 7c45a617c) on a copy (/mnt/data/.gdag5-forensics-copy) of the gdag5 mainnet datadir, taken after a clean SIGINT shutdown on 2026-09-15 07:33): -depthaudit 400000 - the pruning depth bracket implied by mined headers is EMPTY ((205387, 136884]), so headers in range were not produced with a single pruning depth (both 185798 and 136882 ruled out) - mainnet evidence of the GDAG-001 disparity; 111,479 of 247,553 scanned headers commit to a pruning point this node does not hold (peers on different pruning point lineages). Recent pruning point blue scores are not near multiples of either 86400 or 54000. Header BlueScore/BlueWork vs stored GHOSTDAG data is NOT measured: utxoforensics has no such check (needs a tool-only addition).
+ - measured 2026-09-15 (same copy, new utxoforensics -headerghostdagscan 400000): 247,553 retained selected-chain blocks, 0 unreadable: 82,558 header and stored GHOSTDAG agree; 154,799 differ in blue score AND blue work; 10,196 differ in blue work only; header minus stored blue score in [-8, 3]; mismatches span the whole retained chain (oldest chain index 1, DAA 226073568; newest 15 blocks below the tip, DAA 226677770). This node's GHOSTDAG results differ from what most recent blocks' miners committed - consistent with nodes coloring under different K/version rules (GDAG-001/003); which side is right is not established. The disabled header BlueScore/BlueWork checks are load-bearing today: re-enabling them would reject most recent blocks on this node. Do not re-enable without a coordinated rule decision.
 +- measured 2026-10-03 (`utxoforensics -pplistcheck` on a mainnet datadir copy, output in `c5-runs/pplistcheck-2026-10-03.txt`): 2,902 stored pruning points, every header held. A pruning point's header normally commits to the stored point 3 indices back (1,812 cases), and 113 skip an index. **786 (27%) commit to a pruning point this node never stored** (another lineage). Indices 0-498 align perfectly. The first foreign commitment is index 499 at DAA 44,787,511, just after v5 activated at DAA 43,334,184, and the rate stays between 20% and 45% per 250 indices up to today. So no list check can pass over all of mainnet history: one can only validate pruning points mined under an enforced header pruning point rule, from an anchor onward.
 +- defect (2026-10-03): `ArePruningPointsInValidChain`, run once `ValidateIBDPruningListVersion` is active, failed whatever the data. It walked the selected chain from the headers selected tip to genesis and collected every header's `PruningPoint()`, including genesis' own header, which commits to the zero hash. The expected list became `[genesis, 0000..., genesis, pp1, ...]`, and it returned an error at index 1 on a pristine 200-block chain. On a pruned node, or one synced from a headers proof, the walk reaches virtual genesis before genesis and asks for its header. Separately, `IsValidPruningPoint` subtracted blue scores as uint64, so a pruning point scored above the tip wrapped around and passed the depth check. Testnet scheduled the list gate at version 12, which activates at DAA 1,534,673, so every headers-proof IBD on testnet would have failed after that score. The gate is unscheduled on `quantum-safe-signatures` until the rewrite below is in.
 +- fix (2026-10-03): `ArePruningPointsInValidChain(stagingArea, anchorBlockVersion)` walks the pruning point headers instead. The headers above the current pruning point must commit to it. Then each stored entry, newest first, must match a pending header commitment or be a gap. A matched entry's own commitment becomes pending, and its header blue score must be below the newer matched entry's. A commitment must be found within `2*ceil(pruningDepth/finalityDepth)` indices below the entry that made it (6 on mainnet, the largest skip measured), or it is foreign and the list fails. Gaps are tolerated but never followed. Commitments are followed only down to the anchor, the first matched entry whose block version, derived from its DAA score, is below `anchorBlockVersion`. The walk also stops at genesis. A wrong list returns `(false, nil)`, and an error means a read fault. The caller passes the version header pruning points are enforced from: `HeaderPruningPointVersion` on `quantum-safe-signatures`. `v2.17.4+` has no such gate, so its anchor is unreached and only the current pruning point is checked against the headers above it. `IsValidPruningPoint` now fails a pruning point scored above the tip.
@@ -272,7 +272,7 @@ index 000000000..36cb4a640
 +## Build and docs
 +- `build_and_test.sh` rejects production writes to any hard-fork gate, except `MLDSA44SignaturesBlockVersion`, which a custom network's config may set.
 +- `docs/script-engine.md` describes ML-DSA-44 signatures, its P2SH forms and multisig limits.
-+- `ISSUES.md` and `docs/REMEDIATION_STATUS.md` record the HTN-006 pruning list defect and the mainnet measurements.
++- `ISSUES.md` and `docs/REMEDIATION_STATUS.md` record the GDAG-006 pruning list defect and the mainnet measurements.
 +- Protobuf code is regenerated with protoc 36.0. Descriptors carry the `/v2` `go_package` path.
 +- The README asks for Go 1.27.1 or later and installs with `-tags pebblegozstd`.
 diff --git a/app/appmessage/message.go b/app/appmessage/message.go
@@ -14685,7 +14685,7 @@ index 8561233f4..fc4568586 100644
  //	-reconstruct    Rebuild the pruning point's absolute UTXO set from virtual's UTXO table plus the
  //	                stored diff chain and diff it entry-by-entry against the served bucket, which
  //	                separates "the set has the wrong members" from "the set has the wrong values".
-+//	-pplistcheck    Run the two checks ValidateIBDPruningListVersion gates (HTN-006) against this
++//	-pplistcheck    Run the two checks ValidateIBDPruningListVersion gates (GDAG-006) against this
 +//	                datadir's pruning point and pruning point list, and report where each stops.
  //	-depthaudit N   Bracket the pruning depth the NETWORK selected with, by reading it out of mined
  //	                headers, and report which finality interval the stored pruning point sequence is
@@ -14695,7 +14695,7 @@ index 8561233f4..fc4568586 100644
  		"two DAA-stamp rules on the next selected-chain blocks")
  
 +	ppListCheck = flag.Bool("pplistcheck", false, "run, read-only, the two checks ValidateIBDPruningListVersion "+
-+		"turns on for an imported pruning point (HTN-006) - IsValidPruningPoint on the current pruning point and "+
++		"turns on for an imported pruning point (GDAG-006) - IsValidPruningPoint on the current pruning point and "+
 +		"ArePruningPointsInValidChain on the newest end of the stored list - step for step against this datadir, and report the "+
 +		"verdict and where each one stops. Also walks the list through each pruning point's own header, which "+
 +		"a pruned node can do. Mainnet parameters")
@@ -14832,7 +14832,7 @@ index 000000000..cfa89d1c1
 +}
 +
 +// pruningListCheck runs, read-only, the two checks dagconfig.ValidateIBDPruningListVersion turns on for an
-+// imported pruning point (HTN-006): pruningManager.IsValidPruningPoint on the current pruning point and
++// imported pruning point (GDAG-006): pruningManager.IsValidPruningPoint on the current pruning point and
 +// pruningManager.ArePruningPointsInValidChain on the newest end of the stored list. Both are reproduced step for step
 +// against this datadir's stores, including the order they read data in, so the verdict is what the gate would return
 +// here and, when it is not PASS, the step and block where it stops.
@@ -14849,7 +14849,7 @@ index 000000000..cfa89d1c1
 +// how far the list lines up with the headers when nothing is tolerated.
 +func pruningListCheck(s *stores, sa *model.StagingArea, params *dagconfig.Params, anchorBlockVersion uint16,
 +) (pruningListVerdicts, error) {
-+	fmt.Printf("\n=== pruning point list check (HTN-006, gated at ValidateIBDPruningListVersion)\n")
++	fmt.Printf("\n=== pruning point list check (GDAG-006, gated at ValidateIBDPruningListVersion)\n")
 +
 +	pruningPoint, err := s.pruning.PruningPoint(s.db, sa)
 +	if err != nil {
@@ -15330,19 +15330,19 @@ index e99c92ade..b385d9222 100644
 --- a/docs/REMEDIATION_STATUS.md
 +++ b/docs/REMEDIATION_STATUS.md
 @@ -43,7 +43,7 @@ already warned that `ISSUES.md` status fields go stale, and this pass found **ei
- | HTN-002 | needs_human (deferred by user) | **Open by design** — `tolerate` swallows RuleError on 4 checks | `consensusstatemanager/verify_and_build_utxo.go:blockInheritsKnownUTXOCommitmentOffset`, `:stop` | Workstream C-1 (gated) |
- | HTN-004 | open | **Open** — per-tx rule errors degrade to a rejection record, not a block failure | `consensusstatemanager/calculate_past_utxo.go:394` | Workstream C-1 (gated) |
- | HTN-005 | needs_human | **Open** — `refuseMismatchedImportedPruningPointUTXOSet` exists but is wired only to the operator flag `--enable-sanity-check-pruning-utxo`, default off; no version gate | `consensusstatemanager/import_pruning_utxo_set.go:290`; `infrastructure/config/config.go:162` | Workstream C-2 (gated). **Must not** be enabled for existing versions (hard rule 1) |
--| HTN-006 | open | **Open** — `IsValidPruningPoint` / `ArePruningPointsInValidChain` commented out | `blockprocessor/validate_and_insert_imported_pruning_point.go:13-29` | Workstream C-4 (gated) |
-+| HTN-006 | open | **Open** — `IsValidPruningPoint` / `ArePruningPointsInValidChain` restored behind `ValidateIBDPruningListVersion`; the list check was rewritten on 2026-10-03 to validate from an anchor (see "HTN-006: the pruning point list check"); header blue score/work still unvalidated | `blockprocessor/validate_and_insert_imported_pruning_point.go`; `pruningmanager/pruningmanager.go:ArePruningPointsInValidChain` | Workstream C-4 (gated) |
- | HTN-007 | open | **Open, confirmed** — `StageDAAData` stages but never compares to `header.Bits()`; the comment above it claims a check that does not exist; `ErrUnexpectedDifficulty` is declared and unused in production code | `blockvalidator/pruning_violation_proof_of_work_and_difficulty.go:78-83`; `ruleerrors/rule_error.go:45` | Workstream C-3 (gated) |
- | HTN-115 | needs_human | **Fixed** — capped at `4*495`, enforced both directions with tests | `app/appmessage/p2p_msgrequestibdblocks.go:16`; `protowire/p2p_request_ibd_blocks.go:19,31` | correct stale status |
- | HTN-146 | needs_human | **Fixed** — priority propagated into the promoted tx | `mempool/orphan_pool.go:242`; `unorphan_priority_test.go` | correct stale status |
+ | GDAG-002 | needs_human (deferred by user) | **Open by design** — `tolerate` swallows RuleError on 4 checks | `consensusstatemanager/verify_and_build_utxo.go:blockInheritsKnownUTXOCommitmentOffset`, `:stop` | Workstream C-1 (gated) |
+ | GDAG-004 | open | **Open** — per-tx rule errors degrade to a rejection record, not a block failure | `consensusstatemanager/calculate_past_utxo.go:394` | Workstream C-1 (gated) |
+ | GDAG-005 | needs_human | **Open** — `refuseMismatchedImportedPruningPointUTXOSet` exists but is wired only to the operator flag `--enable-sanity-check-pruning-utxo`, default off; no version gate | `consensusstatemanager/import_pruning_utxo_set.go:290`; `infrastructure/config/config.go:162` | Workstream C-2 (gated). **Must not** be enabled for existing versions (hard rule 1) |
+-| GDAG-006 | open | **Open** — `IsValidPruningPoint` / `ArePruningPointsInValidChain` commented out | `blockprocessor/validate_and_insert_imported_pruning_point.go:13-29` | Workstream C-4 (gated) |
++| GDAG-006 | open | **Open** — `IsValidPruningPoint` / `ArePruningPointsInValidChain` restored behind `ValidateIBDPruningListVersion`; the list check was rewritten on 2026-10-03 to validate from an anchor (see "GDAG-006: the pruning point list check"); header blue score/work still unvalidated | `blockprocessor/validate_and_insert_imported_pruning_point.go`; `pruningmanager/pruningmanager.go:ArePruningPointsInValidChain` | Workstream C-4 (gated) |
+ | GDAG-007 | open | **Open, confirmed** — `StageDAAData` stages but never compares to `header.Bits()`; the comment above it claims a check that does not exist; `ErrUnexpectedDifficulty` is declared and unused in production code | `blockvalidator/pruning_violation_proof_of_work_and_difficulty.go:78-83`; `ruleerrors/rule_error.go:45` | Workstream C-3 (gated) |
+ | GDAG-115 | needs_human | **Fixed** — capped at `4*495`, enforced both directions with tests | `app/appmessage/p2p_msgrequestibdblocks.go:16`; `protowire/p2p_request_ibd_blocks.go:19,31` | correct stale status |
+ | GDAG-146 | needs_human | **Fixed** — priority propagated into the promoted tx | `mempool/orphan_pool.go:242`; `unorphan_priority_test.go` | correct stale status |
 @@ -160,9 +160,68 @@ now carries an explicit label:
  The "enable these on block v6" note on three of them is **stale**: version 6 activated long ago and
  they are still off, so reaching v6 resolved nothing.
  
-+### HTN-006: the pruning point list check (2026-10-03)
++### GDAG-006: the pruning point list check (2026-10-03)
 +
 +**The defect.** `ArePruningPointsInValidChain`, as restored behind the gate, could not pass. It
 +walked the selected chain from the headers selected tip to genesis and collected each header's
@@ -15725,8 +15725,8 @@ index 4fa9c9957..a57e2ac2b 100644
  			pruningPointHash)
  	}
  
--	// HTN-005's serve half, gated at dagconfig.RefuseMismatchedImportVersion: once the pruning
-+	// HTN-005's serve half, gated at HardForkGates.RefuseMismatchedImportVersion: once the pruning
+-	// GDAG-005's serve half, gated at dagconfig.RefuseMismatchedImportVersion: once the pruning
++	// GDAG-005's serve half, gated at HardForkGates.RefuseMismatchedImportVersion: once the pruning
  	// point's commitment is treated as law, a node whose own set does not hash to it must not hand
  	// that set to anyone else.
  	//
@@ -15836,7 +15836,7 @@ index 4fa9c9957..a57e2ac2b 100644
 +//
 +// It does not populate the cache on a miss: an address with more coins than the cache holds would
 +// otherwise scan through it evicting everything block validation put there, going cold for the path
-+// that actually needs it, for no benefit to itself - see HTN-207. Without the cache, every refresh of
++// that actually needs it, for no benefit to itself - see GDAG-207. Without the cache, every refresh of
 +// a wallet reads all its coins from the database, so the misses are read in key order through one
 +// cursor rather than one Get each.
 +func (s *consensus) virtualUTXOEntriesNoLock(outpoints []*externalapi.DomainOutpoint, ordered []model.OrderedVirtualUTXOKey,
@@ -15850,7 +15850,7 @@ index 4fa9c9957..a57e2ac2b 100644
 -	for i, outpoint := range outpoints {
 -		// Does not populate the cache on a miss: an address with more coins than the cache holds
 -		// would otherwise scan through it evicting everything block validation put there, going cold
--		// for the path that actually needs it, for no benefit to itself - see HTN-207.
+-		// for the path that actually needs it, for no benefit to itself - see GDAG-207.
 -		entry, found, err := s.consensusStateStore.UTXOByOutpointWithoutPopulatingCache(s.databaseContext, stagingArea, outpoint)
 -		if database.IsNotFoundError(err) {
 -			continue
@@ -18602,7 +18602,7 @@ index f6698bb30..6940b7a49 100644
  	IsStaged(stagingArea *StagingArea) bool
 @@ -13,6 +21,28 @@ type ConsensusStateStore interface {
  	// the shared virtual UTXO cache - only a hit refreshes an entry's recency. For a bulk caller whose
- 	// outpoint count can dwarf the cache size, see HTN-207.
+ 	// outpoint count can dwarf the cache size, see GDAG-207.
  	UTXOByOutpointWithoutPopulatingCache(dbContext DBReader, stagingArea *StagingArea, outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)
 +	// UTXOsByOutpointsWithoutPopulatingCache sets entries[i] to what UTXOByOutpointWithoutPopulatingCache
 +	// would answer for outpoints[i], or nil where the coin does not exist, reading the database in key
@@ -18904,7 +18904,7 @@ index 000000000..2b91379c5
 +	}
 +}
 +
-+// TestImportedPruningPointListGateActive is HTN-006's activated path: a syncee that holds only a headers proof, the
++// TestImportedPruningPointListGateActive is GDAG-006's activated path: a syncee that holds only a headers proof, the
 +// pruning point headers and the headers above the pruning point imports the pruning point with
 +// ValidateIBDPruningListVersion moved to version 1, so ArePruningPointsInValidChain runs (and, on a branch where that
 +// gate also covers it, IsValidPruningPoint). The selected-chain walk ArePruningPointsInValidChain used to do failed the
@@ -18968,14 +18968,14 @@ index bb8f7de00..ffb1e471e 100644
  	return nil
  }
  
--// validateImportedPruningPointChain runs HTN-006's two checks, gated at
+-// validateImportedPruningPointChain runs GDAG-006's two checks, gated at
 -// dagconfig.ValidateIBDPruningListVersion.
-+// validateImportedPruningPointChain runs HTN-006's two checks, each behind its own gate:
++// validateImportedPruningPointChain runs GDAG-006's two checks, each behind its own gate:
 +// IsValidPruningPoint at HardForkGates.ValidateIBDPruningPointVersion and
 +// ArePruningPointsInValidChain at HardForkGates.ValidateIBDPruningListVersion.
  //
  // Both were commented out, under the note "Currently GDAG pruning points are messed up, so need to
- // disable this check". That is still true: HTN-006 measured a 62.5% blue-score mismatch rate, so
+ // disable this check". That is still true: GDAG-006 measured a 62.5% blue-score mismatch rate, so
  // turning these on for existing block versions would very likely reject the majority of the chain
 -// that exists. They are restored here as real code behind a block-version-11 gate rather than left as
 -// comments, so that activating them later is a version bump and not an archaeology exercise.
@@ -19078,7 +19078,7 @@ index 93ecc9644..574259cdc 100644
 @@ -326,8 +326,8 @@ func TestValidateAndInsertImportedPruningPoint(t *testing.T) {
  			assertImportedPruningPointVerdict(t, synceeStaging, makeFakeUTXOs(), pruningPoint, nil)
  
- 			// HTN-005, gate on: the same set is refused with ErrBadPruningPointUTXOSet.
+ 			// GDAG-005, gate on: the same set is refused with ErrBadPruningPointUTXOSet.
 -			previousImportGate := dagconfig.RefuseMismatchedImportVersion
 -			dagconfig.RefuseMismatchedImportVersion = 1
 +			previousImportGate := synceeStaging.HardForkGates().RefuseMismatchedImportVersion
@@ -19187,33 +19187,33 @@ index 9580b8e0e..533c78e31 100644
 -	// enabling them would reject history.
 -	//
 -	// The next step for any of them is the one the dagconfig/params.go gates exist for: measure how much of
--	// the existing chain fails the check, then gate it at a new block version. See HTN-006 for the
+-	// the existing chain fails the check, then gate it at a new block version. See GDAG-006 for the
 -	// blue-score/blue-work half, which measured a 62.5% mismatch rate - i.e. re-enabling those two
 -	// today would reject the majority of the chain.
 -	//
 -	// if !isBlockWithTrustedData {
 -
--	// DISABLED, not gated. Relates to HTN-006: a header's claimed DAA score is adopted unchecked.
+-	// DISABLED, not gated. Relates to GDAG-006: a header's claimed DAA score is adopted unchecked.
 -	// err = v.checkDAAScore(stagingArea, blockHash, header)
 -	// if err != nil {
 -	// 	return err
 -	// }
 -
--	// DISABLED, not gated. HTN-006: IBD adopts the peer's header-claimed blue work without
+-	// DISABLED, not gated. GDAG-006: IBD adopts the peer's header-claimed blue work without
 -	// validation.
 -	// err = v.checkBlueWork(stagingArea, ghostdagData, header)
 -	// if err != nil {
 -	// 	return err
 -	// }
 -
--	// DISABLED, not gated. HTN-006: same for blue score; this is where the measured 62.5% mismatch
+-	// DISABLED, not gated. GDAG-006: same for blue score; this is where the measured 62.5% mismatch
 -	// rate would bite.
 -	// err = v.checkHeaderBlueScore(stagingArea, ghostdagData, header)
 -	// if err != nil {
 -	// 	return err
 -	// }
 -
--	// DISABLED, not gated. HTN-001 cites this exact line: nothing cross-checks a node's chosen
+-	// DISABLED, not gated. GDAG-001 cites this exact line: nothing cross-checks a node's chosen
 -	// pruning point, which is half of why two nodes with identical blocks could pick different ones.
 -	// The original note reads "probably can never again be enabled" - if that is true it should be
 -	// deleted with a recorded decision rather than left looking like a TODO. The import-time half of
@@ -19225,7 +19225,7 @@ index 9580b8e0e..533c78e31 100644
 -	// }
 +	// The four header-field checks below are each off before their own gate. Before it, a header's
 +	// DAA score, blue work, blue score and pruning point are adopted as the peer claims them
-+	// (HTN-006, HTN-001), and HTN-006 measured a 62.5% blue-score mismatch on the existing mainnet
++	// (GDAG-006, GDAG-001), and GDAG-006 measured a 62.5% blue-score mismatch on the existing mainnet
 +	// chain, so enabling any of them for existing versions would reject history. Blocks with trusted
 +	// data are exempt: their GHOSTDAG and DAA data came with them rather than being computed here.
 +	if !isBlockWithTrustedData {
@@ -19709,7 +19709,7 @@ index 1c8baaf15..b1c5cc712 100644
 +)
 +
 +// validateHeaderPruningPoint checks that the header's pruning point is the one this node expects for
-+// it from its selected parent - the same value the block builder writes into a template. HTN-001:
++// it from its selected parent - the same value the block builder writes into a template. GDAG-001:
 +// without it nothing cross-checks the pruning point a header claims, which is half of why two nodes
 +// with identical blocks could choose different pruning points.
 +func (v *blockValidator) validateHeaderPruningPoint(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
@@ -19781,13 +19781,13 @@ index 2f10cf9ad..124a0d7d2 100644
 +	// Stage the DAA window, and - from HardForkGates.ValidateHeaderBitsVersion onward - check that the
  	// difficulty the header claims is the one this node computes.
  	//
- 	// HTN-007: the comment that used to sit here said the header's difficulty was validated "within
+ 	// GDAG-007: the comment that used to sit here said the header's difficulty was validated "within
 @@ -115,7 +120,7 @@ func (v *blockValidator) ValidatePruningPointViolationAndProofOfWorkAndDifficult
  	return nil
  }
  
--// checkHeaderBits enforces HTN-007's rule once dagconfig.ValidateHeaderBitsVersion has activated.
-+// checkHeaderBits enforces HTN-007's rule once HardForkGates.ValidateHeaderBitsVersion has activated.
+-// checkHeaderBits enforces GDAG-007's rule once dagconfig.ValidateHeaderBitsVersion has activated.
++// checkHeaderBits enforces GDAG-007's rule once HardForkGates.ValidateHeaderBitsVersion has activated.
  //
  // The version is derived from the block's selected parent's DAA score, as this node computed it,
  // never from the header's own version field: the field is peer-supplied, and a rule that adds
@@ -20188,7 +20188,7 @@ index 1362acba8..58b6b8184 100644
 -	// so a node that refuses them all never syncs. It is for finding a clean peer once one exists,
 -	// and for a node that should stay off a broken baseline rather than join it.
 -	//
--	// HTN-005, gated at dagconfig.RefuseMismatchedImportVersion: from that block version onward this
+-	// GDAG-005, gated at dagconfig.RefuseMismatchedImportVersion: from that block version onward this
 -	// refusal is not optional and the operator flag is no longer what decides it. No network reaches
 -	// block version 11 yet, so today only the flag can trigger this, exactly as before - the flag's default
 -	// and meaning are deliberately untouched.
@@ -20236,7 +20236,7 @@ index 1362acba8..58b6b8184 100644
 -// disagrees with its commitment.
 -//
 -// The version comes from the pruning point header's own DAA score. At import time this node has no
--// resolved DAG to anchor against - that absence is the whole of HTN-005 - so this is the only score
+-// resolved DAG to anchor against - that absence is the whole of GDAG-005 - so this is the only score
 -// available. It decides which rules the imported point is judged under, not what it is judged
 -// against, and a peer claiming a low DAA score to stay under the activation version only produces a
 -// pruning point that then fails to line up with the headers this node already holds.
@@ -21049,8 +21049,8 @@ index 88611363a..192d15b2d 100644
  	// it - and this only ever engages on a chain already known to be offset from the true UTXO set.
  	tolerate := csm.blockInheritsKnownUTXOCommitmentOffset(stagingArea, blockHash)
  
--	// HTN-002/HTN-004, gated at dagconfig.StrictUTXOCommitmentVersion: from that block version
-+	// HTN-002/HTN-004, gated at HardForkGates.StrictUTXOCommitmentVersion: from that block version
+-	// GDAG-002/GDAG-004, gated at dagconfig.StrictUTXOCommitmentVersion: from that block version
++	// GDAG-002/GDAG-004, gated at HardForkGates.StrictUTXOCommitmentVersion: from that block version
  	// onward the toleration above - and the miner's-view toleration below - stop applying, and these
  	// four checks fail closed as they were always meant to.
  	//
@@ -21152,7 +21152,7 @@ index 88611363a..192d15b2d 100644
 +// HardForkGates.StrictUTXOCommitmentVersion, and so may not have its UTXO checks tolerated.
  //
  // The version comes from the block's selected parent's DAA score, as this node computed it - the
- // same anchoring HTN-001/003 established for every other version-dependent rule. A block's own
+ // same anchoring GDAG-001/003 established for every other version-dependent rule. A block's own
 @@ -519,17 +520,17 @@ func (csm *consensusStateManager) validateUTXOCommitment(stagingArea *model.Stag
  func (csm *consensusStateManager) utxoCommitmentIsStrictFor(stagingArea *model.StagingArea,
  	blockHash *externalapi.DomainHash,
@@ -25398,7 +25398,7 @@ index dc638ba5f..608a1a910 100644
 +// MLDSA44SignaturesBlockVersion. Tests activate a rule at a version their blocks reach through
 +// TestConsensus.HardForkGates.
 +type HardForkGates struct {
- 	// StrictUTXOCommitmentVersion activates HTN-002/HTN-004: from this block version,
+ 	// StrictUTXOCommitmentVersion activates GDAG-002/GDAG-004: from this block version,
  	// verifyAndBuildUTXO stops swallowing RuleErrors from the UTXO commitment, accepted-ID merkle
  	// root, coinbase and body-vs-past-UTXO checks on a node running an inherited-offset baseline.
 -	StrictUTXOCommitmentVersion uint16 = 10
@@ -25418,32 +25418,32 @@ index dc638ba5f..608a1a910 100644
 +	// transaction fees cannot be priced locally.
 +	StrictCoinbaseVersion uint16
  
--	// RefuseMismatchedImportVersion activates HTN-005: from this block version, an imported
+-	// RefuseMismatchedImportVersion activates GDAG-005: from this block version, an imported
 -	// pruning-point UTXO set whose MuHash disagrees with the commitment is refused rather than
 -	// accepted-and-repaired, and this node refuses to serve such a set onward. This is separate from
 -	// the operator flag --enable-sanity-check-pruning-utxo, which is unchanged.
 -	RefuseMismatchedImportVersion uint16 = ^uint16(0)
-+	// RefuseMismatchedImportVersion activates HTN-005: from this block version, a local pruning-point
++	// RefuseMismatchedImportVersion activates GDAG-005: from this block version, a local pruning-point
 +	// advancement or imported pruning-point UTXO set whose MuHash disagrees with the commitment is
 +	// refused rather than accepted-and-repaired, and this node refuses to serve such a set onward.
 +	// This is separate from the operator flag --enable-sanity-check-pruning-utxo, which is unchanged.
 +	RefuseMismatchedImportVersion uint16
  
- 	// ValidateHeaderBitsVersion activates HTN-007: from this block version, a header's bits must
+ 	// ValidateHeaderBitsVersion activates GDAG-007: from this block version, a header's bits must
  	// equal the difficulty this node computes for it.
 -	ValidateHeaderBitsVersion uint16 = ^uint16(0)
 +	ValidateHeaderBitsVersion uint16
  
--	// ValidateIBDPruningListVersion activates HTN-006: from this block version, an imported pruning
+-	// ValidateIBDPruningListVersion activates GDAG-006: from this block version, an imported pruning
 -	// point is checked with IsValidPruningPoint, and the pruning point list is checked to form a
 -	// valid chain to genesis with ArePruningPointsInValidChain.
 -	ValidateIBDPruningListVersion uint16 = ^uint16(0)
-+	// ValidateIBDPruningPointVersion activates the first half of HTN-006: from this block version, an
++	// ValidateIBDPruningPointVersion activates the first half of GDAG-006: from this block version, an
 +	// imported pruning point is checked with IsValidPruningPoint, which requires it to be on the
 +	// selected chain of the headers selected tip, at least pruning depth below it.
 +	ValidateIBDPruningPointVersion uint16
 +
-+	// ValidateIBDPruningListVersion activates the second half of HTN-006: from this block version,
++	// ValidateIBDPruningListVersion activates the second half of GDAG-006: from this block version,
 +	// the newest end of the pruning point list stored with an imported pruning point is checked with
 +	// ArePruningPointsInValidChain against the pruning point headers' commitments: the current pruning
 +	// point and the one previous pruning point its header commits to, not the whole list. Those commitments
@@ -25485,19 +25485,19 @@ index dc638ba5f..608a1a910 100644
 +	// MergeSetSizeLimit.
 +	MergeSetSizeLimitVersion uint16
 +
-+	// HeaderDAAScoreVersion activates checkDAAScore (HTN-006): a header's DAA score must equal the
++	// HeaderDAAScoreVersion activates checkDAAScore (GDAG-006): a header's DAA score must equal the
 +	// one this node computes for it.
 +	HeaderDAAScoreVersion uint16
 +
-+	// HeaderBlueWorkVersion activates checkBlueWork (HTN-006): a header's blue work must equal the
++	// HeaderBlueWorkVersion activates checkBlueWork (GDAG-006): a header's blue work must equal the
 +	// blue work GHOSTDAG computes for it.
 +	HeaderBlueWorkVersion uint16
 +
-+	// HeaderBlueScoreVersion activates checkHeaderBlueScore (HTN-006): a header's blue score must
++	// HeaderBlueScoreVersion activates checkHeaderBlueScore (GDAG-006): a header's blue score must
 +	// equal the blue score GHOSTDAG computes for it.
 +	HeaderBlueScoreVersion uint16
 +
-+	// HeaderPruningPointVersion activates validateHeaderPruningPoint (HTN-001): a header's pruning
++	// HeaderPruningPointVersion activates validateHeaderPruningPoint (GDAG-001): a header's pruning
 +	// point must equal the one this node expects from its selected parent.
 +	HeaderPruningPointVersion uint16
 +

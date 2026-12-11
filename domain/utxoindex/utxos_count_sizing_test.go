@@ -11,7 +11,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/util/memory"
 )
 
-// TestUTXOsSizesFromTheMaintainedCountNotAScan is HTN-214: UTXOs used to size its buffer with a
+// TestUTXOsSizesFromTheMaintainedCountNotAScan is GDAG-214: UTXOs used to size its buffer with a
 // dedicated cursor scan that only counted entries, immediately followed by the real fill scan over
 // the same cursor - doubling the cost of every unlimited (limit=0) call. applyUTXOCountDeltas already
 // maintains an exact per-script count in the same commit as the entries themselves, specifically so a

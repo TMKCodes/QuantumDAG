@@ -8,7 +8,7 @@ import (
 )
 
 // validateHeaderPruningPoint checks that the header's pruning point is the one this node expects for
-// it from its selected parent - the same value the block builder writes into a template. HTN-001:
+// it from its selected parent - the same value the block builder writes into a template. GDAG-001:
 // without it nothing cross-checks the pruning point a header claims, which is half of why two nodes
 // with identical blocks could choose different pruning points.
 func (v *blockValidator) validateHeaderPruningPoint(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,

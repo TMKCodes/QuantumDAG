@@ -31,7 +31,7 @@ func (bp *blockProcessor) validateAndInsertImportedPruningPoint(
 	return nil
 }
 
-// validateImportedPruningPointChain runs HTN-006's two checks on a pruning point imported during IBD:
+// validateImportedPruningPointChain runs GDAG-006's two checks on a pruning point imported during IBD:
 //
 //   - IsValidPruningPoint: that the pruning point the peer gave us is the one our own headers imply.
 //     Without it, IBD adopts whatever pruning point the peer names.

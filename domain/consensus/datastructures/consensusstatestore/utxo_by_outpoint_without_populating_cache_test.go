@@ -9,7 +9,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
 )
 
-// TestUTXOByOutpointWithoutPopulatingCacheDoesNotEvictTheWorkingSet is HTN-207: a bulk lookup over
+// TestUTXOByOutpointWithoutPopulatingCacheDoesNotEvictTheWorkingSet is GDAG-207: a bulk lookup over
 // more outpoints than the shared virtual UTXO cache can hold (e.g. an address-balance RPC query)
 // used to run every miss through UTXOByOutpoint, which populates the cache on every one of them -
 // evicting entries block validation had put there, for no benefit to the bulk lookup itself (it

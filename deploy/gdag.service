@@ -48,7 +48,7 @@ KillMode=mixed
 TimeoutStopSec=300
 
 # This unit is what owns restarts. gdag does not start its own replacement after an automatic
-# update (HTN-164) - it asks for a graceful shutdown and relies on being restarted here.
+# update (GDAG-164) - it asks for a graceful shutdown and relies on being restarted here.
 Restart=always
 RestartSec=10
 

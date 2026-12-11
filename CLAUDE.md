@@ -46,7 +46,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `infrastructure/autoupdate/` | GitHub release auto-updater and panic issue reporting. |
 | `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
 | `cmd/` | `gdagctl` (RPC CLI), `gdagwallet` (wallet plus gRPC daemon), `gdagminer` (CPU miner), `genkeypair`, `gdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
-| `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in HTN-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
+| `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in GDAG-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
 | `docs/` | `script-engine.md` (txscript VM), `utxo-survey.md` (`GDAG_UTXO_SURVEY*` IBD failure JSONL), `exodus-pruning-point.md`, `running-a-node-in-ubuntu.md`. |
 
 Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs with copied datadirs), `utxoforensics`, and `cmd/gdagctl/gdagctl` binaries.

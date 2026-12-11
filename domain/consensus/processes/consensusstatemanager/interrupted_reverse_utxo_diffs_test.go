@@ -19,7 +19,7 @@ import (
 
 var errSimulatedKill = errors.New("simulated kill")
 
-// TestReverseUTXODiffsInterruptedMidway is the HTN-005 crash repro for a node killed in the middle of ReverseUTXODiffs.
+// TestReverseUTXODiffsInterruptedMidway is the GDAG-005 crash repro for a node killed in the middle of ReverseUTXODiffs.
 // That function rewrites the resolved chain's UTXO diffs one block per commit, after the statuses were already
 // committed, so on restart the blocks are Valid, ResolveBlockStatus returns no reversal data, and the rest of the
 // reversal never runs. For every kill point it checks what the retried resolution leaves behind: virtual's UTXO table

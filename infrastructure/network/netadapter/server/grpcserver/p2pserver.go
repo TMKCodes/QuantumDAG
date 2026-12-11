@@ -24,7 +24,7 @@ type p2pServer struct {
 // DefaultP2PMaxMessageSize is the built-in P2P message ceiling: 4GiB, raised from 1GiB by
 // cff75920a.
 //
-// HTN-166: this is very large, and an unauthenticated peer can make this node buffer up to it. The
+// GDAG-166: this is very large, and an unauthenticated peer can make this node buffer up to it. The
 // default is deliberately NOT changed here. A P2P ceiling that is too low rejects legitimate large
 // IBD messages and partitions this node from the network, and nobody has measured what the real
 // maximum legitimate message is on this chain - so any smaller number chosen here would be a guess

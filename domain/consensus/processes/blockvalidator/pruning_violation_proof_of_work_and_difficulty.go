@@ -79,7 +79,7 @@ func (v *blockValidator) ValidatePruningPointViolationAndProofOfWorkAndDifficult
 	}
 
 	// Stage the DAA window and check that the difficulty the header claims is the one this node
-	// computes (HTN-007): proof of work is checked against the header's own bits, so without this a
+	// computes (GDAG-007): proof of work is checked against the header's own bits, so without this a
 	// miner could claim a difficulty the rest of the network never agreed on.
 	expectedBits, err := v.difficultyManager.StageDAADataAndReturnRequiredDifficulty(
 		stagingArea, blockHash, isBlockWithTrustedData)
@@ -97,7 +97,7 @@ func (v *blockValidator) ValidatePruningPointViolationAndProofOfWorkAndDifficult
 	return nil
 }
 
-// checkHeaderBits enforces HTN-007: a header's bits must equal the difficulty this node computes for
+// checkHeaderBits enforces GDAG-007: a header's bits must equal the difficulty this node computes for
 // it. Blocks with trusted data are not checked: part of their DAA window came from the peer.
 func (v *blockValidator) checkHeaderBits(blockHash *externalapi.DomainHash, header externalapi.BlockHeader,
 	expectedBits uint32,

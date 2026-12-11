@@ -119,7 +119,7 @@ func TestBuildFromUnorderedLeavesTheCallersSliceAlone(t *testing.T) {
 	}
 }
 
-// TestOneSompiChangesBothHashes is the property HTN-002 and HTN-005 need. The smallest possible
+// TestOneSompiChangesBothHashes is the property GDAG-002 and GDAG-005 need. The smallest possible
 // difference - one sompi on one entry, every outpoint still present - has to be visible. A set that
 // is short by one coin is exactly what an incomplete pruning-point snapshot produces.
 func TestOneSompiChangesBothHashes(t *testing.T) {

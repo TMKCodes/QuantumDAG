@@ -16,7 +16,7 @@ func hashesForRequestIBDBlocksTest(count int) []*externalapi.DomainHash {
 	return hashes
 }
 
-// TestRequestIBDBlocksHashesCap is HTN-115's regression test.
+// TestRequestIBDBlocksHashesCap is GDAG-115's regression test.
 //
 // RequestIBDBlocks had no element-count cap at all, unlike every other P2P list message
 // (MaxRequestRelayBlocksHashes covers RequestRelayBlocks). A legitimate request never exceeds

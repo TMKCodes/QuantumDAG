@@ -955,7 +955,7 @@ func (s *consensus) GetPruningPointUTXOs(expectedPruningPointHash *externalapi.D
 			"being updated", pruningPointHash)
 	}
 
-	// HTN-005's serve half: the pruning point's commitment is law, so a node whose own set does not hash to it must not hand
+	// GDAG-005's serve half: the pruning point's commitment is law, so a node whose own set does not hash to it must not hand
 	// that set to anyone else.
 	//
 	// This is the loop that makes the condition spread. MuHash is homomorphic, so an offset imported
@@ -1083,7 +1083,7 @@ func (s *consensus) virtualUTXOEntries(outpoints []*externalapi.DomainOutpoint, 
 //
 // It does not populate the cache on a miss: an address with more coins than the cache holds would
 // otherwise scan through it evicting everything block validation put there, going cold for the path
-// that actually needs it, for no benefit to itself - see HTN-207. Without the cache, every refresh of
+// that actually needs it, for no benefit to itself - see GDAG-207. Without the cache, every refresh of
 // a wallet reads all its coins from the database, so the misses are read in key order through one
 // cursor rather than one Get each.
 func (s *consensus) virtualUTXOEntriesNoLock(outpoints []*externalapi.DomainOutpoint, ordered []model.OrderedVirtualUTXOKey,
@@ -1785,7 +1785,7 @@ func (s *consensus) TrustedDataDataDAAHeader(trustedBlockHash, daaBlockHash *ext
 // trustedWindowGHOSTDAGData finds daaBlockHash's GHOSTDAG data in trustedBlockHash's stored trusted
 // DAA window.
 //
-// HTN-204. This used to read the entry at daaBlockWindowIndex and return it without checking which
+// GDAG-204. This used to read the entry at daaBlockWindowIndex and return it without checking which
 // block it was. daaBlockWindowIndex is the position of daaBlockHash in the list being SERVED; the
 // store is indexed by position in the window as it was originally RECEIVED. Those only coincide
 // while the served window happens to be exactly the received one, in the same order - which was only
@@ -1796,7 +1796,7 @@ func (s *consensus) TrustedDataDataDAAHeader(trustedBlockHash, daaBlockHash *ext
 // right difficulty, the two orders diverge. Reading by index then either returns a DIFFERENT block's
 // GHOSTDAG data under this block's header - silently wrong trusted data handed to a syncing peer - or
 // runs past the end of the stored window, which is the "DAA window <hash> does not exist in db"
-// failure that sank the original HTN-204 patch.
+// failure that sank the original GDAG-204 patch.
 //
 // The index is still tried first, because on the common path it is correct and costs one read. It
 // is only trusted if the entry it names is actually daaBlockHash; otherwise the window is searched by

@@ -8,7 +8,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 
 ---
 
-## HTN-001
+## GDAG-001
 - title: Pruning point, candidate and finality depth depend on when the consensus object was constructed
 - status: fixed
 - severity: critical
@@ -27,12 +27,12 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - repro: static
 - implementation: dagconfig FinalityDepthForBlockVersion/PruningDepthForBlockVersion; new domain/consensus/utils/blockversion.Current; finalitymanager and pruningmanager read depths through it on every use (including the <5 one-interval guard in UpdatePruningPointByVirtual); factory passes POWScores and the versioned depth functions. Reproduction test passes after the change.
 - suite (domain+app, -tags=ci): 68 packages ok, 1 failure - TestValidateAndInsertImportedPruningPoint/quantumdag-testnet "Unexpected pruning point" (passes on HEAD). Cause is the new semantics, not a code bug: the test shrinks only the version-1 parameters (FinalityDuration 5 blocks, K[0]=0) while testnet POWScores [1 50 100 150 200 ...] take its chain to version 5 at DAA score 200, where K=40 and a 200ms target time give a pruning depth of ~28900; previously every test consensus froze version-1 depths. Fix: pin that test's chain to version 1 with POWScores=[MaxUint64], as pruningmanager/pruning_test.go already does. Added TestPruningFollowsTheChainsCurrentBlockVersion (chain at version 5 on a node built at global 1 must select with version-5 depths).
-- current-version test notes: TestPruningFollowsTheChainsCurrentBlockVersion uses POWScores [1,1,1,1] (header validation treats DAA score 0 as version 1, so an activation at 0 fails ErrWrongBlockVersion) and full-length per-version slices (checkBlockTimestampInIsolation indexes TargetTimePerBlock by version). Both HTN-001 tests pass; TestValidateAndInsertImportedPruningPoint passes with its chain pinned to version 1.
+- current-version test notes: TestPruningFollowsTheChainsCurrentBlockVersion uses POWScores [1,1,1,1] (header validation treats DAA score 0 as version 1, so an activation at 0 fails ErrWrongBlockVersion) and full-length per-version slices (checkBlockTimestampInIsolation indexes TargetTimePerBlock by version). Both GDAG-001 tests pass; TestValidateAndInsertImportedPruningPoint passes with its chain pinned to version 1.
 - fix_plan: Compute finality/pruning depth per call from a DAG-anchored version (`constants.BlockVersionForDAAScore` of the virtual selected parent's or pruning point's stored DAA score), as mergedepthmanager already does; decide explicitly which version governs a pruning point that straddles a fork. Add report-only logging of header `PruningPoint()` vs `ExpectedHeaderPruningPoint` before any enforcement. Test: two TestConsensus instances built after `ForceSetBlockVersion(1)` and `ForceSetBlockVersion(9)`, fed identical blocks past two finality intervals; assert equal `PruningPoint()`, `PruningPointByIndex` lists and `VirtualFinalityPoint()`.
 - tests: domain+app -tags=ci suite green (after pinning TestValidateAndInsertImportedPruningPoint to version 1); domain/consensus/depth_construction_time_test.go reproduces before the fix: identical 200-block chain, consensus built at global version 1 picks pruning point blue score 150, one built via NewConsensus at global version 9 picks 120, and virtual finality points differ (NewTestConsensus forces the global to 1, so the second node must come from NewConsensus)
 - commit: ee22f57e9
 
-## HTN-002
+## GDAG-002
 - title: UTXO validity depends on the node's local pruning-point baseline ("inherited offset" toleration)
 - status: needs_human
 - severity: critical
@@ -48,7 +48,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - fix_plan: Needs a maintainer decision because every current mainnet node may be tolerant. Direction: make validity independent of local baseline health; refuse to import or serve a set that does not match its header; replace per-node toleration with a coordinated rebaseline (checkpointed pruning point + UTXO commitment shipped in a release). Interim: expose `UTXOSetHealth` and tolerated-failure counts over RPC to measure the split. Test: consensus A imports a pruning-point set with one entry removed, consensus B clean; mine a block on A, insert into both; today A=UTXOValid, B=DisqualifiedFromChain.
 - decision (user, 2026-09-15, second): use the fix_plan if it is the best option.
 - measured 2026-09-15 (utxoforensics (built at 7c45a617c) on a copy (/mnt/data/.gdag5-forensics-copy) of the gdag5 mainnet datadir, taken after a clean SIGINT shutdown on 2026-09-15 07:33): -pphistory - the served pruning point bucket (21,679,714 entries) hashes to the current pruning point [2809]'s STORED multiset 1437ecba..., which does not match that point's header commitment dc0a1e17... - this node runs on an offset baseline, i.e. the tolerant mode. Recommendation: the fix_plan's removal of toleration is not safe to apply now (it would disqualify this node's chain); its rebaseline needs a maintainer-chosen checkpoint (pruning point + UTXO commitment), which cannot be invented here.
-- REPRODUCED 2026-09-15 (fix_plan test, scratchpad/htn002/offset_baseline_split_test.go, not committed - it documents today's split): a syncee imports the syncer's pruning point with one UTXO entry changed by one sompi. ValidateAndInsertImportedPruningPoint ACCEPTS it (commitment check disabled); the syncee reports an offset baseline (checked=true, verified=false) and accepts the syncer's later blocks as Valid. A block mined on the tolerant syncee is Valid on the syncee and DisqualifiedFromChain on the strict genesis-synced syncer, with no insert error on either - deterministic on mainnet and testnet params. So an honest miner on a tolerant node produces blocks strict nodes reject, and any peer can put a node into the tolerant mode by serving it a changed pruning point set.
+- REPRODUCED 2026-09-15 (fix_plan test, scratchpad/gdag002/offset_baseline_split_test.go, not committed - it documents today's split): a syncee imports the syncer's pruning point with one UTXO entry changed by one sompi. ValidateAndInsertImportedPruningPoint ACCEPTS it (commitment check disabled); the syncee reports an offset baseline (checked=true, verified=false) and accepts the syncer's later blocks as Valid. A block mined on the tolerant syncee is Valid on the syncee and DisqualifiedFromChain on the strict genesis-synced syncer, with no insert error on either - deterministic on mainnet and testnet params. So an honest miner on a tolerant node produces blocks strict nodes reject, and any peer can put a node into the tolerant mode by serving it a changed pruning point set.
 - decision (user, 2026-09-15, third): the import commitment check cannot be turned back on - no node serves a correct (commitment-matching) pruning point set. Stays needs_human.
 - decision (user, 2026-09-19): keep the tolerance as-is; do not act on this yet. Asked in a survey of all
   open needs_human issues (see AGENT_STATE.md 2026-09-19) - explicitly deferred, not closed. Stays
@@ -68,7 +68,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
     38c2ba58...).
   - 06:40:21 "the UTXO set this node now serves does NOT match the chain's commitment for it. Every
     peer that syncs from this node inherits this set, gap included." - i.e. this node is now a source
-    of the same corruption it received, which is HTN-005's half of the loop.
+    of the same corruption it received, which is GDAG-005's half of the loop.
   Mechanism, restated for the operator question: MuHash is homomorphic, so the import offset carries
   unchanged into every block resolved forward. Each block's recomputed UTXO commitment therefore
   differs from what its miner committed to, validateUTXOCommitment raises a RuleError, and
@@ -83,7 +83,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - tests: not run
 - commit: uncommitted
 
-## HTN-003
+## GDAG-003
 - title: Consensus rules read the process-global block version, so rule selection depends on message order, IBD and uptime
 - status: fixed
 - severity: high
@@ -105,9 +105,9 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
     - (b) IBD from a pruning point before D replays pre-fork blocks under post-fork rules.
     - (c) After a restart, a SubmitBlock of a v9 block with mass in (500k, 1M] is rejected as too heavy.
   - `checkBlockVersion` (domain/consensus/processes/blockvalidator/block_header_in_isolation.go:71) validates the header version, but none of the rules above use the header version.
-- decision (user, 2026-09-15): each block's own version - derive the version from the block's own DAA score (the selected parent's for virtual), as mergedepthmanager and coinbasemanager already do, for GHOSTDAG K / anticone size, block mass, DAA window and target time, tip ordering and accepted-ID merkle sorting. (HTN-001's finality/pruning depth deliberately follows the chain's current version instead.)
+- decision (user, 2026-09-15): each block's own version - derive the version from the block's own DAA score (the selected parent's for virtual), as mergedepthmanager and coinbasemanager already do, for GHOSTDAG K / anticone size, block mass, DAA window and target time, tip ordering and accepted-ID merkle sorting. (GDAG-001's finality/pruning depth deliberately follows the chain's current version instead.)
 - progress (rule by rule, one commit each):
-  - GHOSTDAG dynamic K / anticone bound: committed e21594e04 (domain+app suite 69 ok). Version from the selected parent's computed DAA score (block's own DAA score does not exist yet when coloring). Repro TestGHOSTDAGColoringFollowsTheBlocksOwnVersion: global 9 recolored a stored v1 merge block 2 blues/0 reds/blue score 4 vs 1/1/3. Pruning proof GHOSTDAG managers keep the global (HTN-009).
+  - GHOSTDAG dynamic K / anticone bound: committed e21594e04 (domain+app suite 69 ok). Version from the selected parent's computed DAA score (block's own DAA score does not exist yet when coloring). Repro TestGHOSTDAGColoringFollowsTheBlocksOwnVersion: global 9 recolored a stored v1 merge block 2 blues/0 reds/blue score 4 vs 1/1/3. Pruning proof GHOSTDAG managers keep the global (GDAG-009).
   - block mass + accepted-ID merkle sorting: committed 12f307e87 (suite green; merkle test mutation-checked against the global read). TestBlockMassLimitFollowsTheBlocksOwnVersion failed before the fix (700k version-5 block rejected with the global at 1; the old error also printed the whole limits table). TestAcceptedIDMerkleRootOrderFollowsTheBlocksOwnVersion targets the new calculateAcceptedIDMerkleRoot(data, blockVersion) signature, so before the fix it only failed to compile.
   - difficulty window/target time: committed e16ca9659 (suite 69 ok). TestRequiredDifficultyFollowsTheBlocksOwnVersion failed before the fix (same v1 block: 173b69c3 at global 1 vs 1e7fffff at 9 on mainnet; 1801855e vs 1f0346dc on testnet).
   - difficulty window: committed (see above). Virtual parents limit + tip ordering: committed e99d965c7 (suite 69 ok). TestVirtualParentsFollowTheNextBlocksVersion failed before the fix: global 9 on a version-1 chain built a 12-parent template (limit 10) that the node rejected with ErrTooManyParents.
@@ -122,7 +122,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
     - non-consensus, direct reads (note only): factory.go:164/170 PruningDepth/FinalityDepth and :794 DAA window - cache sizes only; validate_and_insert_block.go:205 hashrate debug log; consensus.go expectedDAAWindowDurationInMilliseconds - IsNearlySynced threshold (tx relay/mining gate; v1 window ~44 min until the global is raised after a restart); mempool/config.go blocksPerSecond - mempool expiry conversion (same restart window); mempool/config.go:95 MaximumMassPerBlock - set, never read; blocktemplatebuilder.go:149 and txselection.go:160 subnetwork sort below v5 - harmless (native-only mempool); blocktemplatebuilder.go:234 calcTxValue mass weighting - selection weighting only.
     - app layer, policy (note only): ibd_with_headers_proof.go:159 headers-proof IBD decision uses PruningDepth() of the global just raised from the relay block's unvalidated DAA score; submit_block.go:98 validatePoW gate and :155 DAA window staleness check; estimate_network_hashes_per_second.go:47 window cap; handle_pruning_point_and_its_anticone_requests.go:74/:121 slice capacity hints.
     - tools/tests: cmd/utxoforensics (reproduces the construction-time depths on purpose), testutils/for_all_nets.go.
-  - not this issue: HTN-010 trusted-data window/K (fixed 0765d2186); HTN-009 proof validation coloring (still open).
+  - not this issue: GDAG-010 trusted-data window/K (fixed 0765d2186); GDAG-009 proof validation coloring (still open).
 - repro: static
 - fix_plan: Pass each block's own version (`BlockVersionForDAAScore(powScores, header.DAAScore())`, or the selected parent's for virtual) into GHOSTDAG, merkle-root, mass, DAA-window and ordering code; remove ambient reads from domain/consensus/processes (mergedepthmanager and coinbasemanager already follow this pattern); add a staticcheck/grep gate that forbids `GetBlockVersion()` there. Test: simnet-style POWScores with a fork at D; insert X (DAA < D) before vs after a block with DAA >= D on two instances; compare X's GHOSTDAG data and descendants' selected parents.
 - tests: per-rule repro tests named in the progress block (each failed before its fix or was mutation-checked); domain+app -tags=ci suite green before each sub-commit
@@ -130,7 +130,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - restart window note (2026-09-15, not fixed): the nearly-synced threshold and mempool expiry conversion use version-1 values only until the global is raised - by the first relayed block (handle_relay_invs.go:310), the start of IBD (ibd.go:96) or the first template build (block_builder.go:117/254). On a connected node that is seconds; the global cannot be pushed beyond the chain's version on mainnet/testnet, which are already at their highest version. Not worth a change.
 - commit: e21594e04, 12f307e87, e16ca9659, e99d965c7, 04737e5cc, 4bd7553d3 (sub-commits)
 
-## HTN-004
+## GDAG-004
 - title: UTXO diff conflict tolerance makes restorePastUTXO depend on each node's diff-child path
 - status: open
 - severity: high
@@ -148,11 +148,11 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - fix_plan: Build a DAG where a coinbase-ID collision or a restamped outpoint is touched by both branches of a reorg; compare the `RestorePastUTXOSetIterator` multiset for the same block on a node that saw the reorg and on one fed only the final chain. If they differ, replace the tolerance with exact diff algebra keyed on (outpoint, entry) and an explicit restamp representation.
 - decision (user, 2026-09-15): attempt a repro (test only, no code change) - reorg DAG touching a colliding or restamped outpoint from both branches; compare reconstructions.
 - decision (user, 2026-09-15, second): test coinbase-ID collisions.
-- tests: repro attempts 2026-09-15, not reproduced (test only): (1) TestRelayedBlockVerdictsAgree seeds 100-139 (40 seeds) - no verdict disagreement; (2) scratchpad/htn004/reorg_reconstruction_order_test.go - two branches merge the same transaction at different heights (restamp) and each spends its output with a different transaction, grown in alternating stages; observers receive the same blocks flip-flopping the tip 5 times, P-branch-first and R-branch-first; 20 attempts, 51 past-UTXO reconstructions compared per attempt: identical multisets, all matching header commitments, same final tip, no conflicting verdicts (only expected UTXOPendingVerification on the node that never had the losing branch selected). Coinbase-ID collisions not exercised.
+- tests: repro attempts 2026-09-15, not reproduced (test only): (1) TestRelayedBlockVerdictsAgree seeds 100-139 (40 seeds) - no verdict disagreement; (2) scratchpad/gdag004/reorg_reconstruction_order_test.go - two branches merge the same transaction at different heights (restamp) and each spends its output with a different transaction, grown in alternating stages; observers receive the same blocks flip-flopping the tip 5 times, P-branch-first and R-branch-first; 20 attempts, 51 past-UTXO reconstructions compared per attempt: identical multisets, all matching header commitments, same final tip, no conflicting verdicts (only expected UTXOPendingVerification on the node that never had the losing branch selected). Coinbase-ID collisions not exercised.
 - decision (user, 2026-09-15): commit the reorg test as a regression guard and keep the issue open (coinbase-ID collisions untested).
 - commit: f883de582 (test only: domain/consensus/reorg_reconstruction_order_test.go; no fix)
 
-## HTN-005
+## GDAG-005
 - title: Served pruning-point UTXO set is a node-local construction and is never enforced against its commitment
 - status: needs_human
 - severity: high
@@ -162,34 +162,34 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
   - domain/consensus/processes/pruningmanager/pruningmanager.go:2005-2061 — `pickConsistentPruningPointDiff` chooses by comparing against the node's own per-block multiset, and applies the primary diff anyway when neither matches (:2057-2061).
   - domain/consensus/processes/pruningmanager/pruningmanager.go:2136-2144 — `validateUTXOSetFitsCommitment` only warns unless the hidden sanity flag is set.
   - domain/consensus/consensus.go:864-888 — `GetPruningPointUTXOs` serves the bucket after checking only the pruning point hash.
-  - Different peers can hand an IBD node different sets under the same pruning point hash; the importer then tolerates the mismatch (HTN-002).
-- triage 2026-09-15: the fix_plan's first step (refuse to serve a bucket that does not hash to its commitment) would stop every node serving today: updatePruningPoint's own comment says no node currently holds a set matching its header, which is why the commitment check only warns. Depends on the HTN-002 measurement; needs_human.
+  - Different peers can hand an IBD node different sets under the same pruning point hash; the importer then tolerates the mismatch (GDAG-002).
+- triage 2026-09-15: the fix_plan's first step (refuse to serve a bucket that does not hash to its commitment) would stop every node serving today: updatePruningPoint's own comment says no node currently holds a set matching its header, which is why the commitment check only warns. Depends on the GDAG-002 measurement; needs_human.
 - repro: static
 - fix_plan: Refuse to serve a bucket that does not hash to the header commitment (return an error so the IBD peer tries another node); make the diff method deterministic (one method, fail if its data is missing, recompute from restorePastUTXO otherwise). Test: two nodes that reach the same pruning point via different histories (one deleted acceptance data, one did not) must produce identical bucket multisets.
 - decision (user, 2026-09-15): not yet - the commitment is failing and the cause must be known first.
 - measured 2026-09-15 (utxoforensics (built at 7c45a617c) on a copy (/mnt/data/.gdag5-forensics-copy) of the gdag5 mainnet datadir, taken after a clean SIGINT shutdown on 2026-09-15 07:33): -virtualcheck - virtual's materialised UTXO table (21,631,594 entries, hash 0ebe89cd...) DISAGREES with virtual's stored multiset (12e1ad59...): a local drift between the table (RPC balances, served sets) and the multiset (block templates). -commitmentscan 400000 - 83,074 readable chain blocks: 6,533 stored multisets match their header, 76,541 differ; the tip 02e7be07... agrees; oldest divergence in window at DAA 226452612. -pphistory - bucket equals the stored multiset of pruning point [2809] (not stale), stored != header. Cause not yet known; next: -stampcheck on the copy.
 - measured 2026-09-15 (same copy): -stampcheck (400,000 chain blocks back; 83,074 with acceptance data) - 415,037 unspent created coins checked, 415,025 stamps agree with this node's own acceptance data, 12 CONTRADICT it: all outputs of two transactions (9d089687...:0-5 accepted by ed02e919... at DAA 226476488, virtual holds 226476490; cbefb035...:0-3 accepted by f17ced69... at DAA 226476458, virtual holds 226476459) - stamps 1-2 too high, the same signature the intersectionWithRemainderHavingDAAScoreInPlace comment reports from earlier mainnet measurement. Each such coin is a SerializeUTXO preimage no correct node reproduces, so the commitment cannot match while they exist. Candidate cause for the virtual table vs multiset disagreement; not yet traced to code.
-- trace 2026-09-15 (copy + node log): both wrong-stamp coins are COINBASE outputs of the accepting chain block's selected parent (9d089687 = coinbase of 216864f0, accepted by chain child ed02e919 at DAA 226476488, virtual table holds 226476490; cbefb035 = coinbase of aefe3353, accepted by f17ced69 at 226476458, table holds 226476459). A selected parent's coinbase is accepted only by its chain child, so the higher stamp is virtual's: while the parent was virtual's selected parent, virtual also merged sibling tips, its DAA score ran ahead, and it accepted that coinbase at its own score; the later restamp to the chain child's score never reached the materialised table. Not crash-split: commitVirtualUTXODiff writes inside the same DB transaction as multiset/acceptance data, and f17ced69 was accepted at 20:26:15 on 2026-09-14, 13 s before the next process start, on 9d54ad3b1 - which already contains the restamp fixes 6df1cdaa4/d41041a50/e8d81ddb5. (The node's restarts at 20:26 and 20:39 were hard stops: no shutdown lines; only the 07:33 SIGINT shut down cleanly.) Block ed02e919's own header commitment matches neither stamping rule on this node. Next: consensus test of a selected parent + sibling tip + chain child, asserting the table stamp and table-vs-multiset (earlier HTN-004 tests compared diff-chain reconstructions, never the materialised table).
+- trace 2026-09-15 (copy + node log): both wrong-stamp coins are COINBASE outputs of the accepting chain block's selected parent (9d089687 = coinbase of 216864f0, accepted by chain child ed02e919 at DAA 226476488, virtual table holds 226476490; cbefb035 = coinbase of aefe3353, accepted by f17ced69 at 226476458, table holds 226476459). A selected parent's coinbase is accepted only by its chain child, so the higher stamp is virtual's: while the parent was virtual's selected parent, virtual also merged sibling tips, its DAA score ran ahead, and it accepted that coinbase at its own score; the later restamp to the chain child's score never reached the materialised table. Not crash-split: commitVirtualUTXODiff writes inside the same DB transaction as multiset/acceptance data, and f17ced69 was accepted at 20:26:15 on 2026-09-14, 13 s before the next process start, on 9d54ad3b1 - which already contains the restamp fixes 6df1cdaa4/d41041a50/e8d81ddb5. (The node's restarts at 20:26 and 20:39 were hard stops: no shutdown lines; only the 07:33 SIGINT shut down cleanly.) Block ed02e919's own header commitment matches neither stamping rule on this node. Next: consensus test of a selected parent + sibling tip + chain child, asserting the table stamp and table-vs-multiset (earlier GDAG-004 tests compared diff-chain reconstructions, never the materialised table).
 - repro attempt 2026-09-15: TestVirtualTableRestampsTheSelectedParentsCoinbase (committed 59a6764e0, test only) - selected parent P plus sibling tip X, then chain child B of P: virtual accepts P's coinbase at virtual's DAA (7), and once B (DAA 6) is the selected tip the table is restamped to 6 and hashes to virtual's multiset on mainnet and testnet params. Does NOT reproduce the mainnet stamps (which had more merged siblings and relay-order resolution). Mutation check: applying the table diff's additions before its removals makes it fail (coin gone), so it guards the table restamp path. Running: TestRelayedBlockVerdictsAgree extended locally (work copy, not committed) with a per-node virtual table vs multiset check, seeds 200-219.
 - trace 2026-09-15 (cont.): the two wrong-stamp cases differ. 216864f0 (selected parent whose coinbase 9d089687 is +2) and its chain child ed02e919 both match NEITHER stamping rule against their headers - an offset stretch where the inherited-offset tolerance may be involved. aefe3353 (selected parent whose coinbase cbefb035 is +1) and its chain child f17ced69 BOTH match their headers under the merging-block rule - per-block multisets were correct and neither block was tolerated, yet virtual's table kept the coinbase at virtual's old DAA score. So the table drift happened without the tolerance path. f17ced69 was inserted 13 s before a hard stop of the node (20:26:15 vs next start 20:26:28). Relay simulation with a per-node table vs multiset check (seeds 200-219, ~70 blocks each): 0 disagreements.
-- hypothesis 2026-09-15 (unconfirmed, being tested): virtual resolution is not one atomic commit. ResolveVirtual commits (1) the resolve staging area (statuses; chain blocks' UTXO diff child temporarily their selected parent), then (2) ReverseUTXODiffs rewrites each chain block's diff in its OWN commit (commitUTXODiffInSeparateStagingArea, one per block), then (3) the virtual update (table, multiset, selected tip diff). A hard kill after (1) or during (2) - this node was hard-killed repeatedly (e.g. 2026-09-14 20:26 and 20:39) - may leave blocks Valid with a half-reversed diff chain; if the retry finds nothing to resolve and gets no reversal data, the reversal is never finished and later virtual updates compose diffs from different bases, the one condition under which the HTN-004 tolerances engage. Longer relay simulation (5 seeds x ~320 blocks, table check) is clean, consistent with a crash-only cause. Same design exists upstream in kaspad.
+- hypothesis 2026-09-15 (unconfirmed, being tested): virtual resolution is not one atomic commit. ResolveVirtual commits (1) the resolve staging area (statuses; chain blocks' UTXO diff child temporarily their selected parent), then (2) ReverseUTXODiffs rewrites each chain block's diff in its OWN commit (commitUTXODiffInSeparateStagingArea, one per block), then (3) the virtual update (table, multiset, selected tip diff). A hard kill after (1) or during (2) - this node was hard-killed repeatedly (e.g. 2026-09-14 20:26 and 20:39) - may leave blocks Valid with a half-reversed diff chain; if the retry finds nothing to resolve and gets no reversal data, the reversal is never finished and later virtual updates compose diffs from different bases, the one condition under which the GDAG-004 tolerances engage. Longer relay simulation (5 seeds x ~320 blocks, table check) is clean, consistent with a crash-only cause. Same design exists upstream in kaspad.
 - confirmed in code 2026-09-15: resolve_block_status.go ResolveBlockStatus returns (stored status, nil reversal data) when a chain has no unverified blocks left, and ResolveVirtual only calls ReverseUTXODiffs when reversal data is non-nil - so a node killed after the resolve commit and before the reversal/virtual commits never finishes that reversal on retry. Crash-injection test running (work copy).
 - crash repro 2026-09-15 (work copy, not committed): kill simulated right after the ResolveVirtual status commit on a plain 6+5 block chain, then a normal ResolveVirtual retry - virtual table still hashes to virtual's multiset and all 11 chain blocks' restored pasts match their headers (mainnet and testnet params). That kill point does NOT reproduce on a plain chain; testing the after-reversal kill point and a sibling tip at the resolution boundary next.
-- crash repro 2026-09-15 (cont., work copy, scratchpad/htn005/interrupted_virtual_resolution_test.go): both kill points - right after the ResolveVirtual status commit, and after a full ReverseUTXODiffs but before the virtual update - with a sibling tip merged by virtual at the resolution boundary (so the resolution carries a selected-parent coinbase restamp): table == multiset and every chain block's restored past matches its header on mainnet and testnet params. Clean kill points between ResolveVirtual's commits do NOT reproduce. Still untested: a kill in the middle of ReverseUTXODiffs (needs a hook), pruning point advancement, headers-proof IBD, and blocks accepted under the inherited-offset tolerance on an offset baseline (the HTN-002 fix_plan test: import a pruning point set with one entry changed).
-- repro attempt 2026-09-15: the same offset-baseline syncee (tolerant mode, HTN-002 test) keeps its virtual UTXO table hashing to its multiset after syncing and five more blocks - the tolerance path alone does not produce the table drift in this shape.
-- repro attempt 2026-09-15 (scratchpad/htn005/pruning_advance_table_test.go, not committed): 150 rounds with sibling merges every third round and finality depth 5 - 37 pruning point advancements - virtual table matched virtual's multiset after every block on mainnet and testnet params. Pruning advancement alone does not reproduce. Not reproduced so far: simple restamp, relay simulation (25 seeds incl. 5 x ~320 blocks), kill after status commit, kill after reversal, tolerant offset baseline, pruning advancement. Remaining: a kill in the middle of ReverseUTXODiffs (needs a hook in consensus code), headers-proof IBD against a real peer set, and the history of this particular datadir (Exodus imports, earlier binaries).
+- crash repro 2026-09-15 (cont., work copy, scratchpad/gdag005/interrupted_virtual_resolution_test.go): both kill points - right after the ResolveVirtual status commit, and after a full ReverseUTXODiffs but before the virtual update - with a sibling tip merged by virtual at the resolution boundary (so the resolution carries a selected-parent coinbase restamp): table == multiset and every chain block's restored past matches its header on mainnet and testnet params. Clean kill points between ResolveVirtual's commits do NOT reproduce. Still untested: a kill in the middle of ReverseUTXODiffs (needs a hook), pruning point advancement, headers-proof IBD, and blocks accepted under the inherited-offset tolerance on an offset baseline (the GDAG-002 fix_plan test: import a pruning point set with one entry changed).
+- repro attempt 2026-09-15: the same offset-baseline syncee (tolerant mode, GDAG-002 test) keeps its virtual UTXO table hashing to its multiset after syncing and five more blocks - the tolerance path alone does not produce the table drift in this shape.
+- repro attempt 2026-09-15 (scratchpad/gdag005/pruning_advance_table_test.go, not committed): 150 rounds with sibling merges every third round and finality depth 5 - 37 pruning point advancements - virtual table matched virtual's multiset after every block on mainnet and testnet params. Pruning advancement alone does not reproduce. Not reproduced so far: simple restamp, relay simulation (25 seeds incl. 5 x ~320 blocks), kill after status commit, kill after reversal, tolerant offset baseline, pruning advancement. Remaining: a kill in the middle of ReverseUTXODiffs (needs a hook in consensus code), headers-proof IBD against a real peer set, and the history of this particular datadir (Exodus imports, earlier binaries).
 - decision (user, 2026-09-15): add a test-only hook to simulate a kill in the middle of ReverseUTXODiffs.
 - crash repro 2026-09-15 (mid-reversal, with the user-approved test-only hook: unexported reverseUTXODiffsInterruptHook set via export_test.go): TestReverseUTXODiffsInterruptedMidway kills ReverseUTXODiffs after 1..5 committed diffs (6 completes) on the sibling-tip shape, then retries ResolveVirtual: every kill point leaves virtual on the resolved tip, table == multiset, and every chain block's restored past matches its header, on mainnet and testnet params. Why: a half-reversed diff chain is still a consistent diff-child forest (unreversed blocks keep valid diffs to their selected parents), so the interruption costs restore speed, not correctness. All crash windows in virtual resolution are ruled out as the cause in this shape. Being committed as a guard.
 - tests: domain/consensus/processes/consensusstatemanager TestReverseUTXODiffsInterruptedMidway passes (every kill point recovers); package green with and without -tags=ci; full go test ./... green before commit
-- commit: 71358964b (test-only interrupt hook + test; not the cause - HTN-005 stays needs_human)
+- commit: 71358964b (test-only interrupt hook + test; not the cause - GDAG-005 stays needs_human)
 
-## HTN-006
+## GDAG-006
 - title: IBD adopts the peer's pruning point list and header-claimed blue score/work without validation
 - status: open
 - severity: high
 - area: ibd
 - evidence:
-  - app/protocol/flows/v11/blockrelay/ibd_with_headers_proof.go:479-486 and domain/consensus/processes/blockprocessor/validate_and_insert_imported_pruning_point.go:13-29 — `IsValidPruningPoint` and `ArePruningPointsInValidChain` are commented out, so the IBD node imports whatever list `ImportPruningPoints` receives (domain/consensus/processes/consensusstatemanager/import_pruning_utxo_set.go:384-402), including the serving peer's HTN-001 lineage.
+  - app/protocol/flows/v11/blockrelay/ibd_with_headers_proof.go:479-486 and domain/consensus/processes/blockprocessor/validate_and_insert_imported_pruning_point.go:13-29 — `IsValidPruningPoint` and `ArePruningPointsInValidChain` are commented out, so the IBD node imports whatever list `ImportPruningPoints` receives (domain/consensus/processes/consensusstatemanager/import_pruning_utxo_set.go:384-402), including the serving peer's GDAG-001 lineage.
   - domain/consensus/processes/pruningmanager/pruningmanager.go:676 — even when used, `IsValidPruningPoint` accepts depth `pruningDepth-1`.
   - domain/consensus/processes/pruningproofmanager/pruningproofmanager.go:1155-1164 — level-0 GHOSTDAG data of proof blocks is overwritten with `header.BlueScore()` / `header.BlueWork()`.
   - domain/consensus/processes/blockvalidator/block_header_in_context.go:94 and :100 — the header blue-work and blue-score checks are disabled ("after finding reason for the issues with the blocks"), which suggests mainnet headers disagree with computed values.
@@ -197,8 +197,8 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - repro: static
 - fix_plan: Measure first: offline scan (utxoforensics on a datadir copy) counting blocks where header BlueScore/BlueWork != stored GHOSTDAG data. Then re-enable pruning-point validity checks in report-only mode during IBD, and stop overriding with header values when they disagree with the proof's own GHOSTDAG. Test: headers-proof IBD node vs genesis-synced node on the same DAG; compare GHOSTDAG blue score of the pruning point and the next two pruning points chosen.
 - decision (user, 2026-09-15): run utxoforensics on /mnt/data/gdag5 after shutting down the node; no code changes before that.
-- measured 2026-09-15 (utxoforensics (built at 7c45a617c) on a copy (/mnt/data/.gdag5-forensics-copy) of the gdag5 mainnet datadir, taken after a clean SIGINT shutdown on 2026-09-15 07:33): -depthaudit 400000 - the pruning depth bracket implied by mined headers is EMPTY ((205387, 136884]), so headers in range were not produced with a single pruning depth (both 185798 and 136882 ruled out) - mainnet evidence of the HTN-001 disparity; 111,479 of 247,553 scanned headers commit to a pruning point this node does not hold (peers on different pruning point lineages). Recent pruning point blue scores are not near multiples of either 86400 or 54000. Header BlueScore/BlueWork vs stored GHOSTDAG data is NOT measured: utxoforensics has no such check (needs a tool-only addition).
-- measured 2026-09-15 (same copy, new utxoforensics -headerghostdagscan 400000): 247,553 retained selected-chain blocks, 0 unreadable: 82,558 header and stored GHOSTDAG agree; 154,799 differ in blue score AND blue work; 10,196 differ in blue work only; header minus stored blue score in [-8, 3]; mismatches span the whole retained chain (oldest chain index 1, DAA 226073568; newest 15 blocks below the tip, DAA 226677770). This node's GHOSTDAG results differ from what most recent blocks' miners committed - consistent with nodes coloring under different K/version rules (HTN-001/003); which side is right is not established. The disabled header BlueScore/BlueWork checks are load-bearing today: re-enabling them would reject most recent blocks on this node. Do not re-enable without a coordinated rule decision.
+- measured 2026-09-15 (utxoforensics (built at 7c45a617c) on a copy (/mnt/data/.gdag5-forensics-copy) of the gdag5 mainnet datadir, taken after a clean SIGINT shutdown on 2026-09-15 07:33): -depthaudit 400000 - the pruning depth bracket implied by mined headers is EMPTY ((205387, 136884]), so headers in range were not produced with a single pruning depth (both 185798 and 136882 ruled out) - mainnet evidence of the GDAG-001 disparity; 111,479 of 247,553 scanned headers commit to a pruning point this node does not hold (peers on different pruning point lineages). Recent pruning point blue scores are not near multiples of either 86400 or 54000. Header BlueScore/BlueWork vs stored GHOSTDAG data is NOT measured: utxoforensics has no such check (needs a tool-only addition).
+- measured 2026-09-15 (same copy, new utxoforensics -headerghostdagscan 400000): 247,553 retained selected-chain blocks, 0 unreadable: 82,558 header and stored GHOSTDAG agree; 154,799 differ in blue score AND blue work; 10,196 differ in blue work only; header minus stored blue score in [-8, 3]; mismatches span the whole retained chain (oldest chain index 1, DAA 226073568; newest 15 blocks below the tip, DAA 226677770). This node's GHOSTDAG results differ from what most recent blocks' miners committed - consistent with nodes coloring under different K/version rules (GDAG-001/003); which side is right is not established. The disabled header BlueScore/BlueWork checks are load-bearing today: re-enabling them would reject most recent blocks on this node. Do not re-enable without a coordinated rule decision.
 - measured 2026-10-03 (`utxoforensics -pplistcheck` on a mainnet datadir copy, output in `c5-runs/pplistcheck-2026-10-03.txt`): 2,902 stored pruning points, every header held. A pruning point's header normally commits to the stored point 3 indices back (1,812 cases), and 113 skip an index. **786 (27%) commit to a pruning point this node never stored** (another lineage). Indices 0-498 align perfectly. The first foreign commitment is index 499 at DAA 44,787,511, just after v5 activated at DAA 43,334,184, and the rate stays between 20% and 45% per 250 indices up to today. So no list check can pass over all of mainnet history: one can only validate pruning points mined under an enforced header pruning point rule, from an anchor onward.
 - defect (2026-10-03): `ArePruningPointsInValidChain`, run once `ValidateIBDPruningListVersion` is active, failed whatever the data. It walked the selected chain from the headers selected tip to genesis and collected every header's `PruningPoint()`, including genesis' own header, which commits to the zero hash. The expected list became `[genesis, 0000..., genesis, pp1, ...]`, and it returned an error at index 1 on a pristine 200-block chain. On a pruned node, or one synced from a headers proof, the walk reaches virtual genesis before genesis and asks for its header. Separately, `IsValidPruningPoint` subtracted blue scores as uint64, so a pruning point scored above the tip wrapped around and passed the depth check. Testnet scheduled the list gate at version 12, which activates at DAA 1,534,673, so every headers-proof IBD on testnet would have failed after that score. The gate is unscheduled on `quantum-safe-signatures` until the rewrite below is in.
 - fix (2026-10-03): `ArePruningPointsInValidChain(stagingArea, anchorBlockVersion)` walks the pruning point headers instead. The headers above the current pruning point must commit to it. Then each stored entry, newest first, must match a pending header commitment or be a gap. A matched entry's own commitment becomes pending, and its header blue score must be below the newer matched entry's. A commitment must be found within `2*ceil(pruningDepth/finalityDepth)` indices below the entry that made it (6 on mainnet, the largest skip measured), or it is foreign and the list fails. Gaps are tolerated but never followed. Commitments are followed only down to the anchor, the first matched entry whose block version, derived from its DAA score, is below `anchorBlockVersion`. The walk also stops at genesis. A wrong list returns `(false, nil)`, and an error means a read fault. The caller passes the version header pruning points are enforced from: `HeaderPruningPointVersion` on `quantum-safe-signatures`. `v2.17.4+` has no such gate, so its anchor is unreached and only the current pruning point is checked against the headers above it. `IsValidPruningPoint` now fails a pruning point scored above the tip.
@@ -207,7 +207,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - tests: not run
 - commit: uncommitted
 
-## HTN-007
+## GDAG-007
 - title: Header difficulty (bits) is never validated against the required difficulty
 - status: open
 - severity: high
@@ -219,14 +219,14 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
   - Not a split, since every node accepts the same thing, but any bits up to powMax are valid; this weakens the blue-work comparisons that IBD and pruning proofs rely on.
 - repro: static
 - fix_plan: Needs a coordinated activation (a version-gated check) because historical blocks may not satisfy it. Measure first with a report-only comparison of header bits vs `RequiredDifficulty` on a datadir copy. Test: block with bits = powMax on a synced TestConsensus must be rejected after activation.
-- decision (user, 2026-09-15): same as HTN-006 - measure with utxoforensics on /mnt/data/gdag5 first; needs testing before re-enabling.
-- measured 2026-09-15: nothing yet - utxoforensics has no header bits vs RequiredDifficulty check; that needs a difficulty computation over each block's window (tool-only addition, larger than the HTN-006 check).
+- decision (user, 2026-09-15): same as GDAG-006 - measure with utxoforensics on /mnt/data/gdag5 first; needs testing before re-enabling.
+- measured 2026-09-15: nothing yet - utxoforensics has no header bits vs RequiredDifficulty check; that needs a difficulty computation over each block's window (tool-only addition, larger than the GDAG-006 check).
 - tool 2026-09-15: utxoforensics -difficultyscan N (committed ae82b01cb, read-only) builds a difficulty manager over a copied datadir the way the factory wires level 0 and compares each selected-chain header's bits with RequiredDifficulty (current per-version window rules; mismatches broken down by the header's DAA-derived version). First run on the gdag5 copy: the newest 300 chain blocks (version 9) all EQUAL their required difficulty (~57 ms/block). 20,000-block scan running.
 - measured 2026-09-15 (gdag5 copy): -difficultyscan 20000 - all 20,000 newest selected-chain blocks (version 9, DAA ~226.66M-226.68M) have header bits EQUAL to RequiredDifficulty, 0 easier, 0 harder, 0 unreadable. Recent mainnet blocks would pass a bits check; older eras (earlier versions, other window rules) are not measured yet.
 - tests: not run
 - commit: uncommitted
 
-## HTN-008
+## GDAG-008
 - title: Non-MissingTxOut errors while populating inputs are silently dropped, leaving the block UTXO-valid
 - status: fixed
 - severity: medium
@@ -241,7 +241,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - tests: consensusstatemanager/dropped_input_error_test.go (stub state store returning a database error: validation returned nil before the fix); consensusstatemanager package -tags=ci, vet, gofmt, staticcheck pass
 - commit: 34b2a9c3d
 
-## HTN-009
+## GDAG-009
 - title: Pruning proof validation and application color historical headers with the ambient (tip) version rules
 - status: fixed
 - severity: medium
@@ -250,14 +250,14 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
   - domain/consensus/processes/pruningproofmanager/pruningproofmanager.go:484 and :1141 — GHOSTDAG runs on proof headers from every era with the global version (set to the tip by ibd_with_headers_proof.go:19), so pre-v6 headers get dynamic K (domain/consensus/processes/ghostdagmanager/ghostdag.go:64).
   - domain/consensus/processes/pruningproofmanager/pruningproofmanager.go:648-693 — blue work is then compared against the local DAG's GHOSTDAG data, which was computed under different rules.
   - Effect: acceptance depends on local state and on the rule mix; the selected tip can fail ErrPruningProofSelectedTipIsNotThePruningPoint and stall IBD, depending on the peer.
-- decision (user, 2026-09-15): per-header version now - color each pruning-proof header by its own DAA-derived version (the proof GHOSTDAG managers get the activation table; with no DAA store they use the selected parent header's DAA score), shipped in the same coordinated release as HTN-001/003. Accepted risk: until peers upgrade, IBD between upgraded and non-upgraded nodes may fail proof validation.
+- decision (user, 2026-09-15): per-header version now - color each pruning-proof header by its own DAA-derived version (the proof GHOSTDAG managers get the activation table; with no DAA store they use the selected parent header's DAA score), shipped in the same coordinated release as GDAG-001/003. Accepted risk: until peers upgrade, IBD between upgraded and non-upgraded nodes may fail proof validation.
 - finding 2026-09-15: buildPruningPointProof only reads stored per-level GHOSTDAG data, so building is unaffected. ApplyPruningPointProof colors with the factory's level managers, which already get the activation table since e21594e04. The remaining gap is ValidatePruningPointProof: its internal managers (dagProcesses) and the target-reachability manager were built with no activation table, so a node validated a proof under the global's K and then applied it under each header's own K.
 - repro: TestProofValidationColorsHeadersByTheirOwnVersion (internal, pruningproofmanager): validation's level-0 managers color a version-1 diamond merge 2 blues/0 reds at global 9 vs 1/1 at global 1. Cannot compile pre-fix (new field); mutation-checked on a HEAD copy.
-- fix_plan: pruningProofManager gets powScores (factory passes config.POWScores) and passes them to the dagProcesses and target-reachability GHOSTDAG managers; the K-0 tmp manager stays as is. Apply after HTN-010 commits (same files).
+- fix_plan: pruningProofManager gets powScores (factory passes config.POWScores) and passes them to the dagProcesses and target-reachability GHOSTDAG managers; the K-0 tmp manager stays as is. Apply after GDAG-010 commits (same files).
 - tests: TestProofValidationColorsHeadersByTheirOwnVersion passes (mutation-checked: no activation table gives 2 blues/0 reds at global 9 vs 1/1 at 1); gofmt, vet, staticcheck clean; domain+app -tags=ci suite exit 0, 71 ok
 - commit: 4e46244df
 
-## HTN-010
+## GDAG-010
 - title: Trusted data served to IBD peers and blocks kept at pruning use ambient window size and K
 - status: fixed
 - severity: medium
@@ -267,13 +267,13 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
   - domain/consensus/processes/pruningmanager/pruningmanager.go:2430-2433 — `TrustedBlockAssociatedGHOSTDAGDataBlockHashes` walks `K[ambient]`+1 blocks; a restarted server at version 1 sends 19 GHOSTDAG entries instead of 41.
   - domain/consensus/processes/pruningmanager/pruningmanager.go:511 — `calculateBlocksToKeep` uses the window size in effect when deletion runs, so a later request can need a block that was already deleted.
   - Effect: IBD nodes receive different trusted GHOSTDAG context per server, so pruning-point anticone coloring can differ or IBD can fail.
-- triage 2026-09-15: covered by the HTN-003 per-block decision (no question needed). Window size for DAABlockWindow (consensus.BlockDAAWindowHashes) and calculateBlocksToKeep should be the one of the block's own version (selected parent's computed DAA score, matching the difficulty window). Additional finding: from version 6 a block is colored with DAGKnight dynamic K, and CalculateRank starts at k=0 and increases until a vote passes with no cap at the configured K table - so TrustedBlockAssociatedGHOSTDAGDataBlockHashes walking K[version]+1 ancestors can serve less GHOSTDAG context than the coloring used. Plan: walk max(stored DynamicK, K[version])+1 (sending more context is harmless to the syncee, which indexes into it). Fix and tests drafted in scratchpad/htn010, applied after the HTN-003 rules.
+- triage 2026-09-15: covered by the GDAG-003 per-block decision (no question needed). Window size for DAABlockWindow (consensus.BlockDAAWindowHashes) and calculateBlocksToKeep should be the one of the block's own version (selected parent's computed DAA score, matching the difficulty window). Additional finding: from version 6 a block is colored with DAGKnight dynamic K, and CalculateRank starts at k=0 and increases until a vote passes with no cap at the configured K table - so TrustedBlockAssociatedGHOSTDAGDataBlockHashes walking K[version]+1 ancestors can serve less GHOSTDAG context than the coloring used. Plan: walk max(stored DynamicK, K[version])+1 (sending more context is harmless to the syncee, which indexes into it). Fix and tests drafted in scratchpad/gdag010, applied after the GDAG-003 rules.
 - repro: TestDAABlockWindowFollowsTheBlocksOwnVersion (a version-1 block's window: 10 blocks at global 1, 39 at 9) and TestTrustedGHOSTDAGContextFollowsTheBlocksOwnK (4 vs 20 blocks of context); both failed pre-fix on a HEAD copy.
 - fix: blockversion.OfSelectedParent + Index; DAABlockWindow and calculateBlocksToKeep size windows by the block's own version; TrustedBlockAssociatedGHOSTDAGDataBlockHashes walks coloringK = max(stored DynamicK, K[own version]). Flow capacity hints still read the global (allocation only).
 - tests: both pass; build, vet, gofmt, staticcheck clean; full suite 70 ok
 - commit: 0765d2186
 
-## HTN-011
+## GDAG-011
 - title: Deletion is driven by wall clock and local flags, and --deletion-depth is a no-op
 - status: fixed
 - severity: low
@@ -281,16 +281,16 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 - evidence:
   - domain/consensus/processes/pruningmanager/pruningmanager.go:1842-1870 — `shouldDeferDeletion` uses `time.Since` together with `--pruning-interval-hours` and `--data-retention-hours`.
   - domain/consensus/processes/pruningmanager/pruningmanager.go:625-626 — `deleteBlock` marks blocks HeaderOnly even on archival nodes.
-  - Deletion does not change validation of new blocks. It does change what a node can serve (proofs, windows, UTXO diffs) and which diff method `updatePruningPoint` can use, which feeds HTN-005.
+  - Deletion does not change validation of new blocks. It does change what a node can serve (proofs, windows, UTXO diffs) and which diff method `updatePruningPoint` can use, which feeds GDAG-005.
   - domain/consensus/processes/pruningmanager/pruningmanager.go:1809 — `CheckIfShouldDeletePastBlocks` has no callers, so the hidden `--deletion-depth` flag (infrastructure/config/config.go:160) has no effect.
-- triage 2026-09-15: confirmed dead flag - --deletion-depth (config.go:160, hidden) is plumbed through component_manager.go:116 and factory.go:403 into pruningManager, but CheckIfShouldDeletePastBlocks has no callers, so the value is never read. Wiring it in changes which blocks nodes keep and serve; removing it drops a (hidden) config flag - either is a maintainer choice. Wall-clock deferral is local policy (HTN-005 dependency). needs_human.
+- triage 2026-09-15: confirmed dead flag - --deletion-depth (config.go:160, hidden) is plumbed through component_manager.go:116 and factory.go:403 into pruningManager, but CheckIfShouldDeletePastBlocks has no callers, so the value is never read. Wiring it in changes which blocks nodes keep and serve; removing it drops a (hidden) config flag - either is a maintainer choice. Wall-clock deferral is local policy (GDAG-005 dependency). needs_human.
 - repro: static
-- fix_plan: Keep deletion policy local but make the pruning-point UTXO set derivation independent of retained data (HTN-005). Either wire `CheckIfShouldDeletePastBlocks` into `updatePruningPoint` or remove the flag. Test: two nodes with different retention settings reach the same pruning point; assert identical bucket multiset and proof contents.
+- fix_plan: Keep deletion policy local but make the pruning-point UTXO set derivation independent of retained data (GDAG-005). Either wire `CheckIfShouldDeletePastBlocks` into `updatePruningPoint` or remove the flag. Test: two nodes with different retention settings reach the same pruning point; assert identical bucket multiset and proof contents.
 - decision (user, 2026-09-15): wire --deletion-depth in (call CheckIfShouldDeletePastBlocks from the pruning point update so a non-zero depth deletes only up to an older pruning point).
 - tests: TestDeletionDepthKeepsTheBlocksOfRecentPruningPoints (default node vs --deletion-depth=3 on one 200-block chain; before the fix the depth-3 node deleted chain block 174 like the default node) passes; pruningmanager package, gofmt, vet, staticcheck clean; domain+app -tags=ci suite exit 0, 71 ok. Semantics as authored: under mainnet depths a depth of 1 or 2 never deletes.
 - commit: ba6d7f062
 
-## HTN-012
+## GDAG-012
 - title: Pruning-point UTXO bucket update is not atomic with the pruning point commit
 - status: fixed
 - severity: low
@@ -301,7 +301,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
   - After a crash the rerun at domain/consensus/factory.go:627 recomputes the diff; `pickConsistentPruningPointDiff` then compares against the partially-updated bucket and may pick a different method than an uninterrupted node would (crash-dependent divergence).
   - domain/consensus/consensus.go:864-888 — during that recovery the bucket changes while the pruning point hash stays the same, so a peer paging across the change receives a mix of old and new pages.
 - analysis 2026-09-15: confirmed mechanism. verifyPruningPointDiffAgainstCommitment reads only stored multisets and headers, but pickConsistentPruningPointDiff hashes the live bucket (pruningPointBucketMultiset). The in-progress flag is staged with the pruning point move (pruningmanager.go:611) and cleared only after CommitAllChanges. After a crash between UpdatePruningPointUTXOSet and FinishUpdatingPruningPointUTXOSet, the rerun judges both diffs against a partly or fully updated bucket, so neither agrees and it applies the primary diff even where the uninterrupted node applied the alternate. Re-applying the same diff is idempotent (deletes/puts), so only the method choice diverges.
-- proposed fix (needs decision - pruning-point UTXO derivation, same area as HTN-002 "measure first"): persist the chosen method under a pruning-store key before writing the bucket, reuse it on recovery instead of re-picking, delete it in FinishUpdatingPruningPointUTXOSet. Test: stop after UpdatePruningPointUTXOSet (test hook), rerun UpdatePruningPointIfRequired, compare bucket multiset with an uninterrupted run.
+- proposed fix (needs decision - pruning-point UTXO derivation, same area as GDAG-002 "measure first"): persist the chosen method under a pruning-store key before writing the bucket, reuse it on recovery instead of re-picking, delete it in FinishUpdatingPruningPointUTXOSet. Test: stop after UpdatePruningPointUTXOSet (test hook), rerun UpdatePruningPointIfRequired, compare bucket multiset with an uninterrupted run.
 - repro: static
 - fix_plan: Stage the bucket update in the same transaction as the pruning point, or write to a shadow bucket and swap. Test: interrupt `updatePruningPoint` after `UpdatePruningPointUTXOSet`, restart, and compare the bucket multiset with an uninterrupted run.
 - decision (user, 2026-09-15): fix it - persist the chosen diff method before writing the bucket and reuse it on recovery.
@@ -314,7 +314,7 @@ Severity mapping from the audit: P0 = critical, P1 = high, P2 = medium, P3 = low
 
 IDs 101+ are used here so they never collide with the consensus audit above.
 
-## HTN-101
+## GDAG-101
 - title: mempool getRedeemers has no visited set; diamond-shaped tx chains cause an exponential walk (DoS) and duplicate removals
 - status: fixed
 - severity: high
@@ -325,7 +325,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain/miningmanager/... -count=1 pass
 - commit: 06eb14977
 
-## HTN-102
+## GDAG-102
 - title: removeTransaction ignored removeRedeemers=false for orphans, so a mined orphan deleted its orphan children instead of promoting them
 - status: fixed
 - severity: medium
@@ -336,7 +336,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain/miningmanager/... -count=1 pass
 - commit: 47fc4a2d1
 
-## HTN-103
+## GDAG-103
 - title: processOrphansAfterAcceptedTransaction never enqueued promoted txs, so grandchild orphans stayed orphaned until expiry
 - status: fixed
 - severity: medium
@@ -347,7 +347,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain/miningmanager/... ./app/protocol/flows/v11/transactionrelay -count=1 pass
 - commit: 959642cad
 
-## HTN-104
+## GDAG-104
 - title: transactions held during IBD are bounded only by count (2M per peer), not bytes, so one peer can exhaust a syncing node's memory
 - status: fixed
 - severity: high
@@ -358,7 +358,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flows/v11/transactionrelay -count=1 pass; go build ./app/... pass (TestHoldTransactionIsBoundedByBytes held 1GiB and TestHoldTransactionDropsOversized failed before fix)
 - commit: 975568650
 
-## HTN-105
+## GDAG-105
 - title: GetMempoolEntry always reports fee 0
 - status: fixed
 - severity: medium
@@ -369,7 +369,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/rpc/... -count=1 pass; go vet ./app/rpc/rpchandlers pass
 - commit: 9714fcfce
 
-## HTN-106
+## GDAG-106
 - title: RPC mempool handlers read Fee/Mass of mempool-owned transactions after the mempool lock is released
 - status: fixed
 - severity: low
@@ -380,7 +380,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: covered by TestPopulateMassConcurrentCalls (91e64954d, other session) and TestPopulateFeeConcurrentReads (4a1f26dce) under -race; RPC converters never read UTXOEntry
 - commit: 91e64954d (Mass, other session) + 4a1f26dce (Fee)
 
-## HTN-107
+## GDAG-107
 - title: GetOrphanRoots reports parents this node already has as missing roots
 - status: fixed
 - severity: low
@@ -391,7 +391,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flowcontext ./app/protocol/flows/v11/blockrelay -count=1 pass; go vet pass; go build ./... pass (before fix the known parent was returned as a root)
 - commit: 3a7b431bc
 
-## HTN-108
+## GDAG-108
 - title: RequestAnticone serves up to MergeSetSizeLimit*5000 hashes per request, so any peer can make this node walk and send a huge anticone repeatedly
 - status: wontfix
 - severity: medium
@@ -402,7 +402,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: not run
 - commit: uncommitted
 
-## HTN-109
+## GDAG-109
 - title: IBD body sync counts blocks it did not request toward the batch, then silently skips requested blocks that never arrived
 - status: fixed
 - severity: high
@@ -413,7 +413,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flows/v11/blockrelay -count=1 pass; go vet blockrelay and testing/integration pass; go build ./app/... ./testing/... pass
 - commit: 03f598db7
 
-## HTN-110
+## GDAG-110
 - title: IBD body sync retries a silent peer forever instead of disconnecting it
 - status: fixed
 - severity: medium
@@ -424,7 +424,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flows/v11/blockrelay -count=1 pass; go vet pass; go build ./app/... pass
 - commit: 6a1615559
 
-## HTN-111
+## GDAG-111
 - title: relay-block request server silently drops a request it cannot serve, stalling the requester's relay flow for 10 minutes
 - status: fixed
 - severity: low
@@ -435,7 +435,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flows/v11/blockrelay -count=1 pass; -race on the new tests pass; go vet blockrelay and testing/integration pass; go build ./... pass (both servers neither served nor failed within 5s before fix)
 - commit: 486460b82
 
-## HTN-112
+## GDAG-112
 - title: a high-priority tx that fails revalidation with a rule error aborts revalidation, stays in the pool with cleared inputs, and can crash block template building
 - status: fixed
 - severity: high
@@ -446,30 +446,30 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain/miningmanager/... -count=1 pass; go vet mempool pass (rule-error subtest failed before fix with ErrUnfinalizedTx returned)
 - commit: 8b7e1f9e9
 
-## HTN-113
+## GDAG-113
 - title: RPC transaction input with verbose data set makes the protowire converter loop forever (CPU DoS on the RPC server)
 - status: fixed
 - severity: high
 - area: rpc
-- evidence: infrastructure/network/netadapter/server/grpcserver/protowire/rpc_submit_transaction.go:159 — `for x.VerboseData != nil {` should be `if`; the condition never changes, so converting any RpcTransactionInput whose verboseData field is present spins forever in the connection's receive path. Inherited from kaspad (c5b0394bb, 2021). Go clients built from this repo never send it only because fromAppMessage drops input verbose data (HTN-114), so any other SDK or a hostile client can pin a core per SubmitTransaction message.
+- evidence: infrastructure/network/netadapter/server/grpcserver/protowire/rpc_submit_transaction.go:159 — `for x.VerboseData != nil {` should be `if`; the condition never changes, so converting any RpcTransactionInput whose verboseData field is present spins forever in the connection's receive path. Inherited from kaspad (c5b0394bb, 2021). Go clients built from this repo never send it only because fromAppMessage drops input verbose data (GDAG-114), so any other SDK or a hostile client can pin a core per SubmitTransaction message.
 - repro: go test ./infrastructure/network/netadapter/server/grpcserver/protowire -run TestRpcTransactionInputWithVerboseDataConverts
 - fix_plan: change `for` to `if`
 - tests: go test ./infrastructure/network/netadapter/server/grpcserver/protowire -count=1 pass; go vet pass; go build rpcclient, app, cmd pass (new test timed out after 5s before fix)
 - commit: fa59e3af0
 
-## HTN-114
+## GDAG-114
 - title: RpcTransactionInput.fromAppMessage drops input verbose data because of a shadowed variable
 - status: needs_human
 - severity: low
 - area: rpc
-- evidence: infrastructure/network/netadapter/server/grpcserver/protowire/rpc_submit_transaction.go:178-181 — `verboseData := &RpcTransactionInputVerboseData{}` inside the if shadows the outer var, which stays nil, so RPC responses never carry input verbose data. Currently masks HTN-113 for Go clients.
-  - 2026-09-15 recheck: still present (rpc_submit_transaction.go fromAppMessage, `verboseData := ...` inside the if). The fix_plan precondition is not met: the HTN-113 fix fa59e3af0 (2026-09-13) is in no release tag (`git tag --contains fa59e3af0` is empty; latest tag v2.17.0, tree version 2.17.2 untagged). Sending input verbose data before that fix ships would make Go clients on released versions loop forever converting responses. When to change the RPC output is a release decision - blocked until a release containing fa59e3af0 is out and older clients are considered upgraded.
+- evidence: infrastructure/network/netadapter/server/grpcserver/protowire/rpc_submit_transaction.go:178-181 — `verboseData := &RpcTransactionInputVerboseData{}` inside the if shadows the outer var, which stays nil, so RPC responses never carry input verbose data. Currently masks GDAG-113 for Go clients.
+  - 2026-09-15 recheck: still present (rpc_submit_transaction.go fromAppMessage, `verboseData := ...` inside the if). The fix_plan precondition is not met: the GDAG-113 fix fa59e3af0 (2026-09-13) is in no release tag (`git tag --contains fa59e3af0` is empty; latest tag v2.17.0, tree version 2.17.2 untagged). Sending input verbose data before that fix ships would make Go clients on released versions loop forever converting responses. When to change the RPC output is a release decision - blocked until a release containing fa59e3af0 is out and older clients are considered upgraded.
 - repro: static
-- fix_plan: assign instead of redeclare, only after HTN-113 is fixed and released (older Go clients would hang on responses otherwise); RPC output change, so check consumers
+- fix_plan: assign instead of redeclare, only after GDAG-113 is fixed and released (older Go clients would hang on responses otherwise); RPC output change, so check consumers
 - tests: not run
 - commit: uncommitted
 
-## HTN-115
+## GDAG-115
 - title: RequestIBDBlocks has no element-count cap, unlike every other P2P list message
 - status: needs_human
 - severity: low
@@ -489,7 +489,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   gofmt/vet/staticcheck clean, full protowire/appmessage package suites green.
 - commit: d25248fc2
 
-## HTN-116
+## GDAG-116
 - title: NewPebbleDB silently deletes the whole datadir when pebble reports corruption
 - status: wontfix
 - severity: high
@@ -500,7 +500,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: not run
 - commit: uncommitted
 
-## HTN-117
+## GDAG-117
 - title: DBTransaction.BatchPut does not record keyModifications, so Get/Has in the same transaction return the pre-transaction value
 - status: fixed
 - severity: low
@@ -511,7 +511,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./infrastructure/db/database/pebble -count=1 pass; go vet pass; go build ./... pass (new test failed before fix)
 - commit: 85d5322ef
 
-## HTN-118
+## GDAG-118
 - title: pebble DB.Close skips every other open cursor, leaving iterators open when the database closes
 - status: fixed
 - severity: low
@@ -522,7 +522,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./infrastructure/db/database/pebble -count=1 pass; go vet pass; go build ./... pass (before fix Close returned "leaked iterators: current")
 - commit: f1e64a9e9
 
-## HTN-119
+## GDAG-119
 - title: a bare multisig output in a block panics the node when any RPC listener subscribes to UTXOsChanged without addresses
 - status: fixed
 - severity: critical
@@ -533,7 +533,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/rpc/rpccontext ./app/rpc/rpchandlers -count=1 pass; go vet pass; go build ./app/... pass (before fix: nil pointer panic for bare multisig, parse error for malformed script)
 - commit: 04d5c9774
 
-## HTN-120
+## GDAG-120
 - title: unsubscribing a listener's last UTXOsChanged address switches it to receiving every UTXO change on the network
 - status: fixed
 - severity: medium
@@ -544,7 +544,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/rpc/rpccontext ./app/rpc/rpchandlers -count=1 pass; go vet pass; go build ./app/... pass (last-address subtest failed before fix)
 - commit: 7be59287d
 
-## HTN-121
+## GDAG-121
 - title: CommitStagingConsensus returns before swapping the in-memory consensus if deleting the old prefix fails, leaving the node running on a consensus whose data was just marked inactive
 - status: fixed
 - severity: low
@@ -555,18 +555,18 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain -run TestCommitStagingConsensusSwapsEvenIfCleanupFails|TestCreateStagingConsensus pass; go vet ./domain pass; go build ./... pass (old consensus served after failed cleanup before fix)
 - commit: 7e620e5c0
 
-## HTN-122
+## GDAG-122
 - title: reused outbound P2P routers can be reset while goroutines from the previous connection still hold their routes
 - status: fixed
 - severity: low
 - area: p2p
 - evidence: infrastructure/network/netadapter/netadapter.go:155-163 caches outbound routers per address and Router.Reset reopens the same *Route objects (router/route.go:71-91, router.go:47-74; added 51d87e7db/68219d48a). The cache is purged by the disconnect handler (netadapter.go:183), but that handler is installed only after newNetConnection and not at all on the ErrorMessage early return (:170), so a connection that fails before it is installed leaves the router cached; the next connection to that address resets it while the old flows may still Enqueue (e.g. a late verack) into the reopened outgoing route, which the new connection then sends. Route.Reset also swaps closedChan under closeLock while Dequeue reads it unlocked (data race). Plausible, not demonstrated.
-- repro: static; reassessed 2026-09-14 after HTN-138: the disconnect handler purges the cache entry (pointer-matched), and HTN-138 purges it on the handshake-failure and disconnected-during-init paths, so Reset is reached only if a second outbound connection to the same address comes up while the first is live - connmanager prevents that (requested check runs on the full connection set before outgoing; RandomAddresses excludes connected addresses)
+- repro: static; reassessed 2026-09-14 after GDAG-138: the disconnect handler purges the cache entry (pointer-matched), and GDAG-138 purges it on the handshake-failure and disconnected-during-init paths, so Reset is reached only if a second outbound connection to the same address comes up while the first is live - connmanager prevents that (requested check runs on the full connection set before outgoing; RandomAddresses excludes connected addresses)
 - fix_plan: purge the cache entry on every path where the connection does not reach setOnDisconnectedHandler, or install the handler before starting the router; alternatively stop reusing routers across connections
 - tests: covered by ghost_connection_test.go (outbound=true asserts the cache is purged); netadapter/grpcserver/app/protocol tests pass
-- commit: 235ad08d1 (with HTN-138). Remaining theoretical Route.Reset closedChan read race only on the unreachable duplicate path - not changed
+- commit: 235ad08d1 (with GDAG-138). Remaining theoretical Route.Reset closedChan read race only on the unreachable duplicate path - not changed
 
-## HTN-123
+## GDAG-123
 - title: RPCClient reconnect never closes the previous gRPC ClientConn
 - status: fixed
 - severity: low
@@ -577,7 +577,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./infrastructure/network/rpcclient/... pass; -race -count=3 pass; go build ./... and CI staticcheck subset pass
 - commit: dcd59f8fa (timeout/lastDisconnectedTime/GRPCClient field races left as in kaspad)
 
-## HTN-124
+## GDAG-124
 - title: promoting an orphan does not check the mempool for double spends, so two pool transactions can spend the same outpoint
 - status: fixed
 - severity: medium
@@ -588,7 +588,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain/miningmanager/... ./app/protocol/flows/v11/transactionrelay -count=1 pass; go vet pass (new test failed before fix: orphan promoted, 2 accepted)
 - commit: 61962e159
 
-## HTN-125
+## GDAG-125
 - title: gRPC peer seeding has no deadline, so an unresponsive seed leaks a goroutine and connection per reseed
 - status: fixed
 - severity: low
@@ -599,7 +599,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./infrastructure/network/dnsseed -count=1 pass; go vet pass; go build ./... pass (pre-fix: no deadline existed, call blocked until the server answered)
 - commit: e6343fd1c
 
-## HTN-126
+## GDAG-126
 - title: RBF accepts a replacement that spends an output of a transaction it evicts, leaving a pool transaction with a nonexistent input
 - status: fixed
 - severity: low
@@ -610,7 +610,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./domain/miningmanager/... ./app/protocol/flows/v11/transactionrelay ./app/rpc/rpchandlers -count=1 pass; go vet pass (new test failed before fix: replacement accepted)
 - commit: d7ea98c5b
 
-## HTN-127
+## GDAG-127
 - title: block locator request flow exits silently when the locator comes back empty, leaving the peer waiting out the 10-minute timeout
 - status: fixed
 - severity: low
@@ -621,18 +621,18 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flows/v11/blockrelay -count=1 pass; go vet pass; go build ./... pass (before fix the flow returned nil for an empty locator)
 - commit: ee753d8dd
 
-## HTN-128
+## GDAG-128
 - title: FlowContext.HandleError drops database not-found errors without disconnecting, so the failing flow dies on a live connection
 - status: fixed
 - severity: medium
 - area: p2p
-- evidence: app/protocol/flowcontext/errors.go:33-36 returns before sending to errChan when database.IsNotFoundError(err). The flow goroutine has already exited, so the peer stays connected (and counts toward outbound targets) while that flow's route is never read again: requests to it time out on the peer's side, and a dead HandleRelayInvs means no more blocks from that peer. IsNotFoundError follows Unwrap, so protocol errors wrapping a not-found are dropped too. Several flows work around it with local `if database.IsNotFoundError(err) { continue }` (handle_relay_invs.go:250,364,385). HTN-127 was one instance.
+- evidence: app/protocol/flowcontext/errors.go:33-36 returns before sending to errChan when database.IsNotFoundError(err). The flow goroutine has already exited, so the peer stays connected (and counts toward outbound targets) while that flow's route is never read again: requests to it time out on the peer's side, and a dead HandleRelayInvs means no more blocks from that peer. IsNotFoundError follows Unwrap, so protocol errors wrapping a not-found are dropped too. Several flows work around it with local `if database.IsNotFoundError(err) { continue }` (handle_relay_invs.go:250,364,385). GDAG-127 was one instance.
 - repro: go test ./app/protocol/flowcontext -run TestHandleErrorDisconnectsOnNotFound (error dropped before fix)
 - fix_plan: maintainer decision (2026-09-14): disconnect the peer. Implementation: convert not-found into a non-ban protocol error (disconnect) instead of dropping it; the comment says not-found can come from races, so measure how often it fires before changing, since every occurrence would become a disconnect
 - tests: go test ./app/protocol/flowcontext ./app/protocol/flows/... -count=1 pass; go vet pass; go build ./... pass
 - commit: 494c0280c
 
-## HTN-129
+## GDAG-129
 - title: gdagwallet merge step can reselect a coin the split transactions already spend, so a large send fails after the splits are broadcast
 - status: fixed
 - severity: low
@@ -643,7 +643,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: merge_utxo_selection_test.go (TestSelectMoreUTXOsForMergeTransaction); mutation check: disabling each of the excluded/usedOutpoints/dust guards fails it; wallet server tests, go build ./..., staticcheck subset pass
 - commit: 73d1923ca
 
-## HTN-130
+## GDAG-130
 - title: an empty PruningPoints message from an IBD peer indexes headers[-1] and panics the node
 - status: wontfix
 - severity: low
@@ -654,7 +654,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: not run (path proven unreachable by reading)
 - commit: uncommitted
 
-## HTN-131
+## GDAG-131
 - title: a pruning point proof with an empty level 0 panics ValidatePruningPointProof and crashes the node
 - status: fixed
 - severity: critical
@@ -665,7 +665,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: new test pass; go test ./domain/consensus/processes/blockprocessor pass; go vet pruningproofmanager pass; go build ./... pass
 - commit: abdbf55d8
 
-## HTN-132
+## GDAG-132
 - title: out-of-range trusted-data indices from an IBD peer panic processBlockWithTrustedData and crash the node
 - status: fixed
 - severity: critical
@@ -676,7 +676,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./app/protocol/flows/v11/blockrelay -count=1 pass; -race on new test pass; go vet pass; go build ./... pass (panic: index out of range [3] with length 0 before fix)
 - commit: 56d7b74f0
 
-## HTN-133
+## GDAG-133
 - title: DomainTransaction.Fee is written without synchronization while RPC and relay paths read it
 - status: fixed
 - severity: low
@@ -687,29 +687,29 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: -race fee and mass tests pass; go test transactionvalidator, miningmanager/..., rpchandlers, ruleerrors, externalapi pass; go vet pass; go build ./... pass; staticcheck subset clean
 - commit: 4a1f26dce
 
-## HTN-134
+## GDAG-134
 - title: offline datadir tools open pebble with NewPebbleDB, which deletes the whole directory on corruption
 - status: fixed
 - severity: medium
 - area: other
-- evidence: NewPebbleDB (infrastructure/db/database/pebble/pebble.go:27-41) runs os.RemoveAll on pebble.ErrCorruption; the maintainer keeps that for the node's own datadir (HTN-116). The same call is used by cmd/utxoforensics/main.go:231,258, tools/pruningproof-harness/main.go:93 and cmd/gdagexodus/node.go:45. These tools are run on copies of datadirs, often because the node's data is suspect; opening a corrupted copy silently wipes the evidence being investigated, contrary to the CLAUDE.md safety notes.
+- evidence: NewPebbleDB (infrastructure/db/database/pebble/pebble.go:27-41) runs os.RemoveAll on pebble.ErrCorruption; the maintainer keeps that for the node's own datadir (GDAG-116). The same call is used by cmd/utxoforensics/main.go:231,258, tools/pruningproof-harness/main.go:93 and cmd/gdagexodus/node.go:45. These tools are run on copies of datadirs, often because the node's data is suspect; opening a corrupted copy silently wipes the evidence being investigated, contrary to the CLAUDE.md safety notes.
 - repro: go test ./infrastructure/db/database/pebble -run TestOpenPebbleDBKeepsCorruptedDirectory
 - fix_plan: add a non-deleting open (return the corruption error) and use it in the offline tools; keep NewPebbleDB's behaviour for the node
 - tests: go test ./infrastructure/db/database/pebble -count=1 pass (TestOpenPebbleDBKeepsCorruptedDirectory x3); go vet pebble, utxoforensics, gdagexodus, pruningproof-harness pass; go build ./... pass
 - commit: 882fe4914
 
-## HTN-135
+## GDAG-135
 - title: NewPebbleDB never recognises pebble corruption, so the maintainer-chosen recreate-on-corruption never runs
 - status: fixed
 - severity: medium
 - area: other
-- evidence: infrastructure/db/database/pebble/pebble.go NewPebbleDB checks github.com/pkg/errors.Is(err, pebble.ErrCorruption). Pebble marks corruption with cockroachdb/errors.Mark (pebble v2.1.6 open.go:973, base.CorruptionErrorf), which the standard/pkg Is does not follow. A corrupted WAL fails open with "pebble: error when replaying WAL: pebble/record: invalid chunk" and std Is returns false, so the node fails to start instead of recreating the datadir as decided in HTN-116.
+- evidence: infrastructure/db/database/pebble/pebble.go NewPebbleDB checks github.com/pkg/errors.Is(err, pebble.ErrCorruption). Pebble marks corruption with cockroachdb/errors.Mark (pebble v2.1.6 open.go:973, base.CorruptionErrorf), which the standard/pkg Is does not follow. A corrupted WAL fails open with "pebble: error when replaying WAL: pebble/record: invalid chunk" and std Is returns false, so the node fails to start instead of recreating the datadir as decided in GDAG-116.
 - repro: go test ./infrastructure/db/database/pebble -run TestNewPebbleDBRecreatesCorruptedDirectory (open failed with invalid chunk before fix)
 - fix_plan: use cockroachdb/errors.Is for the corruption check
 - tests: TestNewPebbleDBRecreatesCorruptedDirectory x3 pass (failed with invalid chunk before fix); go build ./... pass
 - commit: 882fe4914
 
-## HTN-136
+## GDAG-136
 - title: P2PBroadcast stops at the first peer whose outgoing route is full and fails the calling flow
 - status: fixed
 - severity: medium
@@ -720,7 +720,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./infrastructure/network/netadapter -count=1 pass (broadcast failed with route capacity has been reached before fix); go vet pass; go build ./... pass
 - commit: de342eb4b
 
-## HTN-137
+## GDAG-137
 - title: disconnecting an outbound peer blocks until that peer sends something, forever for a silent peer
 - status: fixed
 - severity: medium
@@ -731,17 +731,17 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test ./infrastructure/network/netadapter/server/grpcserver -count=1 pass, -race on new test pass (closeSend blocked >5s before fix); go vet pass; go build ./... pass
 - commit: 075dcff20
 
-## HTN-138
+## GDAG-138
 - title: a P2P connection disconnected while its router initializes (ban check) stays registered forever
 - status: fixed
 - severity: medium
 - area: p2p
-- evidence: infrastructure/network/netadapter/netadapter.go onP2PConnectedHandler calls newNetConnection (which runs the protocol router initializer; its spawned goroutine checks IsBanned and calls netConnection.Disconnect, app/protocol/protocol.go), then installs the adapter's disconnected handler, adds the connection to p2pConnections and starts it. If the disconnect lands before the handler is installed, NetConnection.onDisconnectedHandler is nil when the gRPC connection fires it, the entry is added afterwards, and Start on an already-disconnected gRPC connection exits without calling the handler again (Disconnect is a one-shot CAS). The entry never leaves p2pConnections (inflating the inbound count that checkIncomingConnections enforces - its Disconnect of the ghost is a no-op, so real peers get disconnected instead) and an outbound router stays cached (HTN-122's path).
+- evidence: infrastructure/network/netadapter/netadapter.go onP2PConnectedHandler calls newNetConnection (which runs the protocol router initializer; its spawned goroutine checks IsBanned and calls netConnection.Disconnect, app/protocol/protocol.go), then installs the adapter's disconnected handler, adds the connection to p2pConnections and starts it. If the disconnect lands before the handler is installed, NetConnection.onDisconnectedHandler is nil when the gRPC connection fires it, the entry is added afterwards, and Start on an already-disconnected gRPC connection exits without calling the handler again (Disconnect is a one-shot CAS). The entry never leaves p2pConnections (inflating the inbound count that checkIncomingConnections enforces - its Disconnect of the ghost is a no-op, so real peers get disconnected instead) and an outbound router stays cached (GDAG-122's path).
 - repro: go test ./infrastructure/network/netadapter -run TestConnectionDisconnectedDuringInitializationIsNotKept
 - fix_plan: after installing the handler and registering, if the connection is already disconnected, remove it (and purge the cached outbound router) and return
 - tests: go test ./infrastructure/network/netadapter ./infrastructure/network/netadapter/server/grpcserver ./app/protocol/... -count=1 pass (inbound connection still registered before fix); go vet pass; go build ./... pass
 - commit: 235ad08d1
-## HTN-139
+## GDAG-139
 - title: gdagwallet send-all over coins worth less than their fees (or a near-uint64 amount) builds a transaction paying ~2^64 sompi
 - status: fixed
 - severity: low
@@ -751,7 +751,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: split selectUTXOsForTransaction so the selection takes the virtual DAA score; reject amounts above constants.MaxSompi and send-all selections whose value does not exceed the fees
 - tests: send_utxo_selection_test.go (TestSelectUTXOsForTransactionFeeArithmetic); mutation check: disabling either guard fails it with the wrapped payment; wallet server tests, go build ./..., staticcheck subset pass
 - commit: 7dca07ac8
-## HTN-140
+## GDAG-140
 - title: StopNotifyingUTXOsChanged answers an address parse error with a NotifyUTXOsChanged response
 - status: fixed
 - severity: low
@@ -761,7 +761,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: return NewStopNotifyingUTXOsChangedResponseMessage on that path
 - tests: stop_notifying_utxos_changed_test.go; mutation check: reverting the parse-error branch fails it with the NotifyUTXOsChanged type; rpchandlers tests, go build ./..., staticcheck subset pass
 - commit: 925b3b4d1
-## HTN-141
+## GDAG-141
 - title: ShutDown RPC closes the interrupt channel, panicking if it was already closed by a signal or an earlier ShutDown
 - status: fixed
 - severity: low
@@ -771,7 +771,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: request shutdown through signal.ShutdownRequestChannel (the listener's own request path, which tolerates repeats) or guard the close
 - tests: shut_down_test.go (TestHandleShutDownTwice); mutation check: restoring close(ShutDownChan) makes the test binary die ~1s in; rpchandlers tests, go build ./..., staticcheck subset pass
 - commit: f2ec6bec1
-## HTN-142
+## GDAG-142
 - title: transaction IDs queued within 500ms of a propagation are not relayed until some later transaction is enqueued
 - status: fixed
 - severity: medium
@@ -781,7 +781,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: let broadcastTransactionsAfterBlockAdded call EnqueueTransactionIDsForPropagation even with nothing new, so each block flushes held IDs once the interval has passed (maybePropagateTransactions never sends an empty inv)
 - tests: transaction_propagation_test.go (3 tests); mutation checks: restoring the early return leaves the held ID queued, removing the empty-queue guard restarts the interval; flowcontext/transactionrelay/blockrelay tests, go build ./..., staticcheck subset pass
 - commit: 7cf0678a6
-## HTN-143
+## GDAG-143
 - title: a peer advertising an address with a negative timestamp crashes the node
 - status: fixed
 - severity: high
@@ -791,7 +791,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: ignore addresses whose timestamp precedes the Unix epoch in addAddressNoLock (covers every caller); do not reject at the wire converter (that would change message validity rules)
 - tests: negative_timestamp_test.go (TestAddAddressWithNegativeTimestamp); mutation check: disabling the guard reproduces "panic: timestamp is negative"; addressmanager/handshake/addressexchange/connmanager tests, go build ./..., staticcheck subset pass
 - commit: c692c8a75
-## HTN-144
+## GDAG-144
 - title: block template building panics on a transaction with 3+ outputs and more inputs than outputs
 - status: fixed
 - severity: high
@@ -802,7 +802,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: treat a negative extra-output count as zero before the conversion (extra outputs cannot be negative; 0 and positive counts keep their meaning)
 - tests: block_candidate_negative_extra_outputs_test.go; mutation check: removing the clamp reproduces panic ParseUint "-1"; domain/miningmanager/... tests, go build ./..., staticcheck subset pass
 - commit: 4a5923c92
-## HTN-145
+## GDAG-145
 - title: relayed compound orphans are high priority, so the orphan pool can neither evict nor expire them and grows without bound
 - status: fixed
 - severity: high
@@ -812,7 +812,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: orphan pool protects only orphans that are high priority AND locally submitted (randomNonHighPriorityOrphan, expireOrphanTransactions). Relayed orphans return to their pre-78fcbddaf orphan lifetime; the transaction-pool keep-alive for relayed compounds is untouched. Rationale: unorphanTransaction already inserts promoted orphans with isHighPriority=false, so orphan protection never carried into the pool; 78fcbddaf itself names bounded expiry as the alternative if unevictable compounds became a problem
 - tests: TestOrphanPoolEvictsRelayedCompoundOrphans, TestIsProtectedOrphan; mutation check: restoring the high-priority-only exemption fails both (pool holds 5 > 2); domain/miningmanager/... (incl. TestHighPriorityTransactions), go build ./..., staticcheck subset pass
 - commit: c7bb663dd
-## HTN-146
+## GDAG-146
 - title: promoting an orphan drops its priority, so a relayed compound that arrived before its parents loses the 78fcbddaf keep-alive
 - status: needs_human
 - severity: low
@@ -833,7 +833,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   without the fix (reverted to false, ran red) and passes with it restored. Full
   domain/miningmanager/... suite green, gofmt/vet/staticcheck clean.
 - commit: 31fb8dd99
-## HTN-147
+## GDAG-147
 - title: a peer sending RequestNextHeaders out of turn crashes the node through an unchecked type assertion
 - status: fixed
 - severity: high
@@ -843,7 +843,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: check the type in receiveRequestHeaders and return a banning protocol error, as the same flow already does for an unexpected message inside the loop (handle_request_headers.go:121-124)
 - tests: request_headers_unexpected_message_test.go; mutation check: restoring the unchecked assertion reproduces "interface conversion: ... is *MsgRequestNextHeaders"; blockrelay tests, go build ./..., staticcheck subset pass
 - commit: b53ae5e0b
-## HTN-148
+## GDAG-148
 - title: GetMempoolEntriesByAddresses reports at most one sending and one receiving transaction per address
 - status: fixed
 - severity: medium
@@ -854,7 +854,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: make the by-address maps map[string][]*DomainTransaction (each transaction listed once per address), update GetTransactionsByAddresses(NoClone) signatures and the RPC handler to emit every transaction
 - tests: transactions_by_addresses_test.go; mutation checks: restoring the orphan swap lists 0 pool sends, restoring one-per-address lists 1 of 2; miningmanager/rpc tests, go build ./..., staticcheck pass
 - commit: 1d6defaf5
-## HTN-149
+## GDAG-149
 - title: gdagwallet far-address scan permanently skips a batch of indexes when the RPC route closes mid-scan
 - status: fixed
 - severity: low
@@ -864,7 +864,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: make collectAddresses report whether it scanned; advance nextSyncStartIndex only for scanned batches
 - tests: TestAddressScansSkippedOnClosedRouteAreRetried; mutation checks: disabling either guard fails it; wallet server tests, go build ./..., staticcheck pass
 - commit: 01dc2a4e1
-## HTN-150
+## GDAG-150
 - title: RPCClient.GetUsableAddresses waits without a timeout, so a stalled node hangs the wallet daemon while it holds its lock
 - status: fixed
 - severity: medium
@@ -874,27 +874,27 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: use DequeueWithTimeout(c.timeout) like the other calls (router.ErrTimeout surfaces to the wallet)
 - tests: TestGetUsableAddressesTimesOut (failed at the 5s deadline before the fix, returns router.ErrTimeout after); rpcclient and wallet server tests, go build ./..., staticcheck pass
 - commit: bd297a91d
-## HTN-151
+## GDAG-151
 - title: RPCClient GetMempoolEntriesByAddresses and GetBalancesByAddresses also wait without a timeout
 - status: fixed
 - severity: medium
 - area: rpc/wallet
-- evidence: infrastructure/network/rpcclient/rpc_get_mempool_entries_by_address.go:11 and rpc_get_balances_by_addresses.go:11 use Dequeue() where other calls use DequeueWithTimeout(c.timeout) (same class as HTN-150). gdagwallet's refreshUTXOs calls GetMempoolEntriesByAddresses from createUnsignedTransactions / createUnsignedCompoundTransaction while Send and CreateUnsignedTransactions hold s.lock, so a node that never answers hangs the wallet daemon.
+- evidence: infrastructure/network/rpcclient/rpc_get_mempool_entries_by_address.go:11 and rpc_get_balances_by_addresses.go:11 use Dequeue() where other calls use DequeueWithTimeout(c.timeout) (same class as GDAG-150). gdagwallet's refreshUTXOs calls GetMempoolEntriesByAddresses from createUnsignedTransactions / createUnsignedCompoundTransaction while Send and CreateUnsignedTransactions hold s.lock, so a node that never answers hangs the wallet daemon.
 - repro: rpcclient test against a server that never answers either request
 - fix_plan: DequeueWithTimeout(c.timeout) in both
 - tests: TestAddressRequestsTimeOut; mutation check: reverting both to Dequeue fails it at the 5s deadline; rpcclient and wallet server tests, go build ./..., staticcheck pass
 - commit: 90f9891b7
-## HTN-152
+## GDAG-152
 - title: a second gdagwallet daemon Shutdown RPC closes the shutdown channel again and crashes the daemon
 - status: fixed
 - severity: low
 - area: wallet
-- evidence: cmd/gdagwallet/daemon/server/shutdown.go:12 close(s.shutdown) with no guard; the gRPC server (server.go grpc.NewServer without a recovery interceptor) does not recover handler panics, so a repeated Shutdown call - e.g. a client retrying while GracefulStop is still draining - panics with "close of closed channel" and the process exits abnormally instead of finishing the graceful stop. Same class as HTN-141.
+- evidence: cmd/gdagwallet/daemon/server/shutdown.go:12 close(s.shutdown) with no guard; the gRPC server (server.go grpc.NewServer without a recovery interceptor) does not recover handler panics, so a repeated Shutdown call - e.g. a client retrying while GracefulStop is still draining - panics with "close of closed channel" and the process exits abnormally instead of finishing the graceful stop. Same class as GDAG-141.
 - repro: unit test calling Shutdown twice
 - fix_plan: close only if not already closed; calls are serialized by s.lock
 - tests: TestShutdownTwice (panicked "close of closed channel" before the fix); wallet server tests, go build ./..., staticcheck pass
 - commit: 683eeac4b
-## HTN-153
+## GDAG-153
 - title: gdagwallet keys file Save rewrites the seed file in place without truncation, temp file, rename or fsync
 - status: needs_human
 - severity: medium
@@ -918,7 +918,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   old padding trailing) and passes with the fix restored. Full cmd/gdagwallet/... suite green,
   gofmt/vet/staticcheck clean.
 - commit: 03f6b7b6f
-## HTN-154
+## GDAG-154
 - title: malformed partially signed transaction bytes crash gdagwallet (nil proto fields, input count mismatch)
 - status: fixed
 - severity: medium
@@ -928,7 +928,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: reject nil nested messages and mismatched input counts in partiallySignedTransactionFromProto (and nil fields in the transaction/input/output converters) with errors
 - tests: TestDeserializeMalformedPartiallySignedTransaction (malformed cases panicked with a nil pointer before the fix; valid roundtrip still passes); cmd/gdagwallet/... tests, go build ./..., staticcheck pass
 - commit: 6fc22a32c
-## HTN-155
+## GDAG-155
 - title: gdagwallet parse panics on a transaction with a non-standard or bare multisig output
 - status: fixed
 - severity: low
@@ -938,7 +938,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: use the placeholder whenever the extracted address is nil, before calling EncodeAddress
 - tests: TestParseNonStandardOutput (panicked with the committed parse.go); cmd/gdagwallet tests, go build ./..., staticcheck pass
 - commit: 24392910b
-## HTN-156
+## GDAG-156
 - title: gdagwallet sweep leaves a UTXO behind at every split boundary
 - status: fixed
 - severity: medium
@@ -948,7 +948,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: start the next split with the UTXO that did not fit instead of skipping it
 - tests: TestSweepSplitsIncludeEveryUTXO (failed before the fix with coins missing from every split); cmd/gdagwallet tests, go build ./..., staticcheck pass
 - commit: 09869e60c
-## HTN-157
+## GDAG-157
 - title: gdagwallet vote panics without --from-address, reports success on invalid input, and busy-loops while waiting for funds
 - status: fixed
 - severity: low
@@ -958,7 +958,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: validateVoteConfig before reading keys/connecting; real errors; sleep retryDelay while waiting for funds; error after exhausting retries
 - tests: TestValidateVoteConfig (6 cases); cmd/gdagwallet tests, go build ./..., staticcheck pass; retry sleep/exhaustion not unit-tested (needs daemon)
 - commit: e1c494718
-## HTN-158
+## GDAG-158
 - title: gdagwallet send (and vote) rebuild and rebroadcast after a broadcast error, which can pay the recipient twice
 - status: fixed
 - severity: high
@@ -968,7 +968,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: never rebuild after a broadcast error - return it (retrying create/sign stays); sleep while waiting for funds; return an error after exhausting retries
 - tests: TestSendDoesNotRebuildAfterBroadcastError (fake daemon + real keys file; before the fix send requested transactions repeatedly); cmd/gdagwallet tests, go build ./..., staticcheck pass
 - commit: f931ee103
-## HTN-159
+## GDAG-159
 - title: --freeze-address replaces the built-in frozen address list instead of adding to it, and is never validated
 - status: needs_human
 - severity: low
@@ -986,7 +986,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   malformed address, rejects a wrong-network address, and leaves the defaults untouched when nothing
   extra is given. gofmt/vet/staticcheck clean, full app package suite green.
 - commit: 952ddce97
-## HTN-160
+## GDAG-160
 - title: a negative --minrelaytxfee is accepted and wraps into a huge minimum relay fee
 - status: fixed
 - severity: low
@@ -996,7 +996,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: reject values <= 0
 - tests: TestMinRelayTxFeeIsValid (flag and amount); mutation check: trusting only the converted amount fails it for negative fees (exit status checked); config tests, go build ./..., staticcheck pass. First commit 2e7824942 checked the converted amount and its own test failed (masked by a `| tail` pipeline) - amended
 - commit: d266a16dc
-## HTN-161
+## GDAG-161
 - title: auto-updater archive extraction writes outside the extraction directory (Zip Slip, escaping symlinks)
 - status: fixed
 - severity: medium
@@ -1006,7 +1006,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: reject entries whose cleaned path is not inside destDir (zip, tar files, tar symlink targets); do not decide checksum/signature policy (separate needs_human note)
 - tests: TestExtractArchiveStaysInsideDestination (zip ../, tar ../, tar escaping symlink; failed before the fix with files written outside destDir); autoupdate tests (exit status checked), go build ./..., staticcheck pass
 - commit: 4d512bd14
-## HTN-162
+## GDAG-162
 - title: the auto-updater installs downloaded release archives without verifying them
 - status: needs_human
 - severity: medium
@@ -1016,7 +1016,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: maintainer decision on the trust model - e.g. require a signed checksum file published separately from the archive, verified with a key compiled into the node, before extraction/install; not invented here
 - tests: not run
 - commit: none
-## HTN-163
+## GDAG-163
 - title: auto-update install deletes the running node binary before the replacement is in place
 - status: fixed
 - severity: medium
@@ -1026,7 +1026,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: write the new binary to a temporary file next to dest, set permissions, then rename it over dest (atomic on the same filesystem); never remove dest first
 - tests: TestInstallBinaryKeepsCurrentBinaryOnFailure (current binary deleted before the fix), TestInstallBinaryReplacesCurrentBinary; autoupdate tests (exit status checked), go build ./..., staticcheck pass
 - commit: 5d4463e66
-## HTN-164
+## GDAG-164
 - title: an automatic update restarts the node with os.Exit, skipping graceful shutdown and racing the new process for the database lock
 - status: needs_human
 - severity: low
@@ -1052,7 +1052,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   deliberate design pass. Stays needs_human.
 - tests: not run
 - commit: none
-## HTN-165
+## GDAG-165
 - title: ldbtool (and --dbtype=leveldb) can rewrite a pebble datadir through LevelDB corruption recovery
 - status: fixed
 - severity: medium
@@ -1062,7 +1062,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: in NewLevelDB, refuse to open (and never recover) a directory that contains pebble's own files; a false positive can only fail the open, never lose data
 - tests: TestNewLevelDBLeavesPebbleDirectoryIntact (failed before the fix: the LevelDB open went through on a real pebble directory); ldb and pebble tests (exit status checked), go build ./..., staticcheck pass
 - commit: e0a2e143b
-## HTN-166
+## GDAG-166
 - title: network message-size limits and RPC exposure defaults let unauthenticated clients make the node buffer multi-GB messages
 - status: needs_human
 - severity: medium
@@ -1076,7 +1076,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   address - is a genuine operational tradeoff (legitimate IBD/block traffic needs headroom) that
   needs real numbers from production usage, not a value picked here. Still needs_human for that part.
 - commit: e6cbe8099
-## HTN-167
+## GDAG-167
 - title: flow errors that are neither protocol nor rule errors ban the peer, so a local fault bans honest peers
 - status: fixed
 - severity: low (banning is opt-in: EnableBanning has no default, so without --enablebanning every protocol error only disconnects)
@@ -1086,12 +1086,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: keep the non-panicking conversion but with ShouldBan false for unexpected errors
 - tests: TestHandleErrorBansOnlyForPeerFaults (local fault got ShouldBan=true before the fix; rule violation and wire-format errors still ban); app/protocol/... tests (exit status checked), go build ./..., staticcheck pass
 - commit: 433c430f2
-## HTN-168
+## GDAG-168
 - title: two P2P ban paths can ban honest peers for this node's own errors (wire-format heuristic, anticone query failures)
 - status: needs_human
 - severity: low
 - area: p2p
-- evidence: (1) app/protocol/flowcontext/errors.go:39-45 bans (ShouldBan true) any flow error whose text matches isWireFormatError ("proto: ... wire-format", "protobuf ... parse"). Flows never decode protobuf bytes themselves (no UnmarshalVT/protowire use in app/protocol); peer message decoding fails earlier and is already banned as "received bad message" (protocol.go:54). The consensus stores return raw UnmarshalVT errors unwrapped (e.g. blockstore/block_store.go:191-193), so a corrupted local record read inside a flow produces exactly that text and bans an honest peer - the HTN-167 class by another route. The heuristic was added in 207b30620 to stop a panic on that error, with an explicit "should ban the peer". (2) app/protocol/flows/v11/blockrelay/handle_request_anticone.go:55 wraps every GetAnticone error as a banning protocol error, including local database errors and limit/unknown-hash errors for a peer syncing from a point this node does not have (kaspad does the same). Also reviewed and left as deliberate policy: ibd.go:156 IBD timeout ban and ibd.go:1283 low-IBD-rate ban (both logged as --enablebanning policy). Banning is opt-in (EnableBanning defaults false).
+- evidence: (1) app/protocol/flowcontext/errors.go:39-45 bans (ShouldBan true) any flow error whose text matches isWireFormatError ("proto: ... wire-format", "protobuf ... parse"). Flows never decode protobuf bytes themselves (no UnmarshalVT/protowire use in app/protocol); peer message decoding fails earlier and is already banned as "received bad message" (protocol.go:54). The consensus stores return raw UnmarshalVT errors unwrapped (e.g. blockstore/block_store.go:191-193), so a corrupted local record read inside a flow produces exactly that text and bans an honest peer - the GDAG-167 class by another route. The heuristic was added in 207b30620 to stop a panic on that error, with an explicit "should ban the peer". (2) app/protocol/flows/v11/blockrelay/handle_request_anticone.go:55 wraps every GetAnticone error as a banning protocol error, including local database errors and limit/unknown-hash errors for a peer syncing from a point this node does not have (kaspad does the same). Also reviewed and left as deliberate policy: ibd.go:156 IBD timeout ban and ibd.go:1283 low-IBD-rate ban (both logged as --enablebanning policy). Banning is opt-in (EnableBanning defaults false).
 - repro: static
 - fix_plan: maintainer decision - e.g. treat wire-format errors reaching HandleError as non-banning (peer decode errors are already banned upstream), and ban anticone failures only for rule/limit violations attributable to the request
 - decision (user, 2026-09-19): approved as part of a batch of non-consensus needs_human fixes
@@ -1109,7 +1109,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   Verified the anticone test fails on the old code (reverted, ran red) and passes with the fix
   restored. Full app/... suite green, gofmt/vet/staticcheck clean.
 - commit: facb59d98
-## HTN-169
+## GDAG-169
 - title: prefix.Deserialize panics on an empty stored prefix instead of returning an error
 - status: fixed
 - severity: low
@@ -1119,7 +1119,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan: require exactly one byte
 - tests: TestDeserialize (empty and nil panicked before the fix); prefixmanager and domain tests (exit status checked), go build ./..., staticcheck pass
 - commit: 0aadca68f
-## HTN-170
+## GDAG-170
 - title: an empty database version file makes gdag panic at every start
 - status: fixed
 - severity: low
@@ -1130,7 +1130,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: app/db_version_test.go (empty file panicked before the fix; create failure mutation-checked by restoring return nil); go build ./..., gofmt, staticcheck ./app pass
 - commit: 56d0c8f48
 
-## HTN-171
+## GDAG-171
 - title: DecodeAddress accepts multisig-PKH addresses of any payload length, silently changing the script hash
 - status: fixed
 - severity: low
@@ -1141,7 +1141,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: util/multisig_pkh_length_test.go (0-byte payload decoded to an all-zero hash before the fix); util, txscript, libgdagwallet tests, build, gofmt, staticcheck ./util pass
 - commit: 819141d76
 
-## HTN-172
+## GDAG-172
 - title: GetPaginatedUTXOsByAddresses skips one UTXO at every offset, so offset 0 never returns the first UTXO
 - status: fixed
 - severity: medium
@@ -1152,7 +1152,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: domain/utxoindex/paginated_offset_test.go (offset 0 returned 4 of 5 before the fix; page walk visits every UTXO once); utxoindex and app/rpc tests, build, gofmt, staticcheck pass
 - commit: bc87ad238
 
-## HTN-173
+## GDAG-173
 - title: rpcclient.GetPaginatedUTXOsByAddresses panics on every response because it asserts the non-paginated message type
 - status: fixed
 - severity: low
@@ -1164,7 +1164,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: rpcclient/paginated_utxos_response_test.go (timed out before the fix); rpcclient and protowire tests, go build ./..., go vet ./cmd/..., gofmt, staticcheck pass. Converter name scan over protowire found no other return-type mismatch (25 hits are Msg*/sub-type naming only)
 - commit: a7a842bc6
 
-## HTN-174
+## GDAG-174
 - title: StopNotifyingPruningPointUTXOSetOverride starts notifications instead of stopping them, and its response cannot be sent
 - status: fixed
 - severity: low
@@ -1175,7 +1175,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: appmessage/stop_notifying_pruning_point_utxo_set_override_test.go (request command was Notify before the fix) and protowire/stop_notifying_pruning_point_utxo_set_override_test.go (FromAppMessage: unknown message type before the fix); appmessage, protowire, app/rpc, rpcclient tests, build, gofmt, staticcheck pass
 - commit: 506978ef5
 
-## HTN-175
+## GDAG-175
 - title: rpcclient Ban and Unban wait on the request route, so they always time out
 - status: fixed
 - severity: low
@@ -1186,7 +1186,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: rpcclient/ban_response_route_test.go (Ban timed out before the fix); rpcclient tests, gofmt, staticcheck pass
 - commit: 3ceed7332
 
-## HTN-176
+## GDAG-176
 - title: ldbtool copy --fresh deletes the source database when the destination is the source or contains it
 - status: fixed
 - severity: medium
@@ -1197,7 +1197,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: cmd/ldbtool/fresh_copy_test.go (same path, trailing separator, relative, unclean, parent, grandparent, symlink refused; siblings incl. shared prefix, inside source, elsewhere allowed); built-binary repro deleted both marker sources before the fix and keeps both after; vet, gofmt, staticcheck pass
 - commit: 4433b193d
 
-## HTN-177
+## GDAG-177
 - title: a prebuilt 27 MB pebble-tool ELF binary is committed without its source
 - status: needs_human
 - severity: low
@@ -1224,7 +1224,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: not applicable
 - commit: none
 
-## HTN-178
+## GDAG-178
 - title: peer-advertised addresses with a malformed IP length pass routability checks and make the node dial its own localhost ports
 - status: fixed
 - severity: low
@@ -1235,7 +1235,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: addressmanager/malformed_ip_test.go (0/3/5/17-byte IPs accepted and stored before the fix, stored entry dialed "?0808080808:42421"); addressmanager, connmanager, netadapter, app/protocol tests, build, gofmt, staticcheck pass
 - commit: ed41fbd54
 
-## HTN-179
+## GDAG-179
 - title: checkRequestedConnections renames activeRequested entries while ranging over the map, so a live requested peer can be treated as disconnected and redialed
 - status: fixed
 - severity: low
@@ -1247,7 +1247,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: connmanager/requested_rename_test.go (dropped the live request on attempt 3 before the fix; passes 3x300 attempts after); connmanager tests -count=3, build, gofmt, staticcheck pass
 - commit: c0bf8ad80
 
-## HTN-180
+## GDAG-180
 - title: a relayed transaction spending an out-of-range output index of a mempool transaction crashes the node
 - status: fixed
 - severity: high
@@ -1258,19 +1258,19 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: mempool/out_of_range_parent_output_test.go (panicked "index out of range [1] with length 1" at fill_inputs_and_get_missing_parents.go:44 before the fix; indexes len(outputs) and MaxUint32, with and without orphans); domain/miningmanager/... and transactionrelay tests, build, gofmt, staticcheck pass
 - commit: 0fec96f9d
 
-## HTN-181
+## GDAG-181
 - title: HandleRelayedTransactions queues peer inv messages without a bound while waiting for transaction responses
 - status: fixed
 - severity: medium
 - area: p2p/transactionrelay
-- evidence: app/protocol/flows/v11/transactionrelay/handle_relayed_transactions.go readMsgTxOrNotFound appends every MsgInvTransaction that arrives while it waits for a requested transaction to flow.invsQueue, with no cap. One request can cover up to MaxInvPerMsg = 1<<17 = 131,072 transaction IDs and each response is awaited for up to common.DefaultTimeout = 600s, so a peer that answers slowly (just inside the timeout) can keep the flow in receiveTransactions for a very long time while sending inv messages continuously; the route capacity (10,000) only bounds messages not yet dequeued, and each dequeued inv (up to 131,072 IDs, several MB as DomainTransactionIDs) is retained in invsQueue. Memory grows until the node runs out. Same code as upstream kaspad. Related to the message-size limits parked in HTN-166.
+- evidence: app/protocol/flows/v11/transactionrelay/handle_relayed_transactions.go readMsgTxOrNotFound appends every MsgInvTransaction that arrives while it waits for a requested transaction to flow.invsQueue, with no cap. One request can cover up to MaxInvPerMsg = 1<<17 = 131,072 transaction IDs and each response is awaited for up to common.DefaultTimeout = 600s, so a peer that answers slowly (just inside the timeout) can keep the flow in receiveTransactions for a very long time while sending inv messages continuously; the route capacity (10,000) only bounds messages not yet dequeued, and each dequeued inv (up to 131,072 IDs, several MB as DomainTransactionIDs) is retained in invsQueue. Memory grows until the node runs out. Same code as upstream kaspad. Related to the message-size limits parked in GDAG-166.
 - repro: static
 - fix_plan: maintainer decision, since it is a P2P acceptance rule: cap the queued invs (count or total IDs) and either drop further invs (they are optional; the receive loop already drops invs on a full route) or disconnect without banning when the cap is exceeded
 - tests: transactionrelay/queued_invs_bound_test.go (7 full invs queued 917504 IDs before the fix, bound 524288); transactionrelay tests -race, build, gofmt, staticcheck pass
 - decision: user asked to continue with critical issues (2026-09-15); excess invs are dropped, no disconnect
 - commit: a42b094e8
 
-## HTN-182
+## GDAG-182
 - title: one peer can block every other node from syncing the pruning point and its anticone from this node
 - status: fixed
 - severity: medium
@@ -1282,19 +1282,19 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - decision: user asked to continue with critical issues (2026-09-15); fix keeps the busy refusal for concurrent computation and unlimited syncee time, only releases the slot during the idle wait
 - commit: 81100af4b
 
-## HTN-183
+## GDAG-183
 - title: IBDBlockLocator messages have no hash-count cap, and serving one costs a full block read per hash under the consensus lock
 - status: fixed
 - severity: medium
 - area: p2p/blockrelay
-- evidence: infrastructure/network/netadapter/server/grpcserver/protowire/p2p_ibd_block_locator.go converts BlockLocatorHashes without a count check, unlike BlockLocatorMessage (MaxBlockLocatorsPerMsg = 500, p2p_block_locator.go). app/protocol/flows/v11/blockrelay/handle_ibd_block_locator.go calls Consensus().GetBlock (full block) and IsInSelectedParentChainOf for every hash until one is on targetHash's selected chain; each call takes the consensus lock. A peer can repeat a known hash that is not in targetHash's selected parent chain, so no early break happens, and a P2P message may be up to 4 GiB (HTN-166): millions of full block reads contending with block processing. Honest locators are logarithmic (both syncmanager builders double the step each iteration, so tens of hashes at most), and no code in this repository sends MsgIBDBlockLocator (only the constructor exists), so a 500 cap affects no GDAG syncee - but it is still a new P2P acceptance rule for other implementations.
+- evidence: infrastructure/network/netadapter/server/grpcserver/protowire/p2p_ibd_block_locator.go converts BlockLocatorHashes without a count check, unlike BlockLocatorMessage (MaxBlockLocatorsPerMsg = 500, p2p_block_locator.go). app/protocol/flows/v11/blockrelay/handle_ibd_block_locator.go calls Consensus().GetBlock (full block) and IsInSelectedParentChainOf for every hash until one is on targetHash's selected chain; each call takes the consensus lock. A peer can repeat a known hash that is not in targetHash's selected parent chain, so no early break happens, and a P2P message may be up to 4 GiB (GDAG-166): millions of full block reads contending with block processing. Honest locators are logarithmic (both syncmanager builders double the step each iteration, so tens of hashes at most), and no code in this repository sends MsgIBDBlockLocator (only the constructor exists), so a 500 cap affects no GDAG syncee - but it is still a new P2P acceptance rule for other implementations.
 - repro: static
-- fix_plan: maintainer decision, same as HTN-115: cap len(BlockLocatorHashes) at appmessage.MaxBlockLocatorsPerMsg in IbdBlockLocatorMessage.toAppMessage
+- fix_plan: maintainer decision, same as GDAG-115: cap len(BlockLocatorHashes) at appmessage.MaxBlockLocatorsPerMsg in IbdBlockLocatorMessage.toAppMessage
 - tests: blockrelay/ibd_block_locator_bound_test.go (10000 block reads for one 10000-hash locator before the fix, at most 500 after); blockrelay tests, -race, build, gofmt, staticcheck pass
 - decision: user asked to continue with critical issues (2026-09-15); work bounded in the handler instead of rejecting the message, so no peer is disconnected
 - commit: 1425b20bb
 
-## HTN-184
+## GDAG-184
 - title: gdag overrides a GOMEMLIMIT written with a unit suffix (or "off") with its 8 GB default
 - status: fixed
 - severity: low
@@ -1305,40 +1305,40 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: main_test.go TestApplyDefaultMemoryLimit (unset -> 8 GB; 4GiB, off, plain bytes -> untouched); scratch program before the fix: 4GiB/16GiB/off all ended at 8000000000; go build, vet, staticcheck, gofmt pass
 - commit: 9d54ad3b1
 
-## HTN-185
+## GDAG-185
 - title: GetTransactionStatus reports about 2^64 confirmations for a transaction in a block above the selected parent's blue score
 - status: fixed
 - severity: low
 - area: rpc
-- evidence: app/rpc/rpchandlers/get_transaction_status.go computed confirmations := selectedParentInfo.BlueScore - blockInfo.BlueScore + 1 on uint64 values before the acceptance verdict, and returned it with the "pending" and "unknown" (inconclusive search) answers. A containing block can have a higher blue score than the virtual selected parent - an unmerged tip with more blues but less blue work, or a block beyond a virtual that is still being resolved - and then the subtraction wrapped. The accepted path uses the same expression with the accepting chain block, which cannot be above the selected parent. Found while checking a note from the HTN-1xx sweep (AGENT_STATE "minor, not fixed").
+- evidence: app/rpc/rpchandlers/get_transaction_status.go computed confirmations := selectedParentInfo.BlueScore - blockInfo.BlueScore + 1 on uint64 values before the acceptance verdict, and returned it with the "pending" and "unknown" (inconclusive search) answers. A containing block can have a higher blue score than the virtual selected parent - an unmerged tip with more blues but less blue work, or a block beyond a virtual that is still being resolved - and then the subtraction wrapped. The accepted path uses the same expression with the accepting chain block, which cannot be above the selected parent. Found while checking a note from the GDAG-1xx sweep (AGENT_STATE "minor, not fixed").
 - repro: TestConfirmationsSinceDoesNotWrap (new helper; before the fix it could only fail to compile - mutation with the old in-place subtraction gives 18446744073709551567 confirmations for a block 50 above the selected parent)
 - fix_plan: confirmationsSince(selectedParentBlueScore, blockBlueScore) returns 0 for a block above the selected parent, otherwise the old count; used on both paths
 - tests: rpchandlers test passes; mutation-checked; app/rpc/... tests, go build ./..., vet, gofmt, staticcheck pass (app-only change, domain suite not needed)
 - commit: 6b8bccd52
 \n
-## HTN-186
+## GDAG-186
 - title: RandomAddresses can return the same address twice, so connmanager dials it twice in one round
 - status: fixed
 - severity: low
 - area: p2p/addressmanager
-- evidence: infrastructure/network/addressmanager/addressrandomize.go - RandomAddresses zeroes the weight of each picked address, but weightedRand did not skip zero-weight entries: a random point of exactly 0 (1 in 2^24 per pick) matched a zero-weight first entry, and when float32 rounding left the cumulative shares short of the random point the scan fell through to the last entry regardless of its weight. Scratch simulation over realistic weight tables: shares end below the largest random point in about half the tables, short by ~1.2e-7 (100 addresses) to ~3.5e-5 (20,000). connmanager/outgoing_connections.go dials every returned address; the duplicate dial adds no connection, wastes that round's slot and calls MarkConnectionFailure against a peer that just connected. Found while checking a note from the HTN-1xx sweep (AGENT_STATE "minor, not fixed").
+- evidence: infrastructure/network/addressmanager/addressrandomize.go - RandomAddresses zeroes the weight of each picked address, but weightedRand did not skip zero-weight entries: a random point of exactly 0 (1 in 2^24 per pick) matched a zero-weight first entry, and when float32 rounding left the cumulative shares short of the random point the scan fell through to the last entry regardless of its weight. Scratch simulation over realistic weight tables: shares end below the largest random point in about half the tables, short by ~1.2e-7 (100 addresses) to ~3.5e-5 (20,000). connmanager/outgoing_connections.go dials every returned address; the duplicate dial adds no connection, wastes that round's slot and calls MarkConnectionFailure against a peer that just connected. Found while checking a note from the GDAG-1xx sweep (AGENT_STATE "minor, not fixed").
 - repro: TestWeightedRandNeverReturnsAPickedAddress (weightedRandAt seam; mutation with the old scan returns the picked index for random point 0 and for a seeded rounding-shortfall table)
 - fix_plan: skip zero-weight entries and fall back to the last entry that has weight; odds among unpicked addresses unchanged
 - tests: addressmanager and connmanager tests, go build ./..., vet, gofmt, staticcheck pass
 - commit: 25c113eca
 \n
-## HTN-187
+## GDAG-187
 - title: gdagwallet daemon Broadcast drops the IDs of transactions already submitted when a later one in the request fails
 - status: fixed
 - severity: low
 - area: wallet
-- evidence: cmd/gdagwallet/daemon/server/broadcast.go submits a request's transactions one by one and returned only the failing transaction's error; the gRPC error replaces the response, so the IDs of transactions already accepted into the node's mempool never reached the caller. send.go/vote.go report how many were broadcast before the failing batch, but not which transactions inside that batch went out. Found while checking a note from the HTN-1xx sweep (AGENT_STATE "Note only").
+- evidence: cmd/gdagwallet/daemon/server/broadcast.go submits a request's transactions one by one and returned only the failing transaction's error; the gRPC error replaces the response, so the IDs of transactions already accepted into the node's mempool never reached the caller. send.go/vote.go report how many were broadcast before the failing batch, but not which transactions inside that batch went out. Found while checking a note from the GDAG-1xx sweep (AGENT_STATE "Note only").
 - repro: TestBroadcastFailureNamesTheTransactionsAlreadySubmitted (in-process node accepting the first submission and rejecting the second; before the fix the error did not name the first transaction)
 - fix_plan: wrap the error with the IDs of the request's already-submitted transactions (also on a decode failure after earlier submissions); keep the node's message as the cause so the used-outpoint release check still matches; no response or proto change
 - tests: cmd/gdagwallet/... tests (7 ok), go build ./..., vet, gofmt, staticcheck pass
 - commit: 7c45a617c
 
-## HTN-188
+## GDAG-188
 - title: Race job times out in blockvalidator because two pruning tests now need ~29k testnet blocks for the pruning point to move
 - status: fixed
 - severity: medium
@@ -1346,8 +1346,8 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - evidence:
   - Nightly race job 2026-09-15 (`go test -timeout 20m -race -p 2 ./...`, master after ee22f57e9): `FAIL domain/consensus/processes/blockvalidator 1200.160s`, "panic: test timed out after 20m0s", running `TestCheckPruningPointViolation/quantumdag-testnet (1m20s)`, stack in `tc.AddBlock` inside the loop at domain/consensus/processes/blockvalidator/pruning_violation_proof_of_work_and_difficulty_test.go:250. The test running at the deadline had only used 1m20s. The ~18 minutes before it went to the preceding test, `TestCheckParentBlockBodiesExist/quantumdag-testnet`, which also loops until the pruning point moves.
   - Both tests shrink only the version-1 parameters, "to reduce the pruning depth to 6 blocks": `FinalityDuration = []time.Duration{2 * TargetTimePerBlock[0]}` and `K[0] = 0` (pruning_violation_proof_of_work_and_difficulty_test.go:236-237, block_body_in_context_test.go:96-97). They then run `for { AddBlock; if PruningPoint() != genesis { break } }` with no upper bound.
-  - Since ee22f57e9 (HTN-001) the pruning depth follows `blockversion.Current` (the DAA-derived version of the chain) and is no longer frozen at construction with the global version 1. Testnet `POWScores` is `[1 50 100 150 200 ...]` (domain/dagconfig/params.go:536), so the test chain reaches version 5 at DAA score 200. Mainnet's activation scores are out of reach, so the mainnet subtests are unaffected.
-  - Depth at version 5 with the test's config, from `PruningDepthForBlockVersion` (domain/dagconfig/params.go:271): the single FinalityDuration entry clamps to 2s, divided by 200ms gives 10; PruningMultiplier[4]=1; K[4]=40 (the test only zeroed K[0]); MergeSetSizeLimit=180. Result: 2*10*1 + 4*180*40 + 2*40 + 2 = **28902 blocks**, compared with 6 before ee22f57e9. Each subtest therefore builds a ~29k-block chain. Under `-race` this does not fit in 20m. HTN-001's own notes hit the same problem in TestValidateAndInsertImportedPruningPoint and pinned that test to version 1.
+  - Since ee22f57e9 (GDAG-001) the pruning depth follows `blockversion.Current` (the DAA-derived version of the chain) and is no longer frozen at construction with the global version 1. Testnet `POWScores` is `[1 50 100 150 200 ...]` (domain/dagconfig/params.go:536), so the test chain reaches version 5 at DAA score 200. Mainnet's activation scores are out of reach, so the mainnet subtests are unaffected.
+  - Depth at version 5 with the test's config, from `PruningDepthForBlockVersion` (domain/dagconfig/params.go:271): the single FinalityDuration entry clamps to 2s, divided by 200ms gives 10; PruningMultiplier[4]=1; K[4]=40 (the test only zeroed K[0]); MergeSetSizeLimit=180. Result: 2*10*1 + 4*180*40 + 2*40 + 2 = **28902 blocks**, compared with 6 before ee22f57e9. Each subtest therefore builds a ~29k-block chain. Under `-race` this does not fit in 20m. GDAG-001's own notes hit the same problem in TestValidateAndInsertImportedPruningPoint and pinned that test to version 1.
   - Local `-race -v` run of the package, 2026-09-15: TestCheckBlockIsNotPruned/quantumdag-testnet passes in 0.49s. It also sets `DifficultyAdjustmentWindowSize = []int{0}`, so the DAA score, and with it the version, never advances. Measured with `-race` (timeout raised to 60m): TestCheckParentBlockBodiesExist/quantumdag-testnet 904.00s, TestCheckPruningPointViolation/quantumdag-testnet 916.96s, both PASS. The package took 1836.975s in total. Every other test and subtest in it finishes in under 3s, and both mainnet subtests take about 0.47s. The two testnet subtests account for 99% of the package time, and either one uses about 15 of the 20 minutes by itself.
   - Local run without `-race`, 2026-09-15: `TestCheckPruningPointViolation/quantumdag-testnet` alone takes 114.49s, which makes the race slowdown about 8x.
   - The tests are also no longer testing what their comments say. The "pruning point violation" and "header-only parent below the pruning point" cases are exercised against a 28902-deep pruning point on a version-5+ chain, not the intended 6-block one.
@@ -1357,7 +1357,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: TestCheckPruningPointViolation and TestCheckParentBlockBodiesExist pass on both nets in <0.2s (were ~115s each); blockvalidator package -race -tags=ci 16.5s (was 1837s) and non-ci ok; TestGetPruningPointUTXOs 0.2s; full go test ./... green with and without -tags=ci before each commit
 - commit: 79a613da2 (blockprocessor TestGetPruningPointUTXOs), d6da9e370 (blockvalidator pruning tests). Not done: loop bounds; TestCheckBlockIsNotPruned left alone (DAA window 0 keeps it at version 1)
 
-## HTN-189
+## GDAG-189
 - title: Integration tests race on gRPC's global buffer pool: newGRPCServer calls experimental.SetDefaultBufferPool while leaked RPC clients reconnect
 - status: fixed
 - severity: medium
@@ -1369,8 +1369,8 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - Library contract: grpc documents `SetDefaultBufferPool` as "must only be called during initialization time (i.e. in an init() function), and is not thread-safe". GDAG calls it on every server construction: twice per node (P2P and RPC servers), again for every in-process node a test starts, and in the gdagwallet daemon (cmd/gdagwallet/daemon/server/server.go:145), where it runs *after* `syncLoop` has been spawned. That is a real-process race if the sync loop's RPC client reconnects at that moment.
   - Why a client was reconnecting mid-run: testing/integration/rpc_test.go `TestRPCMaxInboundConnections` does `rpcClients := make([]*testRPCClient, 0, RPCMaxClients); defer closeRPCClients(t, rpcClients)`. The deferred call's arguments are evaluated at the defer, so it receives the empty slice. The 500 (`DefaultMaxRPCClients`) accepted clients and the replacement client are never closed. On teardown, `app.Stop()` drops their streams. Each one's receive loop errors, `handleClientError -> Reconnect` runs because `isClosed` is 0, and `Reconnect` retries `connect()` (grpc.NewClient) every 10s for the rest of the test binary. Later tests (selected_parent_chain, tx_relay, utxo_index, virtual_selected_parent_blue_score) build new nodes and so call SetDefaultBufferPool again: the reported race.
   - Side effect of the same leak: the orphaned clients keep dialling `rpcAddress1`, which later tests reuse. They can connect to a later test's node, run their GetInfo version check, and take RPC client slots (limit 500) and server goroutines. That is a plausible source of flakiness in later integration tests. Not observed directly.
-  - 2026-09-15 check: `go list -deps ./cmd/gdagwallet/daemon/server/` includes netadapter/server/grpcserver, and the repo has exactly two SetDefaultBufferPool call sites (grpc_server.go:57 newGRPCServer, cmd/gdagwallet/daemon/server/server.go:145). So an init() in grpcserver runs before the daemon main and its own late call can be removed. Edit script prepared: scratchpad/htn189/apply_htn189.py (not applied; waits for the HTN-190 gate to finish so that gate tests an unchanged tree).
-  - 2026-09-15 fix verification (fix applied in tree, uncommitted): `go test -race -tags=ci ./testing/integration/` reported 0 DATA RACE and 0 reconnect warnings, but TestRPCClientGoroutineLeak failed once ("Number of goroutines is increasing ... (42 -> 54)"; the test allows +10 goroutines 10ms after each client close, unchanged since kaspad 9ee409afa). Run alone under -race it passes twice on HEAD without the fix and twice on the tree with it (2.4-2.6s), so the one failure depends on package order/timing, not on the fix. Full go test ./... without race: 107 ok with and without -tags=ci. Package-level race runs on HEAD vs tree running (scratchpad/htn189/pkgrace_*.log).
+  - 2026-09-15 check: `go list -deps ./cmd/gdagwallet/daemon/server/` includes netadapter/server/grpcserver, and the repo has exactly two SetDefaultBufferPool call sites (grpc_server.go:57 newGRPCServer, cmd/gdagwallet/daemon/server/server.go:145). So an init() in grpcserver runs before the daemon main and its own late call can be removed. Edit script prepared: scratchpad/gdag189/apply_gdag189.py (not applied; waits for the GDAG-190 gate to finish so that gate tests an unchanged tree).
+  - 2026-09-15 fix verification (fix applied in tree, uncommitted): `go test -race -tags=ci ./testing/integration/` reported 0 DATA RACE and 0 reconnect warnings, but TestRPCClientGoroutineLeak failed once ("Number of goroutines is increasing ... (42 -> 54)"; the test allows +10 goroutines 10ms after each client close, unchanged since kaspad 9ee409afa). Run alone under -race it passes twice on HEAD without the fix and twice on the tree with it (2.4-2.6s), so the one failure depends on package order/timing, not on the fix. Full go test ./... without race: 107 ok with and without -tags=ci. Package-level race runs on HEAD vs tree running (scratchpad/gdag189/pkgrace_*.log).
 - repro: CI log above; `go test -race -tags=ci -run 'TestRPCMaxInboundConnections|TestSelectedParentChain' ./testing/integration/`. The second test must start a node while the leaked clients are between 10s retries, so it may need a sleep of more than 10s between the tests to trigger reliably.
 - fix_plan: Two independent changes, both needed.
   - (1) Test leak: `defer func() { closeRPCClients(t, rpcClients) }()` so the closure sees the filled slice, including the replacement client stored in `rpcClients[0]`.
@@ -1379,7 +1379,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: go test -race -tags=ci ./testing/integration/ 2/2 pass with the fix (0 DATA RACE, 0 reconnect warnings) and 2/2 on the previous HEAD; one earlier run with the fix failed TestRPCClientGoroutineLeak (42->54 vs +10 allowance) - passes alone under -race with and without the fix (2+2) and did not recur, race-detector timing; race run without the ci tag OOM-killed at a 10 GB cap (not completed); go test ./... 107 ok with and without -tags=ci
 - commit: a6bb32462 (grpcserver init() default pool; gdagwallet daemon late call removed; TestRPCMaxInboundConnections closure defer)
 
-## HTN-191
+## GDAG-191
 - title: Clean-sync ResolveVirtual crawls when the imported pruning point UTXO set matches its header: the first resolved block fails its UTXO commitment and the chain is disqualified block by block
 - status: needs_human
 - severity: high
@@ -1407,7 +1407,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - commit: none
 - COMMITTED: 6de7c3fc0 (utxodiffstore staged nil child) + d1e08b890 (disqualified chain resolve) (committed 2026-09-15 ~19:35 on master at the user's choice without the full go test ./... gate - not enough free memory; targeted package tests + vet passed; full gate still owed). Live: gdag5 resync 18:13 resolved 1->99% in 2m51s vs 30% in 41 min before.
 
-## HTN-190
+## GDAG-190
 - title: Integration TestUTXOIndex never receives a UTXOsChanged notification and hangs until the package timeout
 - status: fixed
 - severity: high
@@ -1423,7 +1423,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: new app/rpc/rpccontext TestUTXOsChangedNotificationReachesRegisteredAddress (0 of 1 added/removed delivered before the fix, passes after); integration TestUTXOIndex passes in 0.51s (hung before); full go test ./... 107 ok with and without -tags=ci, nothing skipped
 - commit: dea0a8cba (registration keys by scriptPublicKey.String(); mismatch introduced by 8c25c1e43)
 
-## HTN-192
+## GDAG-192
 - title: Closing an RPCClient while it is reconnecting panics in the receive loop and exits the process
 - status: fixed
 - severity: medium
@@ -1431,20 +1431,20 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - evidence:
   - infrastructure/network/rpcclient/rpcclient.go handleClientDisconnected: after a disconnect it calls c.Reconnect() and does `panic(err)` on any error. Reconnect loops with a 10s retry delay and returns errors.Errorf("Stopped reconnecting to %s because the client was closed") once Close() has set isClosed. So a client closed while its node is unreachable - the normal shutdown path of gdagwallet's daemon, gdagminer or gdagctl during a node outage - panics at the next loop check.
   - The handler runs on the grpcclient receive or send loop (grpcclient.go AttachRouter -> handleError -> onErrorHandler/onDisconnectedHandler), started with spawn = panics.GoroutineWrapperFunc(log), whose recovered panic ends in os.Exit(1) (util/panics/panics.go exit). The process exits with status 1 instead of shutting down.
-  - Not a duplicate: HTN-1xx reconnect entry (dcd59f8fa) fixed the leaked ClientConn, not this panic; not filed elsewhere (grep of ISSUES.md and AGENT_STATE.md, 2026-09-15).
+  - Not a duplicate: GDAG-1xx reconnect entry (dcd59f8fa) fixed the leaked ClientConn, not this panic; not filed elsewhere (grep of ISSUES.md and AGENT_STATE.md, 2026-09-15).
 - repro: infrastructure/network/rpcclient/close_while_reconnecting_test.go TestCloseWhileReconnectingDoesNotExitTheProcess (child process). Before the fix the child exited with status 1: "[WRN] RPCC: Received error from client: rpc error: code = Unavailable desc = error reading from server: EOF", "Attempting to reconnect", then "[CRT] RPCC: Exiting: Fatal error in goroutine `GRPCClient.AttachRouter-receiveLoop 2`: Stopped reconnecting to 127.0.0.1:... because the client was closed" with stack Reconnect <- handleClientDisconnected (rpcclient.go:216) <- handleClientError <- connect.func2 <- grpcclient handleError <- AttachRouter receive loop <- panics.handleSpawnedFunction. Note: a first version of the test used fixed sleeps and passed before the fix (connect can block up to grpcclient defaultStreamSetupTimeout=30s); it now waits on isReconnecting.
   - Completeness check 2026-09-15: the other panics on this path - handleClientDisconnected on a c.disconnect() error, and grpcclient.handleError on a Disconnect() error after router.ErrRouteClosed (the route Close() closes) - both depend on GRPCClient.Disconnect = stream.CloseSend returning an error. grpc v1.83.1 clientStream.CloseSend (stream.go:1054) always returns nil ("Always return nil"; "We don't return an error here"), so those panics are unreachable today; only the Reconnect-after-Close panic is reachable, and that is the one fixed.
 - fix_plan: in handleClientDisconnected, return quietly when Reconnect fails because the client was closed (isClosed set) instead of panicking; keep panicking on other failures, as today. Make the 10s retry delay a package variable with the same default so a test can shorten it.
 - tests: TestCloseWhileReconnectingDoesNotExitTheProcess fails before the fix (child exit status 1) and passes after (0.24s); infrastructure/network/rpcclient/... ok plain, -race and -tags=ci; CI staticcheck subset clean; full go test ./... 107 ok with and without -tags=ci
 - commit: 0db87cc88 (handleClientDisconnected returns when Reconnect fails because the client was closed; reconnectRetryDelay package var, 10s default)
 
-## HTN-193
+## GDAG-193
 - title: DomainSubnetworkID.String hex-encodes into one package-level buffer, so concurrent calls can return another transaction's subnetwork ID
 - status: fixed
 - severity: medium
 - area: consensus-model/rpc
 - evidence:
-  - domain/consensus/model/externalapi/subnetworkid.go: `var DomainSubnetworkIDBuf [256]byte` and `func (id DomainSubnetworkID) String() string { return fastHex(DomainSubnetworkIDBuf[:], id[:]) }`, where fastHex does hex.Encode(dst, src) then string(dst[:n]). The encode and the copy are not atomic: a concurrent String call can overwrite the shared buffer in between, so the copy returns the other ID's hex (and it is a data race). Introduced by 8c25c1e43 (2026-02-21, "Optimize some uses of hex.EncodeToString to do less GC churn"), the same commit that caused HTN-190.
+  - domain/consensus/model/externalapi/subnetworkid.go: `var DomainSubnetworkIDBuf [256]byte` and `func (id DomainSubnetworkID) String() string { return fastHex(DomainSubnetworkIDBuf[:], id[:]) }`, where fastHex does hex.Encode(dst, src) then string(dst[:n]). The encode and the copy are not atomic: a concurrent String call can overwrite the shared buffer in between, so the copy returns the other ID's hex (and it is a data race). Introduced by 8c25c1e43 (2026-02-21, "Optimize some uses of hex.EncodeToString to do less GC churn"), the same commit that caused GDAG-190.
   - Reachable concurrently: app/appmessage/domainconverters.go:365 `transaction.SubnetworkID.String()` in DomainTransactionToRPCTransaction, used by RPC handlers (GetBlock with transactions, mempool entry calls) on per-client router goroutines and by block-added notifications on the consensus events handler; plus implicit %s formatting of subnetwork IDs in logs and errors. A coinbase and a native transaction converted at once can swap subnetwork IDs in RPC output.
   - Not consensus: no map key or comparison uses the string (grep 2026-09-15); serialization and hashing use the bytes.
   - cmd/gdagwallet/parse.go has the same fastHex+global sigBuf pattern, but only in the sequential CLI parse loop - left alone.
@@ -1453,26 +1453,26 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - tests: TestDomainSubnetworkIDStringIsSafeConcurrently failed before the fix (returned the other ID's hex; -race: 4 DATA RACE at subnetworkid.go:14/15/20) and passes after, 3x plain and 3x -race; externalapi + appmessage ok plain and -race; CI staticcheck subset clean; full go test ./... 107 ok with and without -tags=ci
 - commit: c36e4bc5c (per-call buffer in String; shared DomainSubnetworkIDBuf and fastHex removed)
 
-## HTN-194
+## GDAG-194
 - title: Shutdown closes the database while the RPC consensus events handler is still writing to the UTXO index, so the node panics and exits with status 1 during shutdown
 - status: FIXED, committed 646f779c8 (2026-09-15). Status line was stale (still said "open") - the fix
   and its test (app/rpc/consensus_events_handler_test.go) were already in the tree; corrected 2026-09-18.
   The full go test ./... gate it was "owed" at commit time (skipped then for low memory) has since run
-  repeatedly on this exact code as part of HTN-208/HTN-207/HTN-196's gates today, all green - considered
+  repeatedly on this exact code as part of GDAG-208/GDAG-207/GDAG-196's gates today, all green - considered
   paid.
 - severity: high
 - area: app/shutdown, utxoindex
 - evidence:
   - gdag5 2026-09-15 (build 79a613da2-dirty): SIGINT at 13:11:14; the running IBD finished resolving virtual at 13:11:44, then "gdag shutdown complete", "Gracefully shutting down the database...", and 5ms later "[CRT] RPCS: Exiting: Fatal error in goroutine `consensusEventsHandler 3`: pebble: closed". Stack: rpc Manager.initConsensusEventsHandler -> notifyVirtualChange -> notifyUTXOsChanged -> utxoindex UTXOIndex.Update -> utxoIndexStore.commit -> storedUTXOAmount -> pebble DBTransaction.Get on the closed DB.
   - app/component_manager.go Stop closes the consensus events channel (line 97) but does not wait for the RPC manager's consensusEventsHandler goroutine to drain its buffered events (channel capacity 100e3) and exit; app.go then closes the database (line ~124). Any virtual changes queued at shutdown - an IBD resolve always produces many - race the close. The panic runs on a spawned goroutine, so panics.HandlePanic calls os.Exit(1) in the middle of the database close.
-  - The next start (13:21) came up with an empty consensus (HTN-195); whether this crash contributed is not established.
+  - The next start (13:21) came up with an empty consensus (GDAG-195); whether this crash contributed is not established.
 - repro: stop a node while a large resolve's virtual-change events are still queued (e.g. SIGINT during IBD resolve with --utxoindex)
 - fix_plan: have the RPC manager's events handler signal when it has exited, and make shutdown close the events channel and wait for that signal before closing the database (with a bounded wait and a log line if it expires).
 - tests: not run
 - commit: uncommitted
 - COMMITTED: 646f779c8 (committed 2026-09-15 ~19:35 on master at the user's choice without the full go test ./... gate - not enough free memory; targeted package tests + vet passed; full gate still owed)
 
-## HTN-195
+## GDAG-195
 - title: gdag5 restarted at 2026-09-15 13:21 on an empty consensus (active prefix back to 0) although its synced data loaded normally at 12:47, forcing a full headers-proof resync
 - status: needs_human (confirm launch command; likely --reset-db, not a code bug)
 - severity: critical (the miners' submit node was out of service while it resynced; the user reports the network went down)
@@ -1482,14 +1482,14 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - 13:21:38 start (0db87cc88) loaded a consensus at genesis: "Pruning point UTXO set update is required ... Deletion of past blocks below c3003a48" (c3003a48 is the mainnet genesis, domain/dagconfig/genesis.go:53), "UTIN: Processed 1000 virtual UTXOs" only, then "Found highest known syncer chain block <nil>" and "Starting IBD with headers proof". No "Deleting database prefix" line at this startup or at staging init.
   - The staging commit at 13:52:37 logged "Deleting database prefix &{0}" - CommitStagingConsensus logs the OLD active prefix - so the active prefix at 13:21 was 0, while the Sep 14 10:12 commit (also "&{0}") had left it at 1. Between 12:47 and 13:21 the active-prefix record went from 1 to 0 or went missing (domain.New silently makes prefix 0 active when the record is missing). The synced data under prefix 1 is gone after the 13:21 staging consensus was built on prefix 1.
   - Earlier empty restarts (Sep 13 19:34, Sep 13 20:50, Sep 14 09:57) each followed a headers-proof commit made by builds older than 7e620e5c0, whose CommitStagingConsensus could leave the node on the old consensus instance after marking its prefix inactive - that bug was fixed 2026-09-14. Today's is the only one after that fix.
-  - Ruled out so far: prefix and UTXO-index deletions delete full keys (pebble DBCursor.Key trims the bucket path only to rebuild bucket.Key(suffix), whose Bytes() re-prepends it), non-empty bucket paths always end in "/" so utxo-index/, utxo-index-counts/, consensus prefixes 0x00/ and 0x01/ and the root active-prefix/inactive-prefix keys cannot overlap, and nothing opens a cursor over an empty bucket; no startup migration ran today (no "Starting migration" in gdag5's log, so domain.migrate did not flip prefixes); pebble bucket cursors are upper-bounded (BytesPrefix), initStagingConsensus refuses when an inactive prefix exists, gdag5 runs with WAL enabled (no GDAG_PEBBLE_DISABLE_WAL/GDAG_TEST_MODE). The run before 13:21 ended in HTN-194's crash during the database close.
-- repro: not yet. The synced scratch node /mnt/data/.gdag-repro-head (IBD from 104.237.1.174 finished 13:37) shut down cleanly at 13:41 ("Shutdown complete", exit 0), so restarting it only repeats the clean-shutdown case that loaded fine at 07:39. Planned once gdag5 has resolved (to avoid CPU/disk contention with its recovery sync): copy that datadir, restart the copy with --utxoindex on scratch ports, let it catch up so resolve queues virtual-change events, SIGINT while they are queued to reproduce HTN-194's crash on a pre-fix binary (0db87cc88), restart, and check whether the consensus comes back at genesis (startup "Deletion of past blocks below c3003a48" / "UTIN: Processed 1000 virtual UTXOs").
+  - Ruled out so far: prefix and UTXO-index deletions delete full keys (pebble DBCursor.Key trims the bucket path only to rebuild bucket.Key(suffix), whose Bytes() re-prepends it), non-empty bucket paths always end in "/" so utxo-index/, utxo-index-counts/, consensus prefixes 0x00/ and 0x01/ and the root active-prefix/inactive-prefix keys cannot overlap, and nothing opens a cursor over an empty bucket; no startup migration ran today (no "Starting migration" in gdag5's log, so domain.migrate did not flip prefixes); pebble bucket cursors are upper-bounded (BytesPrefix), initStagingConsensus refuses when an inactive prefix exists, gdag5 runs with WAL enabled (no GDAG_PEBBLE_DISABLE_WAL/GDAG_TEST_MODE). The run before 13:21 ended in GDAG-194's crash during the database close.
+- repro: not yet. The synced scratch node /mnt/data/.gdag-repro-head (IBD from 104.237.1.174 finished 13:37) shut down cleanly at 13:41 ("Shutdown complete", exit 0), so restarting it only repeats the clean-shutdown case that loaded fine at 07:39. Planned once gdag5 has resolved (to avoid CPU/disk contention with its recovery sync): copy that datadir, restart the copy with --utxoindex on scratch ports, let it catch up so resolve queues virtual-change events, SIGINT while they are queued to reproduce GDAG-194's crash on a pre-fix binary (0db87cc88), restart, and check whether the consensus comes back at genesis (startup "Deletion of past blocks below c3003a48" / "UTIN: Processed 1000 virtual UTXOs").
   - LIKELY CAUSE 2026-09-15 17:23: gdag5 was restarted by the user at 16:23 and again at 17:20:47 with a command line that ends in `--reset-db` (/proc/<pid>/cmdline of pid 679449). app.go removeDatabase just os.RemoveAll()s the datadir without logging, so a start with this flag is indistinguishable in the log from the "empty consensus" restarts: the 17:20 start shows the same "Pruning point UTXO set update is required ... Deletion of past blocks below c3003a48 (genesis)" and a full headers-proof IBD. The 13:21 command line was truncated in my capture, so --reset-db there is not proven but is the simplest explanation; no code path found that drops the active-prefix record. Action: remove --reset-db from the launch command; code follow-up: log the removal at startup.
 - fix_plan: pending root cause. Candidate mitigation regardless of cause: refuse to start (instead of silently creating an empty prefix-0 consensus) when prefix data exists but the active-prefix record is missing, and cross-check DeleteInactivePrefix against the active prefix before deleting.
 - tests: n/a
 - commit: none
 
-## HTN-196
+## GDAG-196
 - title: Fresh headers-proof sync gets stuck forever: the imported pruning point is not on the headers tip's selected chain, missingBlockBodyHashes returns no bodies, and IBD "finishes successfully" in a loop
 - status: FIXED (the specific virtual-genesis discriminator only) 2026-09-18, commit b687caf80 - see
   entry below for what shipped, what was deliberately left narrower than the original fix_plan, and
@@ -1523,7 +1523,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   domain/consensus/processes/syncmanager/antipast.go now returns it instead of an empty success.
   app/protocol/flows/v11/blockrelay/ibd.go's syncMissingBlockBodies catches it with errors.Is and wraps
   it protocolerrors.Wrapf(false, err, ...) - ShouldBan=false because this is a network-wide baseline-
-  consistency condition (the same one HTN-002/HTN-208 are about), not evidence this specific peer
+  consistency condition (the same one GDAG-002/GDAG-208 are about), not evidence this specific peer
   misbehaved. Without that wrap the error would reach protocol.go's handleError unrecognised and PANIC
   the connection goroutine (handleError panics on anything that isn't a ProtocolError or one of five
   named sentinels) - confirmed by reading handleError, not assumed.
@@ -1559,7 +1559,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
      pruning point, undercounted anticones and colored extra blocks blue. Restored kaspad's rule: a
      block is pruned only if this node has no GHOSTDAG data for it.
   2. pruningManager.PruningPointAndItsAnticone sorted the anticone by header-claimed blue work, which
-     nothing validates (HTN-006). A child could be served before its parent; the syncee then treats
+     nothing validates (GDAG-006). A child could be served before its parent; the syncee then treats
      the parent as pruned. Now sorted by the node's own GHOSTDAG blue work (strictly increasing along
      parent edges), and the IBD flow reorders what it receives by parent links before inserting
      (orderBlocksWithTrustedDataTopologically), so old peers' order cannot break it either.
@@ -1591,13 +1591,13 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   tip, the relay block or its own headers selected tip. The check runs after the headers are in the
   staging consensus and before the UTXO set is downloaded, so a refusal only deletes the staging
   consensus: nothing is committed, the node keeps its state and tries another peer, nobody is
-  banned. That is the state HTN-196 nodes used to commit and could not leave. The serving side
+  banned. That is the state GDAG-196 nodes used to commit and could not leave. The serving side
   refuses to hand out a proof when its own pruning point is not on its own headers selected chain.
   Tests: app/protocol/flows/v11/blockrelay/pruning_point_chain_check_test.go - on a real consensus
   left with the pruning point off the tip's chain (anticone inserted children-first) the IBD check
   refuses it without a ban, and it accepts the same DAG synced parent-first.
 
-## HTN-197
+## GDAG-197
 - title: Header IBD rejects every header with "blockHash is nil" while retrying an unfinished pruning point UTXO set update
 - status: needs_info
 - reported: 2026-09-15 by the user, log from a node not on this machine (15:00:40, peer 188.241.30.226, header 93b889aff6248663...). Not in any gdag5/.gdag5-fresh/repro log; gdag5 was resolving virtual at 15:00.
@@ -1625,20 +1625,20 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - NEW theory, not yet confirmed: the immediately-preceding acceptance-data fallback failure ("a
     selected-chain block between the previous and current pruning point has no acceptance data") is
     itself the signature of a header-only block in that range - acceptance data only exists once a
-    block is UTXO-resolved. That is the same shape HTN-196 fixed (header-only blocks whose bodies
+    block is UTXO-resolved. That is the same shape GDAG-196 fixed (header-only blocks whose bodies
     never arrive because the syncer chain and this node's pruning point don't reconcile). Possible
-    that HTN-196's fix reduces how often this state is reached, since it stops IBD from silently
+    that GDAG-196's fix reduces how often this state is reached, since it stops IBD from silently
     "succeeding" while stuck on such a gap - not verified, would need a fresh occurrence to check.
   - Deliberately NOT fixed here: the original fix_plan's caution stands - "a nil check alone only
     changes the message" - and this touches pruning-point UTXO diff computation, which every other
-    pruning/UTXO-diff issue this session (HTN-002/004/005) treats as consensus-adjacent and
+    pruning/UTXO-diff issue this session (GDAG-002/004/005) treats as consensus-adjacent and
     measure-first territory. Severity is arguably higher than "needs_info" suggested (this is a
-    permanent-stall class like HTN-196, not a transient one), but the right fix - defer vs. surface a
+    permanent-stall class like GDAG-196, not a transient one), but the right fix - defer vs. surface a
     clearer error vs. something else - still needs either a live repro or the user's call. Still
     needs_human on which node/version reported it and whether it's worth reproducing deliberately now
-    that HTN-196 is fixed.
+    that GDAG-196 is fixed.
 
-## HTN-198
+## GDAG-198
 - title: ResolveVirtual moves virtual onto a lighter pending chain when DAGKnight orders its tip ahead of a UTXO-valid selected parent
 - status: fixed in tree, uncommitted (2026-09-15)
 - reported: 2026-09-15 by the user ("Pending tip 4e4ae019... does not overcome previous selected parent 2c558cb0... Processing entire unverified chain from pending tip"; that hash is not in any local log). Same warning on gdag5 at startup resolves 2026-08-31, 09-02, 09-03, 09-04 (after "Set block version to 9"), and in gdag2/gdag4/gdag6 logs; on 09-04 the lighter tip was then omitted from virtual parents for breaking the bounded merge set.
@@ -1649,7 +1649,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - commit message: scratchpad/lighter/commit_msg.txt
 - COMMITTED: f1a75eb75 (committed 2026-09-15 ~19:35 on master at the user's choice without the full go test ./... gate - not enough free memory; targeted package tests + vet passed; full gate still owed)
 
-## HTN-199
+## GDAG-199
 - title: A slow address-index RPC blocks the same client's GetBlockTemplate/SubmitBlock, stopping mining
 - status: fixed, committed 320a23887 (2026-09-15 ~20:45) with app/rpc/... tests, -race and vet; full go test ./... gate still owed
 - reported: 2026-09-15 by the user ("relaying headers is kind of stopping mining"). gdag5 accepted ~300-450 submitted blocks per 30 s until 20:16, then 1 per 30 s until 20:28. The header relay to 84.50.246.239 was coincidental.
@@ -1657,7 +1657,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - mechanism: app/rpc handleIncomingMessages handles one request at a time per client connection. Since 6073ca360 (2026-09-12) the address-index RPCs (GetBalanceByAddress, GetBalancesByAddresses, GetUTXOsByAddresses, GetPaginatedUTXOsByAddresses, GetUsableAddresses) check every coin against virtual's UTXO set in 1024-outpoint chunks, each taking the consensus lock with up to 2 s wait (375607fff). For a pool address with a very large number of coins that runs for minutes, and the pool's mining requests on the same connection wait behind it.
 - fix plan: handle those address-index commands on a separate per-connection worker so other requests keep flowing; keep the virtual filter (6073ca360 intent). Test: TestAddressIndexRequestDoesNotHoldUpOtherRequestsFromTheSameClient.
 
-## HTN-200
+## GDAG-200
 - title: The block builder derives the header and coinbase from virtual, so a node rejects blocks it built itself
 - status: fixed, committed bbcd32eb9 (2026-09-18), full go test ./... gate passed with and without -tags=ci plus testing/integration
 - reported: 2026-09-17/18 by the user, three coinbase mismatch dumps from mainnet nodes. 09-17 10:44 (creator 2.17.2-ace480940): 6 outputs, values differ on one merged block by +836000 miner / +44000 dev = 880000 sompi of fees. 09-17 same second: 2 outputs, same 880000. 09-18 04:12:59 block 00ba4275 (creator 2.17.2-6e598567d-dirty, i.e. this tree): "Output count differs: actual=2, expected=4", merge set {0186ae63, bf0adbab}, both with zero fees, the built coinbase crediting only 0186ae63.
@@ -1670,41 +1670,41 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - left alone: ruled out on the way - the template cache in miningmanager.GetBlockTemplate is entirely commented out so every template is freshly built and ModifyBlockTemplate is dead; checkCoinbaseBlueScore (block_body_in_isolation.go:93) already pins the coinbase payload's blue score to the header's, so a coinbase from another template cannot be the explanation; TransactionAcceptanceData.Fee survives Clone, the LRU cache and the proto round trip (dbobjects.proto:80).
 - related: 4d31ea86d's "fall back to the recorded fee when the input entries are incomplete" is unreachable - validation always recomputes acceptance data, where Fee is set from transaction.LoadFee() right after ValidateTransactionInContextAndPopulateFee stored exactly totalIn-totalOut, and entries are only populated for accepted transactions. It is dead code and should be deleted or justified by a real path. 1d380ebe8 gates the integer dev-fee split on the merging block's version in ExpectedCoinbaseTransactionInternal but on the blue block's version in coinbaseOutputForBlueBlockV2 - a v10 block merging v9 blues rounds differently in the two functions; worth resolving before v10 activates.
 
-## HTN-201
+## GDAG-201
 - title: A fake block hash staged for one DAG is served to another, because store LRU caches are filled on read
 - status: mitigated in the block builder (bbcd32eb9); the general hazard is open
-- reported: 2026-09-18, found while fixing HTN-200. The first version of that fix named the prospective block with a counter and TestCheckLockTimeVerifyConditionedByAbsoluteTime and ...WithWrongLockTime failed with ErrTimeTooOld, the block's timestamp 12 s below the past median time the validator computed for the same block.
+- reported: 2026-09-18, found while fixing GDAG-200. The first version of that fix named the prospective block with a counter and TestCheckLockTimeVerifyConditionedByAbsoluteTime and ...WithWrongLockTime failed with ErrTimeTooOld, the block's timestamp 12 s below the past median time the validator computed for the same block.
 - mechanism: blockwindowheapslicestore.Get calls bss.cache.Add(blockHash, windowSize, heapSlice) when it reads a value out of the staging shard - a plain read, before any commit. So anything computed for a hash inside a staging area that is later discarded still lives in the process-wide LRU keyed by that hash. blockBuilder's counter-derived temporary hashes (1, 2, 3, ...) collide with testBlockBuilder.nextTempBlockHash's counters over the same stores, so a window heap computed for one parent set was served to a block with different parents.
 - mitigation: prospectiveBlockHash() hashes "prospective-block" plus the parent hashes, so the name means "these parents" and every cached entry under it stays true for any later build that reaches the same name.
 - open: testBlockBuilder still uses bare counters, which is safe only because its own sequence is consistent within one consensus. Any future code that stages under a synthetic hash has the same trap. Worth deciding whether Get should populate the cache at all from staged-but-uncommitted data.
 
-## HTN-202
+## GDAG-202
 - title: RepairBlockStatuses runs on every boot and the node does not listen for RPC until it finishes
 - status: fixed, committed ce46aa667 (2026-09-18)
 - reported: 2026-09-18 by the user - a node on 192.168.1.170 running the latest code "does not answer to gdag-stratum-bridge".
 - mechanism: e93758dde enabled c.RepairBlockStatuses() unconditionally inside factory.NewConsensus, which runs inside domain.New at component_manager.go:157, while the RPC manager is only built at component_manager.go:232. The walk clears the block status cache, reads every block's status from the database and commits each changed one in its own transaction while holding the consensus lock, so on a mature or archival node the node looks dead to any miner or bridge for as long as it runs. Log signature: "Starting block status repair..." then "Processed N blocks, repaired M so far..." every 1000 blocks.
 - fix: hidden flag --repair-block-statuses (infrastructure/config/config.go -> consensus.Config.RepairBlockStatuses -> factory.go), default off, following --enable-utxo-debug-diagnostics. Its error is no longer discarded: a repair that fails halfway now fails startup instead of continuing quietly.
-- left alone / needs_human: the repair itself is still a blunt instrument - it sets every block that is neither StatusInvalid nor StatusHeaderOnly to StatusUTXOValid, including StatusDisqualifiedFromChain and StatusUTXOPendingVerification, and writes only the status, never a UTXO diff. resolveBlockStatus short-circuits on StatusUTXOValid, so those blocks never get a diff and the diff-child walk can then hit the HTN-197 "blockHash is nil" family. e93758dde's own message calls it "not final version of the solution". Recovery from disqualify-all-blocks mode now needs the flag passed explicitly once.
+- left alone / needs_human: the repair itself is still a blunt instrument - it sets every block that is neither StatusInvalid nor StatusHeaderOnly to StatusUTXOValid, including StatusDisqualifiedFromChain and StatusUTXOPendingVerification, and writes only the status, never a UTXO diff. resolveBlockStatus short-circuits on StatusUTXOValid, so those blocks never get a diff and the diff-child walk can then hit the GDAG-197 "blockHash is nil" family. e93758dde's own message calls it "not final version of the solution". Recovery from disqualify-all-blocks mode now needs the flag passed explicitly once.
 
-## HTN-203
+## GDAG-203
 - title: maybeAcceptTransaction never assigns its accumulatedMassAfter return, so merge set mass accumulation resets on every accepted transaction
 - status: open, low (inert rather than wrong)
-- reported: 2026-09-18, found while reading calculate_past_utxo.go for HTN-200.
+- reported: 2026-09-18, found while reading calculate_past_utxo.go for GDAG-200.
 - mechanism: the named return accumulatedMassAfter (calculate_past_utxo.go:356) is never assigned in the function body. The early returns pass accumulatedMassBefore explicitly, but the accept path at line 464 returns the zero value, so applyMergeSetBlocks' accumulatedMass goes back to 0 after every accepted transaction.
 - impact: nothing else reads accumulatedMass today - it is only threaded in and out - so no rule depends on it. It is not doing what it reads as doing, and any future per-merge-set mass limit built on it would be silently broken.
 - fix_plan: either assign it (accumulatedMassAfter = accumulatedMassBefore + the transaction's mass) or delete the parameter and return, depending on whether a merge set mass limit is wanted. Deciding that is a consensus question, so do not guess.
 
-## HTN-204
+## GDAG-204
 - title: A block whose selected parent was pruned never gets its trusted DAA window, so a freshly synced node mines at genesis difficulty
 - status: REOPENED 2026-09-18 - the recorded fix is NOT safe and is not in the tree. Do not re-apply it as written.
 - REFUTATION of the recorded fix (2026-09-18, this is why it is absent from master): re-applying it exactly as described below makes testing/integration TestIBDWithPruning fail reproducibly - 3 of 3 runs fail with it, 2 of 2 pass without it, on an otherwise identical tree. The failure is on the SERVING side: "Non-critical peer protocol error from HandlePruningPointAndItsAnticoneRequests: database entry not found ... DAA window <hash> does not exist in db", then "Timeout waiting for IBD to finish".
 - why it breaks: calculateBlockWindowHeap has two callers with different needs. One is difficulty, which is what this issue is about. The other is handle_pruning_point_and_its_anticone_requests.go:83 -> Consensus().BlockDAAWindowHashes -> consensus.go:1590 -> dagTraversalManager.DAABlockWindow -> calculateBlockWindowHeap. With the fix, a serving node's window for the pruning point stops being empty and becomes the full trusted DAA window, so the serving loop then asks TrustedDataDataDAAHeader (consensus.go:1593) for each of those blocks. That call answers from ghostdagDataStores[0], or failing that from blocksWithTrustedDataDAAWindowStore keyed by (trustedBlockHash, daaBlockWindowIndex) - and for those blocks the serving node has neither, so it returns not-found and the peer's IBD dies. The old empty window was, accidentally, what kept the serving path consistent.
 - what a real fix needs: separate the two uses. The difficulty path wants the trusted window; the trusted-data serving path must only enumerate blocks it can actually serve headers and GHOSTDAG data for. Changing calculateBlockWindowHeap for both at once cannot work. This is a protocol-visible decision (it changes what a node serves to syncing peers), so it is needs_human.
 - status_of_evidence: the original mechanism below is still believed correct - a freshly synced node does compute genesis difficulty because the pruning point's window is empty. What is wrong is the prescribed fix, not the diagnosis.
-- the attempted patch and its reproduction test are kept out of the tree at scratchpad/htn204_window.go.attempt and scratchpad/htn204_trusted_window_test.go.keep. The test (TestBlockWindowOfBlockWhoseSelectedParentWasPruned, plus a BlocksWithTrustedDataDAAWindowStore() accessor on testapi.TestConsensus) is a true reproduction: 0 blocks in the window before the change, 10 after.
+- the attempted patch and its reproduction test are kept out of the tree at scratchpad/gdag204_window.go.attempt and scratchpad/gdag204_trusted_window_test.go.keep. The test (TestBlockWindowOfBlockWhoseSelectedParentWasPruned, plus a BlocksWithTrustedDataDAAWindowStore() accessor on testapi.TestConsensus) is a true reproduction: 0 blocks in the window before the change, 10 after.
 - ORIGINAL RECORD FOLLOWS (diagnosis good, fix unsafe)
 - status_original: fixed
-- severity: high (a fresh node builds templates ~2000x too easy; with HTN-006 unfixed the network accepts those blocks)
+- severity: high (a fresh node builds templates ~2000x too easy; with GDAG-006 unfixed the network accepts those blocks)
 - area: consensus/dagtraversalmanager, difficulty
 - reported: 2026-09-18, user: "Find out why difficulty is not decreasing or dropping on a node that is mining, it's stuck on 65536.01"
 - evidence (live node, GDAG --appdir /mnt/data/.gdag5, RPC :42720, mining via hoominer/stratum 127.0.0.1:5555):
@@ -1718,12 +1718,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - mechanism: calculateBlockWindowHeap walks down the selected chain until it finds a block carrying a trusted DAA window, and then takes that window. 8056a76ee (2026-08-15) added `break` on a selected parent equal to model.VirtualGenesisBlockHash, and fbbe4ebaa folded it into the same condition as the genesis check - both *before* the daaWindowStore lookup. The pruning point is precisely the block whose selected parent is the virtual genesis marker and whose window exists only as trusted data, so the walk breaks one statement before the data it came for. The pruning point's window is therefore empty, and because BlockWindowHeapSlice caches it and every child builds from its selected parent's cached slice, every block above the pruning point inherits the truncation: the window holds only the blocks mined since the IBD. Until 2640 of those accumulate, RequiredDifficulty returns genesisBits, so block templates (and virtual's Bits, hence GetBlockDagInfo's difficulty) sit at 65536.01 instead of the real ~1.3e8.
 - fix: domain/consensus/processes/dagtraversalmanager/window.go - keep the nil and genesis breaks where they were, move only the VirtualGenesisBlockHash break to after the trusted-window branch, where it still guards the ghostdagDataStore.Get that would otherwise look up the marker. Upstream kaspad has no such break at all and reaches the trusted window; this keeps the guard and restores the ordering.
 - tests: new dagtraversalmanager TestBlockWindowOfBlockWhoseSelectedParentWasPruned stages a block in the shape validateAndInsertBlockWithTrustedData leaves the pruning point in (GHOSTDAG selected parent = virtual genesis marker, trusted DAA window of 10 blocks) and asks for its window. Before the fix: "expected the trusted DAA window of 10 blocks, but the window has 0 blocks" on both nets. After: passes. Needed a test-only BlocksWithTrustedDataDAAWindowStore() accessor on testapi.TestConsensus.
-- left alone: HTN-006 (header bits are never validated against RequiredDifficulty) is what turns this from a local mining nuisance into a network-level risk, and it still needs a coordinated activation - not touched here. The already-mined genesis-bits blocks on that node keep their bits; the fix only corrects what the node computes from now on, and those easy blocks stay in its own DAA window until they age out.
+- left alone: GDAG-006 (header bits are never validated against RequiredDifficulty) is what turns this from a local mining nuisance into a network-level risk, and it still needs a coordinated activation - not touched here. The already-mined genesis-bits blocks on that node keep their bits; the fix only corrects what the node computes from now on, and those easy blocks stay in its own DAA window until they age out.
 - tension: the window still has to be *recomputed* for the fix to take effect - windowHeapSliceStore is an in-memory LRU with no DB persistence, so a restart is enough, but a node that keeps running with the truncated windows cached will not heal.
 
-## HTN-205
+## GDAG-205
 - title: The reachability reindex root never leaves virtual genesis after a pruning-proof IBD, so every block reindexes the entire reachability tree
-- status: fixed, committed 20ba94e7c (2026-09-18). IS the cause of HTN-206 after all - confirmed on the live node 13:11, 0.8 -> 26.8 BPS. The mid-session refutation was wrong (it used tree size as the discriminator instead of interval-space exhaustion).
+- status: fixed, committed 20ba94e7c (2026-09-18). IS the cause of GDAG-206 after all - confirmed on the live node 13:11, 0.8 -> 26.8 BPS. The mid-session refutation was wrong (it used tree size as the discriminator instead of interval-space exhaustion).
 - severity: high (391 ms of the 701 ms each block spent in ValidateAndInsertBlock; removing it took the live node from 0.8 to 26.8 BPS)
 - area: consensus/reachabilitymanager
 - reported: 2026-09-18 by the user - "Investigate and fix why node is not accepting 5 BPS blocks. You can run go tool pprof http://localhost:6060/debug/pprof/profile to get profiler information, as reachabilityDataStore commit is taking way too long."
@@ -1737,16 +1737,16 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - simulating the reindexIntervals walk-up from the current mining tip over that snapshot: every ancestor for 1,408 levels has intervalSize == subtreeSize-1, exactly one short, and the walk finally stops at 11e242bd with intervalSize 239,919 and a subtree of 146,118 nodes - which propagateInterval then rewrites in full. The whole 146K-node tree is packed into interval space [1, ~241K] with no slack anywhere.
   - replaying UpdateReindexRoot against the snapshot returns the root unchanged and stages nothing. FindNextAncestor(headersSelectedTip, virtualGenesis) returns c3003a4836...a783, and ghostdagDataStore.Get for it fails with "block-ghostdag-data/c3003a48... not found" - it has no level-0 GHOSTDAG data, while the other four children of virtual genesis do.
 - mechanism: findNextReindexRoot walks from the current reindex root down the chain towards the selected tip, stopping reindexWindow (200) blue score short of it. 53e8662ca ("Fix IBD", 2026-06-21) added `if database.IsNotFoundError(err) { break }` on the chosen child's GHOSTDAG lookup, where upstream kaspad returns the error. After a pruning-proof IBD, virtual genesis's children include blocks that only ever existed above level 0 - all block levels share one reachability data store when the old per-level one is uninitialised (factory.go:236-241) - so the very first hop down from virtual genesis has no level-0 GHOSTDAG data and the loop breaks on its first iteration. newReindexRoot is returned equal to currentReindexRoot, updateReindexRoot reports "no update to root", and the root stays at virtual genesis forever. From then on it is an ancestor of everything, so reindexIntervals never reaches the cheap reindexIntervalsEarlierThanRoot path, and concentrateInterval - the only thing that ever hands interval slack down to the growing chain - never runs. intervalSplitWithExponentialBias then allocates every reindex exactly, so each block leaves every ancestor exactly full again and the next block repeats the full-tree reindex. This degrades from the first block after the IBD; it is not specific to this node's DAG.
-- why it is invisible in the profile: updateReindexRoot has zero samples. It short-circuits even earlier on this node, because blockProcessor.updateReachabilityReindexRoot only calls it when the headers selected tip changed, and this node's headers selected tip has been frozen at bf0adbab (a real network block from 2026-09-17 12:17, blue score 215,650,884) since every block it mines loses ChooseSelectedParent against it - the HTN-204 aftermath. The root was already stuck before that happened.
+- why it is invisible in the profile: updateReindexRoot has zero samples. It short-circuits even earlier on this node, because blockProcessor.updateReachabilityReindexRoot only calls it when the headers selected tip changed, and this node's headers selected tip has been frozen at bf0adbab (a real network block from 2026-09-17 12:17, blue score 215,650,884) since every block it mines loses ChooseSelectedParent against it - the GDAG-204 aftermath. The root was already stuck before that happened.
 - fix: domain/consensus/processes/reachabilitymanager/tree.go - on a not-found GHOSTDAG lookup for the chosen child, keep descending towards the selected tip (newReindexRoot = chosenChild; continue) instead of breaking, with a guard for chosenChild == selectedTip. This keeps 53e8662ca's intent - never fail block insertion on a proof-only block - while restoring the invariant that the reindex root tracks the selected tip.
 - verified on the real data: replaying UpdateReindexRoot over the datadir snapshot with the fix moves the root from virtual genesis (subtree 168,396) to d11b5a7e... with a subtree of 201 nodes - exactly reindexWindow behind the tip - and concentrateInterval gives it an interval of 1.8e19. The one-off catch-up across ~1,400 chain blocks takes well under 2 s, so it fits inside a single block insertion.
 - tests: new reachabilitymanager/reindex_root_test.go TestUpdateReindexRootPassesBlocksWithoutGHOSTDAGData, with a GHOSTDAGDataStore mock that returns database.ErrNotFound for blocks it was not given. It builds the post-IBD shape - reindex root = the tree root, first hop below it has no GHOSTDAG data, a 100 block chain below that - and requires the root to end up reindexWindow behind the selected tip. Fails before the fix ("the reindex root is still the tree root ... so it never passed the block without GHOSTDAG data"), passes after. Whole reachabilitymanager package green (48 s).
-- left alone: (a) blockProcessor.updateReachabilityReindexRoot still short-circuits when the headers selected tip has not changed - that is kaspad's and is sound once the root is correct, but it means a node already in this state only heals when it next receives a better header. (b) factory.go giving every block level the same reachability data store when the old per-level store is uninitialised is NOT a GDAG deviation - it is upstream kaspad 58d627e05 "Unite reachability stores" (#1963, 2022), and in that design every level's reachability manager is built with ghostdagDataStores[0], so reachabilityManager.AddBlock always reads level-0 GHOSTDAG data. That means c3003a48 must have HAD level-0 GHOSTDAG data when it entered the tree and lost it since, or entered through a path that bypasses AddBlock. Worth its own issue: how a block stays in the united reachability tree after its level-0 GHOSTDAG data is gone. Not investigated here - it does not change this fix, because either way the reindex root must not stop at such a block (and upstream's answer, returning the error, would just fail block insertion, which is what 53e8662ca was patching around). (c) HTN-204 (the trusted DAA window) is what froze this node's headers selected tip; unrelated code path.
+- left alone: (a) blockProcessor.updateReachabilityReindexRoot still short-circuits when the headers selected tip has not changed - that is kaspad's and is sound once the root is correct, but it means a node already in this state only heals when it next receives a better header. (b) factory.go giving every block level the same reachability data store when the old per-level store is uninitialised is NOT a GDAG deviation - it is upstream kaspad 58d627e05 "Unite reachability stores" (#1963, 2022), and in that design every level's reachability manager is built with ghostdagDataStores[0], so reachabilityManager.AddBlock always reads level-0 GHOSTDAG data. That means c3003a48 must have HAD level-0 GHOSTDAG data when it entered the tree and lost it since, or entered through a path that bypasses AddBlock. Worth its own issue: how a block stays in the united reachability tree after its level-0 GHOSTDAG data is gone. Not investigated here - it does not change this fix, because either way the reindex root must not stop at such a block (and upstream's answer, returning the error, would just fail block insertion, which is what 53e8662ca was patching around). (c) GDAG-204 (the trusted DAA window) is what froze this node's headers selected tip; unrelated code path.
 - tension: the fix stops the degeneration but does not unpack an already-degenerate tree by itself. The tree only regains slack when concentrateInterval runs, which needs the reindex root to advance, which on gdag5 needs one headers-selected-tip change. A node that is stuck mining a losing branch will stay slow until it receives a better header.
 
-## HTN-206
+## GDAG-206
 - title: A mining node accepts only ~1.08 blocks/s via SubmitBlock, where a node on 2.16.0 kept up with the network's 5 BPS
-- status: RESOLVED on the live node 2026-09-18 13:11 by the HTN-205 fix (20ba94e7c). Not a commit - a state collapse caused by HTN-205.
+- status: RESOLVED on the live node 2026-09-18 13:11 by the GDAG-205 fix (20ba94e7c). Not a commit - a state collapse caused by GDAG-205.
 - CONFIRMATION (live, gdag5, running 2.17.2-20ba94e7c): after the 12:47 restart the node resumed pulling
   real headers, which moved the headers selected tip and so called UpdateReindexRoot for the first time
   in days. With the fix the walk descended past c3003a48 instead of stopping, concentrateInterval ran,
@@ -1762,9 +1762,9 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - gdag5 (mining, RPCS "Accepted block ... via submit"): a flat ~650 blocks per 10 min = 1.08 BPS from 07:20 to 12:00 on 2026-09-18, across builds 803929b57 and 9acde1d20-dirty. No decay, no step - flat the whole time.
   - gdag4 (/mnt/data/.gdag4, idle since 2026-09-07, datadir intact): PROT "Accepted block ... from node <peer>", ~2,900-3,000 per 10 min = 4.8 BPS sustained for hours on 2026-09-05, with a 3,394-blocks-in-one-minute burst = 56 BPS. Running Version 2.16.0-8a5a012b8 / 2.16.0-0f308b388. Zero blocks via submit.
   - so the reference is 2.16.0 and the relay path, not 2.17.2 and the submit path. 203 commits separate 0f308b388 from HEAD. There is no v2.17.2 git tag; the last tag is v2.17.0 and 2.17.2 is the version constant, so ~100 commits all report 2.17.2-<commit>.
-- ruled out (HTN-205 is not the cause):
+- ruled out (GDAG-205 is not the cause):
   - the CPU profile of gdag5 both before and after the restart puts 27.9-30.7% of the whole process in reachabilityDataStagingShard.Commit and ~17-19% in reindexIntervals, so the full-tree reindex is what gdag5 is spending its time on.
-  - but gdag4, which sustained 4.8 BPS, has the SAME reindex root stuck at fefefe...fe (virtual genesis) and a subtree of 513,427 nodes against gdag5's 181,055. A stuck reindex root with a 3x larger tree did not stop it keeping up. So HTN-205 is a real defect and a real cost but it is not the discriminator.
+  - but gdag4, which sustained 4.8 BPS, has the SAME reindex root stuck at fefefe...fe (virtual genesis) and a subtree of 513,427 nodes against gdag5's 181,055. A stuck reindex root with a 3x larger tree did not stop it keeping up. So GDAG-205 is a real defect and a real cost but it is not the discriminator.
   - interval slack is not the discriminator either: sampling both chains, gdag4's tip interval is size 2 and grows ~2.6 units per level, gdag5's tip interval is size 39,584 and grows ~1.06 per level. gdag4 is tighter, not looser.
 - THE DECISIVE MEASUREMENT (found after the refutation above, and it reverses it): gdag5's own rotated log gdag.log.20.gz has the collapse on tape, per 10 min, via submit:
     2026-09-15 23:00  3097  5.2 BPS      2026-09-16 00:10  1937  3.2 BPS
@@ -1776,7 +1776,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   build at 2026-09-16 07:09:04. No restart, no version change, no config change - a 5x throughput
   collapse in about 30 minutes on a fixed binary. So "regression after 2.17.2" is not a code
   regression at all, and bisecting commits would never have found it.
-- corrected mechanism: HTN-205 is the cause after all, and the earlier refutation was wrong because
+- corrected mechanism: GDAG-205 is the cause after all, and the earlier refutation was wrong because
   it used tree SIZE as the discriminator. The real discriminator is whether the chain has exhausted
   the interval space it inherited. With the reindex root frozen at virtual genesis, concentrateInterval
   never runs, so no fresh interval space is ever handed down to the growing chain. The chain spends
@@ -1794,12 +1794,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - the cheap version: run HEAD and 0f308b388 against the same copied datadir, feeding blocks the same way, and compare per-block time. gdag4's datadir is intact and idle, which makes that possible without touching the user's live node.
   - needs_human: whether "2.17.2" in the report means a specific build the user ran, and on which datadir - gdag4's logs say the 5 BPS reference was 2.16.0. Asked.
 
-## HTN-207
+## GDAG-207
 - title: A large address-balance query scans virtual's UTXO set through the shared LRU and evicts everything block processing had warmed
 - status: FIXED 2026-09-18, commit 499758822 (see fixed_commit below)
 - severity: medium (52% of the node's CPU while it runs, and it runs under the consensus lock)
 - area: rpc/rpccontext + consensus/consensusstatestore
-- reported: 2026-09-18, found in the CPU profile taken right after HTN-205/HTN-206 were fixed - with the reachability reindex gone, this became the top cost on gdag5.
+- reported: 2026-09-18, found in the CPU profile taken right after GDAG-205/GDAG-206 were fixed - with the reachability reindex gone, this became the top cost on gdag5.
 - evidence (live node, 25 s profile, 32.31 s of samples):
   - HandleGetBalancesByAddresses -> getBalanceByAddress -> FilterUTXOPairsAgainstVirtual -> GetVirtualUTXOEntries = 52.46% of the process.
   - consensusStateStore.utxoByOutpointFromStagedVirtualUTXODiff = 44.97%, and inside it the single line dbContext.Get(key) is 11.55 s while the virtualUTXOSetCache.Get hit path is 610 ms. So the cache is answering almost nothing on this path.
@@ -1808,7 +1808,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - fix_plan (not yet applied): give the bulk virtual-UTXO lookup a path that reads through the cache but does not populate it on a miss, and use it from virtualUTXOEntriesNoLock only. Block validation keeps populating as it does now. That is the smallest change that stops a scan from evicting the working set; it does not make the query itself faster.
 - alternatives considered: a scan-resistant cache (2Q/SLRU) would fix the class rather than this one caller, but it is a much larger change to a structure block validation depends on. Raising the cache size does not help - the scan is unbounded in the address's coin count, not bounded by any size that would fit.
 - left alone: the per-outpoint serial pebble Get itself. Sorting the outpoints into key order before the loop would turn random point lookups into a near-sequential scan and should help materially, but that is an optimisation I have not measured, and it changes the order entries are produced in, so it needs the index permutation carried through. Worth doing after the eviction fix, with a measurement.
-- related: HTN-199 already stopped these queries blocking the same client's mining requests; this is about what they cost the node, not about head-of-line blocking.
+- related: GDAG-199 already stopped these queries blocking the same client's mining requests; this is about what they cost the node, not about head-of-line blocking.
 - FIXED exactly as fix_plan proposed: domain/consensus/datastructures/consensusstatestore/utxo.go
   gained UTXOByOutpointWithoutPopulatingCache (delegates to the existing lookup helper with a new
   populateCacheOnMiss bool, now false on this path and true on the existing UTXOByOutpoint), added to
@@ -1828,11 +1828,11 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - left alone: exactly what fix_plan called out - the per-outpoint serial pebble Get, and sorting
   outpoints into key order for a more sequential scan. Not measured or done here.
 - fixed_commit: 499758822
-- HTN-207 note 2026-09-18: this session moved onto 192.168.1.170 itself mid-fix (see AGENT_STATE.md);
+- GDAG-207 note 2026-09-18: this session moved onto 192.168.1.170 itself mid-fix (see AGENT_STATE.md);
   the live production node (gdag-public, in Docker on this host) was not touched by anything above -
   no build, restart, or datadir access. This is a pure code/test change, verified offline.
 
-## HTN-208
+## GDAG-208
 - title: A block above an imported pruning point is disqualified for a UTXO commitment mismatch the toleration cannot recognise, and one such block strands the whole node
 - status: FIXED 2026-09-18, commit f1abbcb16 (options 1+2 per user decision; see the entry near the
   end of this section for what shipped, tests, and what was left alone)
@@ -1868,7 +1868,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   that fails is the FIRST block above the imported pruning point. Disqualifying it disqualifies
   everything built on it, so every tip ends up disqualified, ResolveVirtual has nowhere to move virtual
   to, and the node is stranded at the virtual genesis marker having just spent a full IBD. That is the
-  HTN-206/ErrVirtualHasNoUsableTip symptom, and this is where it starts.
+  GDAG-206/ErrVirtualHasNoUsableTip symptom, and this is where it starts.
 - evidence that the toleration exists but does not fire here: the same ErrBadUTXOCommitment reaches two
   different outcomes in the same log.
     TOLERATED: "Block 3293a464...: utxo-commitment check failed and is being TOLERATED (... (inherited
@@ -1927,9 +1927,9 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   "did a peer send a bad set" but "which outpoints does the imported snapshot get wrong, and are they
   ones the pruning point's own multiset is blind to". See docs/utxo-survey.md. Diffing the 09-17 and
   09-18 acceptance data for that block would answer it directly.
-- related: HTN-206 (the stranding symptom, now recovered from by 07c95219d's RepairDisqualifiedTipChains
+- related: GDAG-206 (the stranding symptom, now recovered from by 07c95219d's RepairDisqualifiedTipChains
   - but that resets statuses, it does not fix the UTXO set, so a boundary block that genuinely mismatches
-  will be re-disqualified on the retry). HTN-207 is unrelated. The supply figures in GetInfo
+  will be re-disqualified on the retry). GDAG-207 is unrelated. The supply figures in GetInfo
   (703.0e15 circulating vs 640.1e15 reference from 2026-08-01) are consistent with ~6.5 weeks of
   emission and are NOT evidence of corruption here.
 - user decision 2026-09-18: implement fix options 1+2 together (recommended combination above).
@@ -1975,7 +1975,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   VirtualGenesis and IsUtxoSetVerified reports false rather than the node silently claiming health it
   does not have.
 
-## HTN-209
+## GDAG-209
 - title: TransactionsOrderedByFeeRate.GetByIndex has no bounds check, so mempool eviction can crash
   the node with an unrecovered index-out-of-range panic
 - status: FIXED 2026-09-18, commit pending (see fixed_commit below)
@@ -2034,7 +2034,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   -tags=ci ./... 109 ok, rest of tree 49 ok, testing/integration full non-ci run green.
 - fixed_commit: 59091739a
 
-## HTN-210
+## GDAG-210
 - title: constants.SetBlockVersion is a check-then-act race, not an atomic compare-and-swap, so the
   process-global block-version ratchet can theoretically regress under concurrent calls
 - status: FIXED 2026-09-18, commit pending (see fixed_commit below)
@@ -2054,7 +2054,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   atomic: two goroutines can both load the same `current` before either stores. If the goroutine
   proposing the LOWER version's store lands after the one proposing the higher version's, the ratchet
   - which GetBlockVersion's every caller trusts to never decrease - visibly regresses until the next
-  higher call catches it back up. HTN-001's finality/pruning depths read this "current" value directly
+  higher call catches it back up. GDAG-001's finality/pruning depths read this "current" value directly
   (by user decision, chain-derived rather than per-block), so a regression in this exact window could
   make one node's own validation briefly use a lower version's parameters than it should, self-
   inconsistently with calls made microseconds apart on the same node.
@@ -2089,14 +2089,14 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   share this check-then-act shape during this pass (not an exhaustive sweep for the pattern elsewhere).
 - fixed_commit: b190d32aa
 
-## HTN-211
+## GDAG-211
 - title: ResolveVirtual's DAGKnight-vs-blue-work overcome check only runs when chunking, so the common
   short-backlog case still swaps virtual onto a lighter pending tip unconditionally
 - status: FIXED 2026-09-18, commit pending (see fixed_commit below)
 - severity: high (this is very likely the dominant engine behind "reorgs happen so often" - see below)
 - area: consensus/consensusstatemanager
 - reported: 2026-09-18, found by self while analyzing a user question ("why do reorgs happen so often,
-  and why do node disagreements happen on transactions") by tracing HTN-198 (fixed f1a75eb75) past its
+  and why do node disagreements happen on transactions") by tracing GDAG-198 (fixed f1a75eb75) past its
   own fix to see whether the gap it left open ("left alone / needs_human: ... The chain-shorter-than-
   a-chunk path ... is untouched") was actually reachable in practice.
 - mechanism: resolve.go has two different ways virtual's selected parent gets chosen. The normal live-
@@ -2106,8 +2106,8 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   syncMissingBlockBodies, i.e. essentially every time a node falls even slightly behind and catches
   back up, not only cold starts) picks its starting "pending tip" via findNextPendingTip, which orders
   tips by DAGKnight's OrderDAG (k-colouring votes, hash tie-break) from block version 6 - a different
-  algorithm from blue-work, and one HTN-198 already showed disagrees with it on real mainnet data.
-  HTN-198's fix added an "overcome check" (if the DAGKnight-ordered tip never out-blue-works the
+  algorithm from blue-work, and one GDAG-198 already showed disagrees with it on real mainnet data.
+  GDAG-198's fix added an "overcome check" (if the DAGKnight-ordered tip never out-blue-works the
   previous UTXO-valid virtual selected parent, keep the previous one instead of swapping) - but that
   check lives entirely inside the `if maxBlocksToResolve != 0 && len(unverifiedBlocks) >
   maxBlocksToResolve` chunking branch (resolve.go, originally lines 294-338). When the unverified
@@ -2118,17 +2118,17 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   currently ranks first on essentially every ordinary catch-up round, independent of accumulated work -
   not a real proof-of-work reorg, an algorithmic disagreement between two different tip-orderings
   flipping the canonical chain back and forth.
-- connection to transaction-level disagreement: HTN-004 (open, needs_human) already documents that
+- connection to transaction-level disagreement: GDAG-004 (open, needs_human) already documents that
   "the diff-child tree itself depends on reorg history and arrival order" and that its UTXO-diff
   tolerances (isTolerableConflict, addEntry's incoming-score-wins restamp) exist because of exactly
   this kind of repeated restamping. Every spurious selected-parent flip this bug caused is a reorg from
   the diff-child bookkeeping's point of view, so this is very plausibly the engine that kept re-
-  triggering HTN-004's and HTN-005's already-documented UTXO/transaction drift mechanisms - fixing the
-  frequency of spurious reorgs does not fix HTN-004/005 (those tolerances and the drift mechanism are
+  triggering GDAG-004's and GDAG-005's already-documented UTXO/transaction drift mechanisms - fixing the
+  frequency of spurious reorgs does not fix GDAG-004/005 (those tolerances and the drift mechanism are
   untouched), but it removes what was very likely the largest source of exposure to them.
-- why this did not need a fresh consensus decision: unlike HTN-002/004/005/006 (open protocol questions
+- why this did not need a fresh consensus decision: unlike GDAG-002/004/005/006 (open protocol questions
   about which baseline or ordering should govern), the POLICY here was already decided by the user in
-  the same commit (f1a75eb75, HTN-198): keep the UTXO-valid previous virtual selected parent unless the
+  the same commit (f1a75eb75, GDAG-198): keep the UTXO-valid previous virtual selected parent unless the
   new tip actually overcomes it by blue work. This fix applies that identical, already-approved rule to
   the code path where the guard was accidentally scoped to chunking only - it is not a new policy
   question, confirmed with the user before implementing.
@@ -2148,14 +2148,14 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   go vet + staticcheck clean, gofmt clean, domain/consensus/... full suite green (53 ok), go test
   -tags=ci ./... 110 ok, rest of tree 49 ok, cmd/gdagwallet ok, testing/integration full non-ci run
   green.
-- left alone: the chunked branch's own backward-search logic (untouched, still correct); HTN-198's
+- left alone: the chunked branch's own backward-search logic (untouched, still correct); GDAG-198's
   still-open broader question of whether DAGKnight order or blue-work should fundamentally govern
   virtual's chain from version 6 - that remains needs_human, this fix only makes the two paths
   consistent about NOT moving virtual backward off a valid heavier chain, not about resolving which
-  ordering is "right" in general; HTN-004/005's own drift mechanisms, unaffected by this fix.
+  ordering is "right" in general; GDAG-004/005's own drift mechanisms, unaffected by this fix.
 - fixed_commit: 22529337f
 
-## HTN-212
+## GDAG-212
 - title: rpcclient's outgoing route and request timeout are read from every request method without
   synchronization, racing Reconnect/connect and SetTimeout
 - status: FIXED 2026-09-18, commit pending (see fixed_commit below)
@@ -2163,7 +2163,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   gdagwallet, stability-tests and anything else built on infrastructure/network/rpcclient - a Go data
   race, `go test -race` catches it directly; not consensus/node-process code)
 - area: infrastructure/network/rpcclient
-- reported: 2026-09-18, found by self while sweeping for other instances of HTN-210's check-then-act/
+- reported: 2026-09-18, found by self while sweeping for other instances of GDAG-210's check-then-act/
   unsynchronized-shared-state class. AGENT_STATE.md already carried an old, never-followed-up note
   ("rpcclient: reconnect leaks old grpc.ClientConn (never Close), timeout/GRPCClient fields raced") -
   the leak half was already fixed in a previous session (releaseClient/activeClient, see the doc
@@ -2190,7 +2190,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   (TestConcurrentRequestsDuringSetTimeoutDoNotRace) - concurrent GetInfo and SetTimeout under
   `go test -race`, clean with the fix. Does NOT also hammer Reconnect concurrently with active sends
   in a tight loop to exercise the c.rpcRouter half: doing so surfaced a SECOND, separate, pre-existing
-  race inside grpcclient.GRPCClient (below, HTN-213) unrelated to this fix, and kept tripping the test
+  race inside grpcclient.GRPCClient (below, GDAG-213) unrelated to this fix, and kept tripping the test
   for a different reason than what it was testing. The pre-existing
   TestReconnectReleasesPreviousConnection and TestCloseWhileReconnectingDoesNotExitTheProcess tests
   already exercise Reconnect concurrently with this fix in place and pass clean under -race, which is
@@ -2198,18 +2198,18 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   clean, full repo build clean, go test -race ./infrastructure/network/rpcclient/... clean (all 7
   tests), go test -tags=ci ./... 110 ok, rest of tree 49 ok, cmd/gdagwallet ok, testing/integration
   full non-ci run green.
-- left alone: HTN-213 (below) - found in the course of writing this fix's test, not fixed here to
+- left alone: GDAG-213 (below) - found in the course of writing this fix's test, not fixed here to
   keep this change scoped to the field-access race it targets.
 - fixed_commit: e5f73cbdf
 
-## HTN-213
+## GDAG-213
 - title: grpcclient.GRPCClient.Disconnect races an in-flight send on the same gRPC stream
-- status: open, not fixed - found incidentally while testing HTN-212, not investigated further
+- status: open, not fixed - found incidentally while testing GDAG-212, not investigated further
 - severity: unknown (real Go data race, `go test -race` catches it reliably under concurrent
   Reconnect + active request traffic; whether it causes anything worse than a race-detector report -
   a panic, a corrupted stream, a hang - was not determined)
 - area: infrastructure/network/rpcclient/grpcclient
-- reported: 2026-09-18, surfaced by a stress test written for HTN-212 (a goroutine issuing GetInfo
+- reported: 2026-09-18, surfaced by a stress test written for GDAG-212 (a goroutine issuing GetInfo
   calls in a tight loop while another goroutine calls Reconnect in a tight loop, under -race) - not a
   deliberate investigation of this code.
 - evidence (go test -race, infrastructure/network/rpcclient package): WARNING: DATA RACE - write at
@@ -2218,7 +2218,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   grpcclient/grpcclient.go:139 (GRPCClient.send -> the same clientStream's SendMsg) by the spawned
   AttachRouter receive/send-forwarding goroutine - both touch the same underlying grpc-go
   *clientStream object with no synchronization between Disconnect and an in-flight send.
-- repro: the test written for HTN-212 before it was scoped down (concurrent tight-loop GetInfo +
+- repro: the test written for GDAG-212 before it was scoped down (concurrent tight-loop GetInfo +
   Reconnect) reproduced this reliably; kept as scratch, not committed, since it was testing for a
   different bug and this one needs its own dedicated investigation and reproduction.
 - fix_plan: not analyzed. Candidates to look at first: whether GRPCClient already has or needs a
@@ -2247,12 +2247,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   purely adds synchronization, no behavior/API change.
 - fixed_commit: 87090d5ad
 
-## HTN-214
+## GDAG-214
 - title: domain/utxoindex.utxoIndexStore.UTXOs scanned its cursor twice for every unlimited query -
   once just to count, once to fill - instead of reading the count this store already maintains
 - status: FIXED 2026-09-18, commit pending (see fixed_commit below)
 - severity: high (this is the concrete, measured explanation for the user's "why is nearly-synced IBD
-  so damn slow" question - not the only contributor, see HTN-215 below, but the cleanest, safest, and
+  so damn slow" question - not the only contributor, see GDAG-215 below, but the cleanest, safest, and
   highest-confidence one found)
 - area: domain/utxoindex
 - reported: 2026-09-18, user pasted a live log showing "nearly synced" block processing running at
@@ -2260,12 +2260,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   in each processed block, and asked why. Investigated with a live 20s CPU profile pulled from the
   production node's pprof endpoint (GDAG_PROFILER=1, already enabled; read-only, node not touched or
   restarted) at http://127.0.0.1:6060/debug/pprof/profile - matches the profiling approach used in
-  this session's earlier HTN-205/206 investigation.
+  this session's earlier GDAG-205/206 investigation.
 - evidence: the profile showed runtime.gcBgMarkWorker/gcDrain (GC background marking) consuming
   52.88% of ALL CPU sampled over the 20s window (341% average core utilization, so the node was busy,
   just spending more than half of that on garbage collection). Two concurrent, independent, allocation-
   heavy call paths were driving it: (1) block processing's per-block virtual-parent selection (see
-  HTN-215) at ~18% of total CPU, and (2) domain/utxoindex.(*UTXOIndex).UTXOs / utxoIndexStore.UTXOs at
+  GDAG-215) at ~18% of total CPU, and (2) domain/utxoindex.(*UTXOIndex).UTXOs / utxoIndexStore.UTXOs at
   15.25% of total CPU cumulative, reached from app/rpc/rpchandlers.HandleGetBalancesByAddresses/
   HandleGetUsableAddresses (8.39%/8.03% respectively) - both running concurrently with IBD on this
   node, competing for the same CPU and GC budget as block processing.
@@ -2296,23 +2296,23 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   removed) plus the live profile that motivated it. go vet + staticcheck clean, gofmt clean, full repo
   build clean, domain/utxoindex/... full suite green (11 tests), go test -tags=ci ./... 110 ok, rest
   of tree 49 ok, cmd/gdagwallet ok, testing/integration full non-ci run green.
-- left alone: HTN-215 (below) - the other major cost center from the same profile, deliberately not
+- left alone: GDAG-215 (below) - the other major cost center from the same profile, deliberately not
   touched in this commit because it's consensus-visible (virtual parent selection) rather than a pure
   serving-path optimization like this one.
 - fixed_commit: 267c7f8e1
 
-## HTN-215
+## GDAG-215
 - title: pickVirtualParents' per-candidate merge-set-size check re-walks reachability from scratch for
   every DAG tip considered, with no memoization across candidates in the same virtual update
 - status: open, needs_human (consensus-visible: this is block-parent-selection code, a memoization
   fix that changes iteration/call patterns around reachability queries touches exactly the kind of
   code this session has treated as measure-first-then-ask territory all along - not fixed without
-  the user's go-ahead, unlike HTN-214 which was a pure non-consensus serving-path optimization)
+  the user's go-ahead, unlike GDAG-214 which was a pure non-consensus serving-path optimization)
 - severity: high (this is the OTHER major contributor to the "nearly synced IBD is slow" symptom,
-  and unlike HTN-214 it sits directly on the block-processing critical path, not a competing RPC
-  path - see HTN-214's evidence section for the same profile this was found in)
+  and unlike GDAG-214 it sits directly on the block-processing critical path, not a competing RPC
+  path - see GDAG-214's evidence section for the same profile this was found in)
 - area: consensus/consensusstatemanager (pick_virtual_parents.go)
-- reported: 2026-09-18, same live-node CPU profile as HTN-214 (see that entry for how it was taken -
+- reported: 2026-09-18, same live-node CPU profile as GDAG-214 (see that entry for how it was taken -
   http://127.0.0.1:6060/debug/pprof/profile, 20s, read-only, node not touched).
 - evidence: consensus.ValidateAndInsertBlock -> ...AddBlock -> consensusStateManager.updateVirtual ->
   pickVirtualParents -> mergeSetIncrease accounted for 19.22%/19.25%/18.28%/17.80% of the whole
@@ -2322,7 +2322,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   called once per BFS-visited ancestor of each candidate tip. Downstream, IsAncestorOfAny ->
   reachabilityManager.IsDAGAncestorOf -> interval/futureCoveringSetHasAncestorOf/ReachabilityData
   together accounted for another ~9-14% of total CPU each (overlapping - these are on the same call
-  chain). This IS block-processing work (not RPC contention like HTN-214), and it runs on literally
+  chain). This IS block-processing work (not RPC contention like GDAG-214), and it runs on literally
   every block while the node is "nearly synced" (updateVirtual, the internal function, is only
   called when AddBlock's updateVirtual PARAMETER is true - i.e. exactly the nearly-synced live path
   the user asked about; the bulk/far-behind IBD path defers this entirely via ResolveVirtual, which
@@ -2335,7 +2335,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   node, with NO memoization of ancestry results across separate candidates' BFS runs within the same
   pickVirtualParents call - even though selectedVirtualParents only grows (never shrinks) across
   those calls, and the DAG being walked is identical between them. On a DAG with many tips (a busy,
-  high-BPS network - exactly what this session's HTN-205/206/198/211 work has been about), this
+  high-BPS network - exactly what this session's GDAG-205/206/198/211 work has been about), this
   multiplies: candidates x BFS-size x reachability-check-cost, with a large constant-factor of
   redundant work between candidates whose BFS visits overlapping ancestor sets.
 - fix_plan: not designed - this needs someone with authority over the consensus code path to decide
@@ -2346,7 +2346,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   first: how many candidates/BFS nodes does this walk on the live node in the steady state, and how
   much does memoization actually save, before deciding whether it's worth the added complexity/review
   risk in a hot consensus path.
-- left alone: entirely, this session - HTN-214 was implemented (non-consensus, unambiguously safe);
+- left alone: entirely, this session - GDAG-214 was implemented (non-consensus, unambiguously safe);
   this one was not, and needs the user's decision on whether/how to proceed given it's on the
   virtual-parent-selection path.
 - user decision 2026-09-18: proceed.
@@ -2369,7 +2369,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   maxBlockParents*3), and cross-checks its output against BuildBlock's independently-derived parent
   selection - this is already the strongest available regression guard for exactly the scenario this
   fix targets, and it passed unchanged. This is a pure memoization (identical output by construction,
-  argued above), the same class as HTN-214, so there is no fails-before/passes-after reproduction to
+  argued above), the same class as GDAG-214, so there is no fails-before/passes-after reproduction to
   add; go vet + staticcheck clean, gofmt clean, full repo build clean, domain/consensus/... full suite
   green (53 ok, including the overlapping-candidates test), go test -tags=ci ./... 110 ok, rest of
   tree 49 ok, cmd/gdagwallet ok, testing/integration full non-ci run green.
@@ -2380,7 +2380,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   never touched).
 - fixed_commit: 7e9b86230
 
-## HTN-216
+## GDAG-216
 - title: calcMergedBlockReward denies a fully accepted merge set block its subsidy+fees whenever it
   falls outside the difficulty-adjustment window's sample, silently underpaying nearly every coinbase
 - status: FIXED (dormant until a coordinated hard fork activation - see fixed section)
@@ -2403,7 +2403,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   designed or intended to answer "was this merge set block legitimately merged" - a fully valid,
   GHOSTDAG-accepted merge set block (blue or red) can and routinely does lose the sampling cutoff for
   having lower blue work than whatever already filled the window, especially on a busy DAG with many
-  parallel blocks (exactly HTN-205/206/211/215's territory). calcMergedBlockReward's `if
+  parallel blocks (exactly GDAG-205/206/211/215's territory). calcMergedBlockReward's `if
   !mergingBlockDAAAddedBlocksSet.Contains(blockHash) { return 0, nil }` reused that sampling artifact
   as a reward-eligibility filter, so being outside the sample - not being invalid, not being
   unaccepted, just not sampled - meant the block earned nothing. On this network's actual DAG width
@@ -2458,7 +2458,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   parameters also... so it won't crash") - each new 10th entry repeats its array's version-9 value
   unchanged, so nothing about version 10's behavior changes in any of those dimensions, only the
   coinbase-manager checks explicitly gated on mergeSetRewardIgnoresDAAWindowVersion take effect from
-  this DAA score. See HTN-217 for a related latent crash this surfaced and fixed on the way.
+  this DAA score. See GDAG-217 for a related latent crash this surfaced and fixed on the way.
 - LIVE OUTAGE 2026-09-19: within ~2 hours of gdag-public being rebuilt and redeployed on the
   activation commit, the user reported "Stratum has miners, but they can't find blocks" after the v10
   activation. Root-caused via `docker logs gdag-public` and live RPC (read-only): gdag-public was the
@@ -2518,7 +2518,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   permanent `--repair-block-statuses true` too, to stop this recurring) to actually end the outage.
 - fixed_commit: 0f4441be9
 
-## HTN-217
+## GDAG-217
 - title: Two call sites indexed a per-version Params table directly with
   constants.GetBlockVersion()-1, with no bounds clamp - would panic once the ambient version outran
   the table
@@ -2526,7 +2526,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - severity: high (a guaranteed panic/crash on every node, at the exact moment any future hard fork's
   block version becomes reachable, if the corresponding per-version table isn't extended first)
 - area: consensus/factory, miningmanager/mempool
-- reported: 2026-09-19, found while extending mainnet's per-version tables for HTN-216's version 10
+- reported: 2026-09-19, found while extending mainnet's per-version tables for GDAG-216's version 10
   activation (see that entry) - checking whether any other code indexes those same tables the same way
   turned up two direct, unclamped indexes.
 - mechanism: every other per-version lookup in this codebase goes through
@@ -2539,7 +2539,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   (`dagParams.MaxBlockMass[constants.GetBlockVersion()-1]`). Both run once, at node/mempool
   construction time, using whatever constants.GetBlockVersion() is at that moment - which can be any
   value once IBD has raised it. Before this session extended MainnetParams' tables to 10 entries
-  (HTN-216's activation commit), DifficultyAdjustmentWindowSize and MaxBlockMass both had exactly 9
+  (GDAG-216's activation commit), DifficultyAdjustmentWindowSize and MaxBlockMass both had exactly 9
   entries (indices 0-8, versions 1-9); the moment a node's ambient version reached 10, both of these
   would index position 9 of a 9-element slice and panic with an index-out-of-range, crashing the node
   (or failing mempool construction) outright - not a wrong value, a hard crash.
@@ -2556,11 +2556,11 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   domain/... suite green, full repo build clean with and without -tags=ci.
 - left alone: did not audit every OTHER direct slice index in the codebase for the same pattern beyond
   what surfaced from this specific investigation (K, MaxBlockParents and MergeDepth are already
-  clamped at their actual call sites per earlier reading - see HTN-216's activation entry); a broader
+  clamped at their actual call sites per earlier reading - see GDAG-216's activation entry); a broader
   sweep for other unclamped per-version indexing was not performed this session.
 - fixed_commit: 220cb55ad
 
-## HTN-218
+## GDAG-218
 - title: A candidate tip losing the local tip race to an already-valid selected parent was logged at
   Warn, making routine ResolveVirtual behavior look like a problem
 - status: FIXED
@@ -2575,21 +2575,21 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   behavior on any DAG with more than one tip, not something exceptional, so it should not be logged as
   a warning.
 - mechanism: resolve.go's ResolveVirtual has two occurrences of this exact log line (mirroring each
-  other - see HTN-211), both gated on `previousVirtualSelectedParentStatus == StatusUTXOValid`, i.e.
-  exactly the "this is fine, correctly keeping the current tip" case HTN-211 added. A third, distinct
+  other - see GDAG-211), both gated on `previousVirtualSelectedParentStatus == StatusUTXOValid`, i.e.
+  exactly the "this is fine, correctly keeping the current tip" case GDAG-211 added. A third, distinct
   occurrence (previous selected parent NOT UTXO-valid - "could happen in nearly synced scenarios where
   GHOSTDAG data isn't fully consistent") is a genuinely more unusual state and was left as a warning.
 - fix: downgraded the two "previous selected parent is UTXO-valid" occurrences from log.Warnf to
-  log.Debugf. Zero control-flow or decision change - verified against the existing HTN-211 tests
+  log.Debugf. Zero control-flow or decision change - verified against the existing GDAG-211 tests
   (TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip and its ShortChain variant), which
   passed unchanged.
 - tests: no new test - this is a pure log-level change with no observable behavior difference; the
-  existing HTN-211 regression tests already cover the actual decision logic and continue to pass.
+  existing GDAG-211 regression tests already cover the actual decision logic and continue to pass.
   gofmt/vet/staticcheck clean, full domain/consensus/processes/consensusstatemanager suite green,
   whole-tree build clean with and without -tags=ci.
 - commit: 175064f21
 
-## HTN-219
+## GDAG-219
 - title: A disconnected RPC client's notification listener could stay registered forever, logging
   "Couldn't send message to closed route" on every subsequent notification broadcast
 - status: FIXED
@@ -2614,7 +2614,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   app/rpc/rpc.go:90 - "an address with many coins, such as a mining pool's, takes minutes") are pushed
   into a separate, capacity-100 addressIndexRequests channel and processed by a dedicated worker
   goroutine, one at a time. GetUsableAddressesRequest was observed as 85-98% of all RPC traffic on
-  this node throughout the day (RPCSTATS), and this session's own live profiling (HTN-214) and the
+  this node throughout the day (RPCSTATS), and this session's own live profiling (GDAG-214) and the
   day's "Consensus has held its lock for longer than 2s" warnings already established that consensus
   lock contention on this node is real and ongoing. If that worker is stuck on a slow request when a
   client disconnects, and the client had already queued enough address-index requests to fill the
@@ -2649,7 +2649,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   same connection - this fix only ensures a dead connection's listener is removed promptly regardless
   of whether that queue is backed up, not the queueing design itself.
 
-## HTN-220
+## GDAG-220
 - title: A peer stuck resending an identical RequestHeaders(lowHash, highHash) paid for a fresh
   GetHashesBetween/GetBlockHeaders call, and the shared consensus lock, on every retry
 - status: PARTIAL FIX (did not, by itself, resolve the 2026-09-19 mining-stall incident)
@@ -2675,14 +2675,14 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   the "Relaying 4097 headers" pattern continuing at the same frequency, PLUS a second peer doing the
   same - both were GENUINELY PROGRESSING requests against a legitimately much larger post-flood chain
   (each request's lowHash/highHash actually differed), not a stuck peer repeating itself. The real
-  cause of the stall was the DAG backlog itself (see HTN-221/HTN-222) and, separately, the
-  --repair-missing-multisets deploy issue recorded under HTN-216's LIVE OUTAGE note in AGENT_STATE.md.
+  cause of the stall was the DAG backlog itself (see GDAG-221/GDAG-222) and, separately, the
+  --repair-missing-multisets deploy issue recorded under GDAG-216's LIVE OUTAGE note in AGENT_STATE.md.
   Left in place as a legitimate, verified optimization for the failure mode it does address, but it is
   not sufficient on its own and should not be assumed to be the fix for a future "block relay stalls
   mining" report - check whether the repeated requests are actually identical first.
 - commit: 725557f34
 
-## HTN-221
+## GDAG-221
 - title: The difficulty retarget formula had no bound on the window's actual time span, so a single
   multi-hour timestamp gap collapsed mainnet difficulty to powMax
 - status: FIXED, deployed, live effect not yet independently confirmed (see next_action)
@@ -2709,7 +2709,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   (targetTimePerBlockMs * windowSize) before it enters the retarget multiply/divide chain, mirroring
   the kind of per-adjustment safety valve most PoW retarget algorithms use (e.g. Bitcoin's classic
   +-4x clamp). Deployed WITHOUT a version gate - explicit, informed user decision ("Don't do another
-  hard fork, because nodes are down.. Fix it without version gate!"), justified by HTN-007 (still
+  hard fork, because nodes are down.. Fix it without version gate!"), justified by GDAG-007 (still
   open, needs_human): header bits are never strictly validated against a freshly recomputed
   RequiredDifficulty during block validation, only bits>0/bits<=powMax/PoW-hash-matches-claimed-bits -
   so this change only affects what THIS node's own future GetBlockTemplate calls advertise as the
@@ -2750,14 +2750,14 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   targetTimePerBlock; no amount of elapsed time does it on its own.
   The misleading comment in difficultymanager.go has been corrected in place.
 
-## HTN-222
+## GDAG-222
 - title: findNextPendingTip re-ran the expensive isViolatingFinality check on the same already-
   confirmed-violating DAG tips on every single ResolveVirtual chunk
 - status: FIXED
 - severity: medium (pure performance - wastes time under the single consensus lock that mining and
   IBD/RPC also contend for, directly slowing backlog catch-up; no correctness impact either way)
 - area: consensus/consensusstatemanager
-- reported: 2026-09-19, discovered during the live backlog-catchup follow-up to HTN-221: after a full
+- reported: 2026-09-19, discovered during the live backlog-catchup follow-up to GDAG-221: after a full
   IBD from a peer, ResolveVirtual was processing a large pending backlog in small chunks (~20s of work
   plus ~20s of lock-wait per 100-block chunk, "Estimated progress: 22%" and climbing) - genuinely
   progressing, not stuck, but slow. User: "Start fixing the node."
@@ -2775,7 +2775,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   findNextPendingTip checks it before calling isViolatingFinality and skips the real check on a hit;
   a fresh violation confirmation adds the tip to the set. Protected by the same outer consensus lock
   every ResolveVirtual call already holds, same pattern as the resolveBlockStatusCache field beside it
-  and the earlier HTN-215 pickVirtualParents ancestor memoization.
+  and the earlier GDAG-215 pickVirtualParents ancestor memoization.
   domain/consensus/processes/consensusstatemanager/consensus_state_manager.go,
   domain/consensus/processes/consensusstatemanager/resolve.go.
 - tests: TestFindNextPendingTipCachesAKnownFinalityViolatingTip (white-box, package
@@ -2797,12 +2797,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   gofmt/vet/staticcheck clean, full consensusstatemanager suite green (17 test functions), full
   domain/consensus/... suite green, whole-tree build clean with and without -tags=ci.
 - left alone: did not change ResolveVirtual's chunking logic, the lock-contention shape itself, or
-  BlockWindowHeapSlice/difficulty recovery speed (HTN-221) - this only removes one specific source of
+  BlockWindowHeapSlice/difficulty recovery speed (GDAG-221) - this only removes one specific source of
   repeated, avoidable work inside findNextPendingTip.
 - commit: b45692455
 - commit: cd2b11676
 
-## HTN-223
+## GDAG-223
 - title: File.Save fsynced the keys file's containing directory, which Windows refuses, so every
   wallet keys save failed there
 - status: FIXED
@@ -2813,7 +2813,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   narrowed with a pasted Windows job excerpt showing three cmd/gdagwallet/keys tests and
   cmd/gdagwallet's TestSendDoesNotRebuildAfterBroadcastError all failing with
   "Save: sync C:\Users\RUNNER~1\AppData\Local\Temp\...\001: Access is denied."
-- mechanism: HTN-153's atomic-save change (03f6b7b6f) ends File.Save by opening the keys file's
+- mechanism: GDAG-153's atomic-save change (03f6b7b6f) ends File.Save by opening the keys file's
   containing directory and calling Sync on it, so the rename is durable and not only the replacement
   file's contents. That is correct and necessary on Unix. Windows has no directory flush at all:
   Go's File.Sync maps to FlushFileBuffers, which the OS refuses on a directory handle, returning
@@ -2822,7 +2822,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   call, after the rename had already happened, so callers treated a completed save as a failure.
   The push that introduced it (03f6b7b6f, pushed together with the docs-only 76f7bcf9d) is the first
   failing CI run, and Windows failed 6 of 6 runs from then until this fix. This was initially hard to
-  see because the one ubuntu failure in that same window had a different, unrelated cause (HTN-224),
+  see because the one ubuntu failure in that same window had a different, unrelated cause (GDAG-224),
   and that was the log excerpt available first.
 - fix: syncDir split into cmd/gdagwallet/keys/syncdir_unix.go (//go:build !windows - the original
   open-and-Sync, unchanged) and syncdir_windows.go (//go:build windows - returns nil), following the
@@ -2844,7 +2844,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   directory entry unflushed, and there is no OS primitive to prevent that.
 - commit: 0b1c55abd
 
-## HTN-224
+## GDAG-224
 - title: Integration harness addresses were reserved by binding port 0 and closing, so the kernel
   could reissue the port before the node bound it
 - status: FIXED
@@ -2891,7 +2891,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   contaminating its own measurement, not a regression. Re-measured cleanly afterwards.
 - commit: 948b150c2
 
-## HTN-226
+## GDAG-226
 - title: Four per-version parameter tables were still indexed with the process-global block version,
   one of them weighing mempool selection against the wrong mass limit
 - status: FIXED
@@ -2901,9 +2901,9 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - reported: 2026-09-20, found while auditing what can make two nodes disagree about a block at the
   user's request ("continue searching for the issue why nodes disagree on blocks or transactions and
   why node might start disqualifying blocks"). Not itself a disagreement cause - see the note at the
-  end - but the same block-version-global family that HTN-001/003/009/010 and HTN-217 came from.
+  end - but the same block-version-global family that GDAG-001/003/009/010 and GDAG-217 came from.
 - mechanism: constants.GetBlockVersion() is a process-global one-way ratchet, raised by IBD or by a
-  relayed header, and unrelated to the length of any per-version Params table. HTN-217 added
+  relayed header, and unrelated to the length of any per-version Params table. GDAG-217 added
   TargetTimePerBlockForCurrentVersion / DifficultyAdjustmentWindowSizeForCurrentVersion /
   MaxBlockMassForCurrentVersion and converted the two call sites it found; a grep for the raw shape
   `[constants.GetBlockVersion()-1]` finds four more:
@@ -2940,12 +2940,12 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - note on the question it came from: this is NOT why nodes disagree about a block. Validation of an
   existing block reads that block's OWN header version (coinbasemanager.blockVersion returns
   header.Version() whenever the header is stored), so two nodes validating the same block agree on its
-  version regardless of their globals. The disagreement causes remain HTN-002/HTN-005 (offset UTXO
-  baseline, confirmed live on 2026-09-20 - see HTN-002) and, for nodes on different binaries across a
-  hard fork, the reward rules each binary applies to a given version (HTN-216).
+  version regardless of their globals. The disagreement causes remain GDAG-002/GDAG-005 (offset UTXO
+  baseline, confirmed live on 2026-09-20 - see GDAG-002) and, for nodes on different binaries across a
+  hard fork, the reward rules each binary applies to a given version (GDAG-216).
 - commit: c517791e2
 
-## HTN-227
+## GDAG-227
 - title: The one-shot datadir repair passes re-run on every staging consensus, and log as if they
   were rewriting the live chain
 - status: FIXED
@@ -2978,7 +2978,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   advice is unchanged and still outstanding - run them once, then remove them from the launch command.
 - commit: a305f334d
 
-## HTN-228
+## GDAG-228
 - title: Stratum bridge reports 0 H/s and "Mining difficulty 0.000000" because network difficulty is
   pinned at the powMax floor
 - status: NOT A BUG (explained, no code change)
@@ -2995,14 +2995,14 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   target == powMax. The pool difficulty it computes from that underflows to 0.000000, every worker's
   hashrate is then 0.00 H/s, and the network estimate degenerates to its 10 H/s floor. The number is
   an artifact of floor difficulty, not a measurement of miners.
-- why difficulty is at the floor: see HTN-221's 2026-09-20 correction. Measured 0.83 blocks/sec
+- why difficulty is at the floor: see GDAG-221's 2026-09-20 correction. Measured 0.83 blocks/sec
   against a 5 blocks/sec target, so the retarget ratio stays above 1 and the target stays pinned at
   powMax. It lifts when block production outpaces targetTimePerBlock, and not before - which is a
   hashrate/target question for the operator, not a code fix.
 - left alone: the bridge is third-party (gdag_bridge_v1.7.0) and not in this repo; nothing in GDAG
   reports a wrong number here.
 
-## HTN-229
+## GDAG-229
 - title: Stratum bridge drops block submissions and kicks the miner whenever a mining.submit spans
   more than one TCP read
 - status: needs_human (EXTERNAL - the defect is in the stratum bridge, not in GDAG)
@@ -3041,10 +3041,10 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - not fixable in this repo: GDAG contains no stratum code; the bridge is a separate project and image.
   Recorded here because it is the answer to a question asked of this node, and because the node-side
   measurements above are the evidence that clears GDAG.
-- see also: HTN-228 (the bridge's 0 H/s and "Mining difficulty 0.000000" display, a separate artifact
-  of floor difficulty) and HTN-221's 2026-09-20 correction (why difficulty is at the floor).
+- see also: GDAG-228 (the bridge's 0 H/s and "Mining difficulty 0.000000" display, a separate artifact
+  of floor difficulty) and GDAG-221's 2026-09-20 correction (why difficulty is at the floor).
 
-## HTN-230
+## GDAG-230
 - title: DAGKnight and coinbase hash comparators sorted by hex string, allocating two 64-byte strings
   per comparison on the consensus critical path
 - status: FIXED
@@ -3055,7 +3055,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   acceptance had been shown healthy, so this was found by profiling rather than by log reading.
 - how it was found: read-only 30s CPU profile of the production node via its own pprof endpoint
   (GDAG_PROFILER already enabled, http://127.0.0.1:6060, node never touched - same approach as
-  HTN-205/206/214/215). runtime.scanObject alone was 41.36% flat / 47.87% cumulative of 87.50s of
+  GDAG-205/206/214/215). runtime.scanObject alone was 41.36% flat / 47.87% cumulative of 87.50s of
   samples over 30s (291% of a core), and with scanSpan (13.13%), tryDeferToSpanScan (9.89%) and
   scanObjectsSmall (9.22%) folded in, garbage collection marking was the clear majority of all CPU.
   The allocation profile then named the source directly: externalapi.DomainHash.String at 150.20GB
@@ -3094,18 +3094,18 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   to be re-taken. Worth re-running the same 30s profile afterwards to see how far GC marking drops.
 - commit: 0361f3999
 
-## HTN-231
+## GDAG-231
 - title: Updater.InstallUpdate adds to the wait group but installUpdate never calls Done, so Stop
   blocks forever
 - status: FIXED 2026-09-20, on branch remediation/sept-2026
 - severity: medium (node hangs on shutdown; only reachable with auto-update enabled)
 - area: autoupdate
-- found: incidentally, while wiring HTN-162's verification into the same file.
+- found: incidentally, while wiring GDAG-162's verification into the same file.
 - evidence: `InstallUpdate` (updater.go) did `u.wg.Add(1)` and then `go u.installUpdate(version)`.
   `installUpdate`'s only defer touches statusMutex - it never calls `u.wg.Done()`. `Stop()` does
   `close(u.shutdownChan); u.cancel(); u.wg.Wait()`, so a single InstallUpdate call leaves the
   counter permanently above zero and Stop never returns. The node then hangs in shutdown instead of
-  closing its database cleanly, which is the same class of damage HTN-164 is about.
+  closing its database cleanly, which is the same class of damage GDAG-164 is about.
 - why the obvious fix is wrong: adding `defer u.wg.Done()` inside installUpdate panics. downloadUpdate
   also calls installUpdate, synchronously and with no matching Add, so the counter would go negative
   ("sync: negative WaitGroup counter") on the auto-install path - the common one.
@@ -3116,11 +3116,11 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - left alone: the wait group balance elsewhere in the file (Start's two Adds, periodicCheck's Add
   before checkForUpdates) was checked and is correct; only this one call site was unbalanced.
 
-## HTN-204 (RESOLVED 2026-09-21, branch remediation/sept-2026)
+## GDAG-204 (RESOLVED 2026-09-21, branch remediation/sept-2026)
 - title: A block whose selected parent was pruned never gets its trusted DAA window, so a freshly
   synced node mines at genesis difficulty
 - status: FIXED via Option 0 (separate the two uses of calculateBlockWindowHeap). See
-  docs/design/HTN-204.md for the full analysis; this entry records the outcome only.
+  docs/design/GDAG-204.md for the full analysis; this entry records the outcome only.
 - what was wrong with the ORIGINAL recorded fix: it changed calculateBlockWindowHeap for BOTH its
   callers at once. Difficulty wants a pruned block's trusted window; the trusted-data serving path
   must only ever name blocks it can answer TrustedDataDataDAAHeader for. Making the window non-empty
@@ -3148,17 +3148,17 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   feeds stageDAAScoreAndAddedBlocks, where daaScore = selectedParentDAAScore + len(daaAddedBlocks)
   and daaAddedBlocks is the merge set intersected with the window - so a larger window can raise a
   block's computed DAA score, which selects the block version and through it K, finality depth,
-  pruning depth and the HTN-216 coinbase gate. It is convergence rather than divergence (a
+  pruning depth and the GDAG-216 coinbase gate. It is convergence rather than divergence (a
   genesis-synced node already computes the higher, correct score; only headers-proof nodes were
-  truncated), which is the same argument HTN-221 was deployed on - but HTN-221 only moved bits.
+  truncated), which is the same argument GDAG-221 was deployed on - but GDAG-221 only moved bits.
   daaBlocksStore is persistent, so an already-synced node keeps its old scores for blocks it has
   already processed; only a resync makes a node's whole history consistent with the fix.
 - left alone: Options (i) persist a compact trusted window at prune time and (ii) derive from
   retained headers plus a release checkpoint. Both are about robustness where Option 0 does not
   reach, not about the reported symptom, and both still require Option 0 underneath them.
 
-## HTN-204 follow-up (2026-09-21): the first fix only worked for one hop
-- The first HTN-204 change on this branch left the SERVED window truncated. A node syncing from a
+## GDAG-204 follow-up (2026-09-21): the first fix only worked for one hop
+- The first GDAG-204 change on this branch left the SERVED window truncated. A node syncing from a
   genesis-synced peer was fixed; a node syncing from a headers-proof peer received that peer's
   truncated window and still computed genesis difficulty. Reported by the user as "still not
   working, even on the correct branch".
@@ -3176,9 +3176,9 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   matching bits; TestIBDWithPruning 3/3; go test -tags=ci ./... 114 ok, 0 fail.
 - Limitation: a node syncing from an OLD-code peer still receives a truncated window. Deploy to the
   nodes others sync from first.
-- Full detail: docs/design/HTN-204.md section 11.
+- Full detail: docs/design/GDAG-204.md section 11.
 
-## HTN-232
+## GDAG-232
 - title: The v10 activation DAA score (227679830) was already in the past when it was chosen, so
   the network's chain contains version-9 blocks that v10 rules reject, and no node can sync it fresh
 - status: needs_human (consensus / release-captain decision - hard rules 2 and 4)
@@ -3228,7 +3228,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   peer's RPC returns null for every GetBlock, including its own tip, so headers could not be fetched
   from it. Pinning the last v9 block needs a node whose RPC serves blocks, or a datadir COPY.
 
-## HTN-232 correction (2026-09-21, later same day)
+## GDAG-232 correction (2026-09-21, later same day)
 - The claim "no node can sync it fresh" was WRONG and is retracted. Cause: gdag-public's peer list at
   the time (foztor.net hosts, 192.168.1.199) only offered chains it rejected; that is peer selection,
   not a network-wide fork.
@@ -3238,7 +3238,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
 - A separate, already-known condition then appeared, unrelated to version rejection: the imported
   pruning-point UTXO set (1ca0062e2d9cc4030eaef40707fc06eecc6c38c82356f788e70cd389bf905fa6) did not
   match its header commitment (35b9c0b45a...), recomputation still did not match, and the node
-  repaired its trust anchor and proceeded - this is HTN-002/HTN-005's tolerated offset-baseline path
+  repaired its trust anchor and proceeded - this is GDAG-002/GDAG-005's tolerated offset-baseline path
   operating exactly as designed (the strict/refuse gates are both off), not a new defect. UTXO index
   rebuild then proceeded normally (15M+ entries processed).
 - corrected mechanism: the version-9-past-227679830 block(s) some peers hold are real (evidence in
@@ -3254,7 +3254,7 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   chain that will get reorganized away, or reflects a genuine, still-unresolved chain split. Not
   determined in this session.
 
-## HTN-233
+## GDAG-233
 - title: Multiset duplicate-coinbase dedup missed coins already held only in virtual, so normal relay could disagree on UTXO commitment
 - status: FIXED (e6126620b)
 - severity: critical (ErrBadUTXOCommitment on a correct relayed block → StatusDisqualifiedFromChain → inheritance down the selected chain → no usable tip / VirtualGenesis)
@@ -3268,10 +3268,10 @@ IDs 101+ are used here so they never collide with the consensus audit above.
   - Whether the same already-held coin appears in ToAdd vs only in virtual depends on each node''s diff-child path. Two honest nodes on the same DAG therefore computed different UTXO commitments for the same block.
   - verifyUTXO → ErrBadUTXOCommitment → StatusDisqualifiedFromChain; descendants inherit without re-verify (resolve_block_status.go); tips become unusable.
 - fix:
-  - ApplyAcceptanceDataToMultiset takes baseUTXO(outpoint) (entry, bool, error). Resolve held coin via ToRemove (not held) / ToAdd / base (virtual). Same DAA stamp: skip. Different stamp: Remove(old serialization)+Add(new) so the multiset matches addEntry restamp (closes HTN-005-shaped table-vs-multiset drift on duplicate coinbases).
+  - ApplyAcceptanceDataToMultiset takes baseUTXO(outpoint) (entry, bool, error). Resolve held coin via ToRemove (not held) / ToAdd / base (virtual). Same DAA stamp: skip. Different stamp: Remove(old serialization)+Add(new) so the multiset matches addEntry restamp (closes GDAG-005-shaped table-vs-multiset drift on duplicate coinbases).
   - calculateMultiset passes HasUTXOByOutpoint + UTXOByOutpoint as baseUTXO (virtual).
 - tests: TestMultisetSkipsACoinHeldOnlyInTheBase; TestMultisetRestampsWhenDAADiffers (base and ToAdd paths). utxo Multiset* + consensusstatemanager packages green on 2026-09-21.
-- left alone: RepairBlockStatuses (recovery-only; not this cascade), HTN-002 offset baseline (needs_human), HTN-004 algebra tolerances (parked; this fix closes the tip-child multiset half of the path dependency).
+- left alone: RepairBlockStatuses (recovery-only; not this cascade), GDAG-002 offset baseline (needs_human), GDAG-004 algebra tolerances (parked; this fix closes the tip-child multiset half of the path dependency).
 - operator verify: after rebuild, relayed blocks that previously logged ErrBadUTXOCommitment with no other rule failure should stay Valid; GetBlockDagInfo should keep a non-VirtualGenesis selected tip; SubmitBlock of a locally built template should remain Valid.
 - commit: e6126620b
-- note: briefly numbered HTN-231 on master (e6126620b / 2a223b46f) before merge; remediation/sept-2026 already used HTN-231 for the autoupdate WaitGroup leak, so this multiset tip-child fix is renumbered HTN-233 on merge.
+- note: briefly numbered GDAG-231 on master (e6126620b / 2a223b46f) before merge; remediation/sept-2026 already used GDAG-231 for the autoupdate WaitGroup leak, so this multiset tip-child fix is renumbered GDAG-233 on merge.

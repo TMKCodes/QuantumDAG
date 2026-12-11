@@ -61,7 +61,7 @@ func TestSaveLeavesNoTempFileBehind(t *testing.T) {
 	}
 }
 
-// TestSaveOverwritingALongerFileLeavesNoTrailingBytes is HTN-153's regression test.
+// TestSaveOverwritingALongerFileLeavesNoTrailingBytes is GDAG-153's regression test.
 //
 // Save used to open with O_WRONLY|O_CREATE (no O_TRUNC) and encode directly over the existing file's
 // bytes. Encoding shorter content than what was already there left the old file's tail in place after
@@ -98,11 +98,11 @@ func TestSaveOverwritingALongerFileLeavesNoTrailingBytes(t *testing.T) {
 	}
 }
 
-// TestAFailedSaveLeavesTheExistingKeysFileIntact is the crash-safety property HTN-153 exists for,
+// TestAFailedSaveLeavesTheExistingKeysFileIntact is the crash-safety property GDAG-153 exists for,
 // and the one that actually protects funds: a save that does not complete must leave the previous
 // keys file exactly as it was.
 //
-// The pre-HTN-153 Save encoded straight over the live file, so an interruption anywhere in the
+// The pre-GDAG-153 Save encoded straight over the live file, so an interruption anywhere in the
 // write - a crash, a full disk, a killed process - left the seed file truncated or half-rewritten,
 // with no copy of the original anywhere. Writing to a temp file and renaming means the destination
 // is only ever replaced by a complete file, in one atomic step.

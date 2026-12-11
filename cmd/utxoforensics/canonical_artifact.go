@@ -104,7 +104,7 @@ func canonicalArtifact(s *stores, sa *model.StagingArea, encodingPath string) {
 	}
 
 	// Comparing the artefact against the pruning point's own header commitment is the question
-	// HTN-002 and HTN-005 are both about, so it is answered here rather than left to the reader.
+	// GDAG-002 and GDAG-005 are both about, so it is answered here rather than left to the reader.
 	// Which of the two values is authoritative is NOT decided here - that is a maintainer decision.
 	header, err := s.headers.BlockHeader(s.db, sa, pruningPoint)
 	if err != nil {
@@ -119,7 +119,7 @@ func canonicalArtifact(s *stores, sa *model.StagingArea, encodingPath string) {
 		fmt.Printf("  => DOES NOT match the pruning point's header commitment\n")
 		fmt.Printf("       header commits to: %s\n", commitment)
 		fmt.Printf("       this set hashes to: %s\n", artifact.MuHash)
-		fmt.Printf("     This node is on an offset UTXO baseline (HTN-002/HTN-005). Whether the\n")
+		fmt.Printf("     This node is on an offset UTXO baseline (GDAG-002/GDAG-005). Whether the\n")
 		fmt.Printf("     historical header commitment or a recomputed one is authoritative is a\n")
 		fmt.Printf("     maintainer decision; this tool does not make it.\n")
 	}

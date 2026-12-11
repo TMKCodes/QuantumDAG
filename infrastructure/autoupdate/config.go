@@ -83,7 +83,7 @@ func DefaultConfig() *Config {
 		GitHubToken:      "",
 		AutoReportIssues: false,
 
-		// No key ships here, and unverified installs are never a default (HTN-162).
+		// No key ships here, and unverified installs are never a default (GDAG-162).
 		ReleasePublicKey:       "",
 		AllowUnverifiedInstall: false,
 	}

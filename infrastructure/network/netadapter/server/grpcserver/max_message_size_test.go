@@ -13,7 +13,7 @@ func restoreMessageSizes(t *testing.T) {
 	})
 }
 
-// TestZeroLeavesTheBuiltInDefaults is the property that makes HTN-166's change safe to ship: with no
+// TestZeroLeavesTheBuiltInDefaults is the property that makes GDAG-166's change safe to ship: with no
 // flags set - which is every existing deployment - the ceilings are exactly what they were.
 //
 // The defaults are deliberately not lowered. A P2P ceiling below the largest legitimate message

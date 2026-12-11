@@ -6,7 +6,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
-// TestMergedAndValidatedFrozenAddresses is HTN-159's regression test.
+// TestMergedAndValidatedFrozenAddresses is GDAG-159's regression test.
 //
 // --freeze-address used to replace the built-in frozen address list outright, so freezing one more
 // address silently unfroze the default one, despite the flag's own description ("can be specified

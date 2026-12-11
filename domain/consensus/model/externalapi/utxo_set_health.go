@@ -39,7 +39,7 @@ type UTXOSetHealth struct {
 // UTXOSetHealth cannot answer this. It compares the pruning point's per-block multiset, not the
 // served bucket, and it also reports false for reasons that say nothing about the served set: a
 // pruning point that is still genesis or has no readable multiset (Checked=false), and a descendant
-// of the pruning point that failed its own commitment check (HTN-208). Gating serving on it made
+// of the pruning point that failed its own commitment check (GDAG-208). Gating serving on it made
 // nodes whose bucket was fine refuse every peer. The receiving peer verifies exactly the property
 // this reports, so this is the check that predicts whether serving is useful.
 type ServedUTXOSetHealth struct {

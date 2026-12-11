@@ -2753,11 +2753,11 @@ func (pm *pruningManager) PruningPointAndItsAnticone() ([]*externalapi.DomainHas
 	// Sort the anticone topologically: a syncee inserts these blocks in this order, and a block
 	// inserted before one of its parents treats that parent as pruned, so its selected parent, merge
 	// set and reachability come out wrong and every block colored on top of it can differ from this
-	// node's DAG (HTN-196).
+	// node's DAG (GDAG-196).
 	//
 	// The key is this node's own GHOSTDAG blue work, which strictly increases from every parent to
 	// its child. It used to be the blue work written in each header, which nothing validates
-	// (HTN-006) and which mainnet headers are known to misstate, so it did not guarantee this order.
+	// (GDAG-006) and which mainnet headers are known to misstate, so it did not guarantee this order.
 	// Ties are broken by hash, so the order is total and the same on every node.
 	blueWork := make(map[externalapi.DomainHash]*big.Int, len(pruningPointAnticone))
 	for _, blockHash := range pruningPointAnticone {

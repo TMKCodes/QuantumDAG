@@ -33,7 +33,7 @@ func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip(t *testing.
 		"case this test is about never happened")
 }
 
-// TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain is HTN-211: the same
+// TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain is GDAG-211: the same
 // scenario as TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip, but with the lighter
 // chain short enough to resolve in a single pass (maxBlocksToResolve=0, i.e. unlimited), which is the
 // common case in practice - most IBD rounds end with only a small unverified backlog. The overcome

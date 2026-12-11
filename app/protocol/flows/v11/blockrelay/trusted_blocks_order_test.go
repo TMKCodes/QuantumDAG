@@ -25,7 +25,7 @@ func headerHashOf(block *appmessage.MsgBlockWithTrustedDataV4) *externalapi.Doma
 	return consensushashing.HeaderHash(appmessage.BlockHeaderToDomainBlockHeader(&block.Block.Header))
 }
 
-// TestOrderBlocksWithTrustedDataTopologically pins the syncee half of the HTN-196 anticone order fix:
+// TestOrderBlocksWithTrustedDataTopologically pins the syncee half of the GDAG-196 anticone order fix:
 // whatever order a peer sends the pruning point anticone in, the syncee inserts every block after
 // its parents, and an order that is already valid is kept as sent.
 func TestOrderBlocksWithTrustedDataTopologically(t *testing.T) {

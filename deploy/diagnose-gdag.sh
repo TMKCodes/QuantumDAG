@@ -38,14 +38,14 @@ section() {
 
 section "1. Which build is running"
 logs | grep -m 3 -E "Version [0-9]" || echo "(no Version line in the retained logs)"
-echo "Expected for the HTN-204 fix: a build from commit 15dee9d50 or later on remediation/sept-2026."
+echo "Expected for the GDAG-204 fix: a build from commit 15dee9d50 or later on remediation/sept-2026."
 
 section "2. Node state"
 rpc GetInfo
 
 section "3. DAG and difficulty"
-# difficulty 65536.01 on mainnet is exactly genesis difficulty (HTN-204).
-# difficulty 1 means the target is at powMax, the floor (HTN-228) - a hashrate question, not a bug.
+# difficulty 65536.01 on mainnet is exactly genesis difficulty (GDAG-204).
+# difficulty 1 means the target is at powMax, the floor (GDAG-228) - a hashrate question, not a bug.
 rpc GetBlockDagInfo
 
 section "4. Estimated network hashrate"

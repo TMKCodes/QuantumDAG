@@ -31,7 +31,7 @@ during a normal run, the flag is still in your configuration and should come out
 
 ## Restarts are the supervisor's job
 
-gdag does **not** start its own replacement after an automatic update any more (HTN-164). It used to
+gdag does **not** start its own replacement after an automatic update any more (GDAG-164). It used to
 `exec` a second gdag and then `os.Exit(0)`, which started the new process while the old one still
 held the database lock and skipped every deferred shutdown — including closing the database.
 
@@ -53,7 +53,7 @@ Reduce them only if you know your node shuts down faster.
 
 ## Auto-update is off in these examples
 
-Both examples pass `--autoupdate=false`. If you turn it on, read HTN-162 first: an update installs
+Both examples pass `--autoupdate=false`. If you turn it on, read GDAG-162 first: an update installs
 only when its checksum appears in a list signed by the key given in `--autoupdate-public-key`, and
 **no key ships in this repository**. Without one, auto-install refuses to run. Do not reach for
 `--autoupdate-allow-unverified` to get past that on a node holding value.
@@ -76,7 +76,7 @@ client can make the node buffer a lot. Both are now settable:
 **Lower the RPC one if RPC is reachable beyond localhost.** Be much more careful with the P2P one: a
 ceiling below the largest legitimate message will reject honest peers and stall IBD, and nobody has
 measured what that maximum actually is on this chain — which is exactly why the defaults were left
-alone rather than guessed downward (HTN-166).
+alone rather than guessed downward (GDAG-166).
 
 There is still no public/authenticated endpoint split. Until there is, treat an exposed RPC port as
 something to put behind authentication or a trusted network, not as something to publish.

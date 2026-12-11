@@ -13,7 +13,7 @@ import (
 // it recurs with every peer. It used to become a banning protocol error, so a local fault made the node ban its
 // honest peers one after another. It must still end the flow, but without a ban.
 //
-// The "wire-format"/"protobuf ... parse" text match is HTN-168: flows never decode protobuf bytes themselves
+// The "wire-format"/"protobuf ... parse" text match is GDAG-168: flows never decode protobuf bytes themselves
 // (the on-wire message is already decoded, and banned separately, before it reaches a flow), so an error with
 // this text reaching HandleError is a local failure too - e.g. a corrupted local store record's raw UnmarshalVT
 // error happens to contain the same wording. It used to ban on this text unconditionally, for exactly the same

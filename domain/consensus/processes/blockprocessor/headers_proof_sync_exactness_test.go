@@ -16,7 +16,7 @@ import (
 	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
-// HTN-196: a node that syncs through the pruning point proof rebuilds GHOSTDAG for every header above
+// GDAG-196: a node that syncs through the pruning point proof rebuilds GHOSTDAG for every header above
 // the imported pruning point. That rebuild used to disagree with the syncer's own GHOSTDAG, because
 // header-only proof blocks were treated as pruned (the imported pruning point lost its selected
 // parent and merge set) and because the pruning point anticone could arrive out of topological
@@ -246,7 +246,7 @@ func assertSynceeMatchesSyncer(t *testing.T, seed int64, syncer, syncee testapi.
 	}
 }
 
-// TestHeadersProofSyncReproducesSyncerGHOSTDAG pins the first half of HTN-196: with the proof headers
+// TestHeadersProofSyncReproducesSyncerGHOSTDAG pins the first half of GDAG-196: with the proof headers
 // no longer counted as pruned, the syncee's GHOSTDAG above the imported pruning point equals the
 // syncer's. Each seed here produced a different coloring before the fix.
 func TestHeadersProofSyncReproducesSyncerGHOSTDAG(t *testing.T) {

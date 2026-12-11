@@ -23,7 +23,7 @@ backlog. It is slow, not stuck, and it will finish. This exact case was misdiagn
 infinite loop in `ResolveVirtual`; the log showed steady progress the whole time.
 
 If nothing is moving at all, this is the wrong runbook — see
-[htn-197-nil-blockhash.md](htn-197-nil-blockhash.md) for a genuinely permanent IBD stall.
+[gdag-197-nil-blockhash.md](gdag-197-nil-blockhash.md) for a genuinely permanent IBD stall.
 
 ---
 
@@ -59,8 +59,8 @@ Two independent allocation-heavy paths accounted for it, both since fixed:
 
 | Path | Share of total CPU | Fixed by |
 |---|---|---|
-| `utxoindex.UTXOs` scanning its cursor twice per unlimited query | 15.25% | HTN-214 |
-| `pickVirtualParents` → `mergeSetIncrease` re-walking reachability per candidate | ~18–19% | HTN-215 |
+| `utxoindex.UTXOs` scanning its cursor twice per unlimited query | 15.25% | GDAG-214 |
+| `pickVirtualParents` → `mergeSetIncrease` re-walking reachability per candidate | ~18–19% | GDAG-215 |
 
 `utxoindex.UTXOs` scanned once to count and once to fill, although a per-script count was already
 maintained in the same commit as the entries. It is reached from
@@ -78,18 +78,18 @@ Profile first and record what the top entries actually are rather than assuming 
 ## Things that look like the cause and are not
 
 **Address-index RPC load.** A large `GetBalancesByAddresses` query scans virtual's UTXO set and, on
-older builds, evicted everything block processing had warmed from the shared LRU (HTN-207). If
+older builds, evicted everything block processing had warmed from the shared LRU (GDAG-207). If
 85–98% of your RPC traffic is address-index queries — which it was on the node in question — this
 contributes, but it is a serving-path cost, not a consensus one. Reducing that traffic helps
 throughput without changing any validated value.
 
 **"Pending tip does not overcome previous selected parent" warnings.** A block losing the tip race
 to an already-valid, heavier chain is routine GHOSTDAG/DAGKnight behaviour. These were downgraded to
-debug in HTN-218 precisely because they were being read as a fault. If your build still logs them at
+debug in GDAG-218 precisely because they were being read as a fault. If your build still logs them at
 warn, they are noise, not a symptom.
 
 **The reachability reindex root.** If reachability appears anywhere near the top of a profile, check
-whether the reindex root is still at virtual genesis after a pruning-proof IBD (HTN-205). That made
+whether the reindex root is still at virtual genesis after a pruning-proof IBD (GDAG-205). That made
 one node process 0.8 blocks/s where it should have done 26.8, and it is a state collapse rather than
 a code path being slow — the discriminator is whether the chain has exhausted the interval space it
 inherited, **not** the size of the reachability tree. Getting that backwards produced a confident
@@ -101,7 +101,7 @@ but wrong refutation during the original investigation.
 
 1. Confirm progress is moving. If it is, the backlog will drain — let it.
 2. Profile. If GC dominates, find the allocating path; do not tune the scheduler.
-3. Check you are on a build with HTN-214 and HTN-215.
+3. Check you are on a build with GDAG-214 and GDAG-215.
 4. If address-index RPC is a large fraction of traffic, consider whether that load belongs on the
    same node that is trying to keep up with the tip.
 5. Only then look for something new — and record the profile, because the two most confident

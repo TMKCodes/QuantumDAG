@@ -59,7 +59,7 @@ type Updater struct {
 	currentBinaryPath    string
 	downloadedBinaryPath string
 
-	// Verification (HTN-162). verifier is nil only if the configured key was malformed, in which
+	// Verification (GDAG-162). verifier is nil only if the configured key was malformed, in which
 	// case verifierErr says why and every install is refused rather than silently unverified.
 	//
 	// verifiedBinaryPath is the exact path VerifyArchive last approved. installUpdate compares
@@ -303,7 +303,7 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 
 	log.Infof("Update downloaded to: %s", downloadPath)
 
-	// HTN-162: nothing downloaded is installable until it has been verified. This runs on the
+	// GDAG-162: nothing downloaded is installable until it has been verified. This runs on the
 	// download path rather than inside installUpdate so that a bad archive is reported when it
 	// arrives, and so the file is never recorded as installable in the first place.
 	if err := u.verifyDownloadedArchive(release, assetName, downloadPath); err != nil {
@@ -344,7 +344,7 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 // verifyDownloadedArchive establishes that archivePath is the file the release publisher signed,
 // and records it as installable if so.
 //
-// HTN-162: before this existed, downloadUpdate handed whatever it fetched straight to
+// GDAG-162: before this existed, downloadUpdate handed whatever it fetched straight to
 // installUpdate. downloader.go's VerifyChecksum and VerifyFileSize were present but had no callers
 // anywhere in the tree, so the node extracted and ran an archive whose only provenance was the URL
 // it came from.
@@ -403,7 +403,7 @@ func (u *Updater) installUpdate(version string) {
 		return
 	}
 
-	// HTN-162: the last line of defence. downloadUpdate already refuses to record an unverified
+	// GDAG-162: the last line of defence. downloadUpdate already refuses to record an unverified
 	// archive, but InstallUpdate is exported and can be called directly, so the check is repeated
 	// here against the exact path that was approved rather than against a flag.
 	if u.verifiedBinaryPath != downloadPath {
@@ -570,7 +570,7 @@ func (u *Updater) InstallUpdate() {
 		return
 	}
 
-	// HTN-231: the Done has to happen at the call site, not inside installUpdate. downloadUpdate
+	// GDAG-231: the Done has to happen at the call site, not inside installUpdate. downloadUpdate
 	// also calls installUpdate, synchronously and without an Add, so a defer inside it would drive
 	// the counter negative and panic. Without this wrapper the Add below was never matched at all,
 	// and one InstallUpdate call made Stop's wg.Wait block forever.
@@ -795,7 +795,7 @@ const restartRequestTimeout = 30 * time.Second
 // RestartNode asks the node to shut down gracefully so that whatever supervises it can start the
 // replacement binary, which installBinary has already put in place.
 //
-// HTN-164: this used to exec a second gdag and then call os.Exit(0). Both halves were wrong. The
+// GDAG-164: this used to exec a second gdag and then call os.Exit(0). Both halves were wrong. The
 // new process started while this one still held the database lock, so the replacement raced the
 // incumbent for a datadir that was still open; and os.Exit(0) skipped every deferred shutdown in
 // app.main - componentManager.Stop and, critically, databaseContext.Close - so the database was
@@ -805,7 +805,7 @@ const restartRequestTimeout = 30 * time.Second
 //
 // Requesting shutdown through signal.ShutdownRequestChannel is the same path the ShutDown RPC uses.
 // The listener accepts repeated requests, so this cannot panic the way closing a channel directly
-// did before HTN-141.
+// did before GDAG-141.
 //
 // gdag deliberately does not start its own replacement. A process cannot hand its database lock to
 // a child it spawns before exiting, and any attempt to sequence that is a race. The supervisor owns

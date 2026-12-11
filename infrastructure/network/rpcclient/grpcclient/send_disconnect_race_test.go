@@ -50,7 +50,7 @@ func (s *overlapDetectingStream) Context() context.Context     { return context.
 func (s *overlapDetectingStream) SendMsg(interface{}) error    { return nil }
 func (s *overlapDetectingStream) RecvMsg(interface{}) error    { return nil }
 
-// TestPostAndDisconnectNeverOverlapOnTheUnderlyingStream is HTN-213's regression test.
+// TestPostAndDisconnectNeverOverlapOnTheUnderlyingStream is GDAG-213's regression test.
 //
 // Post and Disconnect both reach into the same underlying gRPC stream (Send and CloseSend
 // respectively). Before this fix, Disconnect held closeSendMutex around CloseSend but Post (and

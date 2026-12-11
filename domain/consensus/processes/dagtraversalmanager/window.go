@@ -12,9 +12,9 @@ import (
 func (dtm *dagTraversalManager) DAABlockWindow(stagingArea *model.StagingArea, highHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	windowSize := dtm.difficultyAdjustmentWindowSize
 
-	// HTN-204: serve the SAME window difficulty is computed from, trusted part included.
+	// GDAG-204: serve the SAME window difficulty is computed from, trusted part included.
 	//
-	// This was deliberately left truncated by the first HTN-204 change, and that turned out to be the
+	// This was deliberately left truncated by the first GDAG-204 change, and that turned out to be the
 	// half that mattered on a real network. Serving a truncated window made the fix work for exactly
 	// one hop: a node syncing from a genesis-synced peer got a full window, but a node syncing from a
 	// headers-proof peer got that peer's truncated one, and computed genesis difficulty regardless of
@@ -160,7 +160,7 @@ func (dtm *dagTraversalManager) calculateBlockWindowHeap(stagingArea *model.Stag
 			break
 		}
 
-		// HTN-204. The virtual-genesis marker is what a pruned selected parent is replaced with by
+		// GDAG-204. The virtual-genesis marker is what a pruned selected parent is replaced with by
 		// validateAndInsertBlockWithTrustedData, so the pruning point is precisely the block whose
 		// selected parent is this marker AND whose window exists only as trusted data.
 		//

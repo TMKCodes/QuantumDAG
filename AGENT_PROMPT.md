@@ -36,7 +36,7 @@ next.
 - Run the tests and **wait for them**. Before each commit: `go test ./...` with and without
   `-tags=ci`, plus `./testing/integration`. Report failures with their output; never claim a gate you
   did not run.
-- Record the issue in `ISSUES.md` in the existing `## HTN-NNN` format (title, status, reported,
+- Record the issue in `ISSUES.md` in the existing `## GDAG-NNN` format (title, status, reported,
   mechanism, fix, tests, what you deliberately left alone), and update `AGENT_STATE.md` with what you
   did, what you ruled out, and the next action.
 - Commit code directly to master, staging by path, one commit per fix. Commit subject: a plain-English
@@ -65,9 +65,9 @@ another issue.
 - Never start or restart the production node — I do that. You may read its logs.
 - `utxoforensics`, `pebble-tool`, `ldbtool` and `gdagexodus import` only ever on a **copy** of a
   datadir.
-- Keep the block-version policy split intact: HTN-001 finality/pruning depths follow the chain's
-  current version; HTN-003/HTN-010 rules and windows follow each block's own DAA-derived version;
-  HTN-009 proof colouring follows each header's own version. `constants.GetBlockVersion()` is a
+- Keep the block-version policy split intact: GDAG-001 finality/pruning depths follow the chain's
+  current version; GDAG-003/GDAG-010 rules and windows follow each block's own DAA-derived version;
+  GDAG-009 proof colouring follows each header's own version. `constants.GetBlockVersion()` is a
   process-global one-way ratchet — always ask whether a value should be per-call or frozen.
 
 ## When to stop and ask
@@ -91,11 +91,11 @@ Otherwise: keep finding and fixing bugs until I interrupt you or the credits run
 Whatever I write below this line is for this session only and takes precedence over the recorded
 `next_action`. Plain prose is fine — these are the kinds of thing it will say, not a required format.
 
-- **Start with `HTN-NNN`** (or a package, or "keep hunting in `<area>`"): that is your first task.
+- **Start with `GDAG-NNN`** (or a package, or "keep hunting in `<area>`"): that is your first task.
   Everything after it is the normal wake protocol again.
-- **Skip `HTN-NNN`, `GDAG-MMM`**: leave those alone this session, whatever the state file says.
+- **Skip `GDAG-NNN`, `GDAG-MMM`**: leave those alone this session, whatever the state file says.
 - **New issue** followed by a description, a log paste, a stack trace or command output: triage it
-  before anything else. Reproduce or refute it, give it the next free `HTN-NNN`, write it to
+  before anything else. Reproduce or refute it, give it the next free `GDAG-NNN`, write it to
   `ISSUES.md` with what I gave you recorded under `reported`, and then work it unless it turns out to
   be lower value than what is already open — in which case say so and work the higher-value one.
 - **Answers to questions you left open**: find the `needs_human` issue they belong to, update it, and
