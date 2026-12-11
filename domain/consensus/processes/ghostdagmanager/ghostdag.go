@@ -58,8 +58,8 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 
 	isGenesis := len(blockParents) == 0
 	var selectedParent *externalapi.DomainHash
+	var rank int
 	if !isGenesis {
-		var rank int
 		selectedParent, rank, err = gm.dagKnightChainParent(stagingArea, blockParents)
 		if err != nil {
 			return err
@@ -73,6 +73,9 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 		newBlockData.dynamicK = externalapi.KType(min(rank, math.MaxUint8))
 	}
 	k := gm.k
+	if !isGenesis && rank < int(math.MaxUint8) {
+		k = externalapi.KType(rank)
+	}
 
 	if !isGenesis {
 		newBlockData.selectedParent = selectedParent
