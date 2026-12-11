@@ -123,7 +123,7 @@ func TestHandshakeAddAddressesFailureRemovesPeer(t *testing.T) {
 		t.Fatal(err)
 	}
 	// A routable address, so that the address manager has something to store.
-	peerAddress := appmessage.NewNetAddressIPPort(net.ParseIP("8.8.8.8"), 42420)
+	peerAddress := appmessage.NewNetAddressIPPort(net.ParseIP("8.8.8.8"), 44410)
 	receiveVersionRoute, sendVersionRoute := router.NewRoute("receive version"), router.NewRoute("send version")
 	outgoingRoute := router.NewRoute("outgoing")
 	err = receiveVersionRoute.Enqueue(appmessage.NewMsgVersion(peerAddress, peerID, cfg.ActiveNetParams.Name, nil,

@@ -34,7 +34,7 @@ ExecStart=/usr/local/bin/GDAG \
     --appdir=/var/lib/gdag \
     --utxoindex \
     --saferpc \
-    --rpclisten=127.0.0.1:42420 \
+    --rpclisten=127.0.0.1:44410 \
     --autoupdate=false \
     --autoupdate-download=false \
     --autoupdate-install=false \

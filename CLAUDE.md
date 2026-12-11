@@ -34,7 +34,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `app/rpc/` | `rpc.go` has the `handlers` map from command to `rpchandlers.HandleX`. Handlers take `(*rpccontext.Context, *router.Router, appmessage.Message)`. |
 | `domain/domain.go` | Wraps consensus, the staging consensus used for pruning-point IBD (swapped in atomically by `CommitStagingConsensus`), and the mining manager. |
 | `domain/consensus/` | The consensus engine. See the next section. |
-| `domain/dagconfig/` | Network `Params` (mainnet `quantumdag-mainnet` P2P 42421 / RPC 42420; testnets use 42423 / 42422) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
+| `domain/dagconfig/` | Network `Params` (mainnet `quantumdag-mainnet` P2P 44411 / RPC 44410; testnets use 44413 / 44412) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
 | `domain/miningmanager/` | Mempool, including QuantumDAG additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
 | `domain/utxoindex/` | Optional (`--utxoindex`) address→UTXO index. It's secondary state; RPC filters its results against virtual's UTXO set. |
 | `domain/exodus/` | Exodus pruning-point bundles (create/verify/diff/import). See `docs/exodus-pruning-point.md`. |

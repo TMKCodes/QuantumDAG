@@ -18,7 +18,7 @@ func TestVersion(t *testing.T) {
 	pver := uint32(4)
 
 	// Create version message data.
-	tcpAddrMe := &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 42421}
+	tcpAddrMe := &net.TCPAddr{IP: net.ParseIP("127.0.0.1"), Port: 44411}
 	me := NewNetAddress(tcpAddrMe)
 	generatedID, err := id.GenerateID()
 	if err != nil {

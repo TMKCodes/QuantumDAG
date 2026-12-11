@@ -1,12 +1,12 @@
 #!/bin/bash
 rm -rf /tmp/gdag-temp
 
-GDAG --simnet --appdir=/tmp/gdag-temp --rpclisten 127.0.0.1:42420 --listen 127.0.0.1:42421 --profile=6061 &
+GDAG --simnet --appdir=/tmp/gdag-temp --rpclisten 127.0.0.1:44410 --listen 127.0.0.1:44411 --profile=6061 &
 GDAG_PID=$!
 
 sleep 1
 
-orphans --simnet --rpcserver 127.0.0.1:42420 -a127.0.0.1:42421 -n20 --profile=7000
+orphans --simnet --rpcserver 127.0.0.1:44410 -a127.0.0.1:44411 -n20 --profile=7000
 TEST_EXIT_CODE=$?
 
 kill $GDAG_PID

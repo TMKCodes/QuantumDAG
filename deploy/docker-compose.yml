@@ -17,10 +17,10 @@ services:
     stop_grace_period: 5m # app.main allows up to 2 minutes for a graceful shutdown; leave headroom
 
     ports:
-      - "42421:42421" # P2P
-      # RPC is bound to localhost on purpose. Publish it as "42420:42420" only behind
+      - "44411:44411" # P2P
+      # RPC is bound to localhost on purpose. Publish it as "44410:44410" only behind
       # authentication or a trusted network - see GDAG-166 in docs/REMEDIATION_STATUS.md.
-      - "127.0.0.1:42420:42420"
+      - "127.0.0.1:44410:44410"
 
     volumes:
       - gdag-data:/nonexistent/.gdag

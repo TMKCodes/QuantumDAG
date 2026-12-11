@@ -167,7 +167,7 @@ For a server setup, see [running a node on Ubuntu](docs/running-a-node-in-ubuntu
 
 ```bash
 docker build -t gdag .
-docker run -d --name gdag -p 42421:42421 -v gdag-data:/nonexistent/.gdag gdag
+docker run -d --name gdag -p 44411:44411 -v gdag-data:/nonexistent/.gdag gdag
 ```
 
 The image runs the node with `--utxoindex --saferpc` and turns automatic updates and
@@ -194,8 +194,8 @@ transactions.
 
 | | Mainnet | Testnet |
 |---|---|---|
-| P2P port | `42421` | `42423` |
-| RPC port | `42420` | `42422` |
+| P2P port | `44411` | `44413` |
+| RPC port | `44410` | `44412` |
 | Address prefix | `quantumdag:` | `quantumdagtest:` |
 
 ### 1️⃣ Run a testnet node
@@ -209,12 +209,12 @@ node about at least one peer. Ask the maintainers for a current peer address by 
 an issue, then add it:
 
 ```bash
-gdag --testnet --utxoindex --addpeer=<testnet-peer-host>:42423
+gdag --testnet --utxoindex --addpeer=<testnet-peer-host>:44413
 ```
 
 > [!IMPORTANT]
-> If you run the node on a public server, open TCP port 42423 so other participants can
-> connect to you. Keep the RPC port (42422) on localhost: **RPC has no authentication.**
+> If you run the node on a public server, open TCP port 44413 so other participants can
+> connect to you. Keep the RPC port (44412) on localhost: **RPC has no authentication.**
 
 Wait until the node has synced. You can check progress with:
 

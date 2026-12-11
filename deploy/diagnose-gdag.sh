@@ -8,7 +8,7 @@
 # Usage:
 #   sh deploy/diagnose-gdag.sh                         # node's RPC on localhost, logs from docker
 #   GDAG_CONTAINER=gdag-public sh deploy/diagnose-gdag.sh
-#   GDAG_RPC=127.0.0.1:42420 GDAG_LOG=/var/log/gdag.log sh deploy/diagnose-gdag.sh
+#   GDAG_RPC=127.0.0.1:44410 GDAG_LOG=/var/log/gdag.log sh deploy/diagnose-gdag.sh
 #
 # Paste the whole output back.
 

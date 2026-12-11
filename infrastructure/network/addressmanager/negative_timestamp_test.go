@@ -15,7 +15,7 @@ func TestAddAddressWithNegativeTimestamp(t *testing.T) {
 	addressManager, teardown := newAddressManagerForTest(t, "TestAddAddressWithNegativeTimestamp")
 	defer teardown()
 
-	bogus := &appmessage.NetAddress{IP: net.ParseIP("8.8.8.8"), Port: 42421, Timestamp: mstime.UnixMilliseconds(-1)}
+	bogus := &appmessage.NetAddress{IP: net.ParseIP("8.8.8.8"), Port: 44411, Timestamp: mstime.UnixMilliseconds(-1)}
 	if err := addressManager.AddAddresses(bogus); err != nil {
 		t.Fatalf("AddAddresses: %+v", err)
 	}
@@ -23,7 +23,7 @@ func TestAddAddressWithNegativeTimestamp(t *testing.T) {
 		t.Fatalf("an address with a negative timestamp should not have been stored")
 	}
 
-	valid := appmessage.NewNetAddressIPPort(net.ParseIP("8.8.4.4"), 42421)
+	valid := appmessage.NewNetAddressIPPort(net.ParseIP("8.8.4.4"), 44411)
 	if err := addressManager.AddAddresses(valid); err != nil {
 		t.Fatalf("AddAddresses: %+v", err)
 	}

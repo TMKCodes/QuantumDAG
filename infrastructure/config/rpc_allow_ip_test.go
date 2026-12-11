@@ -85,24 +85,24 @@ func TestRPCAllowIPFlagAndINIParsing(t *testing.T) {
 }
 
 func TestRPCAllowlistListenerAddresses(t *testing.T) {
-	existing := []string{"127.0.0.1:42420"}
-	got := rpcListenersWithAllowlist(existing, "42420", false)
-	if got[0] != existing[0] || got[1] != "0.0.0.0:42420" {
+	existing := []string{"127.0.0.1:44410"}
+	got := rpcListenersWithAllowlist(existing, "44410", false)
+	if got[0] != existing[0] || got[1] != "0.0.0.0:44410" {
 		t.Fatalf("listeners = %v, want existing listener plus IPv4 wildcard", got)
 	}
 
-	got = rpcListenersWithAllowlist(nil, "42422", true)
-	if len(got) != 2 || got[0] != "0.0.0.0:42422" || got[1] != "[::]:42422" {
+	got = rpcListenersWithAllowlist(nil, "44412", true)
+	if len(got) != 2 || got[0] != "0.0.0.0:44412" || got[1] != "[::]:44412" {
 		t.Fatalf("listeners = %v, want IPv4 and IPv6 wildcards on configured port", got)
 	}
 
-	got = rpcListenersWithAllowlist([]string{":42420"}, "42420", true)
-	if len(got) != 2 || got[0] != "0.0.0.0:42420" || got[1] != "[::]:42420" {
+	got = rpcListenersWithAllowlist([]string{":44410"}, "44410", true)
+	if len(got) != 2 || got[0] != "0.0.0.0:44410" || got[1] != "[::]:44410" {
 		t.Fatalf("listeners = %v, want generic wildcard replaced with separate IPv4 and IPv6 wildcards", got)
 	}
 
-	got = rpcListenersWithAllowlist([]string{"[::]:42420"}, "42420", false)
-	if len(got) != 2 || got[0] != "[::]:42420" || got[1] != "0.0.0.0:42420" {
+	got = rpcListenersWithAllowlist([]string{"[::]:44410"}, "44410", false)
+	if len(got) != 2 || got[0] != "[::]:44410" || got[1] != "0.0.0.0:44410" {
 		t.Fatalf("listeners = %v, want existing IPv6 wildcard and IPv4 wildcard without a conflicting loopback listener", got)
 	}
 }

@@ -1,12 +1,12 @@
 #!/bin/bash
 rm -rf /tmp/gdag-temp
 
-GDAG --devnet --appdir=/tmp/gdag-temp --rpclisten localhost:42420 --listen localhost:42421 --profile=6061 &
+GDAG --devnet --appdir=/tmp/gdag-temp --rpclisten localhost:44410 --listen localhost:44411 --profile=6061 &
 GDAG_PID=$!
 
 sleep 1
 
-infra-level-garbage --devnet -alocalhost:42421 -m messages.dat --profile=7000
+infra-level-garbage --devnet -alocalhost:44411 -m messages.dat --profile=7000
 TEST_EXIT_CODE=$?
 
 kill $GDAG_PID

@@ -244,8 +244,8 @@ var MainnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
 	Name:        "quantumdag-mainnet",
 	Net:         appmessage.Mainnet,
-	RPCPort:     "42420",
-	DefaultPort: "42421",
+	RPCPort:     "44410",
+	DefaultPort: "44411",
 	DNSSeeds: []string{
 		// This DNS seeder is run by Toni Lukkaroinen
 		// "mainnet-dnsseed.quantumdag.fi",
@@ -329,8 +329,8 @@ var TestnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
 	Name:        "quantumdag-testnet",
 	Net:         appmessage.Testnet,
-	RPCPort:     "42422",
-	DefaultPort: "42423",
+	RPCPort:     "44412",
+	DefaultPort: "44413",
 	DNSSeeds:    []string{
 		// This DNS seeder is run by Toni Lukkaroinen
 		// "mainnet-dnsseed.quantumdag.fi",
@@ -404,8 +404,8 @@ var TestnetParamsB5 = Params{
 	K:           40,
 	Name:        "quantumdag-testnet-b5",
 	Net:         appmessage.Testnet,
-	RPCPort:     "42422",
-	DefaultPort: "42423",
+	RPCPort:     "44412",
+	DefaultPort: "44413",
 	DNSSeeds: []string{
 		// This DNS seeder is ran by Toni Lukkaroinen
 		"mainnet-dnsseed.quantumdag.fi",
@@ -475,8 +475,8 @@ var TestnetParamsB10 = Params{
 	K:           40,
 	Name:        "quantumdag-testnet-b10",
 	Net:         appmessage.Testnet,
-	RPCPort:     "42422",
-	DefaultPort: "42423",
+	RPCPort:     "44412",
+	DefaultPort: "44413",
 	DNSSeeds: []string{
 		// This DNS seeder is run by Toni Lukkaroinen
 		"mainnet-dnsseed.quantumdag.fi",
@@ -552,8 +552,8 @@ var SimnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
 	Name:        "quantumdag-simnet",
 	Net:         appmessage.Simnet,
-	RPCPort:     "42424",
-	DefaultPort: "42425",
+	RPCPort:     "44414",
+	DefaultPort: "44415",
 	DNSSeeds:    []string{}, // NOTE: There must NOT be any seeds.
 
 	// DAG parameters
@@ -613,8 +613,8 @@ var DevnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
 	Name:        "quantumdag-devnet",
 	Net:         appmessage.Devnet,
-	RPCPort:     "42426",
-	DefaultPort: "42427",
+	RPCPort:     "44416",
+	DefaultPort: "44417",
 	DNSSeeds:    []string{}, // NOTE: There must NOT be any seeds.
 
 	// DAG parameters

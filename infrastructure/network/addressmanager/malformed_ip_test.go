@@ -22,7 +22,7 @@ func TestMalformedIPLengthIsNotRoutable(t *testing.T) {
 		"17 bytes": append(net.ParseIP("2001:4860:4860::8888"), 1),
 	}
 	for name, ip := range malformed {
-		address := &appmessage.NetAddress{IP: ip, Port: 42421, Timestamp: mstime.Now()}
+		address := &appmessage.NetAddress{IP: ip, Port: 44411, Timestamp: mstime.Now()}
 		if IsValid(address) {
 			t.Errorf("%s: IsValid accepted a malformed IP", name)
 		}
@@ -44,7 +44,7 @@ func TestMalformedIPLengthIsNotRoutable(t *testing.T) {
 	}
 
 	for _, ip := range []net.IP{net.ParseIP("8.8.8.8"), net.ParseIP("8.8.8.8").To4(), net.ParseIP("2001:4860:4860::8888")} {
-		address := &appmessage.NetAddress{IP: ip, Port: 42421, Timestamp: mstime.Now()}
+		address := &appmessage.NetAddress{IP: ip, Port: 44411, Timestamp: mstime.Now()}
 		if !IsRoutable(address, false) {
 			t.Errorf("IsRoutable rejected the well-formed address %s (%d bytes)", ip, len(ip))
 		}

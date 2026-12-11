@@ -23,23 +23,23 @@ func TestCompressionFallbackRemembersAndExpires(t *testing.T) {
 	fallback := newCompressionFallback()
 	fallback.now = func() time.Time { return now }
 
-	if !fallback.shouldCompress("peer:42421") {
+	if !fallback.shouldCompress("peer:44411") {
 		t.Fatal("a peer with no recorded failure must be dialed with gzip")
 	}
-	fallback.disableFor("peer:42421")
-	if fallback.shouldCompress("peer:42421") {
+	fallback.disableFor("peer:44411")
+	if fallback.shouldCompress("peer:44411") {
 		t.Fatal("a peer that failed on compression framing must be dialed without compression")
 	}
-	if !fallback.shouldCompress("other:42421") {
+	if !fallback.shouldCompress("other:44411") {
 		t.Fatal("one peer's failure must not turn compression off for another")
 	}
 
 	now = now.Add(compressionFallbackDuration - time.Second)
-	if fallback.shouldCompress("peer:42421") {
+	if fallback.shouldCompress("peer:44411") {
 		t.Fatal("the fallback must hold for its whole duration")
 	}
 	now = now.Add(time.Second)
-	if !fallback.shouldCompress("peer:42421") {
+	if !fallback.shouldCompress("peer:44411") {
 		t.Fatal("gzip must be tried again once the fallback expires")
 	}
 	if len(fallback.until) != 0 {
@@ -53,14 +53,14 @@ func TestCompressionFallbackPrunesExpiredEntries(t *testing.T) {
 	fallback := newCompressionFallback()
 	fallback.now = func() time.Time { return now }
 
-	fallback.disableFor("never-redialed:42421")
+	fallback.disableFor("never-redialed:44411")
 	now = now.Add(compressionFallbackDuration)
-	fallback.disableFor("recent:42421")
+	fallback.disableFor("recent:44411")
 
-	if _, ok := fallback.until["never-redialed:42421"]; ok {
+	if _, ok := fallback.until["never-redialed:44411"]; ok {
 		t.Fatal("an expired entry must be pruned when another peer is recorded")
 	}
-	if _, ok := fallback.until["recent:42421"]; !ok {
+	if _, ok := fallback.until["recent:44411"]; !ok {
 		t.Fatal("the newly recorded peer must be kept")
 	}
 }
@@ -129,15 +129,15 @@ func TestHandleCompressionFramingErrorRecordsOnlyCompressedOutboundFailures(t *t
 			grpcServer := &gRPCServer{compressionFallback: newCompressionFallback()}
 			connection := &gRPCConnection{
 				server:      grpcServer,
-				address:     &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 42421},
-				dialAddress: "127.0.0.1:42421",
+				address:     &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: 44411},
+				dialAddress: "127.0.0.1:44411",
 				compressed:  test.compressed,
 			}
 			if test.outbound {
 				connection.lowLevelClientConnection = clientConnection
 			}
 			connection.handleCompressionFramingError(framingError)
-			if got := grpcServer.compressionFallback.shouldCompress("127.0.0.1:42421"); got != test.wantCompressed {
+			if got := grpcServer.compressionFallback.shouldCompress("127.0.0.1:44411"); got != test.wantCompressed {
 				t.Fatalf("after the failure, shouldCompress = %t, want %t", got, test.wantCompressed)
 			}
 		})

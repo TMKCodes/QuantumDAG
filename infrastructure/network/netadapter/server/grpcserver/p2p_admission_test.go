@@ -62,11 +62,11 @@ func TestP2PAdmissionConcurrentArrivals(t *testing.T) {
 // TestP2PAdmissionZeroAdmitsNone: --maxinpeers=0 admits no inbound P2P stream, including one from a
 // configured requested peer, while RPC keeps reading a zero limit as unlimited.
 func TestP2PAdmissionZeroAdmitsNone(t *testing.T) {
-	server := newTestP2PServer(t, 0, []string{"203.0.113.7:42421"})
+	server := newTestP2PServer(t, 0, []string{"203.0.113.7:44411"})
 	if _, err := server.admitInbound(tcpAddress(t, "198.51.100.1:10000")); err == nil {
 		t.Fatal("--maxinpeers=0 admitted an inbound P2P stream")
 	}
-	if _, err := server.admitInbound(tcpAddress(t, "203.0.113.7:42421")); err == nil {
+	if _, err := server.admitInbound(tcpAddress(t, "203.0.113.7:44411")); err == nil {
 		t.Fatal("--maxinpeers=0 admitted an inbound P2P stream from a requested peer")
 	}
 
@@ -82,7 +82,7 @@ func TestP2PAdmissionZeroAdmitsNone(t *testing.T) {
 // --connect address - the connections the ConnectionManager does not count as inbound peers - takes
 // one slot of its own outside the limit. Only that exact address does, and only one stream at a time.
 func TestP2PAdmissionRequestedPeer(t *testing.T) {
-	server := newTestP2PServer(t, 1, []string{"203.0.113.7:42421", "requested.example:42421"})
+	server := newTestP2PServer(t, 1, []string{"203.0.113.7:44411", "requested.example:44411"})
 	if _, err := server.admitInbound(tcpAddress(t, "198.51.100.1:10000")); err != nil {
 		t.Fatalf("the first ordinary stream was refused: %v", err)
 	}
@@ -93,15 +93,15 @@ func TestP2PAdmissionRequestedPeer(t *testing.T) {
 		t.Fatal("a stream from the requested peer's IP but another port was admitted outside the limit")
 	}
 
-	release, err := server.admitInbound(tcpAddress(t, "203.0.113.7:42421"))
+	release, err := server.admitInbound(tcpAddress(t, "203.0.113.7:44411"))
 	if err != nil {
 		t.Fatalf("the requested peer was refused at a full limit: %v", err)
 	}
-	if _, err := server.admitInbound(tcpAddress(t, "203.0.113.7:42421")); err == nil {
+	if _, err := server.admitInbound(tcpAddress(t, "203.0.113.7:44411")); err == nil {
 		t.Fatal("a second stream from the requested peer took another slot outside the limit")
 	}
 	release()
-	if _, err := server.admitInbound(tcpAddress(t, "203.0.113.7:42421")); err != nil {
+	if _, err := server.admitInbound(tcpAddress(t, "203.0.113.7:44411")); err != nil {
 		t.Fatalf("the requested peer's freed slot was not reused: %v", err)
 	}
 }

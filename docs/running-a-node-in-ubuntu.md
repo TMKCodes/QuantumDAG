@@ -87,10 +87,10 @@ ls -lh ~/bin/GDAG
 The minimum command to start a node is:
 
 ```bash
-~/bin/GDAG --saferpc --rpclisten=127.0.0.1:42420
+~/bin/GDAG --saferpc --rpclisten=127.0.0.1:44410
 ```
 
-`--rpclisten=127.0.0.1:42420` keeps RPC on IPv4 loopback. By default, RPC listens only on IPv4 and IPv6
+`--rpclisten=127.0.0.1:44410` keeps RPC on IPv4 loopback. By default, RPC listens only on IPv4 and IPv6
 loopback. RPC has no authentication.
 
 To allow specific remote clients, use `--rpcallowip` with comma-separated IP addresses or CIDR networks:
@@ -130,7 +130,7 @@ screen -S gdag
 Inside the screen session, start GDAG:
 
 ```bash
-~/bin/GDAG --saferpc --rpclisten=127.0.0.1:42420
+~/bin/GDAG --saferpc --rpclisten=127.0.0.1:44410
 ```
 
 To **detach** from the session while leaving GDAG running, press:
@@ -176,7 +176,7 @@ Wants=network-online.target
 [Service]
 Type=simple
 User=gdag
-ExecStart=/home/gdag/bin/GDAG --saferpc --rpclisten=127.0.0.1:42420
+ExecStart=/home/gdag/bin/GDAG --saferpc --rpclisten=127.0.0.1:44410
 Restart=on-failure
 RestartSec=5s
 # Allow more than GDAG's 2-minute component-stop timeout, plus database close time.
@@ -260,8 +260,8 @@ Scroll up through the buffer with `Ctrl + A`, then `[`. Press `Q` to exit scroll
 | Check architecture | `uname -m` |
 | Download release | `wget -P ~/ <url>` |
 | Extract to `~/bin/` | `tar -xzf ~/GDAG-*.tar.gz -C ~/bin/` |
-| Run manually | `~/bin/GDAG --saferpc --rpclisten=127.0.0.1:42420` |
-| Run in screen | `screen -S gdag` then `~/bin/GDAG --saferpc --rpclisten=127.0.0.1:42420` |
+| Run manually | `~/bin/GDAG --saferpc --rpclisten=127.0.0.1:44410` |
+| Run in screen | `screen -S gdag` then `~/bin/GDAG --saferpc --rpclisten=127.0.0.1:44410` |
 | Enable as service | `sudo systemctl enable --now gdag` |
 | Follow logs (systemd) | `journalctl -u gdag -f` |
 | Reattach to screen | `screen -r gdag` |

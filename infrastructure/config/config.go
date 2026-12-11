@@ -137,14 +137,14 @@ type Flags struct {
 	AddPeers                        []string       `short:"a" long:"addpeer" description:"Add a peer to connect with at startup"`
 	ConnectPeers                    []string       `long:"connect" description:"Connect only to the specified peers at startup"`
 	DisableListen                   bool           `long:"nolisten" description:"Disable listening for incoming connections -- NOTE: Listening is automatically disabled if the --connect or --proxy options are used without also specifying listen interfaces via --listen"`
-	Listeners                       []string       `long:"listen" description:"Add an interface/port to listen for connections (default all interfaces port: 42421, testnet: 42423)"`
+	Listeners                       []string       `long:"listen" description:"Add an interface/port to listen for connections (default all interfaces port: 44411, testnet: 44413)"`
 	TargetOutboundPeers             int            `long:"outpeers" description:"Target number of outbound peers"`
 	MaxInboundPeers                 int            `long:"maxinpeers" description:"Max number of inbound peers (0 accepts no inbound P2P connections)"`
 	EnableBanning                   bool           `long:"enablebanning" description:"Enable banning of misbehaving peers"`
 	BanDuration                     time.Duration  `long:"banduration" description:"How long to ban misbehaving peers. Valid time units are {s, m, h}. Minimum 1 second"`
 	BanThreshold                    uint32         `long:"banthreshold" description:"Maximum allowed ban score before disconnecting and banning misbehaving peers."`
 	Whitelists                      []string       `long:"whitelist" description:"Add an IP network or IP that will not be banned. (eg. 192.168.1.0/24 or ::1)"`
-	RPCListeners                    []string       `long:"rpclisten" description:"Add an interface/port to listen for RPC connections (default: loopback only, port 42420, testnet: 42422). RPC has no authentication; use 127.0.0.1 unless a firewall restricts access"`
+	RPCListeners                    []string       `long:"rpclisten" description:"Add an interface/port to listen for RPC connections (default: loopback only, port 44410, testnet: 44412). RPC has no authentication; use 127.0.0.1 unless a firewall restricts access"`
 	RPCAllowIPs                     RPCAllowIPList `long:"rpcallowip" description:"Comma-separated IPs (IPv4 /32, IPv6 /128) or CIDRs allowed for RPC; opens 0.0.0.0 and, for IPv6 entries, [::]"`
 	RPCCert                         string         `long:"rpccert" description:"File containing the certificate file"`
 	RPCKey                          string         `long:"rpckey" description:"File containing the certificate key"`
