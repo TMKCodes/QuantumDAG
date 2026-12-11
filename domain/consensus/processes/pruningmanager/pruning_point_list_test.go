@@ -16,8 +16,6 @@ import (
 func pruningListTestChain(t *testing.T, name string,
 ) (tc testapi.TestConsensus, chain []*externalapi.DomainHash, teardown func(bool)) {
 	config := &consensus.Config{Params: dagconfig.MainnetParams}
-	// This synthetic chain does not contain the release-pinned mainnet checkpoint.
-	config.PruningPointCheckpoint = nil
 	config.SkipProofOfWork = true
 	config.DisableDifficultyAdjustment = true
 	config.FinalityDuration = 10 * config.TargetTimePerBlock
@@ -114,6 +112,29 @@ func notInList(t *testing.T, chain, list []*externalapi.DomainHash) *externalapi
 	return nil
 }
 
+// between returns a chain block that is not a stored pruning point and whose blue score lies strictly between those of
+// list[i-1] and list[i+1], so it can replace list[i] without breaking the list's blue score order.
+func between(t *testing.T, tc testapi.TestConsensus, chain, list []*externalapi.DomainHash, i int,
+) *externalapi.DomainHash {
+	t.Helper()
+	blueScore := func(hash *externalapi.DomainHash) uint64 {
+		header, err := tc.BlockHeaderStore().BlockHeader(tc.DatabaseContext(), model.NewStagingArea(), hash)
+		if err != nil {
+			t.Fatalf("BlockHeader: %+v", err)
+		}
+		return header.BlueScore()
+	}
+	low, high := blueScore(list[i-1]), blueScore(list[i+1])
+	for _, hash := range chain[1:] {
+		score := blueScore(hash)
+		if score > low && score < high && !slices.ContainsFunc(list, hash.Equal) {
+			return hash
+		}
+	}
+	t.Fatalf("no chain block outside the list scores between list entries %d and %d", i-1, i+1)
+	return nil
+}
+
 // replaced returns a copy of list with the entry at index replaced by hash.
 func replaced(list []*externalapi.DomainHash, index int, hash *externalapi.DomainHash) []*externalapi.DomainHash {
 	modified := append([]*externalapi.DomainHash{}, list...)
@@ -123,8 +144,10 @@ func replaced(list []*externalapi.DomainHash, index int, hash *externalapi.Domai
 
 // TestArePruningPointsInValidChain pins the list check on a chain whose pruning point has advanced 15 times. The list
 // the consensus wrote passes. A pruning point staged on top that no header commits to fails, too shallow or off the
-// chain alike, and does so as (false, nil), not as an error. Only one previous pruning point is checked, the one the
-// current pruning point's header commits to: replacing it fails, while replacing any other entry passes.
+// chain alike, and does so as (false, nil), not as an error. The whole list must start at genesis and rise in blue
+// score: a list whose first entry is not genesis fails, and so does an entry scored below the one before it. Beyond
+// that order, only the previous pruning point the current one's header commits to is checked: replacing it fails,
+// while replacing any other entry with a block that keeps the order passes.
 func TestArePruningPointsInValidChain(t *testing.T) {
 	tc, chain, teardown := pruningListTestChain(t, "TestArePruningPointsInValidChain")
 	defer teardown(false)
@@ -159,10 +182,17 @@ func TestArePruningPointsInValidChain(t *testing.T) {
 
 	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, previous, foreignEntry)), false,
 		"the pruning point the current one commits to replaced")
-	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, last-1, foreignEntry)), true,
+	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, last-1, between(t, tc, chain, list, last-1))), true,
 		"an entry the current pruning point does not commit to replaced")
-	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, 1, foreignEntry)), true,
+	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, 1, between(t, tc, chain, list, 1))), true,
 		"an old entry replaced")
+
+	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, 0, foreignEntry)), false,
+		"genesis replaced as the first entry")
+	assertPruningListVerdict(t, tc, stagedList(t, tc, list[1:]), false,
+		"the list with genesis left out")
+	assertPruningListVerdict(t, tc, stagedList(t, tc, replaced(list, last-1, chain[1])), false,
+		"an entry scored below the one before it")
 }
 
 // TestIsValidPruningPointScoredAboveTheTip pins the depth check against a pruning point whose stored blue score is

@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 // gateVerdict is what one of the gated checks would make of this datadir: PASS and FAIL are the
@@ -147,7 +148,8 @@ func checkIsValidPruningPoint(s *stores, sa *model.StagingArea, dagTopology mode
 }
 
 // checkPruningPointsInValidChain mirrors pruningManager.ArePruningPointsInValidChain: the headers above the pruning
-// point must commit to it, and the pruning point its own header commits to must be stored within the window below it with a lower header blue score. Nothing older is checked.
+// point must commit to it, the list must run from genesis up to it in blue score order, and the pruning point its own
+// header commits to must be stored within the window below it with a lower header blue score.
 func checkPruningPointsInValidChain(s *stores, sa *model.StagingArea, params *dagconfig.Params,
 	pruningPoint, headersTip *externalapi.DomainHash, currentIndex uint64,
 ) gateVerdict {
@@ -206,6 +208,10 @@ func checkPruningPointsInValidChain(s *stores, sa *model.StagingArea, params *da
 	if err != nil {
 		return gateError("header of the pruning point: %v", err)
 	}
+	if verdict, ok := checkPruningPointListAnchoredAtGenesis(s, sa, genesis, pruningPoint, header,
+		currentIndex); !ok {
+		return verdict
+	}
 	previous := header.PruningPoint()
 	finalityDepth := max(params.FinalityDepth(), 1)
 	pruningDepth := params.PruningDepth()
@@ -237,6 +243,58 @@ func checkPruningPointsInValidChain(s *stores, sa *model.StagingArea, params *da
 	}
 	return gateFail("the pruning point commits to %s, but no stored pruning point at index %d to %d is it",
 		previous, lowest, currentIndex-1)
+}
+
+// checkPruningPointListAnchoredAtGenesis mirrors pruningManager.pruningPointListIsAnchoredAtGenesis: the top of the
+// list is the pruning point, index 0 is genesis, and header blue scores strictly increase from genesis up to the top.
+// ok is false when the check does not pass, and verdict then says why.
+func checkPruningPointListAnchoredAtGenesis(s *stores, sa *model.StagingArea,
+	genesis, pruningPoint *externalapi.DomainHash, pruningPointHeader externalapi.BlockHeader, currentIndex uint64,
+) (verdict gateVerdict, ok bool) {
+	top, err := s.pruning.PruningPointByIndex(s.db, sa, currentIndex)
+	if err != nil {
+		return gateError("stored pruning point [%d] is unreadable: %v", currentIndex, err), false
+	}
+	if !top.Equal(pruningPoint) {
+		return gateFail("the top of the list [%d] is %s, not the pruning point %s", currentIndex, top,
+			pruningPoint), false
+	}
+	first, err := s.pruning.PruningPointByIndex(s.db, sa, 0)
+	if err != nil {
+		return gateError("stored pruning point [0] is unreadable: %v", err), false
+	}
+	if !first.Equal(genesis) {
+		return gateFail("the list starts at %s, not genesis %s", first, genesis), false
+	}
+	genesisHeader, err := s.headers.BlockHeader(s.db, sa, genesis)
+	if err != nil {
+		return gateError("header of genesis: %v", err), false
+	}
+	previousBlueScore := genesisHeader.BlueScore()
+	for index := uint64(1); index <= currentIndex; index++ {
+		hash, err := s.pruning.PruningPointByIndex(s.db, sa, index)
+		if err != nil {
+			return gateError("stored pruning point [%d] is unreadable: %v", index, err), false
+		}
+		header := pruningPointHeader
+		if index != currentIndex {
+			header, err = s.headers.BlockHeader(s.db, sa, hash)
+			if database.IsNotFoundError(err) {
+				return gateFail("the header of stored pruning point [%d] %s is missing", index, hash), false
+			}
+			if err != nil {
+				return gateError("header of stored pruning point [%d] %s: %v", index, hash, err), false
+			}
+		}
+		if header.BlueScore() <= previousBlueScore {
+			return gateFail("stored pruning point [%d] %s has blue score %d, not above the previous entry's %d",
+				index, hash, header.BlueScore(), previousBlueScore), false
+		}
+		previousBlueScore = header.BlueScore()
+	}
+	fmt.Printf("     the list runs from genesis up to the pruning point in blue score order (%d entries)\n",
+		currentIndex+1)
+	return gateVerdict{}, true
 }
 
 // checkPruningPointHeaderWalk validates the stored list the way a pruned node can: the selected chain from the headers

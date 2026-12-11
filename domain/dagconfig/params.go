@@ -189,21 +189,6 @@ type Params struct {
 	// MergeDepth is the maximum depth, in blue score, below a block's selected parent at which the block
 	// may still merge another block.
 	MergeDepth uint64
-
-	// PruningPointCheckpoint is a permanent, release-pinned stamp: a block, with its blue score, DAA score
-	// and UTXO commitment, that every pruning point imported by IBD must be at or descended from. nil
-	// disables the check. It is trusted, not derived; once shipped it must never be moved or removed.
-	// Foztor - validated as present on mainnet 5 October 27 and x referened to var|QDAG
-	PruningPointCheckpoint *Checkpoint
-}
-
-// Checkpoint pins one block of a network's history, as something to anchor onto in the absence of a
-// sensible way to walk the pruning point list back to genesis.
-type Checkpoint struct {
-	Hash           *externalapi.DomainHash
-	BlueScore      uint64
-	DAAScore       uint64
-	UTXOCommitment *externalapi.DomainHash
 }
 
 // NormalizeRPCServerAddress returns addr with the current network default

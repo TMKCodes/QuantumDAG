@@ -49,8 +49,6 @@ func TestImportedPruningPointListIsValidated(t *testing.T) {
 			return
 		}
 		headersProofTestConfig(cfg)
-		// This synthetic chain does not contain the release-pinned mainnet checkpoint.
-		cfg.PruningPointCheckpoint = nil
 		factory := consensus.NewFactory()
 		syncer, teardownSyncer, err := factory.NewTestConsensus(cfg, "TestImportedPruningPointListIsValidatedSyncer")
 		if err != nil {

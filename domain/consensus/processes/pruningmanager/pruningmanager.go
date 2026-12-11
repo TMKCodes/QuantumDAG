@@ -17,7 +17,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/virtual"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
@@ -51,7 +50,6 @@ type pruningManager struct {
 
 	isArchivalNode                  bool
 	genesisHash                     *externalapi.DomainHash
-	pruningPointCheckpoint          *dagconfig.Checkpoint
 	finalityDepth                   uint64
 	pruningDepth                    uint64
 	deletionDepth                   uint64
@@ -117,7 +115,6 @@ func New(
 
 	isArchivalNode bool,
 	genesisHash *externalapi.DomainHash,
-	pruningPointCheckpoint *dagconfig.Checkpoint,
 	finalityDepth uint64,
 	pruningDepth uint64,
 	deletionDepth uint64,
@@ -153,7 +150,6 @@ func New(
 
 		isArchivalNode:                  isArchivalNode,
 		genesisHash:                     genesisHash,
-		pruningPointCheckpoint:          pruningPointCheckpoint,
 		finalityDepth:                   finalityDepth,
 		pruningDepth:                    pruningDepth,
 		deletionDepth:                   deletionDepth,
@@ -772,8 +768,10 @@ func (pm *pruningManager) ArePruningPointsViolatingFinality(stagingArea *model.S
 	return true, nil
 }
 
-// ArePruningPointsInValidChain checks the newest end of the stored pruning point list against what block headers commit
-// We have a checkedpointed pruning point.  We check that it is in the hisotirical list of pruning points.  Simples
+// ArePruningPointsInValidChain checks the stored pruning point list against what block headers commit to: the headers
+// above the pruning point commit to it, the list runs from genesis up to it in blue score order
+// (pruningPointListIsAnchoredAtGenesis), and the pruning point its own header commits to is stored within the
+// commitment window below it.
 func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.StagingArea) (bool, error) {
 	pruningPoint, err := pm.pruningStore.PruningPoint(pm.databaseContext, stagingArea)
 	if err != nil {
@@ -805,8 +803,8 @@ func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.Stagin
 		return false, err
 	}
 
-	// Foztor - check our version 11 anchor/checkpoint is present.... 5 October 26
-	if ok, err := pm.pruningPointMeetsCheckpoint(stagingArea, pruningPoint, pruningPointHeader); err != nil || !ok {
+	// The whole list must reach back to genesis, in blue score order.
+	if ok, err := pm.pruningPointListIsAnchoredAtGenesis(stagingArea, pruningPoint, pruningPointHeader); err != nil || !ok {
 		return false, err
 	}
 	previous := pruningPointHeader.PruningPoint()
@@ -841,94 +839,21 @@ func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.Stagin
 	return false, nil
 }
 
-// pruningPointMeetsCheckpoint enforces pm.pruningPointCheckpoint on an imported pruning point: the
-// pruning point must not be older than the checkpoint, and the checkpoint must itself appear in this
-// node's own recorded pruning-point list (checkpointIsInPruningPointList).
-//
-
-func (pm *pruningManager) pruningPointMeetsCheckpoint(stagingArea *model.StagingArea,
-	pruningPoint *externalapi.DomainHash, pruningPointHeader externalapi.BlockHeader,
-) (bool, error) {
-	cp := pm.pruningPointCheckpoint
-	if cp == nil {
-		return true, nil
-	}
-	if pruningPointHeader.BlueScore() < cp.BlueScore {
-		log.Warnf("pruningPointMeetsCheckpoint: pruning point %s has blue score %d, below the checkpoint %s at %d",
-			pruningPoint, pruningPointHeader.BlueScore(), cp.Hash, cp.BlueScore)
-		return false, nil
-	}
-
-	// (1) The checkpoint we hold must be the one that was pinned, and agree with itself.
-	if ok, err := pm.checkpointIsSelfConsistent(stagingArea, pruningPoint, pruningPointHeader); err != nil || !ok {
-		return false, err
-	}
-	if pruningPoint.Equal(cp.Hash) {
-		return true, nil
-	}
-
-	// (2) The pruning point must descend from the checkpoint. The walk stops at the checkpoint
-	// and never goes below it.
-	return pm.checkpointIsInPruningPointChain(stagingArea, pruningPoint, pruningPointHeader)
-}
-
-// checkpointIsSelfConsistent checks the checkpoint header we hold against the pinned values.
-// A missing header is not a failure here: the lineage walk will fail if it cannot reach it.
-func (pm *pruningManager) checkpointIsSelfConsistent(stagingArea *model.StagingArea,
-	pruningPoint *externalapi.DomainHash, pruningPointHeader externalapi.BlockHeader,
-) (bool, error) {
-	cp := pm.pruningPointCheckpoint
-
-	header := pruningPointHeader
-	if !pruningPoint.Equal(cp.Hash) {
-		has, err := pm.blockHeaderStore.HasBlockHeader(pm.databaseContext, stagingArea, cp.Hash)
-		if err != nil || !has {
-			return true, err
-		}
-		header, err = pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, cp.Hash)
-		if err != nil {
-			return false, err
-		}
-	}
-
-	if !consensushashing.HeaderHash(header).Equal(cp.Hash) ||
-		header.BlueScore() != cp.BlueScore ||
-		header.DAAScore() != cp.DAAScore ||
-		!header.UTXOCommitment().Equal(cp.UTXOCommitment) {
-		log.Warnf("checkpoint %s: the stored header does not hash to, or carry the pinned scores and UTXO "+
-			"commitment of, the checkpoint", cp.Hash)
-		return false, nil
-	}
-
-	// If we also hold the checkpoint's own multiset, it must reproduce the commitment.
-	if ms, err := pm.multiSetStore.Get(pm.databaseContext, stagingArea, cp.Hash); err == nil {
-		if !ms.Hash().Equal(cp.UTXOCommitment) {
-			log.Warnf("checkpoint %s: stored multiset %s != pinned commitment %s", cp.Hash, ms.Hash(), cp.UTXOCommitment)
-			return false, nil
-		}
-	} else if !database.IsNotFoundError(err) {
-		return false, err
-	}
-	return true, nil
-}
-
-// checkpointIsInPruningPointChain proves lineage using the pruning-point LIST this node holds
-// (pm.pruningStore, indices 0..currentIndex), not header.PruningPoint() hops through headers a peer
-// may no longer retain. The list is mandatorily received and imported on every headers-proof IBD
-// (validateAndInsertPruningPoints).
+// pruningPointListIsAnchoredAtGenesis checks the whole pruning point list this node holds (pm.pruningStore, indices
+// 0..currentIndex) against the one block every QDAG chain starts from: genesis. Every headers-proof IBD imports the
+// whole list, from index 0 (validateAndInsertPruningPoints), and the node keeps the header of every entry
+// (PruningPointHeaders serves them all), so the list can be walked from genesis with no pinned checkpoint.
 //
 // It checks, in order:
-//  1. the list's top entry is the pruning point being validated;
-//  2. the checkpoint appears in the list, at an index consistent with its blue score;
-//  3. from the checkpoint up to the top, each entry's header commits to the previous entry
-//     (header(list[i]).PruningPoint() == list[i-1]) and blue scores strictly increase.
+//  1. the top of the list is the pruning point being validated;
+//  2. index 0 is genesis;
+//  3. every entry above genesis has a header, and blue scores strictly increase from genesis up to the top.
 //
-// Nothing below the checkpoint is examined.
-func (pm *pruningManager) checkpointIsInPruningPointChain(stagingArea *model.StagingArea,
+// A header's PruningPoint() commits to an entry several indices back, not necessarily the previous one, so linkage
+// is not checked per entry: ArePruningPointsInValidChain checks the top's commitment against the list.
+func (pm *pruningManager) pruningPointListIsAnchoredAtGenesis(stagingArea *model.StagingArea,
 	pruningPoint *externalapi.DomainHash, pruningPointHeader externalapi.BlockHeader,
 ) (bool, error) {
-	cp := pm.pruningPointCheckpoint
-
 	currentIndex, err := pm.pruningStore.CurrentPruningPointIndex(pm.databaseContext, stagingArea)
 	if err != nil {
 		return false, err
@@ -940,38 +865,29 @@ func (pm *pruningManager) checkpointIsInPruningPointChain(stagingArea *model.Sta
 		return false, err
 	}
 	if !top.Equal(pruningPoint) {
-		log.Warnf("checkpoint %s: top of the pruning-point list (index %d) is %s, not the pruning point %s",
-			cp.Hash, currentIndex, top, pruningPoint)
+		log.Warnf("pruningPointListIsAnchoredAtGenesis: top of the pruning point list (index %d) is %s, not the "+
+			"pruning point %s", currentIndex, top, pruningPoint)
 		return false, nil
 	}
 
-	// (2) Find the checkpoint in the list.
-	checkpointIndex := uint64(0)
-	found := false
-	for index := uint64(0); index <= currentIndex; index++ {
-		stored, err := pm.pruningStore.PruningPointByIndex(pm.databaseContext, stagingArea, index)
-		if err != nil {
-			return false, err
-		}
-		if stored.Equal(cp.Hash) {
-			checkpointIndex, found = index, true
-			break
-		}
+	// (2) The list must start at genesis.
+	first, err := pm.pruningStore.PruningPointByIndex(pm.databaseContext, stagingArea, 0)
+	if err != nil {
+		return false, err
 	}
-	if !found {
-		log.Warnf("checkpoint %s is not in the pruning-point list of %s (%d entries)",
-			cp.Hash, pruningPoint, currentIndex+1)
+	if !first.Equal(pm.genesisHash) {
+		log.Warnf("pruningPointListIsAnchoredAtGenesis: the pruning point list of %s starts at %s, not genesis %s",
+			pruningPoint, first, pm.genesisHash)
 		return false, nil
 	}
 
-	// (3) Every link from the checkpoint up to the top must hold. Walk downward from the top so
-	// the header we already have is reused and we stop exactly at the checkpoint.
-	// (3) The list must be ordered: blue score strictly increases from the checkpoint's entry up to
-	// the top. A header's PruningPoint() commits to an entry several indices back, not necessarily the
-	// previous one, so linkage is not checked per entry (ArePruningPointsInValidChain checks the top's
-	// commitment against the list).
-	previousBlueScore := cp.BlueScore
-	for index := checkpointIndex + 1; index <= currentIndex; index++ {
+	// (3) Blue score must strictly increase from genesis up to the top.
+	genesisHeader, err := pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, pm.genesisHash)
+	if err != nil {
+		return false, err
+	}
+	previousBlueScore := genesisHeader.BlueScore()
+	for index := uint64(1); index <= currentIndex; index++ {
 		hash, err := pm.pruningStore.PruningPointByIndex(pm.databaseContext, stagingArea, index)
 		if err != nil {
 			return false, err
@@ -980,7 +896,7 @@ func (pm *pruningManager) checkpointIsInPruningPointChain(stagingArea *model.Sta
 		if index != currentIndex {
 			header, err = pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, hash)
 			if database.IsNotFoundError(err) {
-				log.Warnf("checkpoint %s: header for list entry %d (%s) is missing", cp.Hash, index, hash)
+				log.Warnf("pruningPointListIsAnchoredAtGenesis: header for list entry %d (%s) is missing", index, hash)
 				return false, nil
 			}
 			if err != nil {
@@ -988,81 +904,28 @@ func (pm *pruningManager) checkpointIsInPruningPointChain(stagingArea *model.Sta
 			}
 		}
 		if header.BlueScore() <= previousBlueScore {
-			log.Warnf("checkpoint %s: list entry %d (%s) has blue score %d, not above the previous entry's %d",
-				cp.Hash, index, hash, header.BlueScore(), previousBlueScore)
+			log.Warnf("pruningPointListIsAnchoredAtGenesis: list entry %d (%s) has blue score %d, not above the "+
+				"previous entry's %d", index, hash, header.BlueScore(), previousBlueScore)
 			return false, nil
 		}
 		previousBlueScore = header.BlueScore()
 	}
 
-	log.Infof("checkpoint %s is at pruning-point list index %d of %d; list is ordered up to %s",
-		cp.Hash, checkpointIndex, currentIndex, pruningPoint)
 	return true, nil
 }
 
-func shortStr(s string) string {
-	if len(s) <= 12 { // Return as-is if it's already short
-		return s
-	}
-	return s[:5] + "..." + s[len(s)-4:]
-}
-
-// checkpointIsInPruningPointList reports whether pm.pruningPointCheckpoint.Hash appears anywhere in
-// this node's recorded pruning-point list (pm.pruningStore, indices 0..currentIndex).
-//
-// This list is not optional retention like arbitrary block headers are - it is the data every
-// headers-proof IBD mandatorily receives and imports before it can proceed at all
-// (validateAndInsertPruningPoints), and it is checked against ArePruningPointsViolatingFinality
-// before import. A future joiner re-receives the whole list fresh on every sync, so unlike a
-// header-walk this does not depend on any individual peer's retention and cannot age out.
-func (pm *pruningManager) checkpointIsInPruningPointList(stagingArea *model.StagingArea,
-	pruningPoint *externalapi.DomainHash,
-) (bool, error) {
-	cp := pm.pruningPointCheckpoint
-	currentIndex, err := pm.pruningStore.CurrentPruningPointIndex(pm.databaseContext, stagingArea)
-	if err != nil {
-		return false, err
-	}
-	for index := uint64(0); index <= currentIndex; index++ {
-		stored, err := pm.pruningStore.PruningPointByIndex(pm.databaseContext, stagingArea, index)
-		if err != nil {
-			return false, err
-		}
-		if stored.Equal(cp.Hash) {
-			log.Infof("pruningPointMeetsCheckpoint: the checkpoint %s is recorded PP index %d "+
-				"below pruning point %s at index %d", shortStr(cp.Hash.String()), index, pruningPoint, currentIndex)
-			return true, nil
-		}
-	}
-	log.Warnf("pruningPointMeetsCheckpoint: the checkpoint %s does not appear anywhere in the %d recorded "+
-		"pruning points below %s", cp.Hash, currentIndex+1, pruningPoint)
-	return false, nil
-}
-
-// VerifyPruningPointCheckpointOnDisk checks this node's on-disk pruning-point list against
-// pm.pruningPointCheckpoint at startup, independent of any in-flight IBD. Unlike
-// pruningPointMeetsCheckpoint (which only runs as part of ArePruningPointsInValidChain, mid-IBD),
-// this runs every boot against whatever this node already has stored - catching disk corruption, a
-// bad --repair-* run, or manual tampering on a node that may not IBD again for a long time.
-//
-// A chain that has not yet reached the checkpoint's blue score is not a failure - a fresh node mid-
-// initial-sync, or one still below that depth, simply has not recorded it yet, and will be checked
-// properly by the existing IBD-time enforcement once it gets there. Only a chain that has already
-// passed the checkpoint's depth and does NOT have it recorded is treated as corrupt, since that
-// combination should be impossible on an honest chain.
-func (pm *pruningManager) VerifyPruningPointCheckpointOnDisk() error {
-	cp := pm.pruningPointCheckpoint
-	if cp == nil {
-		return nil
-	}
-
+// VerifyPruningPointListOnDisk checks at startup that this node's on-disk pruning point list is anchored at genesis
+// (pruningPointListIsAnchoredAtGenesis), independent of any in-flight IBD. ArePruningPointsInValidChain runs the
+// same check on an imported list, but only mid-IBD; this catches disk corruption, a bad --repair-* run or manual
+// tampering on a node that may not IBD again for a long time.
+func (pm *pruningManager) VerifyPruningPointListOnDisk() error {
 	stagingArea := model.NewStagingArea()
 	hasPruningPoint, err := pm.pruningStore.HasPruningPoint(pm.databaseContext, stagingArea)
 	if err != nil {
 		return err
 	}
 	if !hasPruningPoint {
-		log.Debugf("VerifyPruningPointCheckpointOnDisk: no pruning point recorded yet - nothing to check")
+		log.Debugf("VerifyPruningPointListOnDisk: no pruning point recorded yet - nothing to check")
 		return nil
 	}
 
@@ -1070,37 +933,21 @@ func (pm *pruningManager) VerifyPruningPointCheckpointOnDisk() error {
 	if err != nil {
 		return err
 	}
-	if pruningPoint.Equal(pm.genesisHash) {
-		log.Debugf("VerifyPruningPointCheckpointOnDisk: pruning point is still genesis - nothing to check")
-		return nil
-	}
-
 	pruningPointHeader, err := pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, pruningPoint)
 	if err != nil {
 		return err
 	}
-	if pruningPointHeader.BlueScore() < cp.BlueScore {
-		log.Debugf("VerifyPruningPointCheckpointOnDisk: pruning point %s (blue score %d) has not yet "+
-			"reached the checkpoint %s (blue score %d) - nothing to check yet", pruningPoint,
-			pruningPointHeader.BlueScore(), cp.Hash, cp.BlueScore)
-		return nil
-	}
-	if pruningPoint.Equal(cp.Hash) {
-		return nil
-	}
 
-	ok, err := pm.pruningPointMeetsCheckpoint(stagingArea, pruningPoint, pruningPointHeader)
+	ok, err := pm.pruningPointListIsAnchoredAtGenesis(stagingArea, pruningPoint, pruningPointHeader)
 	if err != nil {
 		return err
 	}
 	if !ok {
-		return errors.Errorf("startup integrity check failed: this node's current pruning point %s "+
-			"(blue score %d) is past the pinned checkpoint %s (blue score %d), but the checkpoint does "+
-			"not appear anywhere in this node's own recorded pruning-point list. This should be "+
-			"impossible on an honest chain - the on-disk data may be corrupted, incompletely repaired, "+
-			"or tampered with. Refusing to start. If this is expected (e.g. a deliberately pruned or "+
-			"rebuilt datadir), resync this node from a trusted peer rather than continuing to run "+
-			"against this data", pruningPoint, pruningPointHeader.BlueScore(), cp.Hash, cp.BlueScore)
+		return errors.Errorf("startup integrity check failed: this node's pruning point list, up to its current "+
+			"pruning point %s (blue score %d), does not start at genesis %s with strictly increasing blue scores "+
+			"(see the warning above for where it breaks). The on-disk data may be corrupted, incompletely "+
+			"repaired, or tampered with. Refusing to start; resync this node from a trusted peer rather than "+
+			"continuing to run against this data", pruningPoint, pruningPointHeader.BlueScore(), pm.genesisHash)
 	}
 	return nil
 }

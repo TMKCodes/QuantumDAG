@@ -566,7 +566,11 @@ downloads a **pruning proof** (a compact set of headers that proves the accumula
 of work behind the current pruning point, built from high-level blocks; section 6.4), the
 pruning point's UTXO set, and the blocks above it. It checks the UTXO set against the
 MuHash commitment in the pruning point's header before using it. Pruning-point checks
-during IBD apply from genesis. The new state is built in a separate staging consensus and
+during IBD apply from genesis. The peer also sends its whole list of past pruning points,
+which must start at genesis and rise in blue score up to the pruning point it names; the
+headers above that pruning point must commit to it, and the pruning point its own header
+commits to must be in the list. A node checks its own stored list the same way at startup.
+No checkpoint is pinned in the binary: genesis is the anchor. The new state is built in a separate staging consensus and
 swapped in atomically when complete, so an interrupted download does not corrupt the
 node's existing state.
 
@@ -583,6 +587,7 @@ consensus: nothing is imported automatically and no checkpoint ships in the bina
 a node accepts only that version.
 
 *Source:* [`app/protocol/`](../app/protocol/), [`domain/consensus/processes/pruningproofmanager/`](../domain/consensus/processes/pruningproofmanager/),
+[`domain/consensus/processes/pruningmanager/`](../domain/consensus/processes/pruningmanager/),
 [`docs/exodus-pruning-point.md`](exodus-pruning-point.md).
 
 ## 11. Node policy outside consensus
@@ -737,3 +742,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 |---|---|---|
 | 2026-12-11 | 2.19.3 | First version, written against the chain restart that makes HoohashV2, ML-DSA-44, DAGKnight dynamic K and 10 BPS the rules from genesis. |
 | 2026-12-11 | 2.19.3 | The node and its tools are renamed from GDAG to QDAG (`qdag`, `qdagctl`, `qdagwallet`, `qdagminer`, `qdagexodus`); module path, datadir `~/.qdag`, config file, `QDAG_*` variables and protobuf names follow. No consensus rule changes. |
+| 2026-12-11 | 2.19.3 | The pruning point list is anchored at genesis instead of a pinned checkpoint: IBD and the startup integrity check require it to start at genesis and rise in blue score up to the pruning point. `PruningPointCheckpoint` is removed from the network parameters (section 10). |

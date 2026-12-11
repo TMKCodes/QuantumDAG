@@ -431,7 +431,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 
 		config.IsArchival,
 		genesisHash,
-		config.PruningPointCheckpoint,
 		config.FinalityDepth(),
 		config.PruningDepth(),
 		config.DeletionDepth,
@@ -703,12 +702,12 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		return nil, false, err
 	}
 
-	// Startup integrity check, independent of any in-flight IBD: this node's on-disk pruning-point
-	// list must contain the pinned checkpoint once its own pruning point has passed it. A node that
+	// Startup integrity check, independent of any in-flight IBD: this node's on-disk pruning point
+	// list must start at genesis and run up to its pruning point in blue score order. A node that
 	// isn't currently syncing could otherwise run indefinitely on silently corrupted or tampered data
-	// without this ever being caught - IBD-time enforcement (pruningPointMeetsCheckpoint) only runs
-	// during an active sync. See VerifyPruningPointCheckpointOnDisk's comment.
-	err = pruningManager.VerifyPruningPointCheckpointOnDisk()
+	// without this ever being caught - the same check in ArePruningPointsInValidChain only runs
+	// during an active sync. See VerifyPruningPointListOnDisk's comment.
+	err = pruningManager.VerifyPruningPointListOnDisk()
 	if err != nil {
 		return nil, false, err
 	}
