@@ -15,6 +15,7 @@ type dagTraversalManager struct {
 	dagTopologyManager             model.DAGTopologyManager
 	ghostdagManager                model.GHOSTDAGManager
 	ghostdagDataStore              model.GHOSTDAGDataStore
+	blockHeaderStore               model.BlockHeaderStore
 	reachabilityManager            model.ReachabilityManager
 	daaWindowStore                 model.BlocksWithTrustedDataDAAWindowStore
 	genesisHash                    *externalapi.DomainHash
@@ -27,6 +28,7 @@ func New(
 	databaseContext model.DBReader,
 	dagTopologyManager model.DAGTopologyManager,
 	ghostdagDataStore model.GHOSTDAGDataStore,
+	blockHeaderStore model.BlockHeaderStore,
 	reachabilityManager model.ReachabilityManager,
 	ghostdagManager model.GHOSTDAGManager,
 	daaWindowStore model.BlocksWithTrustedDataDAAWindowStore,
@@ -38,6 +40,7 @@ func New(
 		databaseContext:     databaseContext,
 		dagTopologyManager:  dagTopologyManager,
 		ghostdagDataStore:   ghostdagDataStore,
+		blockHeaderStore:    blockHeaderStore,
 		reachabilityManager: reachabilityManager,
 		ghostdagManager:     ghostdagManager,
 		daaWindowStore:      daaWindowStore,

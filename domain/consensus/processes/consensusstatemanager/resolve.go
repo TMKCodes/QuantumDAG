@@ -64,8 +64,8 @@ func (csm *consensusStateManager) orderTipsByDAGKnight(stagingArea *model.Stagin
 // visitTipsInDAGKnightOrder calls visit on tips in DAGKnight tip order until visit returns true. The order is built one
 // pick at a time: the next tip is DAGKnight's chain-parent choice among the remaining tips (chooseAmongVirtualCandidates,
 // the choice GHOSTDAG makes for virtual over its parents) and is then removed. Past
-// constants.MaxDAGKnightTips picks the remaining tips follow in decreasing blue work (a deterministic fallback: each
-// pick costs a DAGKnight call), and tips without GHOSTDAG data come last. A caller that stops early pays only for the
+// constants.MaxDAGKnightTips picks the remaining tips follow in hash order (a deterministic fallback: each pick costs
+// a DAGKnight tournament), and tips without GHOSTDAG data come last. A caller that stops early pays only for the
 // picks it looked at; the tips it is shown are the same as orderTipsByDAGKnight's, in the same order.
 func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.StagingArea, tips []*externalapi.DomainHash,
 	visit func(tip *externalapi.DomainHash) (stop bool, err error),
@@ -85,10 +85,9 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 	}
 
 	withGD := make([]*externalapi.DomainHash, 0, len(tips))
-	ghostdagData := make(map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData, len(tips))
 	withoutGD := make([]*externalapi.DomainHash, 0)
 	for _, tip := range tips {
-		gd, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, tip, false)
+		_, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, tip, false)
 		if database.IsNotFoundError(err) {
 			withoutGD = append(withoutGD, tip)
 			continue
@@ -97,7 +96,6 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 			return err
 		}
 		withGD = append(withGD, tip)
-		ghostdagData[*tip] = gd
 	}
 
 	remaining := withGD
@@ -127,9 +125,11 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 		}
 	}
 
-	sort.Slice(remaining, func(i, j int) bool {
-		return csm.ghostdagManager.Less(remaining[j], ghostdagData[*remaining[j]], remaining[i], ghostdagData[*remaining[i]])
-	})
+	// Past MaxDAGKnightTips picks - each tip so far was DAGKnight's choice and the caller rejected it - the rest are
+	// tried in hash order. Every pick costs a tournament over the remaining tips, and an adversary who can make
+	// tips UTXO-invalid could otherwise make the walk quadratic in DAGKnight calls. Hash order is deliberately not
+	// a heaviness measure: it carries no fork-choice meaning that could disagree with DAGKnight's.
+	sort.Slice(remaining, func(i, j int) bool { return remaining[i].Less(remaining[j]) })
 	if stop, err := visitAll(remaining); err != nil || stop {
 		return err
 	}

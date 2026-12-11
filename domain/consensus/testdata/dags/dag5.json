@@ -87,13 +87,12 @@
         },
         {
             "ID": "7",
-            "ExpectedScore": 6,
+            "ExpectedScore": 7,
             "ExpectedSelectedParent": "6",
-            "ExpectedReds": [
-                "5"
-            ],
+            "ExpectedReds": [],
             "ExpectedBlues": [
-                "6"
+                "6",
+                "5"
             ],
             "Parents": [
                 "5",

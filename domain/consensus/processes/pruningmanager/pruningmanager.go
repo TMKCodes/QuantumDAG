@@ -2,7 +2,6 @@ package pruningmanager
 
 import (
 	"fmt"
-	"math/big"
 	"runtime/debug"
 	"slices"
 	"sort"
@@ -14,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/daascore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/virtual"
@@ -349,11 +349,12 @@ func (pm *pruningManager) nextPruningPointAndCandidateByBlockHash(stagingArea *m
 		return nil, nil, err
 	}
 
-	currentPruningPointGHOSTDAGData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, currentPruningPoint, false)
-	if database.IsNotFoundError(err) {
-		log.Infof("nextPruningPointAndCandidateByBlockHash failed to retrieve with %s\n", currentPruningPoint)
+	// Pruning and finality depths are measured in DAA score, the block count of the past (see daascore.Of).
+	blockDAAScore, err := pm.blockDAAScore(stagingArea, blockHash, ghostdagData)
+	if err != nil {
 		return nil, nil, err
 	}
+	currentPruningPointDAAScore, err := pm.blockDAAScore(stagingArea, currentPruningPoint, nil)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -361,8 +362,8 @@ func (pm *pruningManager) nextPruningPointAndCandidateByBlockHash(stagingArea *m
 	finalityInterval, pruningDepth := pm.finalityDepth, pm.pruningDepth
 
 	// We iterate until the selected parent of the given block, in order to allow a situation where the given block hash
-	// belongs to the virtual. This shouldn't change anything since the max blue score difference between a block and its
-	// selected parent is K, and K << the pruning depth.
+	// belongs to the virtual. This shouldn't change anything since the max DAA score difference between a block and its
+	// selected parent is the merge set size limit, far below the pruning depth.
 	var iterator model.BlockIterator
 	if blockHash.Equal(lowHash) {
 		iterator = &blockIteratorFromOneBlock{hash: lowHash}
@@ -393,40 +394,36 @@ func (pm *pruningManager) nextPruningPointAndCandidateByBlockHash(stagingArea *m
 	// least the pruning depth blocks from the virtual selected parent.
 	//
 	// Note: Sometimes the current candidate is less than the pruning depth
-	// from the virtual. This can happen only if the virtual blue score
-	// got smaller, because virtual blue score is not guaranteed to always
-	// increase (because sometimes a block with higher blue work can have
-	// lower blue score).
+	// from the virtual. This can happen only if the virtual DAA score
+	// got smaller, which a reorg to a chain whose tip has seen fewer blocks
+	// can do.
 	// In such cases we still keep the same candidate because it's guaranteed
 	// that a block that was once in depth of the pruning depth cannot be
 	// reorged without causing a finality conflict first.
 	newCandidate := currentCandidate
 
 	newPruningPoint := currentPruningPoint
-	newPruningPointGHOSTDAGData := currentPruningPointGHOSTDAGData
+	newPruningPointDAAScore := currentPruningPointDAAScore
 	for ok := iterator.First(); ok; ok = iterator.Next() {
 		selectedChild, err := iterator.Get()
 		if err != nil {
 			return nil, nil, err
 		}
-		selectedChildGHOSTDAGData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, selectedChild, false)
+		selectedChildDAAScore, err := pm.blockDAAScore(stagingArea, selectedChild, nil)
 		if err != nil {
 			return nil, nil, err
 		}
-		// log.Infof("ghostdagData.BlueScore()-selectedChildGHOSTDAGData.BlueScore() %d < pruningDepth %d", ghostdagData.BlueScore()-selectedChildGHOSTDAGData.BlueScore(), pruningDepth)
-		if ghostdagData.BlueScore()-selectedChildGHOSTDAGData.BlueScore() < pruningDepth {
+		if blockDAAScore < selectedChildDAAScore || blockDAAScore-selectedChildDAAScore < pruningDepth {
 			break
 		}
 
 		newCandidate = selectedChild
-		newCandidateGHOSTDAGData := selectedChildGHOSTDAGData
 
 		// We move the pruning point every time the candidate's finality score is
 		// bigger than the current pruning point finality score.
-		// log.Infof("pm.finalityScore(newCandidateGHOSTDAGData.BlueScore()) %d > pm.finalityScore(newPruningPointGHOSTDAGData.BlueScore()) %d", pm.finalityScore(newCandidateGHOSTDAGData.BlueScore()), pm.finalityScore(newPruningPointGHOSTDAGData.BlueScore()))
-		if pm.finalityScore(newCandidateGHOSTDAGData.BlueScore(), finalityInterval) > pm.finalityScore(newPruningPointGHOSTDAGData.BlueScore(), finalityInterval) {
+		if pm.finalityScore(selectedChildDAAScore, finalityInterval) > pm.finalityScore(newPruningPointDAAScore, finalityInterval) {
 			newPruningPoint = newCandidate
-			newPruningPointGHOSTDAGData = newCandidateGHOSTDAGData
+			newPruningPointDAAScore = selectedChildDAAScore
 		}
 	}
 
@@ -690,15 +687,6 @@ func (pm *pruningManager) IsValidPruningPoint(stagingArea *model.StagingArea, bl
 	}
 
 	// A pruning point has to be in the selected chain of the headers selected tip.
-	headersSelectedTipGHOSTDAGData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, headersSelectedTip, false)
-	if database.IsNotFoundError(err) {
-		log.Infof("IsValidPruningPoint failed to retrieve with %s\n", headersSelectedTip)
-		return false, err
-	}
-	if err != nil {
-		return false, err
-	}
-
 	isInSelectedParentChainOfHeadersSelectedTip, err := pm.dagTopologyManager.IsInSelectedParentChainOf(stagingArea, blockHash, headersSelectedTip)
 	if err != nil {
 		return false, err
@@ -708,20 +696,24 @@ func (pm *pruningManager) IsValidPruningPoint(stagingArea *model.StagingArea, bl
 		return false, nil
 	}
 
-	ghostdagData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, blockHash, false)
+	blockDAAScore, err := pm.blockDAAScore(stagingArea, blockHash, nil)
+	if err != nil {
+		return false, err
+	}
+	headersSelectedTipDAAScore, err := pm.blockDAAScore(stagingArea, headersSelectedTip, nil)
 	if err != nil {
 		return false, err
 	}
 
 	pruningDepth := pm.pruningDepth
 	// A pruning point scored above the tip is at no depth below it. Subtracting would wrap around and pass.
-	if ghostdagData.BlueScore() > headersSelectedTipGHOSTDAGData.BlueScore() {
+	if blockDAAScore > headersSelectedTipDAAScore {
 		return false, nil
 	}
 	// A pruning point has to be at depth of at least pruningDepth
 	// For imported pruning points, we allow the depth to be at least pruningDepth - 1
 	// to account for slight differences in chain structure during IBD
-	if headersSelectedTipGHOSTDAGData.BlueScore()-ghostdagData.BlueScore() < pruningDepth-1 {
+	if headersSelectedTipDAAScore-blockDAAScore < pruningDepth-1 {
 		return false, nil
 	}
 
@@ -769,7 +761,7 @@ func (pm *pruningManager) ArePruningPointsViolatingFinality(stagingArea *model.S
 }
 
 // ArePruningPointsInValidChain checks the stored pruning point list against what block headers commit to: the headers
-// above the pruning point commit to it, the list runs from genesis up to it in blue score order
+// above the pruning point commit to it, the list runs from genesis up to it in DAA score order
 // (pruningPointListIsAnchoredAtGenesis), and the pruning point its own header commits to is stored within the
 // commitment window below it.
 func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.StagingArea) (bool, error) {
@@ -803,7 +795,7 @@ func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.Stagin
 		return false, err
 	}
 
-	// The whole list must reach back to genesis, in blue score order.
+	// The whole list must reach back to genesis, in DAA score order.
 	if ok, err := pm.pruningPointListIsAnchoredAtGenesis(stagingArea, pruningPoint, pruningPointHeader); err != nil || !ok {
 		return false, err
 	}
@@ -823,9 +815,9 @@ func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.Stagin
 			if err != nil {
 				return false, err
 			}
-			if previousHeader.BlueScore() >= pruningPointHeader.BlueScore() {
-				log.Warnf("ArePruningPointsInValidChain: stored pruning point %d %s has blue score %d, not below the "+
-					"pruning point's %d", index, stored, previousHeader.BlueScore(), pruningPointHeader.BlueScore())
+			if previousHeader.DAAScore() >= pruningPointHeader.DAAScore() {
+				log.Warnf("ArePruningPointsInValidChain: stored pruning point %d %s has DAA score %d, not below the "+
+					"pruning point's %d", index, stored, previousHeader.DAAScore(), pruningPointHeader.DAAScore())
 				return false, nil
 			}
 			return true, nil
@@ -847,7 +839,7 @@ func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.Stagin
 // It checks, in order:
 //  1. the top of the list is the pruning point being validated;
 //  2. index 0 is genesis;
-//  3. every entry above genesis has a header, and blue scores strictly increase from genesis up to the top.
+//  3. every entry above genesis has a header, and DAA scores strictly increase from genesis up to the top.
 //
 // A header's PruningPoint() commits to an entry several indices back, not necessarily the previous one, so linkage
 // is not checked per entry: ArePruningPointsInValidChain checks the top's commitment against the list.
@@ -881,12 +873,12 @@ func (pm *pruningManager) pruningPointListIsAnchoredAtGenesis(stagingArea *model
 		return false, nil
 	}
 
-	// (3) Blue score must strictly increase from genesis up to the top.
+	// (3) DAA score must strictly increase from genesis up to the top: each entry is in the next one's past.
 	genesisHeader, err := pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, pm.genesisHash)
 	if err != nil {
 		return false, err
 	}
-	previousBlueScore := genesisHeader.BlueScore()
+	previousDAAScore := genesisHeader.DAAScore()
 	for index := uint64(1); index <= currentIndex; index++ {
 		hash, err := pm.pruningStore.PruningPointByIndex(pm.databaseContext, stagingArea, index)
 		if err != nil {
@@ -903,12 +895,12 @@ func (pm *pruningManager) pruningPointListIsAnchoredAtGenesis(stagingArea *model
 				return false, err
 			}
 		}
-		if header.BlueScore() <= previousBlueScore {
-			log.Warnf("pruningPointListIsAnchoredAtGenesis: list entry %d (%s) has blue score %d, not above the "+
-				"previous entry's %d", index, hash, header.BlueScore(), previousBlueScore)
+		if header.DAAScore() <= previousDAAScore {
+			log.Warnf("pruningPointListIsAnchoredAtGenesis: list entry %d (%s) has DAA score %d, not above the "+
+				"previous entry's %d", index, hash, header.DAAScore(), previousDAAScore)
 			return false, nil
 		}
-		previousBlueScore = header.BlueScore()
+		previousDAAScore = header.DAAScore()
 	}
 
 	return true, nil
@@ -944,10 +936,10 @@ func (pm *pruningManager) VerifyPruningPointListOnDisk() error {
 	}
 	if !ok {
 		return errors.Errorf("startup integrity check failed: this node's pruning point list, up to its current "+
-			"pruning point %s (blue score %d), does not start at genesis %s with strictly increasing blue scores "+
+			"pruning point %s (DAA score %d), does not start at genesis %s with strictly increasing DAA scores "+
 			"(see the warning above for where it breaks). The on-disk data may be corrupted, incompletely "+
 			"repaired, or tampered with. Refusing to start; resync this node from a trusted peer rather than "+
-			"continuing to run against this data", pruningPoint, pruningPointHeader.BlueScore(), pm.genesisHash)
+			"continuing to run against this data", pruningPoint, pruningPointHeader.DAAScore(), pm.genesisHash)
 	}
 	return nil
 }
@@ -1138,41 +1130,38 @@ func (pm *pruningManager) calculateDiffBetweenPreviousAndCurrentPruningPoints(st
 	if err != nil {
 		return nil, err
 	}
-	currentPruningGhostDAG, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, currentPruningHash, false)
+	currentPruningCurrentDiffChildDAAScore, err := pm.blockDAAScore(stagingArea, currentPruningHash, nil)
 	if err != nil {
 		return nil, err
 	}
-	previousPruningGhostDAG, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, previousPruningHash, false)
+	previousPruningCurrentDiffChildDAAScore, err := pm.blockDAAScore(stagingArea, previousPruningHash, nil)
 	if err != nil {
 		return nil, err
 	}
 
 	currentPruningCurrentDiffChild := currentPruningHash
 	previousPruningCurrentDiffChild := previousPruningHash
-	// We need to use BlueWork because it's the only thing that's monotonic in the whole DAG
-	// We use the BlueWork to know which point is currently lower on the DAG so we can keep climbing its children,
-	// that way we keep climbing on the lowest point until they both reach the exact same descendant
-	currentPruningCurrentDiffChildBlueWork := currentPruningGhostDAG.BlueWork()
-	previousPruningCurrentDiffChildBlueWork := previousPruningGhostDAG.BlueWork()
+	// DAA score - the block count of the past - grows strictly along every DAG edge, so it tells which of the
+	// two points is currently lower in the DAG: we keep climbing the lower one's diff children until both reach
+	// the same descendant. (Blue work, used here before, is monotone only along a selected chain once DAGKnight
+	// chooses chain parents by rank.)
 
 	var diffHashesFromPrevious []*externalapi.DomainHash
 	var diffHashesFromCurrent []*externalapi.DomainHash
 
 diffTraversalLoop:
 	for {
-		// if currentPruningCurrentDiffChildBlueWork > previousPruningCurrentDiffChildBlueWork
 		switch {
-		case currentPruningCurrentDiffChildBlueWork.Cmp(previousPruningCurrentDiffChildBlueWork) == 1:
+		case currentPruningCurrentDiffChildDAAScore > previousPruningCurrentDiffChildDAAScore:
 			diffHashesFromPrevious = append(diffHashesFromPrevious, previousPruningCurrentDiffChild)
 			previousPruningCurrentDiffChild, err = pm.utxoDiffStore.UTXODiffChild(pm.databaseContext, stagingArea, previousPruningCurrentDiffChild)
 			if err != nil {
 				return nil, err
 			}
-			diffChildGhostDag, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, previousPruningCurrentDiffChild, false)
+			previousPruningCurrentDiffChildDAAScore, err = pm.blockDAAScore(stagingArea, previousPruningCurrentDiffChild, nil)
 			if err != nil {
 				return nil, err
 			}
-			previousPruningCurrentDiffChildBlueWork = diffChildGhostDag.BlueWork()
 		case currentPruningCurrentDiffChild.Equal(previousPruningCurrentDiffChild):
 			break diffTraversalLoop
 		default:
@@ -1181,11 +1170,10 @@ diffTraversalLoop:
 			if err != nil {
 				return nil, err
 			}
-			diffChildGhostDag, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, currentPruningCurrentDiffChild, false)
+			currentPruningCurrentDiffChildDAAScore, err = pm.blockDAAScore(stagingArea, currentPruningCurrentDiffChild, nil)
 			if err != nil {
 				return nil, err
 			}
-			currentPruningCurrentDiffChildBlueWork = diffChildGhostDag.BlueWork()
 		}
 	}
 	// The order in which we apply the diffs should be from top to bottom, but we traversed from bottom to top
@@ -1316,11 +1304,35 @@ func (pm *pruningManager) calculateDiffBetweenPreviousAndCurrentPruningPointsUsi
 
 // finalityScore is the number of finality intervals passed since
 // the given block.
-func (pm *pruningManager) finalityScore(blueScore, finalityInterval uint64) uint64 {
+func (pm *pruningManager) finalityScore(daaScore, finalityInterval uint64) uint64 {
 	if finalityInterval == 0 {
 		return 0
 	}
-	return blueScore / finalityInterval
+	return daaScore / finalityInterval
+}
+
+// blockDAAScore returns blockHash's DAA score, the depth measure pruning uses (see daascore.Of). Virtual's is
+// derived from ghostdagData, which must then be virtual's. Any other block's is read from the DAA store, or
+// from its header once pruning deleted its DAA data: headers are never deleted, and a header's DAA score is
+// the computed one (checkDAAScore) or, for a trusted block, the one its DAA data was staged from.
+func (pm *pruningManager) blockDAAScore(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+	ghostdagData *externalapi.BlockGHOSTDAGData,
+) (uint64, error) {
+	if blockHash.Equal(model.VirtualBlockHash) {
+		return daascore.Of(pm.databaseContext, stagingArea, pm.daaBlocksStore, blockHash, ghostdagData)
+	}
+	daaScore, err := pm.daaBlocksStore.DAAScore(pm.databaseContext, stagingArea, blockHash)
+	if err == nil {
+		return daaScore, nil
+	}
+	if !database.IsNotFoundError(err) {
+		return 0, err
+	}
+	header, err := pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, blockHash)
+	if err != nil {
+		return 0, err
+	}
+	return header.DAAScore(), nil
 }
 
 // FindAndReproduceRootDisqualification walks back from a current DAG tip via SelectedParent looking
@@ -2073,7 +2085,8 @@ func (pm *pruningManager) CheckIfShouldDeletePastBlocks(stagingArea *model.Stagi
 		return false, nil
 	}
 	pruningDepth := pm.pruningDepth
-	if currentPruningPointHeader.BlueScore()-previousDeletionPointHeader.BlueScore() < pruningDepth {
+	if currentPruningPointHeader.DAAScore() < previousDeletionPointHeader.DAAScore() ||
+		currentPruningPointHeader.DAAScore()-previousDeletionPointHeader.DAAScore() < pruningDepth {
 		return false, nil
 	}
 	return true, previousDeletionPoint
@@ -2602,27 +2615,24 @@ func (pm *pruningManager) PruningPointAndItsAnticone() ([]*externalapi.DomainHas
 	// set and reachability come out wrong and every block colored on top of it can differ from this
 	// node's DAG (QDAG-196).
 	//
-	// The key is this node's own GHOSTDAG blue work, which strictly increases from every parent to
-	// its child. It used to be the blue work written in each header, which nothing validates
-	// (QDAG-006) and which mainnet headers are known to misstate, so it did not guarantee this order.
+	// The key is this node's own DAA score, the block count of a block's past, which strictly increases from
+	// every parent to its child. It used to be blue work: first the blue work written in each header, which
+	// nothing validated (QDAG-006), then this node's own, which stopped being monotone across DAG edges once
+	// DAGKnight chose chain parents by rank - a child can carry less blue work than a parent it merges.
 	// Ties are broken by hash, so the order is total and the same on every node.
-	blueWork := make(map[externalapi.DomainHash]*big.Int, len(pruningPointAnticone))
+	daaScores := make(map[externalapi.DomainHash]uint64, len(pruningPointAnticone))
 	for _, blockHash := range pruningPointAnticone {
-		ghostdagData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, blockHash, false)
+		daaScore, err := pm.blockDAAScore(stagingArea, blockHash, nil)
 		if err != nil {
 			return nil, err
 		}
-		blueWork[*blockHash] = ghostdagData.BlueWork()
+		daaScores[*blockHash] = daaScore
 	}
 	sort.Slice(pruningPointAnticone, func(i, j int) bool {
-		switch blueWork[*pruningPointAnticone[i]].Cmp(blueWork[*pruningPointAnticone[j]]) {
-		case -1:
-			return true
-		case 1:
-			return false
-		default:
-			return pruningPointAnticone[i].Less(pruningPointAnticone[j])
+		if a, b := daaScores[*pruningPointAnticone[i]], daaScores[*pruningPointAnticone[j]]; a != b {
+			return a < b
 		}
+		return pruningPointAnticone[i].Less(pruningPointAnticone[j])
 	})
 
 	pm.cachedPruningPoint = pruningPoint
@@ -2691,14 +2701,18 @@ func (pm *pruningManager) ExpectedHeaderPruningPoint(stagingArea *model.StagingA
 	}
 
 	// Note: the pruning point from the POV of the current block is the first block in its chain that is in depth of the pruning depth and
-	// its finality score is greater than the previous pruning point. This is why the diff between finalityScore(selectedParent.blueScore + 1) * finalityInterval
-	// and the current block blue score is less than the pruning depth we can know for sure that this block didn't trigger a pruning point change.
+	// its finality score is greater than the previous pruning point. This is why the diff between finalityScore(selectedParent.daaScore + 1) * finalityInterval
+	// and the current block DAA score is less than the pruning depth we can know for sure that this block didn't trigger a pruning point change.
 
 	finalityInterval, pruningDepth := pm.finalityDepth, pm.pruningDepth
-	minRequiredBlueScoreForNextPruningPoint := (pm.finalityScore(selectedParentPruningPointHeader.BlueScore(), finalityInterval) + 1) * finalityInterval
+	minRequiredDAAScoreForNextPruningPoint := (pm.finalityScore(selectedParentPruningPointHeader.DAAScore(), finalityInterval) + 1) * finalityInterval
+	blockDAAScore, err := pm.blockDAAScore(stagingArea, blockHash, ghostdagData)
+	if err != nil {
+		return nil, err
+	}
 
 	if hasPruningPointInItsSelectedChain &&
-		minRequiredBlueScoreForNextPruningPoint+pruningDepth <= ghostdagData.BlueScore() {
+		minRequiredDAAScoreForNextPruningPoint+pruningDepth <= blockDAAScore {
 		var suggestedLowHash *externalapi.DomainHash
 		hasReachabilityData, err := pm.reachabilityDataStore.HasReachabilityData(pm.databaseContext, stagingArea, selectedParentHeader.PruningPoint())
 		if err != nil {
@@ -2774,9 +2788,13 @@ func (pm *pruningManager) isPruningPointInPruningDepth(stagingArea *model.Stagin
 	if err != nil {
 		return false, err
 	}
+	blockDAAScore, err := pm.blockDAAScore(stagingArea, blockHash, blockGHOSTDAGData)
+	if err != nil {
+		return false, err
+	}
 
 	pruningDepth := pm.pruningDepth
-	return blockGHOSTDAGData.BlueScore() >= pruningPointHeader.BlueScore()+pruningDepth, nil
+	return blockDAAScore >= pruningPointHeader.DAAScore()+pruningDepth, nil
 }
 
 func (pm *pruningManager) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {

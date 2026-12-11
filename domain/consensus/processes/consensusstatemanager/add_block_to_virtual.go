@@ -110,8 +110,25 @@ func (csm *consensusStateManager) isCandidateToBeNextVirtualSelectedParent(
 		return false, err
 	}
 	log.Debugf("The next selected parent is: %s", nextVirtualSelectedParent)
+	if blockHash.Equal(nextVirtualSelectedParent) {
+		return true, nil
+	}
 
-	return blockHash.Equal(nextVirtualSelectedParent), nil
+	// DAGKnight's choices are not transitive: the block can lose to virtual's selected parent alone and still be
+	// DAGKnight's choice among all the tips virtual will have, which is the choice updateVirtual makes next
+	// (selectVirtualSelectedParent). Left unverified, it would be passed over as pending and virtual would settle on
+	// a block DAGKnight does not choose. So the block is also a candidate when it is that choice.
+	prospectiveTips, err := csm.calculateNewTips(stagingArea, blockHash, externalapi.StatusUTXOPendingVerification)
+	if err != nil {
+		return false, err
+	}
+	choiceAmongTips, err := csm.chooseAmongVirtualCandidates(stagingArea, prospectiveTips)
+	if err != nil {
+		return false, err
+	}
+	log.Debugf("DAGKnight's choice among the %d prospective tips is: %s", len(prospectiveTips), choiceAmongTips)
+
+	return blockHash.Equal(choiceAmongTips), nil
 }
 
 func (csm *consensusStateManager) addTip(stagingArea *model.StagingArea, newTipHash *externalapi.DomainHash, newTipStatus externalapi.BlockStatus) (newTips []*externalapi.DomainHash, err error) {

@@ -262,7 +262,8 @@ func TestDAAScore(t *testing.T) {
 			t.Fatalf("DAAScore: %+v", err)
 		}
 
-		blockBlueScore3ExpectedDAAScore := uint64(2) + consensusConfig.GenesisBlock.Header.DAAScore()
+		// The DAA score is the size of the block's past: genesis, split1Hash and block.
+		blockBlueScore3ExpectedDAAScore := uint64(3) + consensusConfig.GenesisBlock.Header.DAAScore()
 		if blockBlueScore3DAAScore != blockBlueScore3ExpectedDAAScore {
 			t.Fatalf("DAA score is expected to be %d but got %d", blockBlueScore3ExpectedDAAScore, blockBlueScore3DAAScore)
 		}
@@ -303,14 +304,15 @@ func TestDAAScore(t *testing.T) {
 			}
 		}
 
-		// This block should have blue score of 2 so it shouldn't be added to the DAA window of a merging block
+		// This block saw almost nothing of the DAG: its DAA score is far below the window's, so a merging
+		// block counts it in its DAA score - it is in its past - but leaves it out of its DAA window.
 		blockAboveSplit1, _, err := tc.AddBlock([]*externalapi.DomainHash{split1Hash}, nil, nil)
 		if err != nil {
 			t.Fatalf("AddBlock: %+v", err)
 		}
 
-		// This block is in the anticone of consensusConfig.DifficultyAdjustmentWindowSize-1 blocks, so it must be part
-		// of the DAA window of a merging block
+		// This block is in the anticone of consensusConfig.DifficultyAdjustmentWindowSize-1 blocks and has the
+		// DAA score of the lowest of them, so it must be part of the DAA window of a merging block
 		blockAboveSplit2, _, err := tc.AddBlock([]*externalapi.DomainHash{split2Hash}, nil, nil)
 		if err != nil {
 			t.Fatalf("AddBlock: %+v", err)
@@ -323,14 +325,22 @@ func TestDAAScore(t *testing.T) {
 			t.Fatalf("AddBlock: %+v", err)
 		}
 
+		tipGHOSTDAGData, err := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), stagingArea, tipHash, false)
+		if err != nil {
+			t.Fatalf("GHOSTDAGDataStore.Get: %+v", err)
+		}
+		if !tipGHOSTDAGData.SelectedParent().Equal(currentSelectedTip) {
+			t.Fatalf("the merging block's selected parent is %s, want the long chain's tip %s",
+				tipGHOSTDAGData.SelectedParent(), currentSelectedTip)
+		}
+
 		tipDAAScore, err = tc.DAABlocksStore().DAAScore(tc.DatabaseContext(), stagingArea, tipHash)
 		if err != nil {
 			t.Fatalf("DAAScore: %+v", err)
 		}
 
-		// The DAA score should increase by 2 - the selected parent and blockAboveSplit2 - because
-		// blockAboveSplit1 is not in the DAA window.
-		expectedDAAScore := currentSelectedTipDAAScore + 2
+		// The DAA score grows by the whole merge set: the selected parent, blockAboveSplit1 and blockAboveSplit2.
+		expectedDAAScore := currentSelectedTipDAAScore + 3
 		if tipDAAScore != expectedDAAScore {
 			t.Fatalf("DAA score is expected to be %d but got %d", expectedDAAScore, tipDAAScore)
 		}
@@ -339,21 +349,36 @@ func TestDAAScore(t *testing.T) {
 		if err != nil {
 			t.Fatalf("DAAScore: %+v", err)
 		}
-
-		if len(tipDAAAddedBlocks) != 2 {
-			t.Fatalf("DAA added blocks are expected to contain 2 blocks but got %d", len(tipDAAAddedBlocks))
-		}
-		// The merge set is ordered topologically by hash, not by blue work, so this also pins that
-		// blockAboveSplit2 is found whatever its position relative to blockAboveSplit1.
 		expectedDAABlocks := map[externalapi.DomainHash]struct{}{
+			*blockAboveSplit1:   {},
 			*blockAboveSplit2:   {},
 			*currentSelectedTip: {},
 		}
+		if len(tipDAAAddedBlocks) != len(expectedDAABlocks) {
+			t.Fatalf("DAA added blocks are expected to contain %d blocks but got %d", len(expectedDAABlocks),
+				len(tipDAAAddedBlocks))
+		}
 		for _, hash := range tipDAAAddedBlocks {
 			if _, ok := expectedDAABlocks[*hash]; !ok {
-				t.Fatalf("unexpected DAA added block %s; expected blockAboveSplit2 %s and the selected parent %s",
-					hash, blockAboveSplit2, currentSelectedTip)
+				t.Fatalf("unexpected DAA added block %s; expected the merge set %s, %s and %s",
+					hash, blockAboveSplit1, blockAboveSplit2, currentSelectedTip)
 			}
+		}
+
+		window, err := tc.DAGTraversalManager().BlockWindow(stagingArea, tipHash, consensusConfig.DifficultyAdjustmentWindowSize)
+		if err != nil {
+			t.Fatalf("BlockWindow: %+v", err)
+		}
+		inWindow := make(map[externalapi.DomainHash]struct{}, len(window))
+		for _, hash := range window {
+			inWindow[*hash] = struct{}{}
+		}
+		if _, ok := inWindow[*blockAboveSplit1]; ok {
+			t.Fatalf("the withheld-looking block %s is in the DAA window", blockAboveSplit1)
+		}
+		if _, ok := inWindow[*blockAboveSplit2]; !ok {
+			t.Fatalf("block %s, as recent as the window's lowest chain block, is missing from the DAA window",
+				blockAboveSplit2)
 		}
 	})
 }

@@ -35,7 +35,7 @@ func (sm *syncManager) antiPastHashesBetween(stagingArea *model.StagingArea, low
 		return nil, nil, err
 	}
 
-	lowBlockGHOSTDAGData, err := sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, lowHash, false)
+	_, err = sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, lowHash, false)
 	if database.IsNotFoundError(err) {
 		log.Debugf("antiPastHashesBetween failed to retrieve low with %s\n", lowHash)
 		return nil, nil, err
@@ -43,7 +43,7 @@ func (sm *syncManager) antiPastHashesBetween(stagingArea *model.StagingArea, low
 	if err != nil {
 		return nil, nil, err
 	}
-	highBlockGHOSTDAGData, err := sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, highHash, false)
+	_, err = sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, highHash, false)
 	if database.IsNotFoundError(err) {
 		log.Debugf("antiPastHashesBetween failed to retrieve high with %s\n", highHash)
 		return nil, nil, err
@@ -51,9 +51,9 @@ func (sm *syncManager) antiPastHashesBetween(stagingArea *model.StagingArea, low
 	if err != nil {
 		return nil, nil, err
 	}
-	if lowBlockGHOSTDAGData.BlueScore() > highBlockGHOSTDAGData.BlueScore() {
-		return nil, nil, errors.Errorf("low hash blueScore > high hash blueScore (%d > %d)",
-			lowBlockGHOSTDAGData.BlueScore(), highBlockGHOSTDAGData.BlueScore())
+	// lowHash must be in highHash's past, and DAA score grows strictly along every DAG edge.
+	if err := sm.checkLowDAAScoreNotAboveHigh(stagingArea, lowHash, highHash); err != nil {
+		return nil, nil, err
 	}
 
 	// Collect all hashes by concatenating the merge sets of every chain block between lowHash and
@@ -200,7 +200,7 @@ func (sm *syncManager) antiPastHashesBetweenBrute(stagingArea *model.StagingArea
 		log.Debugf("originalLowHash %s changed to %s", originalLowHash, lowHash)
 	}
 
-	lowBlockGHOSTDAGData, err := sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, lowHash, false)
+	_, err = sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, lowHash, false)
 	if database.IsNotFoundError(err) {
 		log.Debugf("antiPastHashesBetween failed to retrieve low with %s\n", lowHash)
 		return nil, nil, err
@@ -208,7 +208,7 @@ func (sm *syncManager) antiPastHashesBetweenBrute(stagingArea *model.StagingArea
 	if err != nil {
 		return nil, nil, err
 	}
-	highBlockGHOSTDAGData, err := sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, highHash, false)
+	_, err = sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, highHash, false)
 	if database.IsNotFoundError(err) {
 		log.Debugf("antiPastHashesBetween failed to retrieve high with %s\n", highHash)
 		return nil, nil, err
@@ -216,9 +216,9 @@ func (sm *syncManager) antiPastHashesBetweenBrute(stagingArea *model.StagingArea
 	if err != nil {
 		return nil, nil, err
 	}
-	if lowBlockGHOSTDAGData.BlueScore() > highBlockGHOSTDAGData.BlueScore() {
-		return nil, nil, errors.Errorf("low hash blueScore > high hash blueScore (%d > %d)",
-			lowBlockGHOSTDAGData.BlueScore(), highBlockGHOSTDAGData.BlueScore())
+	// lowHash must be in highHash's past, and DAA score grows strictly along every DAG edge.
+	if err := sm.checkLowDAAScoreNotAboveHigh(stagingArea, lowHash, highHash); err != nil {
+		return nil, nil, err
 	}
 
 	log.Debugf("Low %s, High %s", lowHash, highHash)
@@ -385,26 +385,25 @@ func (sm *syncManager) antiPastHashesBetweenBrute(stagingArea *model.StagingArea
 // and rejects a block whose parents it has not seen, and a parent outside the batch must already be
 // known to it for the batch to be valid at all.
 //
-// It is a Kahn sort over the parent edges inside the slice. No per-block key is topological any more:
-// DAGKnight chooses chain parents by rank, not by blue work, so a block can have less blue work than
-// a parent it merges, and blue score was never monotone. Among the blocks whose parents in the slice
-// have all been placed, the one GHOSTDAGManager.Less puts first (least blue work, then hash) goes
-// next, so the order is total and identical on every node.
+// It is a Kahn sort over the parent edges inside the slice. No per-block key is topological: DAGKnight
+// chooses chain parents by rank, so neither blue work nor DAA score need exceed every parent's. Among
+// the blocks whose parents in the slice have all been placed, the lowest DAA score goes next, then the
+// smallest hash, so the order is total, roughly chronological, and identical on every node.
 func (sm *syncManager) sortInTopologicalOrder(stagingArea *model.StagingArea, hashes []*externalapi.DomainHash) error {
 	if len(hashes) <= 1 {
 		return nil
 	}
 
-	ghostdagData := make(map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData, len(hashes))
+	daaScores := make(map[externalapi.DomainHash]uint64, len(hashes))
 	for _, hash := range hashes {
-		if _, exists := ghostdagData[*hash]; exists {
+		if _, exists := daaScores[*hash]; exists {
 			continue
 		}
-		data, err := sm.ghostdagDataStore.Get(sm.databaseContext, stagingArea, hash, false)
+		header, err := sm.blockHeaderStore.BlockHeader(sm.databaseContext, stagingArea, hash)
 		if err != nil {
 			return err
 		}
-		ghostdagData[*hash] = data
+		daaScores[*hash] = header.DAAScore()
 	}
 
 	pending := make(map[externalapi.DomainHash]int, len(hashes))
@@ -429,7 +428,10 @@ func (sm *syncManager) sortInTopologicalOrder(stagingArea *model.StagingArea, ha
 	}
 
 	ready := &topologicalReadyHeap{less: func(a, b *externalapi.DomainHash) bool {
-		return sm.ghostdagManager.Less(a, ghostdagData[*a], b, ghostdagData[*b])
+		if daaScores[*a] != daaScores[*b] {
+			return daaScores[*a] < daaScores[*b]
+		}
+		return a.Less(b)
 	}}
 	for _, hash := range hashes {
 		if pending[*hash] == 0 {
@@ -607,4 +609,24 @@ func (sm *syncManager) missingBlockBodyHashes(stagingArea *model.StagingArea, hi
 	}
 
 	return missingBlocks, nil
+}
+
+// checkLowDAAScoreNotAboveHigh rejects a lowHash whose DAA score is above highHash's: such a block cannot be
+// in highHash's past. Blue score, checked here before, is not monotone across DAG edges.
+func (sm *syncManager) checkLowDAAScoreNotAboveHigh(stagingArea *model.StagingArea,
+	lowHash, highHash *externalapi.DomainHash,
+) error {
+	lowHeader, err := sm.blockHeaderStore.BlockHeader(sm.databaseContext, stagingArea, lowHash)
+	if err != nil {
+		return err
+	}
+	highHeader, err := sm.blockHeaderStore.BlockHeader(sm.databaseContext, stagingArea, highHash)
+	if err != nil {
+		return err
+	}
+	if lowHeader.DAAScore() > highHeader.DAAScore() {
+		return errors.Errorf("low hash DAA score > high hash DAA score (%d > %d)",
+			lowHeader.DAAScore(), highHeader.DAAScore())
+	}
+	return nil
 }

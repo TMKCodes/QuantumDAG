@@ -20,4 +20,7 @@ type TrustedDataDataDAAHeader struct {
 type BlockGHOSTDAGDataHashPair struct {
 	Hash         *DomainHash
 	GHOSTDAGData *BlockGHOSTDAGData
+	// DAAScore is the block's DAA score, the key the DAA window ranks blocks by. Only DAA window slices
+	// (DAGTraversalManager.BlockWindowHeapSlice) set it; it is not serialized.
+	DAAScore uint64
 }

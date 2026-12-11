@@ -345,13 +345,14 @@ func (flow *handleRelayInvsFlow) start() error {
 				if err != nil {
 					return err
 				}
-				// Blue work strictly increases along a selected chain, so a relay block whose chain passes
-				// through virtual's merge depth root has more blue work than the root. One that does not is
-				// either outside the root's future, and cannot be merged unless other valid blocks Kosherize
-				// it, or (DAGKnight choosing chain parents by rank, not blue work) on a chain that bypasses
-				// the root. Either way it will be obtained once a merger of it is relayed.
-				if block.Header.BlueWork().Cmp(mergeDepthRootHeader.BlueWork()) <= 0 {
-					log.Debugf("Block %s has lower blue work than virtual's merge root %s (%d <= %d), hence we are skipping it", inv.Hash, virtualMergeDepthRoot, block.Header.BlueWork(), mergeDepthRootHeader.BlueWork())
+				// DAA score is the block count of a block's past, so it grows strictly along every DAG
+				// edge: a block in the future of virtual's merge depth root has a higher DAA score than
+				// the root. One that does not is outside the root's future and cannot be merged unless
+				// other valid blocks Kosherize it; it will be obtained once a merger of it is relayed. Blue
+				// work, compared here before, is monotone only along a selected chain once DAGKnight picks
+				// chain parents by rank, so it could skip a block that is in the root's future.
+				if block.Header.DAAScore() <= mergeDepthRootHeader.DAAScore() {
+					log.Debugf("Block %s has a DAA score not above virtual's merge root %s (%d <= %d), hence we are skipping it", inv.Hash, virtualMergeDepthRoot, block.Header.DAAScore(), mergeDepthRootHeader.DAAScore())
 					continue
 				}
 			}

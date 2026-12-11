@@ -122,12 +122,12 @@ func (flow *handleIBDFlow) shouldSyncAndShouldDownloadHeadersProof(
 	}
 
 	if !highestSharedBlockFound || !isPruningPointInSharedBlockChain {
-		hasMoreBlueWorkThanSelectedTipAndPruningDepthMoreBlueScore, err := flow.checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruningDepthMoreBlueScore(relayBlock)
+		hasMoreBlueWorkThanSelectedTipAndPruningDepthMoreDAAScore, err := flow.checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruningDepthMoreDAAScore(relayBlock)
 		if err != nil {
 			return false, false, err
 		}
 
-		if hasMoreBlueWorkThanSelectedTipAndPruningDepthMoreBlueScore {
+		if hasMoreBlueWorkThanSelectedTipAndPruningDepthMoreDAAScore {
 			return true, true, nil
 		}
 
@@ -142,7 +142,15 @@ func (flow *handleIBDFlow) shouldSyncAndShouldDownloadHeadersProof(
 	return false, true, nil
 }
 
-func (flow *handleIBDFlow) checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruningDepthMoreBlueScore(relayBlock *externalapi.DomainBlock) (bool, error) {
+// checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruningDepthMoreDAAScore decides whether the relayed block's
+// chain is worth a headers-proof IBD, which replaces this node's pruning point. The relay block must be at
+// least the pruning depth above the selected tip, measured in DAA score (the block count of the past, as every
+// depth is), and its chain must be heavier.
+//
+// A fork that deep is far beyond the conflicts DAGKnight's rank window can decide (see dagKnightChainParent in
+// the ghostdag manager), so "heavier" is the deep-conflict metric: blue work over the colouring DAGKnight's rank
+// produces. It is the one place outside the ghostdag manager's fallback where blue work still decides.
+func (flow *handleIBDFlow) checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruningDepthMoreDAAScore(relayBlock *externalapi.DomainBlock) (bool, error) {
 	virtualSelectedParent, err := flow.Domain().Consensus().GetVirtualSelectedParent()
 	if err != nil {
 		return false, err
@@ -152,7 +160,11 @@ func (flow *handleIBDFlow) checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruni
 	if err != nil {
 		return false, err
 	}
-	if relayBlock.Header.BlueScore() < virtualSelectedTipInfo.BlueScore+flow.Config().NetParams().PruningDepth() {
+	virtualSelectedTipHeader, err := flow.Domain().Consensus().GetBlockHeader(virtualSelectedParent)
+	if err != nil {
+		return false, err
+	}
+	if relayBlock.Header.DAAScore() < virtualSelectedTipHeader.DAAScore()+flow.Config().NetParams().PruningDepth() {
 		return false, nil
 	}
 

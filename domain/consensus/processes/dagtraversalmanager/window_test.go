@@ -11,305 +11,31 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 
+// TestBlockWindow checks the DAA window against its definition: the windowSize blocks of a block's past,
+// genesis excluded, with the highest DAA score, ties to the larger hash. DAA score is the size of a block's
+// past, so neither blue work nor the colouring has any say in which blocks the window holds.
 func TestBlockWindow(t *testing.T) {
-	tests := map[string][]*struct {
-		parents        []string
-		id             string // id is a virtual entity that is used only for tests so we can define relations between blocks without knowing their hash
-		expectedWindow []string
+	dag := []struct {
+		parents []string
+		id      string // id is a virtual entity that is used only for tests so we can define relations between blocks without knowing their hash
 	}{
-		dagconfig.MainnetParams.Name: {
-			{
-				parents:        []string{"A"},
-				id:             "B",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "C",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "D",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "E",
-				expectedWindow: []string{"D", "C", "B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "F",
-				expectedWindow: []string{"D", "C", "B"},
-			},
-			{
-				parents:        []string{"A"},
-				id:             "G",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"G"},
-				id:             "H",
-				expectedWindow: []string{"G"},
-			},
-			{
-				parents:        []string{"H", "F"},
-				id:             "I",
-				expectedWindow: []string{"F", "D", "C", "H", "B", "G"},
-			},
-			{
-				parents:        []string{"I"},
-				id:             "J",
-				expectedWindow: []string{"I", "F", "D", "C", "H", "B", "G"},
-			},
-			//
-			{
-				parents:        []string{"J"},
-				id:             "K",
-				expectedWindow: []string{"J", "I", "F", "D", "C", "H", "B", "G"},
-			},
-			{
-				parents:        []string{"K"},
-				id:             "L",
-				expectedWindow: []string{"K", "J", "I", "F", "D", "C", "H", "B", "G"},
-			},
-			{
-				parents:        []string{"L"},
-				id:             "M",
-				expectedWindow: []string{"L", "K", "J", "I", "F", "D", "C", "H", "B", "G"},
-			},
-			{
-				parents:        []string{"M"},
-				id:             "N",
-				expectedWindow: []string{"M", "L", "K", "J", "I", "F", "D", "C", "H", "B"},
-			},
-			{
-				parents:        []string{"N"},
-				id:             "O",
-				expectedWindow: []string{"N", "M", "L", "K", "J", "I", "F", "D", "C", "H"},
-			},
-		},
-		dagconfig.TestnetParams.Name: {
-			{
-				parents:        []string{"A"},
-				id:             "B",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "C",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "D",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "E",
-				expectedWindow: []string{"C", "D", "B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "F",
-				expectedWindow: []string{"C", "D", "B"},
-			},
-			{
-				parents:        []string{"A"},
-				id:             "G",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"G"},
-				id:             "H",
-				expectedWindow: []string{"G"},
-			},
-			{
-				parents:        []string{"H", "F"},
-				id:             "I",
-				expectedWindow: []string{"F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"I"},
-				id:             "J",
-				expectedWindow: []string{"I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"J"},
-				id:             "K",
-				expectedWindow: []string{"J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"K"},
-				id:             "L",
-				expectedWindow: []string{"K", "J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"L"},
-				id:             "M",
-				expectedWindow: []string{"L", "K", "J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"M"},
-				id:             "N",
-				expectedWindow: []string{"M", "L", "K", "J", "I", "F", "C", "H", "D", "B"},
-			},
-			{
-				parents:        []string{"N"},
-				id:             "O",
-				expectedWindow: []string{"N", "M", "L", "K", "J", "I", "F", "C", "H", "D"},
-			},
-		},
-		dagconfig.DevnetParams.Name: {
-			{
-				parents:        []string{"A"},
-				id:             "B",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "C",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "D",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "E",
-				expectedWindow: []string{"C", "D", "B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "F",
-				expectedWindow: []string{"C", "D", "B"},
-			},
-			{
-				parents:        []string{"A"},
-				id:             "G",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"G"},
-				id:             "H",
-				expectedWindow: []string{"G"},
-			},
-			{
-				parents:        []string{"H", "F"},
-				id:             "I",
-				expectedWindow: []string{"F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"I"},
-				id:             "J",
-				expectedWindow: []string{"I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"J"},
-				id:             "K",
-				expectedWindow: []string{"J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"K"},
-				id:             "L",
-				expectedWindow: []string{"K", "J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"L"},
-				id:             "M",
-				expectedWindow: []string{"L", "K", "J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"M"},
-				id:             "N",
-				expectedWindow: []string{"M", "L", "K", "J", "I", "F", "C", "H", "D", "B"},
-			},
-			{
-				parents:        []string{"N"},
-				id:             "O",
-				expectedWindow: []string{"N", "M", "L", "K", "J", "I", "F", "C", "H", "D"},
-			},
-		},
-		dagconfig.SimnetParams.Name: {
-			{
-				parents:        []string{"A"},
-				id:             "B",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "C",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"B"},
-				id:             "D",
-				expectedWindow: []string{"B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "E",
-				expectedWindow: []string{"C", "D", "B"},
-			},
-			{
-				parents:        []string{"C", "D"},
-				id:             "F",
-				expectedWindow: []string{"C", "D", "B"},
-			},
-			{
-				parents:        []string{"A"},
-				id:             "G",
-				expectedWindow: []string{},
-			},
-			{
-				parents:        []string{"G"},
-				id:             "H",
-				expectedWindow: []string{"G"},
-			},
-			{
-				parents:        []string{"H", "F"},
-				id:             "I",
-				expectedWindow: []string{"F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"I"},
-				id:             "J",
-				expectedWindow: []string{"I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"J"},
-				id:             "K",
-				expectedWindow: []string{"J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"K"},
-				id:             "L",
-				expectedWindow: []string{"K", "J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"L"},
-				id:             "M",
-				expectedWindow: []string{"L", "K", "J", "I", "F", "C", "H", "D", "B", "G"},
-			},
-			{
-				parents:        []string{"M"},
-				id:             "N",
-				expectedWindow: []string{"M", "L", "K", "J", "I", "F", "C", "H", "D", "B"},
-			},
-			{
-				parents:        []string{"N"},
-				id:             "O",
-				expectedWindow: []string{"N", "M", "L", "K", "J", "I", "F", "C", "H", "D"},
-			},
-		},
+		{parents: []string{"A"}, id: "B"},
+		{parents: []string{"B"}, id: "C"},
+		{parents: []string{"B"}, id: "D"},
+		{parents: []string{"C", "D"}, id: "E"},
+		{parents: []string{"C", "D"}, id: "F"},
+		{parents: []string{"A"}, id: "G"},
+		{parents: []string{"G"}, id: "H"},
+		{parents: []string{"H", "F"}, id: "I"},
+		{parents: []string{"I"}, id: "J"},
+		{parents: []string{"J"}, id: "K"},
+		{parents: []string{"K"}, id: "L"},
+		{parents: []string{"L"}, id: "M"},
+		{parents: []string{"M"}, id: "N"},
+		{parents: []string{"N"}, id: "O"},
 	}
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		consensusConfig.K = 1
@@ -325,10 +51,9 @@ func TestBlockWindow(t *testing.T) {
 		idByBlockMap := make(map[externalapi.DomainHash]string)
 		blockByIDMap["A"] = consensusConfig.GenesisHash
 		idByBlockMap[*consensusConfig.GenesisHash] = "A"
+		parentsByID := map[string][]string{"A": nil}
 
-		blocksData := tests[consensusConfig.Name]
-
-		for _, blockData := range blocksData {
+		for _, blockData := range dag {
 			parents := hashset.New()
 			for _, parentID := range blockData.parents {
 				parent := blockByIDMap[parentID]
@@ -342,6 +67,7 @@ func TestBlockWindow(t *testing.T) {
 
 			blockByIDMap[blockData.id] = block
 			idByBlockMap[*block] = blockData.id
+			parentsByID[blockData.id] = blockData.parents
 
 			stagingArea := model.NewStagingArea()
 
@@ -349,8 +75,46 @@ func TestBlockWindow(t *testing.T) {
 			if err != nil {
 				t.Fatalf("BlockWindow: %s", err)
 			}
-			sort.Sort(testutils.NewTestGhostDAGSorter(stagingArea, window, tc, t))
-			if err := checkWindowIDs(window, blockData.expectedWindow, idByBlockMap); err != nil {
+
+			// The reference: every block of the past but genesis, by DAA score then hash, highest first.
+			past := map[string]struct{}{}
+			queue := append([]string(nil), blockData.parents...)
+			for len(queue) > 0 {
+				id := queue[0]
+				queue = queue[1:]
+				if _, ok := past[id]; ok {
+					continue
+				}
+				past[id] = struct{}{}
+				queue = append(queue, parentsByID[id]...)
+			}
+			delete(past, "A")
+			daaScore := make(map[string]uint64, len(past))
+			reference := make([]*externalapi.DomainHash, 0, len(past))
+			for id := range past {
+				score, err := tc.DAABlocksStore().DAAScore(tc.DatabaseContext(), stagingArea, blockByIDMap[id])
+				if err != nil {
+					t.Fatalf("DAAScore(%s): %+v", id, err)
+				}
+				daaScore[id] = score
+				reference = append(reference, blockByIDMap[id])
+			}
+			rankAbove := func(a, b *externalapi.DomainHash) bool {
+				if sa, sb := daaScore[idByBlockMap[*a]], daaScore[idByBlockMap[*b]]; sa != sb {
+					return sa > sb
+				}
+				return b.Less(a)
+			}
+			sort.Slice(reference, func(i, j int) bool { return rankAbove(reference[i], reference[j]) })
+			if len(reference) > windowSize {
+				reference = reference[:windowSize]
+			}
+			sort.Slice(window, func(i, j int) bool { return rankAbove(window[i], window[j]) })
+			expectedIDs := make([]string, len(reference))
+			for i, hash := range reference {
+				expectedIDs[i] = idByBlockMap[*hash]
+			}
+			if err := checkWindowIDs(window, expectedIDs, idByBlockMap); err != nil {
 				t.Errorf("Unexpected values for window for block %s: %s", blockData.id, err)
 			}
 		}

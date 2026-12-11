@@ -12,7 +12,9 @@ func blockGHOSTDAGDataHashPairLess(left, right *externalapi.BlockGHOSTDAGDataHas
 	return gm.Less(left.Hash, left.GHOSTDAGData, right.Hash, right.GHOSTDAGData)
 }
 
-// baseHeap  is an implementation for heap.Interface that sorts blocks by their blueWork+hash
+// baseHeap is an implementation for heap.Interface that sorts blocks by GHOSTDAGManager.Less (blue work, then
+// hash). The up and down heaps built on it are traversal orders - for virtual parent candidates, pruning and the
+// pruning proof's level DAGs - and decide no fork choice. The DAA window does not use them (sizedUpBlockHeap).
 type baseHeap struct {
 	slice           []*externalapi.BlockGHOSTDAGDataHashPair
 	ghostdagManager model.GHOSTDAGManager
@@ -137,19 +139,55 @@ func (bh *blockHeap) ToSlice() []*externalapi.DomainHash {
 	return hashes
 }
 
-// sizedUpBlockHeap represents a mutable heap of Blocks, sorted by their blueWork+hash, capped by a specific size.
+// sizedUpBlockHeap holds the DAA window: the windowSize blocks of a block's past with the highest DAA
+// score, ties to the larger hash. Its root is the lowest-ranked block, the one a better block displaces.
+//
+// DAA score is a block's past size (see difficultymanager.calculateDaaScoreAndAddedBlocks), so it grows
+// strictly along every DAG edge and a block outranks everything in its own past. Blue work is not used:
+// it follows the colouring, and with DAGKnight choosing chain parents by rank a block can carry less of
+// it than a block it merges.
 type sizedUpBlockHeap struct {
-	impl          upHeap
+	impl          daaWindowHeap
 	ghostdagStore model.GHOSTDAGDataStore
+	headerStore   model.BlockHeaderStore
 	dbContext     model.DBReader
 	stagingArea   *model.StagingArea
+}
+
+// daaWindowLess orders DAA window candidates by DAA score, then hash.
+func daaWindowLess(a, b *externalapi.BlockGHOSTDAGDataHashPair) bool {
+	if a.DAAScore != b.DAAScore {
+		return a.DAAScore < b.DAAScore
+	}
+	return a.Hash.Less(b.Hash)
+}
+
+// daaWindowHeap is a min-heap of DAA window candidates under daaWindowLess.
+type daaWindowHeap struct {
+	slice []*externalapi.BlockGHOSTDAGDataHashPair
+}
+
+func (h *daaWindowHeap) Len() int           { return len(h.slice) }
+func (h *daaWindowHeap) Less(i, j int) bool { return daaWindowLess(h.slice[i], h.slice[j]) }
+func (h *daaWindowHeap) Swap(i, j int)      { h.slice[i], h.slice[j] = h.slice[j], h.slice[i] }
+func (h *daaWindowHeap) Push(x any) {
+	h.slice = append(h.slice, x.(*externalapi.BlockGHOSTDAGDataHashPair))
+}
+
+func (h *daaWindowHeap) Pop() any {
+	oldSlice := h.slice
+	oldLength := len(oldSlice)
+	popped := oldSlice[oldLength-1]
+	h.slice = oldSlice[0 : oldLength-1]
+	return popped
 }
 
 // newSizedUpHeap initializes and returns a new sizedUpBlockHeap
 func (dtm *dagTraversalManager) newSizedUpHeap(stagingArea *model.StagingArea, capacity int) *sizedUpBlockHeap {
 	h := sizedUpBlockHeap{
-		impl:          upHeap{baseHeap{slice: make([]*externalapi.BlockGHOSTDAGDataHashPair, 0, capacity), ghostdagManager: dtm.ghostdagManager}},
+		impl:          daaWindowHeap{slice: make([]*externalapi.BlockGHOSTDAGDataHashPair, 0, capacity)},
 		ghostdagStore: dtm.ghostdagDataStore,
+		headerStore:   dtm.blockHeaderStore,
 		dbContext:     dtm.databaseContext,
 		stagingArea:   stagingArea,
 	}
@@ -161,31 +199,41 @@ func (dtm *dagTraversalManager) newSizedUpHeapFromSlice(stagingArea *model.Stagi
 	sliceClone := make([]*externalapi.BlockGHOSTDAGDataHashPair, len(slice), cap(slice))
 	copy(sliceClone, slice)
 	h := sizedUpBlockHeap{
-		impl:          upHeap{baseHeap{slice: sliceClone, ghostdagManager: dtm.ghostdagManager}},
+		impl:          daaWindowHeap{slice: sliceClone},
 		ghostdagStore: dtm.ghostdagDataStore,
+		headerStore:   dtm.blockHeaderStore,
 		dbContext:     dtm.databaseContext,
 		stagingArea:   stagingArea,
 	}
 	return &h
 }
 
-// pop removes the block with lowest blueWork+hash from this heap and returns it
+// pop removes the lowest-ranked block from this heap and returns it
 func (sbh *sizedUpBlockHeap) pop() *externalapi.DomainHash {
 	return heap.Pop(&sbh.impl).(*externalapi.BlockGHOSTDAGDataHashPair).Hash
 }
 
 // tryPushWithGHOSTDAGData is just like tryPush but the caller provides the ghostdagData of the block.
+// The block's DAA score is read from its header, which every block of a window has, trusted-window
+// blocks included (validateAndInsertBlockWithTrustedData stores their headers).
 func (sbh *sizedUpBlockHeap) tryPushWithGHOSTDAGData(blockHash *externalapi.DomainHash,
 	ghostdagData *externalapi.BlockGHOSTDAGData,
 ) (bool, error) {
+	header, err := sbh.headerStore.BlockHeader(sbh.dbContext, sbh.stagingArea, blockHash)
+	if err != nil {
+		return false, err
+	}
 	node := &externalapi.BlockGHOSTDAGDataHashPair{
 		Hash:         blockHash,
 		GHOSTDAGData: ghostdagData,
+		DAAScore:     header.DAAScore(),
 	}
 	if len(sbh.impl.slice) == cap(sbh.impl.slice) {
-		minNode := sbh.impl.peek()
+		if len(sbh.impl.slice) == 0 {
+			return false, nil
+		}
 		// if the heap is full, and the new block is less than the minimum, return false
-		if blockGHOSTDAGDataHashPairLess(node, minNode, sbh.impl.ghostdagManager) {
+		if daaWindowLess(node, sbh.impl.slice[0]) {
 			return false, nil
 		}
 		sbh.pop()

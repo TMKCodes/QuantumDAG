@@ -203,19 +203,20 @@ two jobs: order all blocks, and decide which conflicting transactions win.
 ### 5.2 Blue and red blocks
 
 DAGKnight builds on GHOSTDAG (from the PHANTOM paper), which colors blocks **blue** or
-**red**. Blue blocks form the
-largest set that is "well connected": no blue block has more than K blue blocks in its
-anticone (the blocks that neither precede nor follow it). Blocks mined by honest miners
-on a network with bounded delay tend to be blue; blocks withheld by an attacker tend to
-be red.
+**red**: no blue block may have more than k blue blocks in its anticone (the blocks that
+neither precede nor follow it). Blocks withheld by an attacker tend to be red.
 
 For each block QDAG computes:
 
 - its **selected parent**, the parent DAGKnight chooses (section 5.3);
 - its **merge set**, the blocks in its past that are not in its selected parent's past,
   split into blues and reds;
+- its **DAA score**, the number of blocks in its past (section 6.3), which measures every
+  depth: finality, merge depth and pruning (section 5.5);
 - its **blue score** and **blue work**, the number of blue blocks and the total
-  proof of work of blue blocks in its past.
+  proof of work of blue blocks in its past. They decide no chain, no depth and no
+  difficulty. Blue work is only the measure for forks too deep for DAGKnight to rank
+  (section 5.3).
 
 The chain of selected parents from the virtual tip back to genesis is the **selected
 chain**. Following it, and taking each chain block's merge set in order, gives a total
@@ -236,9 +237,12 @@ QDAG uses DAGKnight for every choice of chain:
 1. A block's selected parent is DAGKnight's choice among its parents. The parents are
    the tips of the block's past. DAGKnight compares them over the blocks above their
    latest common chain ancestor *g* and below the parents, the conflict window.
-2. If the conflict window holds more than 100 blocks, DAGKnight does not rank it.
-   Ranking a truncated window would compare equal-sized slices of the competing sides.
-   The parent with the most blue work is chosen instead.
+2. If the conflict window holds more than 100 blocks (about ten seconds of blocks),
+   DAGKnight does not rank it. Ranking a truncated window would compare equal-sized
+   slices of the competing sides, and ranking a larger one costs about the cube of its
+   size (190 ms at 100 blocks, 1.4 s at 200), which any block could impose on every node
+   by naming deeply conflicting parents. The parent with the most blue work is chosen
+   instead. This is the only place blue work decides a chain parent.
 3. Virtual's selected parent is chosen the same way among the candidate tips that are
    UTXO-valid. Virtual's other parents are trimmed so that DAGKnight over virtual's
    parents still chooses it.
@@ -246,12 +250,17 @@ QDAG uses DAGKnight for every choice of chain:
    `DynamicK` field). It is 0 when the parents do not conflict, and 255 when the
    conflict was too deep to rank. DAGKnight's k-colouring reads it back.
 
-Blocks are colored with GHOSTDAG's k-cluster rule at the configured K (80 on every
-public network), not at the rank: the DAGKnight paper defines no per-block coloring, so
-QDAG keeps the one DAGKnight builds on. Blue score, blue work, the difficulty adjustment, merge depth,
-finality and pruning are all defined over that coloring. Each merge set is ordered in
-DAGKnight's hash-based topological order: every block after its ancestors, smallest hash
-first among the blocks that are ready.
+Each block is colored with its own rank as k: a merge-set block is blue if fewer than
+k + 1 merge-set blocks are blue so far, at most k blues lie in its anticone, and no blue
+in its anticone already has k or more. Only when the rank saturated (255) is the
+configured K (80 on every public network) used instead. The blue set a block inherits
+along its selected chain was colored with its ancestors' ranks, so the result is not a
+k-cluster for any single k. On an honest network ranks are small, so many merged blocks
+are red. They are still ordered, counted in the DAA score and paid (section 9.1). The
+DAGKnight paper defines no stored per-block coloring; its k-colouring recolors a whole
+past with one k, which QDAG does only inside the rank window. Each merge set is ordered
+in DAGKnight's hash-based topological order: every block after its ancestors, smallest
+hash first among the blocks that are ready.
 
 DAGKnight counts blocks, not work. The difficulty adjustment keeps blocks comparable,
 which is the condition the paper relies on (its section 5.2). The deviations from the
@@ -268,8 +277,10 @@ paper are listed in
 The node keeps a **virtual block** whose parents are the current tips. The virtual
 block's selected chain is the node's view of consensus. When new blocks arrive, the node
 orders the candidate tips in **DAGKnight order**: the next tip is DAGKnight's choice
-among the remaining ones (among the 24 with the most blue work, if there are more), for
-up to 24 picks. The rest follow in decreasing blue work. The node verifies the first
+among the remaining ones, for up to 24 picks. With more than 24 tips the choice is a
+tournament: the tips, sorted by hash, are split into groups of 24, DAGKnight chooses in
+each group, and the winners compete the same way. The tips left after 24 picks follow in
+hash order. The node verifies the first
 usable tip in that order, meaning UTXO-valid or pending and not violating finality. A tip
 that resolves to disqualified drops out, and its parents can take its place.
 
@@ -295,7 +306,11 @@ arbitrary subset of the tips may not.
 ### 5.5 Finality, merge depth and pruning
 
 A BlockDAG node cannot keep or re-examine all history forever. Three depths, all
-measured in blocks, bound what the node will reconsider:
+measured in blocks, bound what the node will reconsider. A block's depth below another
+is the difference of their DAA scores, the block counts of their pasts (section 6.3).
+DAA score counts every block, so an attacker's private linear chain gains no more depth
+per block than the honest network's parallel blocks do; blue score, used before, counts
+only the blocks the rank-based coloring makes blue.
 
 | Depth | Value | About | Meaning |
 |---|---|---|---|
@@ -320,7 +335,8 @@ Besides proof of work (section 6), every header is checked in context: its times
 against the median time of its past, its blue score, blue work and DAA score against the
 values the node computes itself, its pruning point, its parent count and parent
 consistency (no parent may be in another parent's past), and its merge-set size. All of
-these apply from genesis.
+these apply from genesis. The headers-proof sync trigger (section 12.3) relies on the
+blue-work check: it compares the blue work a peer's header claims.
 
 *Source:* [`domain/consensus/processes/blockvalidator/`](../domain/consensus/processes/blockvalidator/).
 
@@ -372,8 +388,9 @@ low-precision fixed-point arithmetic and still find valid hashes. HoohashV2 fold
 
 ### 6.3 Difficulty adjustment
 
-Difficulty is recalculated for every block from a window of 5,280 blocks in its past
-(about 8.8 minutes at the target rate), ordered by blue work:
+Difficulty is recalculated for every block from a window of the 5,280 blocks in its past
+(about 8.8 minutes at the target rate) with the highest DAA score, ties to the larger
+hash:
 
 ```
 new target = average target of the window × (actual time span / (target block time × window size))
@@ -384,9 +401,20 @@ gap (an outage, clock skew) cannot push the target to its maximum in a single st
 target never exceeds the network's maximum (2<sup>255</sup> − 1). Until the window is
 full, blocks use the genesis difficulty.
 
-Each block also gets a **DAA score**, the count of blocks the difficulty algorithm has
-added along its chain. DAA scores, not blue scores, drive time-based rules such as
-coinbase maturity and the emission schedule.
+Each block's **DAA score** is the number of blocks in its past: its selected parent's
+DAA score plus its whole merge set, blue and red. It grows strictly along every edge of
+the DAG and depends on no coloring. The DAGKnight paper names block count as the proxy
+for absolute time (its section 5.2), and DAA scores drive time-based rules such as
+coinbase maturity and the emission schedule, as well as every depth (section 5.5).
+
+Ranking the window by DAA score keeps withheld blocks out of it. A block mined in private
+and released minutes later saw little of the DAG, so its DAA score is low and it does not
+enter the windows of the blocks that merge it. If it did, its old timestamp would stretch
+the window's time span and lower the difficulty. It still counts in their DAA scores,
+because it is in their past. (kaspad excluded such blocks from the DAA score instead, and
+ranked the window by blue work. Blue work stopped being monotone across DAG edges once
+DAGKnight chose chain parents by rank.) The network hashrate estimate sums the work of
+the window's blocks over its time span.
 
 *Source:* [`domain/consensus/processes/difficultymanager/`](../domain/consensus/processes/difficultymanager/).
 
@@ -597,7 +625,7 @@ of work behind the current pruning point, built from high-level blocks; section 
 pruning point's UTXO set, and the blocks above it. It checks the UTXO set against the
 MuHash commitment in the pruning point's header before using it. Pruning-point checks
 during IBD apply from genesis. The peer also sends its whole list of past pruning points,
-which must start at genesis and rise in blue score up to the pruning point it names; the
+which must start at genesis and rise in DAA score up to the pruning point it names; the
 headers above that pruning point must commit to it, and the pruning point its own header
 commits to must be in the list. A node checks its own stored list the same way at startup.
 No checkpoint is pinned in the binary: genesis is the anchor. The new state is built in a separate staging consensus and
@@ -666,12 +694,17 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
 - ML-DSA-44 spends are roughly four times as heavy as Schnorr spends, which lowers
   transaction throughput as users migrate.
 - DAGKnight ranks conflicts only within a 100-block window (section 5.3). Deeper
-  conflicts fall back to the most blue work. How the boundary between the two rules
-  affects security under adversarial tip sets has not been analyzed formally.
+  conflicts fall back to the most blue work, as do pruning-proof comparisons and the
+  headers-proof sync trigger, whose forks are hundreds of thousands of blocks deep. The
+  DAGKnight paper gives no rule for such forks; it ranks the whole DAG. How the boundary
+  between the two rules affects security under adversarial tip sets has not been
+  analyzed formally.
+- Blue work is computed over the rank-based coloring (section 5.3), which is not a
+  k-cluster for any single k. Its strength as a deep-fork measure under that coloring has
+  not been analyzed.
 - DAGKnight counts blocks. A private chain whose own difficulty window has adapted to a
   smaller hashrate produces blocks at the full rate, and inside the rank window they
-  weigh as much as honest blocks. Pruning proofs and the headers-proof sync trigger
-  still compare blue work.
+  weigh as much as honest blocks.
 - 10 blocks per second leaves little room for propagation. Larger post-quantum
   transactions make blocks bigger and may affect the blue rate.
 
@@ -689,9 +722,11 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
    schemes (for example hash-based or Falcon-style signatures), reduce the on-chain cost?
 5. **Quantum cost of HoohashV2.** How many logical qubits and gates does a Grover search
    over HoohashV2 need, compared with SHA-256 or BLAKE3?
-6. **DAGKnight under load.** How do DAGKnight's ranks and the blue rate under K = 80
-   behave on the live network as block sizes grow with post-quantum transactions, and
-   under deliberate attacks? Should blocks be weighted by work in the rank vote?
+6. **DAGKnight under load.** How do DAGKnight's ranks and the blue rate under the
+   rank-based coloring behave on the live network as block sizes grow with post-quantum
+   transactions, and under deliberate attacks? Should blocks be weighted by work in the
+   rank vote? Can a cheaper rank computation widen the 100-block window, so that fewer
+   forks fall back to blue work?
 7. **Post-quantum transport.** When should P2P and RPC move to post-quantum key exchange?
 
 Contributions, analysis and testnet reports on any of these are welcome; see
@@ -780,3 +815,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-11 | 2.19.3 | DAGKnight chooses every chain parent (blocks and virtual) and orders merge sets; GHOSTDAG colors every block with the configured K. Conflicts deeper than the 100-block rank window fall back to blue work. The k-cluster check and DAGKnight's rank procedure are corrected. Virtual resolution follows a DAGKnight total order over the tips, and pending blocks count as candidates (sections 5.2-5.4, 12.3, 13). |
 | 2026-12-11 | 2.19.3 | The pruning point list is anchored at genesis instead of a pinned checkpoint: IBD and the startup integrity check require it to start at genesis and rise in blue score up to the pruning point. `PruningPointCheckpoint` is removed from the network parameters (section 10). |
 | 2026-12-11 | 2.19.3 | The consensus is described as DAGKnight, the successor to GHOSTDAG, rather than a GHOSTDAG–DAGKnight hybrid; section 5 is renamed "Consensus: DAGKnight". Wording only, no rule changes (sections 5.2-5.4, 12.1). |
+| 2026-12-11 | 2.19.3 | Blue work and blue score no longer decide consensus except for forks too deep for DAGKnight's rank window. Each block is colored with its own DAGKnight rank (an inherited blue whose anticone already exceeds that rank makes a candidate red instead of failing GHOSTDAG). The DAA score is the block count of a block's past; the DAA window is the 5,280 blocks with the highest DAA score; finality, merge depth and pruning measure depth in DAA score; the pruning point list must rise in DAA score. Virtual resolution with more than 24 tips uses a DAGKnight tournament instead of a blue-work preselection. The header blue-work check is enabled again. Consensus change from genesis (sections 5.2-5.6, 6.3, 10, 12.3, 13). |

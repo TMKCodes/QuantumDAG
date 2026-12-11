@@ -60,10 +60,13 @@ func TestVirtualSelectedParentBlueScoreAndVirtualDAAScore(t *testing.T) {
 			t.Fatalf("Unexpected virtual selected parent blue score. Want: %d, got: %d",
 				expectedBlueScore, blueScoreChangedNotification.VirtualSelectedParentBlueScore)
 		}
+		// Virtual's DAA score is the number of blocks in its past: genesis and every mined block. On this single
+		// chain that is one more than its selected parent's blue score.
 		daaScoreChangedNotification := <-onVirtualDaaScoreChangedChan
-		if daaScoreChangedNotification.VirtualDaaScore > expectedBlueScore {
+		expectedDAAScore := expectedBlueScore + 1
+		if daaScoreChangedNotification.VirtualDaaScore != expectedDAAScore {
 			t.Fatalf("Unexpected virtual DAA score. Want: %d, got: %d",
-				expectedBlueScore, daaScoreChangedNotification.VirtualDaaScore)
+				expectedDAAScore, daaScoreChangedNotification.VirtualDaaScore)
 		}
 	}
 

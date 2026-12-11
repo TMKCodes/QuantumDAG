@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 )
 
@@ -55,6 +56,11 @@ func stagePrunedBlockWithTrustedWindow(t *testing.T, tc testapi.TestConsensus,
 				GHOSTDAGData: externalapi.NewBlockGHOSTDAGData(
 					i, big.NewInt(int64(i+1)), model.VirtualGenesisBlockHash, nil, nil, nil, 0),
 			})
+		// validateAndInsertBlockWithTrustedData stores every trusted-window block's header, and the DAA
+		// window ranks blocks by the DAA score in it.
+		tc.BlockHeaderStore().Stage(stagingArea, windowBlock, blockheader.NewImmutableBlockHeader(1, nil,
+			&externalapi.DomainHash{}, &externalapi.DomainHash{}, &externalapi.DomainHash{}, 0, 0, 0, i, i,
+			big.NewInt(int64(i+1)), &externalapi.DomainHash{}))
 	}
 
 	return prunedBlock

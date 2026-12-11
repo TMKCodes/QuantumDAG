@@ -32,12 +32,11 @@ func checkedTestUint64FromInt64(value int64) uint64 {
 
 func TestFinality(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		// Set finalityInterval to 20 blocks, so that test runs quickly
+		// Set the finality depth to 20 blocks, so that test runs quickly. Finality depth is measured in DAA
+		// score, which counts every block of both chains whatever its color, so the chain lengths below are
+		// chosen so that both chains together stay under 20 blocks until the side chain overtakes.
 		consensusConfig.FinalityDuration = 20 * consensusConfig.TargetTimePerBlock
-		// The side chain must be red in virtual while it is behind, as it was upstream (K=18 against an
-		// anticone of 19 main chain blocks): with the 10 BPS K of 80 its blocks are blue, virtual's blue
-		// score passes the 20 block finality depth, and the overtaking side chain violates finality.
-		consensusConfig.K = 10
+		const mainChainLength, sideChainLength = 8, 7
 
 		factory := consensus.NewFactory()
 		consensus, teardown, err := factory.NewTestConsensus(consensusConfig, "TestFinality")
@@ -59,12 +58,15 @@ func TestFinality(t *testing.T) {
 			return block, nil
 		}
 
-		// Build a chain of `finalityInterval - 1` blocks
 		finalityInterval := consensusConfig.FinalityDepth()
+		if mainChainLength+sideChainLength+2 >= finalityInterval {
+			t.Fatalf("both chains must fit in the finality depth of %d blocks", finalityInterval)
+		}
+
 		var mainChainTip *externalapi.DomainBlock
 		mainChainTipHash := consensusConfig.GenesisHash
 
-		for i := uint64(0); i < finalityInterval-1; i++ {
+		for i := uint64(0); i < mainChainLength; i++ {
 			mainChainTip, err = buildAndInsertBlock([]*externalapi.DomainHash{mainChainTipHash})
 			if err != nil {
 				t.Fatalf("TestFinality: Failed to process Block #%d: %+v", i, err)
@@ -81,10 +83,10 @@ func TestFinality(t *testing.T) {
 			}
 		}
 
-		// Mine another chain of `finality-Interval - 2` blocks
+		// Mine a shorter side chain
 		var sideChainTip *externalapi.DomainBlock
 		sideChainTipHash := consensusConfig.GenesisHash
-		for i := uint64(0); i < finalityInterval-2; i++ {
+		for i := uint64(0); i < sideChainLength; i++ {
 			sideChainTip, err = buildAndInsertBlock([]*externalapi.DomainHash{sideChainTipHash})
 			if err != nil {
 				t.Fatalf("TestFinality: Failed to process sidechain Block #%d: %+v", i, err)
@@ -133,8 +135,11 @@ func TestFinality(t *testing.T) {
 			t.Fatalf("Overtaking block in side-chain is not selectedTip")
 		}
 
-		// Add two more blocks to main chain, to move finality point to first non-genesis block in mainChain
-		for i := range uint64(2) {
+		// Extend the main chain until it is the selected chain again and virtual's DAA score, which counts the
+		// side chain too, is more than the finality depth past the main chain's first block: the finality
+		// point moves to that block, which the side chain does not have in its past.
+		extendedMainChainLength := finalityInterval + 1 - (sideChainLength + 2)
+		for i := uint64(mainChainLength); i < extendedMainChainLength; i++ {
 			mainChainTip, err = buildAndInsertBlock([]*externalapi.DomainHash{mainChainTipHash})
 			if err != nil {
 				t.Fatalf("TestFinality: Failed to process sidechain Block #%d: %v", i, err)
@@ -148,13 +153,20 @@ func TestFinality(t *testing.T) {
 		}
 
 		if virtualFinality.Equal(consensusConfig.GenesisHash) {
-			t.Fatalf("virtual's finalityPoint is still genesis after adding finalityInterval + 1 blocks to the main chain")
+			t.Fatalf("virtual's finalityPoint is still genesis after virtual's DAA score passed the finality depth")
+		}
+		mainChainSelected, err := consensus.GetVirtualSelectedParent()
+		if err != nil {
+			t.Fatalf("TestFinality: Failed getting virtual selectedParent: %v", err)
+		}
+		if !mainChainSelected.Equal(mainChainTipHash) {
+			t.Fatalf("the extended main chain is not the selected chain")
 		}
 
 		// TODO: Make sure that a finality conflict notification is sent
-		// Add two more blocks to the side chain, so that it violates finality and gets status UTXOPendingVerification even
-		// though it is the block with the highest blue score.
-		for i := range uint64(2) {
+		// Extend the side chain past the main chain, so that DAGKnight would choose it but it violates finality and
+		// gets status UTXOPendingVerification even though it is the longer chain with the most blue work.
+		for i := uint64(sideChainLength + 2); i < extendedMainChainLength+1; i++ {
 			sideChainTip, err = buildAndInsertBlock([]*externalapi.DomainHash{sideChainTipHash})
 			if err != nil {
 				t.Fatalf("TestFinality: Failed to process sidechain Block #%d: %v", i, err)

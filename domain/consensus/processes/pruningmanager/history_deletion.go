@@ -417,7 +417,7 @@ func (pm *pruningManager) historyReadView(ctx context.Context, readSnapshot *dat
 	genesis := *pm.genesisHash
 	ghostdag := ghostdagmanager.New(snapshot, topology, nil, ghost, header, consensusstatestore.New(p, 128, false),
 		pm.k, &genesis)
-	traversal := dagtraversalmanager.New(snapshot, topology, ghost, reachability, ghostdag,
+	traversal := dagtraversalmanager.New(snapshot, topology, ghost, header, reachability, ghostdag,
 		daawindowstore.New(p, 128, false), blockwindowheapslicestore.New(128, false), &genesis,
 		pm.difficultyAdjustmentWindowSize)
 	ghostdag.SetDAGTraversalManager(traversal)

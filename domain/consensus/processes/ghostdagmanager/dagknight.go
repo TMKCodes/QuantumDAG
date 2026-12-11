@@ -6,11 +6,15 @@ package ghostdagmanager
 //
 // What DAGKnight decides in this node: each block's chain parent (its selected parent, Algorithm 2
 // lines 7-14, via dagKnightChainParent), and with it every fork choice made through
-// ChooseSelectedParent; the order of each block's merge set (Algorithm 2 line 15, topoSortByHash);
-// and the order in which ResolveVirtual tries pending tips (OrderDAG). What it does not decide, because
-// the paper does not define it: the blue/red colouring GHOSTDAG stores per block, which is colored
-// with the network's configured K, and everything derived from it (blue score, blue work, DAA, merge
-// depth, pruning). See ghostdag.go.
+// ChooseSelectedParent - virtual's selected parent, the headers selected tip, the order in which
+// ResolveVirtual tries pending tips; the order of each block's merge set (Algorithm 2 line 15,
+// topoSortByHash); and the k each block is colored with, its rank (see ghostdag.go). Blue work and blue
+// score decide none of these. The one exception is a conflict too deep for the rank window, which
+// DAGKnight does not see whole: deepConflictChainParent decides it, by blue work (see
+// dagKnightChainParent).
+//
+// DAA, finality, merge depth and pruning do not read the colouring at all: they measure in DAA score,
+// the block count of a block's past.
 
 import (
 	"math"
@@ -211,10 +215,10 @@ func (gm *ghostdagManager) selectTip(stagingArea *model.StagingArea, P, G []*ext
 // Candidates that are ancestors of another candidate are not tips and cannot be selected.
 //
 // DAGKnight decides only a conflict it sees whole: when past(tips) ∩ future(g) fits in
-// dagKnightRankWindow. A deeper conflict is decided by GHOSTDAG's rule, the most blue work (ties to the
-// larger hash), and reported with rank math.MaxUint8. Ranking a truncated window instead would compare
-// equal-sized slices of the competing sides - the top 50 blocks of a long chain against the top 50 of a
-// short one - and hand the choice to the hash.
+// dagKnightRankWindow. A deeper conflict is decided by deepConflictChainParent and reported with rank
+// math.MaxUint8. Ranking a truncated window instead would compare equal-sized slices of the competing
+// sides - the top 50 blocks of a long chain against the top 50 of a short one - and hand the choice to
+// the hash.
 func (gm *ghostdagManager) dagKnightChainParent(stagingArea *model.StagingArea,
 	candidates []*externalapi.DomainHash,
 ) (*externalapi.DomainHash, int, error) {
@@ -241,10 +245,12 @@ func (gm *ghostdagManager) dagKnightChainParent(stagingArea *model.StagingArea,
 		return nil, 0, err
 	}
 	if !complete {
-		heaviest, err := gm.mostBlueWork(stagingArea, tips)
+		heaviest, err := gm.deepConflictChainParent(stagingArea, tips)
 		if err != nil {
 			return nil, 0, err
 		}
+		log.Debugf("DAGKnight: conflict among %d tips is deeper than the %d-block rank window; chose %s by "+
+			"the deep-conflict rule", len(tips), constants.MaxKColouringSize, heaviest)
 		return heaviest, math.MaxUint8, nil
 	}
 	memo := newDAGKnightMemoForG(window)
@@ -253,11 +259,18 @@ func (gm *ghostdagManager) dagKnightChainParent(stagingArea *model.StagingArea,
 	return gm.selectTip(stagingArea, tips, window, memo)
 }
 
-// maximalBlocks returns the distinct non-nil candidates that are not ancestors of another candidate,
-// sorted by hash.
-// mostBlueWork returns the block GHOSTDAG's rule selects among blocks: the most blue work, ties to the
-// larger hash.
-func (gm *ghostdagManager) mostBlueWork(stagingArea *model.StagingArea, blocks []*externalapi.DomainHash,
+// deepConflictChainParent is the last-resort chain-parent rule, used only when the conflict between
+// blocks does not fit DAGKnight's rank window (constants.MaxKColouringSize blocks, about ten seconds of
+// blocks at 10 BPS). It picks the most blue work, ties to the larger hash: PHANTOM's heaviest-k-cluster
+// rule, over the colouring each block's own rank produced.
+//
+// The DAGKnight paper has no such rule; it ranks the whole DAG. The window is what keeps a block's
+// validation cost bounded: the rank computation grows about with the cube of the window (190 ms at 100
+// blocks, 1.4 s at 200), any block can name deeply conflicting parents, and DynamicK and the memo masks
+// cap the window near 255 blocks anyway. Blue work is the deep-conflict measure because it resists a
+// withheld chain the way DAGKnight does - the honest blocks concurrent with it are outside its k-cluster -
+// where the total work of a block's past would not: an attacker's tip can merge every honest block.
+func (gm *ghostdagManager) deepConflictChainParent(stagingArea *model.StagingArea, blocks []*externalapi.DomainHash,
 ) (*externalapi.DomainHash, error) {
 	var best *externalapi.DomainHash
 	var bestData *externalapi.BlockGHOSTDAGData
@@ -273,6 +286,8 @@ func (gm *ghostdagManager) mostBlueWork(stagingArea *model.StagingArea, blocks [
 	return best, nil
 }
 
+// maximalBlocks returns the distinct non-nil candidates that are not ancestors of another candidate,
+// sorted by hash.
 func (gm *ghostdagManager) maximalBlocks(stagingArea *model.StagingArea,
 	candidates []*externalapi.DomainHash,
 ) ([]*externalapi.DomainHash, error) {
@@ -1229,7 +1244,8 @@ func (gm *ghostdagManager) getFutureIn(stagingArea *model.StagingArea, block *ex
 }
 
 // rank returns rank_G(C) for Algorithm 5 line 9: the DAGKnight rank C's own chain parent was chosen
-// with, which GHOSTDAG stores in the block's DynamicK field (0 if C's parents did not conflict).
+// with, which GHOSTDAG stores in the block's DynamicK field (0 if C's parents did not conflict) and
+// colors C with.
 //
 // Definition 5 asks for the rank of the conflict of C's parents at G's own genesis. The stored value is
 // the rank of the first, deepest conflict among C's parents; the two coincide whenever G's genesis is

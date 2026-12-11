@@ -303,14 +303,19 @@ func TestBlueWork(t *testing.T) {
 	// DAGKnight counts blocks, not work (the paper leaves block weight to the DAA, section 5.2): the
 	// longer chain is the chain parent. (This fixture's "heavy" bits, 0xffffffff, decode to a negative
 	// target, so every block here carries zero work; the old blue-work rule picked heaviestChainBlock2
-	// only through the hash tie-break.) The other chain is merged, blue.
+	// only through the hash tie-break.) The other chain is merged and colored with the rank that chose
+	// the chain parent, not with the configured K of 18: at most rank+1 blues, the selected parent included.
 	tipData := ghostdagDataStore.dagMap[*tipHash]
 	if !tipData.SelectedParent().Equal(longestChainBlock3Hash) {
 		t.Fatalf("Expected DAGKnight to select the longer chain's tip, got %v", tipData.SelectedParent())
 	}
-	if len(tipData.MergeSetBlues()) != 3 || len(tipData.MergeSetReds()) != 0 {
-		t.Fatalf("Expected the tip to merge the other chain blue, got blues %v reds %v",
+	if len(tipData.MergeSetBlues())+len(tipData.MergeSetReds()) != 3 {
+		t.Fatalf("Expected the tip to merge the selected parent and the other chain's two blocks, got blues %v reds %v",
 			tipData.MergeSetBlues(), tipData.MergeSetReds())
+	}
+	if len(tipData.MergeSetBlues()) > int(tipData.DynamicK())+1 {
+		t.Fatalf("The tip has %d merge set blues but was colored with its rank %d, which allows at most %d",
+			len(tipData.MergeSetBlues()), tipData.DynamicK(), tipData.DynamicK()+1)
 	}
 }
 

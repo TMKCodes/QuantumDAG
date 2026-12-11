@@ -64,7 +64,10 @@ func TestRawMnemonicHelpDescribesLegacySpacing(t *testing.T) {
 		t.Fatalf("create --help returned %v, stderr %q", err, stderr)
 	}
 	help := strings.Join(strings.Fields(stdout+"\n"+stderr), " ")
-	if !strings.Contains(help, "--raw-mnemonic With --import, preserve legacy whitespace between mnemonic words") {
+	// go-flags prints long options as --name, except on Windows, where it
+	// prints /name unless built with the forceposix tag.
+	const want = "raw-mnemonic With --import, preserve legacy whitespace between mnemonic words"
+	if !strings.Contains(help, "--"+want) && !strings.Contains(help, "/"+want) {
 		t.Errorf("unexpected raw mnemonic help: %s", help)
 	}
 }

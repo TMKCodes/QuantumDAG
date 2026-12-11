@@ -102,9 +102,10 @@ func receiveRequestAnticone(incomingRoute *router.Route) (blockHash *externalapi
 }
 
 // sortHeadersTopologically returns headers (hashes[i] is headers[i]'s hash) with every header after
-// each of its direct parents in the batch. Blue work cannot be the key: DAGKnight chooses chain parents
-// by rank, so a block can carry less blue work than a parent it merges. Among the headers whose parents
-// in the batch are all placed, the least blue work goes first, then the smallest hash.
+// each of its direct parents in the batch. No header field is a topological key: DAGKnight chooses chain
+// parents by rank, so a block's blue work or DAA score need not exceed a parent's it merges. Among the
+// headers whose parents in the batch are all placed, the lowest DAA score goes first, then the smallest
+// hash.
 func sortHeadersTopologically(hashes []*externalapi.DomainHash, headers []externalapi.BlockHeader) []externalapi.BlockHeader {
 	index := make(map[externalapi.DomainHash]int, len(hashes))
 	for i, hash := range hashes {
@@ -150,8 +151,8 @@ type headerReadyHeap struct {
 func (h *headerReadyHeap) Len() int { return len(h.indexes) }
 func (h *headerReadyHeap) Less(i, j int) bool {
 	a, b := h.indexes[i], h.indexes[j]
-	if c := h.headers[a].BlueWork().Cmp(h.headers[b].BlueWork()); c != 0 {
-		return c < 0
+	if da, db := h.headers[a].DAAScore(), h.headers[b].DAAScore(); da != db {
+		return da < db
 	}
 	return h.hashes[a].Less(h.hashes[b])
 }

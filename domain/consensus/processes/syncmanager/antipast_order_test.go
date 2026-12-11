@@ -6,32 +6,21 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/ghostdagmanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
 )
 
-// fakeGHOSTDAGDataStore serves canned GHOSTDAG data so a specific blue-work/blue-score arrangement
-// can be constructed directly, without needing a DAG whose difficulty actually varies.
-type fakeGHOSTDAGDataStore struct {
-	data map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData
+// fakeBlockHeaderStore serves canned headers so a specific DAA score arrangement can be constructed
+// directly, without needing a DAG whose merge sets actually produce it.
+type fakeBlockHeaderStore struct {
+	model.BlockHeaderStore
+	headers map[externalapi.DomainHash]externalapi.BlockHeader
 }
 
-func (f *fakeGHOSTDAGDataStore) GetWithoutCaching(_ model.DBReader, blockHash *externalapi.DomainHash,
-	isTrustedData bool,
-) (*externalapi.BlockGHOSTDAGData, error) {
-	return f.Get(nil, nil, blockHash, isTrustedData)
+func (f *fakeBlockHeaderStore) BlockHeader(_ model.DBReader, _ *model.StagingArea,
+	blockHash *externalapi.DomainHash,
+) (externalapi.BlockHeader, error) {
+	return f.headers[*blockHash], nil
 }
-
-func (f *fakeGHOSTDAGDataStore) Get(_ model.DBReader, _ *model.StagingArea,
-	blockHash *externalapi.DomainHash, _ bool,
-) (*externalapi.BlockGHOSTDAGData, error) {
-	return f.data[*blockHash], nil
-}
-
-func (f *fakeGHOSTDAGDataStore) Stage(*model.StagingArea, *externalapi.DomainHash, *externalapi.BlockGHOSTDAGData, bool) {
-}
-func (f *fakeGHOSTDAGDataStore) IsStaged(*model.StagingArea) bool { return false }
-func (f *fakeGHOSTDAGDataStore) UnstageAll(*model.StagingArea)    {}
-func (f *fakeGHOSTDAGDataStore) CacheLen() int                    { return len(f.data) }
 
 // fakeDAGTopology serves canned parents.
 type fakeDAGTopology struct {
@@ -46,29 +35,29 @@ func (f *fakeDAGTopology) Parents(_ *model.StagingArea, blockHash *externalapi.D
 // TestSortInTopologicalOrderFollowsParentEdges pins that the header batch order follows parent edges,
 // not a per-block key.
 //
-// Neither blue score nor blue work is topological. Blue score counts blue blocks, so a parent off a
-// long low-difficulty branch can out-score the child that merges it. Blue work was monotone only while
-// the selected parent was the maximum-blue-work parent; DAGKnight picks the chain parent by rank, so a
-// child can carry less blue work than a parent it merges. Ordering a batch child-first makes the
-// syncing peer reject the child with ErrMissingParents and abort the IBD.
+// No header field is topological under DAGKnight. A child's chain parent is chosen by rank, so the
+// child can carry less blue work, blue score or DAA score than a parent it merges: DAA score counts the
+// past along the child's own chain, and a merged parent off a busier branch can have seen more. Ordering
+// a batch child-first makes the syncing peer reject the child with ErrMissingParents and abort the IBD.
 //
-// Here the merged parent beats the child on both keys, and a grandchild hangs off a block outside the
-// batch, so the order must come from the edges.
+// Here the merged parent beats the child on DAA score, and a grandchild hangs off a block outside the
+// batch, so the order must come from the edges; DAA score, then hash, only breaks ties among ready blocks.
 func TestSortInTopologicalOrderFollowsParentEdges(t *testing.T) {
 	h := func(b byte) *externalapi.DomainHash {
 		return externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{b})
 	}
 	outside, selectedParent, parent, child, grandchild, other := h(0x10), h(0x01), h(0x02), h(0x03), h(0x04), h(0x05)
 
-	ghostdagData := func(blueScore uint64, blueWork int64) *externalapi.BlockGHOSTDAGData {
-		return externalapi.NewBlockGHOSTDAGData(blueScore, big.NewInt(blueWork), nil, nil, nil, nil, 0)
+	header := func(daaScore uint64) externalapi.BlockHeader {
+		return blockheader.NewImmutableBlockHeader(1, nil, &externalapi.DomainHash{}, &externalapi.DomainHash{},
+			&externalapi.DomainHash{}, 0, 0, 0, daaScore, 0, big.NewInt(0), &externalapi.DomainHash{})
 	}
-	store := &fakeGHOSTDAGDataStore{data: map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData{
-		*selectedParent: ghostdagData(10, 100),
-		*parent:         ghostdagData(50, 500),
-		*child:          ghostdagData(12, 150),
-		*grandchild:     ghostdagData(13, 160),
-		*other:          ghostdagData(1, 1),
+	headers := &fakeBlockHeaderStore{headers: map[externalapi.DomainHash]externalapi.BlockHeader{
+		*selectedParent: header(10),
+		*parent:         header(50),
+		*child:          header(12),
+		*grandchild:     header(13),
+		*other:          header(1),
 	}}
 	topology := &fakeDAGTopology{parents: map[externalapi.DomainHash][]*externalapi.DomainHash{
 		*selectedParent: {outside},
@@ -78,9 +67,8 @@ func TestSortInTopologicalOrderFollowsParentEdges(t *testing.T) {
 		*other:          {outside},
 	}}
 	sm := &syncManager{
-		ghostdagDataStore:  store,
+		blockHeaderStore:   headers,
 		dagTopologyManager: topology,
-		ghostdagManager:    ghostdagmanager.New(nil, nil, nil, nil, nil, nil, 0, nil),
 	}
 
 	for _, start := range [][]*externalapi.DomainHash{

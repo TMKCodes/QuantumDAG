@@ -93,8 +93,23 @@ func TestDaemonLogsTheMLDSA44ScanGap(t *testing.T) {
 
 func runScanGapDaemon(t *testing.T, dir string) {
 	defaultLogFile, defaultErrLogFile = filepath.Join(dir, "daemon.log"), filepath.Join(dir, "daemon_err.log")
+	// initLog hands os.Stdout to the log backend, and backendLog.Close closes every writer it was given.
+	// Give it a file instead, so closing the logger leaves the test binary's stdout open for its result.
+	stdout, err := os.Create(filepath.Join(dir, "daemon_stdout.log"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	realStdout := os.Stdout
+	os.Stdout = stdout
+	defer func() { os.Stdout = realStdout }()
+
 	wallet := newMLWallet(t, 2, 2)
 	delete(wallet.s.keysFile.MLDSA44Cosigners, wallet.s.keysFile.ExtendedPublicKeys[1])
+	// Start keeps the keys file locked until the process exits, and Windows cannot delete an open lock file, so
+	// the keys file cannot live in this child's TempDir. The parent removes dir only after this process is gone.
+	if err := wallet.s.keysFile.SetPath(wallet.params, filepath.Join(dir, "keys.json"), true); err != nil {
+		t.Fatal(err)
+	}
 	if err := wallet.s.keysFile.Save(); err != nil {
 		t.Fatal(err)
 	}

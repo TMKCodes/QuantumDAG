@@ -3247,7 +3247,7 @@ func newDifficultyManager(s *stores, sa *model.StagingArea) (model.DifficultyMan
 	}
 	ghostdagManager := ghostdagmanager.New(s.db, dagTopologyManager, nil, s.gd, s.headers, s.state, params.K,
 		params.GenesisHash)
-	dagTraversalManager := dagtraversalmanager.New(s.db, dagTopologyManager, s.gd, reachabilityManager, ghostdagManager,
+	dagTraversalManager := dagtraversalmanager.New(s.db, dagTopologyManager, s.gd, s.headers, reachabilityManager, ghostdagManager,
 		daawindowstore.New(s.prefix, 1_000, false), blockwindowheapslicestore.New(1_000, false), params.GenesisHash,
 		params.DifficultyAdjustmentWindowSize)
 	ghostdagManager.SetDAGTraversalManager(dagTraversalManager)

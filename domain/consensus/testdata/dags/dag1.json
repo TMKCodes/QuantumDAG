@@ -198,15 +198,15 @@
         },
         {
             "ID": "15",
-            "ExpectedScore": 9,
+            "ExpectedScore": 8,
             "ExpectedSelectedParent": "11",
             "ExpectedReds": [
                 "a1",
-                "8"
+                "8",
+                "13"
             ],
             "ExpectedBlues": [
-                "11",
-                "13"
+                "11"
             ],
             "Parents": [
                 "11",
@@ -251,7 +251,7 @@
         },
         {
             "ID": "19",
-            "ExpectedScore": 10,
+            "ExpectedScore": 9,
             "ExpectedSelectedParent": "15",
             "ExpectedReds": [
                 "18"
@@ -316,15 +316,15 @@
         },
         {
             "ID": "23",
-            "ExpectedScore": 11,
+            "ExpectedScore": 10,
             "ExpectedSelectedParent": "17",
             "ExpectedReds": [
                 "6",
-                "9"
+                "9",
+                "12"
             ],
             "ExpectedBlues": [
-                "17",
-                "12"
+                "17"
             ],
             "Parents": [
                 "12",
@@ -333,7 +333,7 @@
         },
         {
             "ID": "24",
-            "ExpectedScore": 13,
+            "ExpectedScore": 12,
             "ExpectedSelectedParent": "23",
             "ExpectedReds": [
                 "7",
@@ -396,14 +396,14 @@
         },
         {
             "ID": "28",
-            "ExpectedScore": 14,
+            "ExpectedScore": 13,
             "ExpectedSelectedParent": "25555",
             "ExpectedReds": [
-                "12"
+                "12",
+                "23"
             ],
             "ExpectedBlues": [
-                "25555",
-                "23"
+                "25555"
             ],
             "Parents": [
                 "23",
@@ -412,7 +412,7 @@
         },
         {
             "ID": "29",
-            "ExpectedScore": 18,
+            "ExpectedScore": 17,
             "ExpectedSelectedParent": "28",
             "ExpectedReds": [
                 "15",

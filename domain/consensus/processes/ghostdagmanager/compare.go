@@ -27,9 +27,10 @@ func (gm *ghostdagManager) ChooseSelectedParent(stagingArea *model.StagingArea, 
 	return selected, nil
 }
 
-// Less orders blocks by blue work, then hash. It is GHOSTDAG's order, used to pick the blocks of the
-// DAA window by blue work. It is NOT a topological order: with DAGKnight choosing chain parents, a
-// block can have less blue work than one of its parents.
+// Less orders blocks by blue work, then hash. It decides no fork choice and no consensus window: it is
+// the deep-conflict rule's comparison (deepConflictChainParent) and the key of the DAG traversal heaps
+// (virtual parent candidates, pruning and pruning-proof walks). It is NOT a topological order: with
+// DAGKnight choosing chain parents, a block can have less blue work than one of its parents.
 func (gm *ghostdagManager) Less(blockHashA *externalapi.DomainHash, ghostdagDataA *externalapi.BlockGHOSTDAGData,
 	blockHashB *externalapi.DomainHash, ghostdagDataB *externalapi.BlockGHOSTDAGData,
 ) bool {
@@ -43,10 +44,4 @@ func (gm *ghostdagManager) Less(blockHashA *externalapi.DomainHash, ghostdagData
 	default:
 		panic("big.Int.Cmp is defined to always return -1/1/0 and nothing else")
 	}
-}
-
-func (gm *ghostdagManager) LessByBlueScore(blockHashA *externalapi.DomainHash, ghostdagDataA *externalapi.BlockGHOSTDAGData,
-	blockHashB *externalapi.DomainHash, ghostdagDataB *externalapi.BlockGHOSTDAGData,
-) bool {
-	return ghostdagDataA.BlueScore() < ghostdagDataB.BlueScore()
 }

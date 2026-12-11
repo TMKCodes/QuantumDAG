@@ -34,8 +34,15 @@ func (dtm *dagTraversalManager) DAABlockWindow(stagingArea *model.StagingArea, h
 	return window, nil
 }
 
-// BlockWindowHeapSlice returns the cached or computed heap slice for the given
-// block window. The returned slice must be treated as read-only by callers.
+// BlockWindowHeapSlice returns the cached or computed heap slice for the given block window: the
+// windowSize blocks of highHash's past with the highest DAA score, ties to the larger hash.
+//
+// The DAA window used to be the blocks with the most blue work. Blue work follows the colouring and,
+// with DAGKnight choosing chain parents by rank, is not monotone across DAG edges. DAA score is the
+// block count of a block's past: colour-free, strictly monotone along every edge, and low for a block
+// that was withheld and merged late, which therefore stays out of the window as it did under blue
+// work. Built from the selected parent's window, it is that window plus the selected parent and the
+// merge set, trimmed back to windowSize. The returned slice must be treated as read-only by callers.
 func (dtm *dagTraversalManager) BlockWindowHeapSlice(stagingArea *model.StagingArea, highHash *externalapi.DomainHash,
 	windowSize int, includeTrustedWindow bool,
 ) ([]*externalapi.BlockGHOSTDAGDataHashPair, error) {
@@ -62,8 +69,8 @@ func (dtm *dagTraversalManager) BlockWindowHeapSlice(stagingArea *model.StagingA
 	return windowHeap.impl.slice, nil
 }
 
-// BlockWindow returns a blockWindow of the given size that contains the
-// blocks in the past of highHash, the sorting is unspecified.
+// BlockWindow returns a blockWindow of the given size that contains the blocks of highHash's past
+// with the highest DAA score (ties to the larger hash), the sorting is unspecified.
 // If the number of blocks in the past of startingNode is less then windowSize,
 func (dtm *dagTraversalManager) BlockWindow(stagingArea *model.StagingArea, highHash *externalapi.DomainHash,
 	windowSize int,
@@ -239,17 +246,16 @@ func (dtm *dagTraversalManager) tryPushMergeSet(windowHeap *sizedUpBlockHeap, cu
 		return false, err
 	}
 
-	// If the window is full and the selected parent is less than the minimum then we break
-	// because this means that there cannot be any more blocks in the past with higher blueWork
+	// If the window is full and the selected parent ranks below its minimum, the walk is done: DAA
+	// score grows strictly along every DAG edge, so every block in the selected parent's past - the
+	// rest of the walk - has a lower DAA score still and cannot enter the window either.
 	if !added {
 		return true, nil
 	}
 
 	// Now we go over the merge set, every member of it. The merge set is in DAGKnight's hash-based
-	// topological order, not in blue-work order, so a member that misses the window says nothing
-	// about the ones after it. Stopping at the first miss - which was correct while merge sets were
-	// sorted by blue work - drops later members that belong in the window, and with them their DAA
-	// score contribution.
+	// topological order, not in DAA score order, so a member that misses the window says nothing
+	// about the ones after it.
 	// Skip the SP in the blue merge set because we already added it.
 	for _, mergeSetBlue := range currentGHOSTDAGData.MergeSetBlues()[1:] {
 		_, err := windowHeap.tryPush(mergeSetBlue)

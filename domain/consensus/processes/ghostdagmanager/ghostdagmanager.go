@@ -14,9 +14,10 @@ type ghostdagManager struct {
 	headerStore         model.BlockHeaderStore
 	consensusStateStore model.ConsensusStateStore
 
-	// k is the K GHOSTDAG colors every block with: the network's configured K (dagconfig Params.K).
-	// DAGKnight decides chain parents and merge set order, not colouring (see GHOSTDAG in ghostdag.go);
-	// the rank it decided a block's chain parent with is stored in the block's DynamicK field.
+	// k is the network's configured K (dagconfig Params.K). Blocks are not colored with it: each block
+	// is colored with its own DAGKnight rank, stored as DynamicK (see GHOSTDAG in ghostdag.go). k is the
+	// colouring k only when that rank saturated - the conflict was too deep for the rank window, so the
+	// rank is unknown. Parent selection never reads it.
 	k           externalapi.KType
 	genesisHash *externalapi.DomainHash
 }

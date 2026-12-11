@@ -31,15 +31,23 @@ func (bg *blockGHOSTDAGData) toModel() *externalapi.BlockGHOSTDAGData {
 // GHOSTDAG:
 //
 //   - DAGKnight picks the selected parent: the chain parent Algorithm 2 selects among the block's
-//     parents (dagKnightChainParent). The rank that decided it is stored in the DynamicK field.
+//     parents (dagKnightChainParent), the lowest rank with the paper's tie-breaking. Blue work plays no
+//     part, unless the conflict is too deep for the rank window (deepConflictChainParent). The rank
+//     that decided it is stored in the DynamicK field.
 //   - The merge set (past(block) \ past[selected parent]) is visited in DAGKnight's hash-based
 //     bottom-up topological order (Algorithm 2 line 15).
-//   - It is colored blue/red with the network's configured K, under the k-cluster rule: a
-//     candidate is blue iff the merge set holds fewer than K+1 blues, its blue anticone has at most K
-//     blocks, and it does not push any blue's blue anticone over K. Blue score and blue work follow
-//     from the coloring. The DAGKnight paper defines no per-block colouring, so this is the
-//     GHOSTDAG coloring DAGKnight builds on (https://eprint.iacr.org/2018/104.pdf); blue score and blue work feed the DAA, merge
-//     depth, finality and pruning.
+//   - It is colored blue/red with k = the block's own rank (the configured K only when the rank
+//     saturated): a candidate is blue iff the merge set holds fewer than k+1 blues, its blue anticone
+//     has at most k blocks, and no blue in that anticone already has k or more blues in its own. The
+//     blue set and anticone sizes inherited down the selected chain were accepted under the ancestors'
+//     own k, so the result is not a k-cluster for any single k; a blue whose anticone already exceeds
+//     this block's k simply makes the candidate red. The DAGKnight paper defines no stored per-block
+//     colouring (its K-Colouring recolors a whole past with one k, which QDAG does only inside the rank
+//     window); this is GHOSTDAG's colouring (https://eprint.iacr.org/2018/104.pdf) driven by the rank.
+//   - Blue score and blue work follow from the colouring. Neither decides parent selection, the DAA,
+//     finality, merge depth or pruning, which measure in DAA score. Blue work is the deep-conflict
+//     measure (deepConflictChainParent, pruning-proof comparison, headers-proof IBD trigger), and
+//     the colouring decides which merged reds bounded merge depth must see kosherized.
 //
 // The blue anticone sizes are tracked incrementally: BluesAnticoneSizes holds, per block, the sizes it
 // changed, and the size of a blue in a block's view is the first entry found walking down its chain.
@@ -72,6 +80,8 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 		// exceeds the rank window, so saturating at KType's maximum changes no comparison.
 		newBlockData.dynamicK = externalapi.KType(min(rank, math.MaxUint8))
 	}
+	// The block is colored with the rank that chose its chain parent. A saturated rank means the conflict
+	// did not fit the rank window and its rank is unknown; the configured K stands in for it.
 	k := gm.k
 	if !isGenesis && rank < int(math.MaxUint8) {
 		k = externalapi.KType(rank)
@@ -265,17 +275,16 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 			return false, true, nil
 		}
 
-		if candidateBluesAnticoneSizes[*block] == k {
-			// k-cluster violation: A block in candidate's blue anticone already
-			// has k blue blocks in its own anticone
+		// A block in the candidate's blue anticone already has k or more blues in its own anticone, so
+		// accepting the candidate would push it past this block's k: the candidate is red.
+		//
+		// "or more" is not a sanity failure. Each block is colored with its own k, the DAGKnight rank
+		// of its parents' conflict, while the blue set and the anticone sizes it inherits down its
+		// selected chain were accepted under its ancestors' k, which may have been larger. Under a
+		// single fixed K a size above K could not occur, and this returned an error that aborted
+		// GHOSTDAG for a valid block.
+		if candidateBluesAnticoneSizes[*block] >= k {
 			return false, true, nil
-		}
-
-		// This is a sanity check that validates that a blue
-		// block's blue anticone is not already larger than K.
-		if candidateBluesAnticoneSizes[*block] > k {
-			return false, false, errors.Errorf("found blue anticone size %d of %s larger than k=%d",
-				candidateBluesAnticoneSizes[*block], block, k)
 		}
 	}
 

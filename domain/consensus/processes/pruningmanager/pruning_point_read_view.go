@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockheaderstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockrelationstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/consensusstatestore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/daablocksstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/multisetstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
@@ -110,13 +111,14 @@ func (pm *pruningManager) readViewWithContext(ctx context.Context, readSnapshot 
 	rm := reachabilitymanager.New(snapshot, ghost, reach)
 	topology := dagtopologymanager.New(snapshot, rm, blockrelationstore.New(level, 128, false), ghost)
 	genesis := *pm.genesisHash
-	traversal := dagtraversalmanager.New(snapshot, topology, ghost, rm, nil, nil, nil, &genesis, 0)
+	traversal := dagtraversalmanager.New(snapshot, topology, ghost, nil, rm, nil, nil, nil, &genesis, 0)
 	manager := &pruningManager{databaseContext: snapshot, genesisHash: &genesis,
 		pruningStore:     &indexedPruningStore{privatePruning, baseIndex + 1},
 		blockHeaderStore: header, ghostdagDataStore: ghost,
 		acceptanceDataStore: acceptancedatastore.New(p, 128, 1<<20, false),
 		utxoDiffStore:       utxodiffstore.New(p, 128, false),
 		consensusStateStore: consensusstatestore.New(p, 128, false),
+		daaBlocksStore:      daablocksstore.New(p, 128, 128, false),
 		multiSetStore:       multisetstore.New(p, 128, false),
 		dagTraversalManager: traversal, dagTopologyManager: topology}
 	return &pruningReadView{manager: manager, base: *base, target: *target, baseIndex: baseIndex}, nil

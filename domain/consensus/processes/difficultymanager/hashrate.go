@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
 	"github.com/pkg/errors"
 )
 
@@ -42,17 +43,16 @@ func (dm *difficultyManager) estimateNetworkHashesPerSecond(stagingArea *model.S
 		return 0, errors.Errorf("min window timestamp is equal to the max window timestamp")
 	}
 
-	firstBlockBlueWork := blockWindow.pairs[0].GHOSTDAGData.BlueWork()
-	minWindowBlueWork := firstBlockBlueWork
-	maxWindowBlueWork := firstBlockBlueWork
-	for _, pair := range blockWindow.pairs[1:] {
-		blockBlueWork := pair.GHOSTDAGData.BlueWork()
-		if blockBlueWork.Cmp(minWindowBlueWork) < 0 {
-			minWindowBlueWork = blockBlueWork
+	// The work done over the window's time span: the summed work of its blocks, each from its own bits. Blue
+	// work would count only the blues of one chain's view, and its spread across the window is not that work
+	// once DAGKnight, not blue work, picks chain parents. The oldest block's own work was done before the span
+	// starts, so it is left out.
+	work := new(big.Int)
+	for i, block := range blockWindow.blocks {
+		if i == blockWindow.minTimestampIndex {
+			continue
 		}
-		if blockBlueWork.Cmp(maxWindowBlueWork) > 0 {
-			maxWindowBlueWork = blockBlueWork
-		}
+		work.Add(work, difficulty.CalcWork(block.bits))
 	}
 
 	windowsDiff := (maxWindowTimestamp - minWindowTimestamp) / 1000 // Divided by 1000 to convert milliseconds to seconds
@@ -60,7 +60,7 @@ func (dm *difficultyManager) estimateNetworkHashesPerSecond(stagingArea *model.S
 		return 0, nil
 	}
 
-	nominator := new(big.Int).Sub(maxWindowBlueWork, minWindowBlueWork)
+	nominator := work
 	denominator := big.NewInt(windowsDiff)
 	networkHashesPerSecondBigInt := new(big.Int).Div(nominator, denominator)
 	return networkHashesPerSecondBigInt.Uint64(), nil

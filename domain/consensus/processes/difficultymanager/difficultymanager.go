@@ -87,7 +87,7 @@ func (dm *difficultyManager) StageDAADataAndReturnRequiredDifficulty(
 		return 0, err
 	}
 
-	err = dm.stageDAAScoreAndAddedBlocks(stagingArea, blockHash, targetsWindow.pairs, isBlockWithTrustedData)
+	err = dm.stageDAAScoreAndAddedBlocks(stagingArea, blockHash, isBlockWithTrustedData)
 	if err != nil {
 		return 0, err
 	}
@@ -100,21 +100,12 @@ func (dm *difficultyManager) StageDAAData(
 	blockHash *externalapi.DomainHash,
 	isBlockWithTrustedData bool,
 ) error {
-	onEnd := logger.LogAndMeasureExecutionTime(log, "StageDAADataAndReturnRequiredDifficulty")
+	onEnd := logger.LogAndMeasureExecutionTime(log, "StageDAAData")
 	defer onEnd()
 
-	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize)
-	defer targetsWindow.free()
-	if err != nil {
-		return err
-	}
-
-	err = dm.stageDAAScoreAndAddedBlocks(stagingArea, blockHash, targetsWindow.pairs, isBlockWithTrustedData)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	// The DAA score no longer depends on the DAA window (see calculateDaaScoreAndAddedBlocks), so it is
+	// staged without building one.
+	return dm.stageDAAScoreAndAddedBlocks(stagingArea, blockHash, isBlockWithTrustedData)
 }
 
 // RequiredDifficulty returns the difficulty required for some block
@@ -163,13 +154,11 @@ func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow b
 	// out, which takes on the order of the window size.
 	//
 	// An earlier version of this comment claimed that aging the gap out "can take far longer than the
-	// window size" because a floor-difficulty block contributes far less blue work than the blocks it
-	// must displace. That is wrong, and it matters, because it was used to explain away a difficulty
-	// that would not recover. The window heap orders by GHOSTDAG blue work, which is CUMULATIVE -
-	// ghostdag.go sets a block's blueWork to its selected parent's and then adds the merge set's work
-	// - so it increases strictly along the chain and every new block outranks everything in its own
-	// past, whatever its own difficulty. Per-block CalcWork changes the size of the increment, never
-	// the order. Displacement is therefore never the thing holding difficulty down.
+	// window size" because a floor-difficulty block contributes less to the window's ranking than the
+	// blocks it must displace. That is wrong. The window ranks blocks by DAA score, the size of a
+	// block's past, which grows strictly along every DAG edge, so every new block outranks everything
+	// in its own past whatever its own difficulty. Displacement is never the thing holding difficulty
+	// down.
 	//
 	// What does hold it down is this formula's own fixed point: the target moves by
 	// actualTimeSpan / (targetTimePerBlock * windowSize), which is just the window's mean block time
@@ -212,13 +201,12 @@ func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow b
 
 func (dm *difficultyManager) stageDAAScoreAndAddedBlocks(stagingArea *model.StagingArea,
 	blockHash *externalapi.DomainHash,
-	windowPairs []*externalapi.BlockGHOSTDAGDataHashPair,
 	isBlockWithTrustedData bool,
 ) error {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "stageDAAScoreAndAddedBlocks")
 	defer onEnd()
 
-	daaScore, addedBlocks, err := dm.calculateDaaScoreAndAddedBlocks(stagingArea, blockHash, windowPairs, isBlockWithTrustedData)
+	daaScore, addedBlocks, err := dm.calculateDaaScoreAndAddedBlocks(stagingArea, blockHash, isBlockWithTrustedData)
 	if err != nil {
 		return err
 	}
@@ -228,9 +216,21 @@ func (dm *difficultyManager) stageDAAScoreAndAddedBlocks(stagingArea *model.Stag
 	return nil
 }
 
+// calculateDaaScoreAndAddedBlocks returns blockHash's DAA score and the blocks it added to it.
+//
+// The DAA score is the block count of the block's past: its selected parent's score plus its whole merge set,
+// blue and red. Every block of past(B) lies in exactly one merge set along B's selected chain, so this is
+// |past(B)| (plus genesis's own header score), and it grows strictly along every DAG edge - a block's past
+// strictly contains each parent's. It depends on no colouring and on no blue work. The DAGKnight paper (section
+// 5.2) names block count as the proxy for absolute time that minting and timelocks use; finality, merge depth
+// and pruning measure depth in it too.
+//
+// kaspad counted only the merge set blocks inside the DAA window, to keep long-withheld blocks out of the
+// score. The DAA window now ranks blocks by this score, so that exclusion moved there: a withheld block saw
+// little of the DAG, has a low score and stays out of the window, but it is still a block in the past and is
+// counted here. The merge set is bounded by MergeSetSizeLimit, below the window size on every network.
 func (dm *difficultyManager) calculateDaaScoreAndAddedBlocks(stagingArea *model.StagingArea,
 	blockHash *externalapi.DomainHash,
-	windowPairs []*externalapi.BlockGHOSTDAGDataHashPair,
 	isBlockWithTrustedData bool,
 ) (uint64, []*externalapi.DomainHash, error) {
 	if blockHash.Equal(dm.genesisHash) {
@@ -243,34 +243,15 @@ func (dm *difficultyManager) calculateDaaScoreAndAddedBlocks(stagingArea *model.
 
 	ghostdagData, err := dm.ghostdagStore.Get(dm.databaseContext, stagingArea, blockHash, false)
 	if database.IsNotFoundError(err) {
-		log.Infof("calculateBlockWindowHeap failed to retrieve with %s\n", blockHash)
+		log.Infof("calculateDaaScoreAndAddedBlocks failed to retrieve with %s\n", blockHash)
 		return 0, nil, err
 	}
 	if err != nil {
 		return 0, nil, err
 	}
-	mergeSetLength := len(ghostdagData.MergeSetBlues()) + len(ghostdagData.MergeSetReds())
-	mergeSet := make(map[externalapi.DomainHash]struct{}, mergeSetLength)
-	for _, hash := range ghostdagData.MergeSetBlues() {
-		mergeSet[*hash] = struct{}{}
-	}
-
-	for _, hash := range ghostdagData.MergeSetReds() {
-		mergeSet[*hash] = struct{}{}
-	}
-
-	// TODO: Consider optimizing by breaking the loop once you arrive to the
-	// window block with blue work higher than all non-added merge set blocks.
-	daaAddedBlocks := make([]*externalapi.DomainHash, 0, len(mergeSet))
-	for _, pair := range windowPairs {
-		hash := pair.Hash
-		if _, exists := mergeSet[*hash]; exists {
-			daaAddedBlocks = append(daaAddedBlocks, hash)
-			if len(daaAddedBlocks) == len(mergeSet) {
-				break
-			}
-		}
-	}
+	daaAddedBlocks := make([]*externalapi.DomainHash, 0, len(ghostdagData.MergeSetBlues())+len(ghostdagData.MergeSetReds()))
+	daaAddedBlocks = append(daaAddedBlocks, ghostdagData.MergeSetBlues()...)
+	daaAddedBlocks = append(daaAddedBlocks, ghostdagData.MergeSetReds()...)
 
 	var daaScore uint64
 	if isBlockWithTrustedData {

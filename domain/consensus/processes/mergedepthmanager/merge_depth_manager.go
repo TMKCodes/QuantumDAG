@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/daascore"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
@@ -152,9 +153,9 @@ func (mdm *mergeDepthManager) logBoundedMergeDepthViolation(stagingArea *model.S
 		len(ghostdagData.MergeSetBlues()), len(ghostdagData.MergeSetReds()), len(header.DirectParents()))
 	log.Warnf("[MERGE-DEPTH]   selectedParent: %s", describe(selectedParent))
 	log.Warnf("[MERGE-DEPTH]   mergeDepth=%d", mergeDepth)
-	if ghostdagData.BlueScore() >= mergeDepth {
-		log.Warnf("[MERGE-DEPTH]   requiredBlueScore (blueScore-mergeDepth) = %d",
-			ghostdagData.BlueScore()-mergeDepth)
+	if daaScore, err := daascore.Of(mdm.databaseContext, stagingArea, mdm.daaBlocksStore, blockHash, ghostdagData); err == nil &&
+		daaScore >= mergeDepth {
+		log.Warnf("[MERGE-DEPTH]   requiredDAAScore (daaScore-mergeDepth) = %d", daaScore-mergeDepth)
 	}
 	log.Warnf("[MERGE-DEPTH]   mergeDepthRoot: %s", describe(mergeDepthRoot))
 
@@ -313,8 +314,13 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 
 	mergeDepth := mdm.mergeDepth
 
-	if ghostdagData.BlueScore() < mergeDepth {
-		log.Debugf("%s blue score lower then merge depth - returning genesis as merge depth root", blockHash)
+	// Merge depth is measured in DAA score, the block count of the past, not in blue score (see daascore.Of).
+	daaScore, err := daascore.Of(mdm.databaseContext, stagingArea, mdm.daaBlocksStore, blockHash, ghostdagData)
+	if err != nil {
+		return nil, err
+	}
+	if daaScore < mergeDepth {
+		log.Debugf("%s DAA score lower then merge depth - returning genesis as merge depth root", blockHash)
 		return mdm.genesisHash, nil
 	}
 
@@ -322,12 +328,12 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 	if err != nil {
 		return nil, err
 	}
-	pruningPointGhostdagData, err := mdm.ghostdagDataStore.Get(mdm.databaseContext, stagingArea, pruningPoint, false)
+	pruningPointDAAScore, err := mdm.daaBlocksStore.DAAScore(mdm.databaseContext, stagingArea, pruningPoint)
 	if err != nil {
 		return nil, err
 	}
-	if ghostdagData.BlueScore() < pruningPointGhostdagData.BlueScore()+mergeDepth {
-		log.Debugf("%s blue score less than merge depth over pruning point - returning virtual genesis as merge depth root", blockHash)
+	if daaScore < pruningPointDAAScore+mergeDepth {
+		log.Debugf("%s DAA score less than merge depth over pruning point - returning virtual genesis as merge depth root", blockHash)
 		return model.VirtualGenesisBlockHash, nil
 	}
 	isPruningPointOnChain, err := mdm.dagTopologyManager.IsInSelectedParentChainOf(stagingArea, pruningPoint, blockHash)
@@ -361,10 +367,10 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 		current = pruningPoint
 	}
 
-	requiredBlueScore := ghostdagData.BlueScore() - mergeDepth
+	requiredDAAScore := daaScore - mergeDepth
 
 	// The walk below only ever moves FORWARD, up the selected parent chain, on the assumption that the
-	// starting point sits at or below requiredBlueScore. A stored root that is already above it makes
+	// starting point sits at or below requiredDAAScore. A stored root that is already above it makes
 	// the loop return on its first iteration with a root that is too RECENT - and a too-recent merge
 	// depth root is exactly what turns ordinary reds into ErrViolatingBoundedMergeDepth, since fewer
 	// of them have it in their past.
@@ -372,18 +378,21 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 	// A root staged by an older binary with a smaller merge depth sits too shallow, and nothing ever
 	// revisits it. Restart from the pruning point when that is detected, which both repairs such an entry and costs
 	// nothing in the normal case. The distance and chain conditions checked above guarantee the
-	// pruning point itself is at or below requiredBlueScore, so the walk is well-founded from there.
-	currentGHOSTDAGData, err := mdm.ghostdagDataStore.Get(mdm.databaseContext, stagingArea, current, false)
-	if err != nil {
+	// pruning point itself is at or below requiredDAAScore, so the walk is well-founded from there. A
+	// stored root whose DAA data pruning already deleted is below the pruning point, so it restarts there too.
+	currentDAAScore, err := mdm.daaBlocksStore.DAAScore(mdm.databaseContext, stagingArea, current)
+	if database.IsNotFoundError(err) {
+		log.Debugf("stored merge depth root %s for %s has no DAA score - recomputing from the pruning point",
+			current, blockHash)
+		current = pruningPoint
+	} else if err != nil {
 		return nil, err
-	}
-	if currentGHOSTDAGData.BlueScore() >= requiredBlueScore {
-		log.Debugf("stored merge depth root %s for %s has blue score %d above the required %d - "+
-			"recomputing from the pruning point", current, blockHash, currentGHOSTDAGData.BlueScore(),
-			requiredBlueScore)
+	} else if currentDAAScore >= requiredDAAScore {
+		log.Debugf("stored merge depth root %s for %s has DAA score %d above the required %d - "+
+			"recomputing from the pruning point", current, blockHash, currentDAAScore, requiredDAAScore)
 		current = pruningPoint
 	}
-	log.Debugf("%s's merge depth root is the one having the highest blue score lower then %d", blockHash, requiredBlueScore)
+	log.Debugf("%s's merge depth root is the chain block having the highest DAA score lower then %d", blockHash, requiredDAAScore)
 
 	var next *externalapi.DomainHash
 	for {
@@ -391,11 +400,18 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 		if err != nil {
 			return nil, err
 		}
-		nextGHOSTDAGData, err := mdm.ghostdagDataStore.Get(mdm.databaseContext, stagingArea, next, false)
+		// A DAA score adds the whole merge set, so a merge set larger than the merge depth puts the
+		// required score above the selected parent's. The selected parent is then the newest chain block
+		// below it; the walk must not step onto the block itself, whose DAA data may not exist yet.
+		if next.Equal(blockHash) {
+			log.Debugf("%s's merge depth root is its selected parent %s", blockHash, current)
+			return current, nil
+		}
+		nextDAAScore, err := mdm.daaBlocksStore.DAAScore(mdm.databaseContext, stagingArea, next)
 		if err != nil {
 			return nil, err
 		}
-		if nextGHOSTDAGData.BlueScore() >= requiredBlueScore {
+		if nextDAAScore >= requiredDAAScore {
 			log.Debugf("%s's merge depth root is %s", blockHash, current)
 			return current, nil
 		}

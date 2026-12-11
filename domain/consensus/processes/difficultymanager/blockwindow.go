@@ -24,8 +24,8 @@ type blockWindow struct {
 	minTimestampIndex int
 }
 
-// blockWindow returns a blockWindow of the given size that contains the
-// blocks in the past of startingBlock, the sorting is unspecified.
+// blockWindow returns a blockWindow of the given size that contains the blocks of startingBlock's past
+// with the highest DAA score (see DAGTraversalManager.BlockWindowHeapSlice); the sorting is unspecified.
 // If the number of blocks in the past of startingBlock is less then windowSize,
 // the window will be padded by genesis blocks to achieve a size of windowSize.
 func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startingBlock *externalapi.DomainHash, windowSize int) (blockWindow, error) {
@@ -69,11 +69,10 @@ func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startin
 			bits:               bits,
 		}
 
-		// Ties on the minimum timestamp go to the GHOSTDAG-lesser block. Blue work is compared in
-		// place: copying it for every block of the window, for every header, was 14% of a header
-		// sync's CPU.
+		// Ties on the minimum timestamp go to the block the DAA window ranks lower (DAA score, then
+		// hash), so the choice is the same on every node.
 		if hTime < window.minTimestamp ||
-			(hTime == window.minTimestamp && ghostdagLess(windowPairs[i], windowPairs[window.minTimestampIndex])) {
+			(hTime == window.minTimestamp && daaWindowLess(windowPairs[i], windowPairs[window.minTimestampIndex])) {
 			window.minTimestamp = hTime
 			window.minTimestampIndex = i
 		}
@@ -84,17 +83,12 @@ func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startin
 	return window, nil
 }
 
-func ghostdagLess(a, b *externalapi.BlockGHOSTDAGDataHashPair) bool {
-	switch a.GHOSTDAGData.CompareBlueWork(b.GHOSTDAGData) {
-	case -1:
-		return true
-	case 1:
-		return false
-	case 0:
-		return a.Hash.Less(b.Hash)
-	default:
-		panic("big.Int.Cmp is defined to always return -1/1/0 and nothing else")
+// daaWindowLess is the DAA window's ranking (see dagtraversalmanager's sizedUpBlockHeap): DAA score, then hash.
+func daaWindowLess(a, b *externalapi.BlockGHOSTDAGDataHashPair) bool {
+	if a.DAAScore != b.DAAScore {
+		return a.DAAScore < b.DAAScore
 	}
+	return a.Hash.Less(b.Hash)
 }
 
 func (window blockWindow) minMaxTimestamps() (minTimestamp, maxTimestamp int64, minIndex int) {

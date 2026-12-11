@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockheaderstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockrelationstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/daablocksstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/multisetstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
@@ -61,8 +62,10 @@ func testPrivateViewEquivalence(t *testing.T, recorded string) {
 	reach := reachabilitydatastore.New(p, 128, false)
 	rm := reachabilitymanager.New(db, ghost, reach)
 	topology := dagtopologymanager.New(db, rm, blockrelationstore.New(p.Bucket([]byte{0}), 128, false), ghost)
-	pm.dagTraversalManager = dagtraversalmanager.New(db, topology, ghost, rm, nil, nil, nil, pm.genesisHash, 0)
+	pm.dagTraversalManager = dagtraversalmanager.New(db, topology, ghost, nil, rm, nil, nil, nil, pm.genesisHash, 0)
 	pm.blockHeaderStore, pm.multiSetStore = header, msStore
+	daaStore := daablocksstore.New(p, 128, 128, false)
+	pm.daaBlocksStore = daaStore
 	commit := func(stage *model.StagingArea) {
 		t.Helper()
 		if err := staging.CommitAllChanges(db, stage); err != nil {
@@ -79,6 +82,8 @@ func testPrivateViewEquivalence(t *testing.T, recorded string) {
 	stage := model.NewStagingArea()
 	ghost.Stage(stage, base, externalapi.NewBlockGHOSTDAGData(1, big.NewInt(1), later, nil, nil, nil, 0), false)
 	ghost.Stage(stage, target, externalapi.NewBlockGHOSTDAGData(2, big.NewInt(2), base, nil, nil, nil, 0), false)
+	daaStore.StageDAAScore(stage, base, 1)
+	daaStore.StageDAAScore(stage, target, 2)
 	out := externalapi.DomainOutpoint{Index: 42}
 	entry := utxo.NewUTXOEntry(17, &externalapi.ScriptPublicKey{Script: []byte{0x51}}, false, 1)
 	replacement := utxo.NewUTXOEntry(17, &externalapi.ScriptPublicKey{Script: []byte{0x51}}, false, 2)

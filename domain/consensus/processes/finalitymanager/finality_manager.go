@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/daascore"
 )
 
 type finalityManager struct {
@@ -104,9 +105,15 @@ func (fm *finalityManager) calculateFinalityPoint(stagingArea *model.StagingArea
 		return nil, err
 	}
 
+	// Finality depth is measured in DAA score, the block count of the past, not in blue score (see
+	// daascore.Of).
+	daaScore, err := daascore.Of(fm.databaseContext, stagingArea, fm.daaBlocksStore, blockHash, ghostdagData)
+	if err != nil {
+		return nil, err
+	}
 	finalityDepth := fm.finalityDepth
-	if ghostdagData.BlueScore() < finalityDepth {
-		log.Debugf("%s blue score lower then finality depth - returning genesis as finality point", blockHash)
+	if daaScore < finalityDepth {
+		log.Debugf("%s DAA score lower then finality depth - returning genesis as finality point", blockHash)
 		return fm.genesisHash, nil
 	}
 
@@ -114,7 +121,7 @@ func (fm *finalityManager) calculateFinalityPoint(stagingArea *model.StagingArea
 	if err != nil {
 		return nil, err
 	}
-	pruningPointGhostdagData, err := fm.ghostdagDataStore.Get(fm.databaseContext, stagingArea, pruningPoint, false)
+	pruningPointDAAScore, err := fm.daaBlocksStore.DAAScore(fm.databaseContext, stagingArea, pruningPoint)
 	if database.IsNotFoundError(err) {
 		log.Infof("calculateFinalityPoint failed to retrieve with %s\n", pruningPoint)
 		return nil, err
@@ -122,8 +129,8 @@ func (fm *finalityManager) calculateFinalityPoint(stagingArea *model.StagingArea
 	if err != nil {
 		return nil, err
 	}
-	if ghostdagData.BlueScore() < pruningPointGhostdagData.BlueScore()+finalityDepth {
-		log.Debugf("%s blue score less than finality distance over pruning point - returning virtual genesis as finality point", blockHash)
+	if daaScore < pruningPointDAAScore+finalityDepth {
+		log.Debugf("%s DAA score less than finality distance over pruning point - returning virtual genesis as finality point", blockHash)
 		return model.VirtualGenesisBlockHash, nil
 	}
 	isPruningPointOnChain, err := fm.dagTopologyManager.IsInSelectedParentChainOf(stagingArea, pruningPoint, blockHash)
@@ -150,8 +157,8 @@ func (fm *finalityManager) calculateFinalityPoint(stagingArea *model.StagingArea
 		current = pruningPoint
 	}
 
-	requiredBlueScore := ghostdagData.BlueScore() - finalityDepth
-	log.Debugf("%s's finality point is the one having the highest blue score lower then %d", blockHash, requiredBlueScore)
+	requiredDAAScore := daaScore - finalityDepth
+	log.Debugf("%s's finality point is the chain block having the highest DAA score lower then %d", blockHash, requiredDAAScore)
 
 	var next *externalapi.DomainHash
 	for {
@@ -159,11 +166,18 @@ func (fm *finalityManager) calculateFinalityPoint(stagingArea *model.StagingArea
 		if err != nil {
 			return nil, err
 		}
-		nextGHOSTDAGData, err := fm.ghostdagDataStore.Get(fm.databaseContext, stagingArea, next, false)
+		// A DAA score adds the whole merge set, so a merge set larger than the finality depth puts the
+		// required score above the selected parent's. The selected parent is then the newest chain block
+		// below it; the walk must not step onto the block itself, whose DAA data may not exist yet.
+		if next.Equal(blockHash) {
+			log.Debugf("%s's finality point is its selected parent %s", blockHash, current)
+			return current, nil
+		}
+		nextDAAScore, err := fm.daaBlocksStore.DAAScore(fm.databaseContext, stagingArea, next)
 		if err != nil {
 			return nil, err
 		}
-		if nextGHOSTDAGData.BlueScore() >= requiredBlueScore {
+		if nextDAAScore >= requiredDAAScore {
 			log.Debugf("%s's finality point is %s", blockHash, current)
 			return current, nil
 		}

@@ -195,7 +195,7 @@ func TestArePruningPointsInValidChain(t *testing.T) {
 		"an entry scored below the one before it")
 }
 
-// TestIsValidPruningPointScoredAboveTheTip pins the depth check against a pruning point whose stored blue score is
+// TestIsValidPruningPointScoredAboveTheTip pins the depth check against a pruning point whose stored DAA score is
 // above the headers selected tip's. Subtracting the scores as uint64 wrapped around to a huge depth and passed it.
 func TestIsValidPruningPointScoredAboveTheTip(t *testing.T) {
 	tc, chain, teardown := pruningListTestChain(t, "TestIsValidPruningPointScoredAboveTheTip")
@@ -208,13 +208,7 @@ func TestIsValidPruningPointScoredAboveTheTip(t *testing.T) {
 		t.Fatalf("IsValidPruningPoint of a block 100 below the tip = %t, %v; want true", valid, err)
 	}
 
-	data, err := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), stagingArea, pruningPoint, false)
-	if err != nil {
-		t.Fatalf("GHOSTDAGDataStore.Get: %+v", err)
-	}
-	tc.GHOSTDAGDataStore().Stage(stagingArea, pruningPoint, externalapi.NewBlockGHOSTDAGData(1_000, data.BlueWork(),
-		data.SelectedParent(), data.MergeSetBlues(), data.MergeSetReds(), data.BluesAnticoneSizes(), data.DynamicK()),
-		false)
+	tc.DAABlocksStore().StageDAAScore(stagingArea, pruningPoint, 1_000)
 	valid, err = tc.PruningManager().IsValidPruningPoint(stagingArea, pruningPoint)
 	if err != nil {
 		t.Fatalf("IsValidPruningPoint: %+v", err)

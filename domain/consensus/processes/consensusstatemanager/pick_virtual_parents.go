@@ -67,7 +67,9 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 		candidates = append(candidates, candidatesHeap.Pop())
 	}
 
-	// prioritize half the blocks with highest blueWork and half with lowest, so the network will merge splits faster.
+	// Which other tips virtual merges is mining policy, not fork choice: the selected parent is fixed above, and no
+	// merged parent may outrank it (dropParentsThatOutrankSelectedParent). The candidates come off the traversal heap
+	// (blue work, then hash); taking half from each end merges both sides of a split sooner.
 	if len(candidates) >= int(maxBlockParents) {
 		// We already have the selectedParent, so we're left with csm.maxBlockParents-1.
 		maxParents := maxBlockParents - 1
@@ -281,8 +283,9 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 		return count, nil
 	}
 
-	// The pool holds the candidates not yet ruled out. DAGKnight chooses among them, as it will when
-	// virtual's GHOSTDAG data is computed; the blue-work heap only bounds how many it is shown at once.
+	// The pool holds the candidates not yet ruled out. DAGKnight chooses among all of them (a tournament when there
+	// are many, see chooseAmongVirtualCandidates), as it will when virtual's GHOSTDAG data is computed. The heap the
+	// candidates arrive in plays no part in the choice.
 	var pool []*externalapi.DomainHash
 	inPool := make(map[externalapi.DomainHash]struct{})
 	addToPool := func(hash *externalapi.DomainHash) {
@@ -299,7 +302,7 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 		addToPool(candidatesHeap.Pop())
 	}
 	// returnPoolToHeap hands the candidates that were not ruled out back to pickVirtualParents, which merges
-	// from them in blue work order.
+	// from them in the traversal heap's order (a mining policy, not a chain rule).
 	returnPoolToHeap := func() error {
 		for _, hash := range pool {
 			if err := candidatesHeap.Push(hash); err != nil {
@@ -391,29 +394,36 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 }
 
 // chooseAmongVirtualCandidates returns DAGKnight's chain-parent choice among the candidates that are not in the past of
-// another candidate, as GHOSTDAG makes it for a block with those parents. DAGKnight is shown at most
-// constants.MaxDAGKnightTips of them, the ones with the most blue work: each choice costs a DAGKnight call, and an
-// unhealthy network can leave hundreds of tips.
+// another candidate, as GHOSTDAG makes it for a block with those parents.
+//
+// An unhealthy network can leave hundreds of tips, and one DAGKnight choice over all of them is too expensive, so more
+// than constants.MaxDAGKnightTips candidates are decided by a DAGKnight tournament: sorted by hash, split into groups
+// of at most MaxDAGKnightTips, DAGKnight chooses in each group, and the group winners compete the same way until one
+// is left. Every candidate is seen by DAGKnight, and nothing but rank and the paper's tie-breaking decides a round.
+// DAGKnight's pairwise choices are not transitive, so with more than MaxDAGKnightTips candidates the winner can differ
+// from a single choice over all of them; the hash grouping makes it the same on every node. This is not a consensus
+// rule: virtual's GHOSTDAG then runs DAGKnight over virtual's parents, which never number more than MaxBlockParents.
 func (csm *consensusStateManager) chooseAmongVirtualCandidates(stagingArea *model.StagingArea,
 	candidates []*externalapi.DomainHash,
 ) (*externalapi.DomainHash, error) {
-	shown := candidates
-	if len(shown) > constants.MaxDAGKnightTips {
-		shown = append([]*externalapi.DomainHash(nil), candidates...)
-		ghostdagData := make(map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData, len(shown))
-		for _, hash := range shown {
-			gd, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, hash, false)
+	if len(candidates) <= constants.MaxDAGKnightTips {
+		return csm.ghostdagManager.ChooseSelectedParent(stagingArea, candidates...)
+	}
+	round := append([]*externalapi.DomainHash(nil), candidates...)
+	sort.Slice(round, func(i, j int) bool { return round[i].Less(round[j]) })
+	for len(round) > constants.MaxDAGKnightTips {
+		winners := make([]*externalapi.DomainHash, 0, (len(round)+constants.MaxDAGKnightTips-1)/constants.MaxDAGKnightTips)
+		for start := 0; start < len(round); start += constants.MaxDAGKnightTips {
+			group := round[start:min(start+constants.MaxDAGKnightTips, len(round))]
+			winner, err := csm.ghostdagManager.ChooseSelectedParent(stagingArea, group...)
 			if err != nil {
 				return nil, err
 			}
-			ghostdagData[*hash] = gd
+			winners = append(winners, winner)
 		}
-		sort.Slice(shown, func(i, j int) bool {
-			return csm.ghostdagManager.Less(shown[j], ghostdagData[*shown[j]], shown[i], ghostdagData[*shown[i]])
-		})
-		shown = shown[:constants.MaxDAGKnightTips]
+		round = winners
 	}
-	return csm.ghostdagManager.ChooseSelectedParent(stagingArea, shown...)
+	return csm.ghostdagManager.ChooseSelectedParent(stagingArea, round...)
 }
 
 // dropParentsThatOutrankSelectedParent removes from parents every block DAGKnight would choose over selectedParent
