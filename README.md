@@ -38,7 +38,7 @@ QuantumDAG (QDAG) has also a secondary goal: Reaching pure DAGknight implementat
 before launching mainnet. Because there won't be any historical block's that need blue work. 
 
 The code base is **QDAG**, a full node written in Go. It is a fork of
-[Hoosat Network](https://github.com/HoosatNetwork/HTND) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
+[Hoosat Network](https://github.com/HoosatNetwork/HTND) (which I founded and implemented partial DAGKnight/GhostDAG and ML-DSA-44 signatures) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
 [btcd](https://github.com/btcsuite/btcd).
 
 > [!WARNING]
