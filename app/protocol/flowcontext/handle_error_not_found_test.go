@@ -3,8 +3,8 @@ package flowcontext
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
 

@@ -1,9 +1,9 @@
 package blockprocessor
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/pkg/errors"
 )
 
@@ -31,7 +31,7 @@ func (bp *blockProcessor) validateAndInsertImportedPruningPoint(
 	return nil
 }
 
-// validateImportedPruningPointChain runs GDAG-006's two checks on a pruning point imported during IBD:
+// validateImportedPruningPointChain runs QDAG-006's two checks on a pruning point imported during IBD:
 //
 //   - IsValidPruningPoint: that the pruning point the peer gave us is the one our own headers imply.
 //     Without it, IBD adopts whatever pruning point the peer names.

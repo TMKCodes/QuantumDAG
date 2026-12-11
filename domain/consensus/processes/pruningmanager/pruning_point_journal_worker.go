@@ -7,11 +7,11 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	rawdb "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	rawdb "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 // ConfigureJournalWorker runs before any background goroutine. The on-disk marker
@@ -72,7 +72,7 @@ func ConfigureJournalWorker(manager model.PruningManager, prefix model.DBBucket,
 			// Journal phases need synced commits, so unfinished journal work cannot continue
 			// or be removed without the WAL.
 			return fmt.Errorf("%w: unfinished pruning point UTXO journal work (phase %s, index %d) needs it to "+
-				"finish; restart without GDAG_PEBBLE_DISABLE_WAL and GDAG_TEST_MODE", err, state.Phase, state.TargetIndex)
+				"finish; restart without QDAG_PEBBLE_DISABLE_WAL and QDAG_TEST_MODE", err, state.Phase, state.TargetIndex)
 		}
 		// Nothing journal-owned is in flight: the synchronous path used by nodes without the
 		// journal serves this run, including any legacy pending update.

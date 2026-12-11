@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 func hashesForRequestIBDBlocksTest(count int) []*externalapi.DomainHash {
@@ -16,7 +16,7 @@ func hashesForRequestIBDBlocksTest(count int) []*externalapi.DomainHash {
 	return hashes
 }
 
-// TestRequestIBDBlocksHashesCap is GDAG-115's regression test.
+// TestRequestIBDBlocksHashesCap is QDAG-115's regression test.
 //
 // RequestIBDBlocks had no element-count cap at all, unlike every other P2P list message
 // (MaxRequestRelayBlocksHashes covers RequestRelayBlocks). A legitimate request never exceeds
@@ -52,7 +52,7 @@ func TestRequestIBDBlocksHashesCap(t *testing.T) {
 			}
 
 			appMsg := &appmessage.MsgRequestIBDBlocks{Hashes: hashes}
-			wireMsg := &GDAGMessage_RequestIBDBlocks{}
+			wireMsg := &QDAGMessage_RequestIBDBlocks{}
 			err = wireMsg.fromAppMessage(appMsg)
 			if test.expectErr && err == nil {
 				t.Fatalf("fromAppMessage: expected an error for %d hashes, got none", test.count)

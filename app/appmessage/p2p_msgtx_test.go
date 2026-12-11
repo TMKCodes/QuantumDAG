@@ -11,12 +11,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/davecgh/go-spew/spew"
 )
 

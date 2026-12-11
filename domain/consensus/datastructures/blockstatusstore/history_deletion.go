@@ -1,9 +1,9 @@
 package blockstatusstore
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // StageStatusDirect writes blockHash's status into dbTx exactly as a staging shard

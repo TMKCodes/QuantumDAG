@@ -1,7 +1,7 @@
 package appmessage
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MaxRequestRelayBlocksHashes is the maximum number of hashes that can

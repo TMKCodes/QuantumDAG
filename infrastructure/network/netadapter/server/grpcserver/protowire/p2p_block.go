@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_Block) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_Block) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrap(errorNil, "GDAGMessage_Block is nil")
+		return nil, errors.Wrap(errorNil, "QDAGMessage_Block is nil")
 	}
 	return x.Block.toAppMessage()
 }
 
-func (x *GDAGMessage_Block) fromAppMessage(msgBlock *appmessage.MsgBlock) error {
+func (x *QDAGMessage_Block) fromAppMessage(msgBlock *appmessage.MsgBlock) error {
 	x.Block = new(BlockMessage)
 	return x.Block.fromAppMessage(msgBlock)
 }

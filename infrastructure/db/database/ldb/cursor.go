@@ -3,7 +3,7 @@ package ldb
 import (
 	"bytes"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 	"github.com/syndtr/goleveldb/leveldb/iterator"
 	"github.com/syndtr/goleveldb/leveldb/util"

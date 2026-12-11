@@ -8,14 +8,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/mine"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/rpc"
-	"github.com/QuantumDAG/GDAG/v2/util"
-	"github.com/QuantumDAG/GDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/mine"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/util/panics"
 	"github.com/pkg/errors"
 )
 
@@ -31,7 +31,7 @@ func startNode(name string, rpcAddress, listen, connect, profilePort, dataDir st
 	log.Infof("Data directory for %s is %s", name, dataDir)
 
 	args := []string{
-		"GDAG",
+		"QDAG",
 		common.NetworkCliArgumentFromNetParams(activeConfig().NetParams()),
 		"--appdir", dataDir,
 		"--logdir", dataDir,
@@ -120,7 +120,7 @@ func setupNodeWithRPC(name, listen, rpcListen, connect, profilePort, dataDir str
 func setupSyncee() (*rpc.Client, func(), error) {
 	const syncedProfilePort = "6061"
 
-	synceeDataDir, err := useDirOrCreateTemp(activeConfig().SynceeDataDirectory, "syncee-gdag-data-dir")
+	synceeDataDir, err := useDirOrCreateTemp(activeConfig().SynceeDataDirectory, "syncee-qdag-data-dir")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -132,7 +132,7 @@ func setupSyncee() (*rpc.Client, func(), error) {
 func setupSyncer() (*rpc.Client, func(), error) {
 	const syncerProfilePort = "6062"
 
-	syncerDataDir, err := useDirOrCreateTemp(activeConfig().SyncerDataDirectory, "syncer-gdag-data-dir")
+	syncerDataDir, err := useDirOrCreateTemp(activeConfig().SyncerDataDirectory, "syncer-qdag-data-dir")
 	if err != nil {
 		return nil, nil, err
 	}

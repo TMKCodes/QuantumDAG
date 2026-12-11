@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
-	"github.com/QuantumDAG/GDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/v2/version"
 	"google.golang.org/grpc"
 )
 

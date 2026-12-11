@@ -3,13 +3,13 @@ package rpchandlers
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/pkg/errors"
 )
 

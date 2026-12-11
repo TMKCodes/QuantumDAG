@@ -3,8 +3,8 @@ package common
 import (
 	"time"
 
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 
 	"github.com/pkg/errors"
 )

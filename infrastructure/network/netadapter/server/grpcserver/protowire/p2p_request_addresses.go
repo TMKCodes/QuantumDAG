@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_RequestAddresses) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_RequestAddresses) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_RequestAddresses is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_RequestAddresses is nil")
 	}
 	return x.RequestAddresses.toAppMessage()
 }
@@ -28,7 +28,7 @@ func (x *RequestAddressesMessage) toAppMessage() (appmessage.Message, error) {
 	}, nil
 }
 
-func (x *GDAGMessage_RequestAddresses) fromAppMessage(msgGetAddresses *appmessage.MsgRequestAddresses) error {
+func (x *QDAGMessage_RequestAddresses) fromAppMessage(msgGetAddresses *appmessage.MsgRequestAddresses) error {
 	x.RequestAddresses = &RequestAddressesMessage{
 		IncludeAllSubnetworks: msgGetAddresses.IncludeAllSubnetworks,
 		SubnetworkId:          domainSubnetworkIDToProto(msgGetAddresses.SubnetworkID),

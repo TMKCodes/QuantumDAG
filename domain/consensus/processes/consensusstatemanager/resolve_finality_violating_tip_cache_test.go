@@ -4,11 +4,11 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 )
 
 // TestResolveVirtualRepeatedlySkipsAKnownFinalityViolatingTip is the regression test for the

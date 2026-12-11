@@ -22,10 +22,10 @@ import (
 func Options(cacheSizeMiB int) *pebble.Options {
 	// ────────────────────────────────────────────────
 	// Bloom filter configuration
-	// 10 bits/key by default; GDAG_BLOOM_FILTER_LEVEL can override this (8–20).
+	// 10 bits/key by default; QDAG_BLOOM_FILTER_LEVEL can override this (8–20).
 	// ────────────────────────────────────────────────
 	bloomBitsPerKey := 10
-	if v := os.Getenv("GDAG_BLOOM_FILTER_LEVEL"); v != "" {
+	if v := os.Getenv("QDAG_BLOOM_FILTER_LEVEL"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 8 && n <= 20 {
 			bloomBitsPerKey = n
 		}
@@ -41,7 +41,7 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	)
 
 	memTableBytes := int64(defaultMemTableMB) << 20
-	if v := os.Getenv("GDAG_MEMTABLE_SIZE_MB"); v != "" {
+	if v := os.Getenv("QDAG_MEMTABLE_SIZE_MB"); v != "" {
 		if mb, err := strconv.Atoi(v); err == nil && mb > 16 {
 			memTableBytes = int64(mb) << 20
 		}
@@ -55,7 +55,7 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	}
 
 	memTableStopThreshold := defaultMemTablesBeforeStall
-	if v := os.Getenv("GDAG_MEMTABLE_STOP_THRESHOLD"); v != "" {
+	if v := os.Getenv("QDAG_MEMTABLE_STOP_THRESHOLD"); v != "" {
 		if n, err := strconv.Atoi(v); err == nil && n >= 2 {
 			memTableStopThreshold = n
 		}
@@ -75,7 +75,7 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	if baseFileSize > maxBaseFileSize {
 		baseFileSize = maxBaseFileSize
 	}
-	if v := os.Getenv("GDAG_BASE_FILE_SIZE_MB"); v != "" {
+	if v := os.Getenv("QDAG_BASE_FILE_SIZE_MB"); v != "" {
 		if mb, err := strconv.Atoi(v); err == nil && mb >= 16 {
 			baseFileSize = int64(mb) << 20
 		}
@@ -88,7 +88,7 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	if cacheSizeMiB > 0 {
 		cacheBytes = int64(cacheSizeMiB) << 20
 	}
-	if v := os.Getenv("GDAG_PEBBLE_CACHE_MB"); v != "" {
+	if v := os.Getenv("QDAG_PEBBLE_CACHE_MB"); v != "" {
 		if mb, err := strconv.Atoi(v); err == nil && mb > 256 {
 			cacheBytes = int64(mb) << 20
 		}
@@ -108,18 +108,18 @@ func Options(cacheSizeMiB int) *pebble.Options {
 
 		FlushSplitBytes: baseFileSize,
 
-		L0CompactionThreshold:     getEnvInt("GDAG_L0_COMPACTION_THRESHOLD", 8),      // was 16 → start here, try up to 128–256 if still building up
-		L0StopWritesThreshold:     getEnvInt("GDAG_L0_STOP_WRITES_THRESHOLD", 40),    // was 48 → must be >= L0CompactionThreshold; 200–500 range common in heavy-ingest
-		L0CompactionFileThreshold: getEnvInt("GDAG_L0_COMPACTION_FILE_THRESHOLD", 6), // was 16 → align with compaction trigger
+		L0CompactionThreshold:     getEnvInt("QDAG_L0_COMPACTION_THRESHOLD", 8),      // was 16 → start here, try up to 128–256 if still building up
+		L0StopWritesThreshold:     getEnvInt("QDAG_L0_STOP_WRITES_THRESHOLD", 40),    // was 48 → must be >= L0CompactionThreshold; 200–500 range common in heavy-ingest
+		L0CompactionFileThreshold: getEnvInt("QDAG_L0_COMPACTION_FILE_THRESHOLD", 6), // was 16 → align with compaction trigger
 
 		TargetFileSizes: cappedTargetFileSizes(baseFileSize, maxTargetFileSize(baseFileSize)),
 
 		MaxManifestFileSize: 128 << 20,
-		MaxOpenFiles:        getEnvInt("GDAG_PEBBLE_MAX_OPEN_FILES", 40860),
+		MaxOpenFiles:        getEnvInt("QDAG_PEBBLE_MAX_OPEN_FILES", 40860),
 
 		// WAL is not needed for integration tests and disabling it avoids WAL
 		// rotation paths that can be problematic under constrained CI environments.
-		DisableWAL: envBool("GDAG_PEBBLE_DISABLE_WAL") || envBool("GDAG_TEST_MODE"),
+		DisableWAL: envBool("QDAG_PEBBLE_DISABLE_WAL") || envBool("QDAG_TEST_MODE"),
 		// WALBytesPerSync: 4 << 20,
 		// BytesPerSync:    4 << 20,
 
@@ -172,7 +172,7 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	}
 
 	// Optional: enable flush splitting
-	// if envBool("GDAG_PEBBLE_DISABLE_FLUSH_SPLIT") {
+	// if envBool("QDAG_PEBBLE_DISABLE_FLUSH_SPLIT") {
 	// 	opts.FlushSplitBytes = baseFileSize
 	// }
 
@@ -181,22 +181,22 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	// ────────────────────────────────────────────────
 
 	// How many L0 compactions can run concurrently
-	opts.Experimental.L0CompactionConcurrency = getEnvInt("GDAG_L0_COMPACTION_CONCURRENCY", 2)
+	opts.Experimental.L0CompactionConcurrency = getEnvInt("QDAG_L0_COMPACTION_CONCURRENCY", 2)
 
 	// Trigger extra compaction workers when debt (pending bytes) is high
-	// opts.Experimental.CompactionDebtConcurrency = uint64(getEnvInt("GDAG_COMPACTION_DEBT_CONCURRENCY_GB", 8)) << 30
+	// opts.Experimental.CompactionDebtConcurrency = uint64(getEnvInt("QDAG_COMPACTION_DEBT_CONCURRENCY_GB", 8)) << 30
 
 	// Read-triggered compactions are enabled: EnsureDefaults replaces rate 0 with 16,000.
 	// Sampling multiplier 2 samples more frequently than Pebble's default of 16.
 	opts.Experimental.ReadCompactionRate = 0
 	opts.Experimental.ReadSamplingMultiplier = 2
 
-	// if v := os.Getenv("GDAG_READ_COMPACTION_RATE_KB"); v != "" {
+	// if v := os.Getenv("QDAG_READ_COMPACTION_RATE_KB"); v != "" {
 	// 	if kb, err := strconv.Atoi(v); err == nil && kb > 0 {
 	// 		opts.Experimental.ReadCompactionRate = int64(kb) << 10
 	// 	}
 	// }
-	// if v := os.Getenv("GDAG_READ_SAMPLING_MULTIPLIER"); v != "" {
+	// if v := os.Getenv("QDAG_READ_SAMPLING_MULTIPLIER"); v != "" {
 	// 	if m, err := strconv.Atoi(v); err == nil && m >= 1 {
 	// 		opts.Experimental.ReadSamplingMultiplier = int64(m)
 	// 	}
@@ -212,8 +212,8 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	// Optional detailed event logging (useful for tuning & debugging)
 	// Logging (optional)
 	// ────────────────────────────────────────────────
-	if envBool("GDAG_PEBBLE_LOG_EVENTS") {
-		minDurMs := getEnvInt("GDAG_PEBBLE_LOG_EVENTS_MIN_MS", 250)
+	if envBool("QDAG_PEBBLE_LOG_EVENTS") {
+		minDurMs := getEnvInt("QDAG_PEBBLE_LOG_EVENTS_MIN_MS", 250)
 		minDuration := time.Duration(minDurMs) * time.Millisecond
 
 		opts.Logger = pebbleLoggerAdapter{}
@@ -242,11 +242,11 @@ func Options(cacheSizeMiB int) *pebble.Options {
 // until compactions rewrite them.
 const defaultMaxTargetFileSize = 256 << 20
 
-// maxTargetFileSize returns the cap on target file sizes, GDAG_MAX_FILE_SIZE_MB if set, never below the
+// maxTargetFileSize returns the cap on target file sizes, QDAG_MAX_FILE_SIZE_MB if set, never below the
 // base file size.
 func maxTargetFileSize(baseFileSize int64) int64 {
 	maxSize := int64(defaultMaxTargetFileSize)
-	if mb := getEnvInt("GDAG_MAX_FILE_SIZE_MB", 0); mb > 0 {
+	if mb := getEnvInt("QDAG_MAX_FILE_SIZE_MB", 0); mb > 0 {
 		maxSize = int64(mb) << 20
 	}
 	return max(maxSize, baseFileSize)

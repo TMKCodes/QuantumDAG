@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 // writesAfterCloseDB counts writes made after Close instead of passing them to Pebble, which panics on them.

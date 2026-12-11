@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_GetMempoolEntryRequest) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetMempoolEntryRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetMempoolEntryRequest is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetMempoolEntryRequest is nil")
 	}
 	return x.GetMempoolEntryRequest.toAppMessage()
 }
 
-func (x *GDAGMessage_GetMempoolEntryRequest) fromAppMessage(message *appmessage.GetMempoolEntryRequestMessage) error {
+func (x *QDAGMessage_GetMempoolEntryRequest) fromAppMessage(message *appmessage.GetMempoolEntryRequestMessage) error {
 	x.GetMempoolEntryRequest = &GetMempoolEntryRequestMessage{
 		TxId:                  message.TxID,
 		IncludeOrphanPool:     message.IncludeOrphanPool,
@@ -32,14 +32,14 @@ func (x *GetMempoolEntryRequestMessage) toAppMessage() (appmessage.Message, erro
 	}, nil
 }
 
-func (x *GDAGMessage_GetMempoolEntryResponse) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetMempoolEntryResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetMempoolEntryResponse is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetMempoolEntryResponse is nil")
 	}
 	return x.GetMempoolEntryResponse.toAppMessage()
 }
 
-func (x *GDAGMessage_GetMempoolEntryResponse) fromAppMessage(message *appmessage.GetMempoolEntryResponseMessage) error {
+func (x *QDAGMessage_GetMempoolEntryResponse) fromAppMessage(message *appmessage.GetMempoolEntryResponseMessage) error {
 	var rpcErr *RPCError
 	if message.Error != nil {
 		rpcErr = &RPCError{Message: message.Error.Message}

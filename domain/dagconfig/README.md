@@ -2,11 +2,11 @@ dagconfig
 ========
 
 [![ISC License](http://img.shields.io/badge/license-ISC-blue.svg)](https://choosealicense.com/licenses/isc/)
-[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/QuantumDAG/GDAG/dagconfig)
+[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/QuantumDAG/QDAG/dagconfig)
 
 Package dagconfig defines DAG configuration parameters for the standard
-GDAG networks and provides the ability for callers to define their own custom
-GDAG networks.
+QDAG networks and provides the ability for callers to define their own custom
+QDAG networks.
 
 ## Sample Use
 
@@ -18,8 +18,8 @@ import (
 	"fmt"
 	"log"
 
-	"github.com/QuantumDAG/GDAG/util"
-	"github.com/QuantumDAG/GDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 var testnet = flag.Bool("testnet", false, "operate on the testnet QuantumDAG network")

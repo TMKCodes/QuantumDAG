@@ -4,12 +4,12 @@ import (
 	"container/heap"
 	"sort"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/util/staging"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
 	"github.com/pkg/errors"
 )
 
@@ -772,7 +772,7 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	// every IBD round ends by calling ResolveVirtual - skipped it entirely, so a DAGKnight-ordered
 	// pending tip with LESS blue work than the current selected parent still became virtual's selected
 	// parent unconditionally, moving virtual off a heavier valid chain with no reorg backing it. See
-	// GDAG-211.
+	// QDAG-211.
 	pendingTipIsNewSelectedParent, err := csm.isNewSelectedTip(readStagingArea, pendingTip, previousVirtualSelectedParent)
 	if err != nil {
 		return nil, false, err

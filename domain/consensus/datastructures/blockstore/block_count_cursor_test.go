@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 )
 
 type failedRecountReader struct {

@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
 )
 
 type databasePrepareFunc func(t *testing.T, testName string) (db database.Database, name string, teardownFunc func())

@@ -19,7 +19,7 @@ type Config struct {
 	// GitHubOwner is the GitHub repository owner (default: QuantumDAG)
 	GitHubOwner string
 
-	// GitHubRepo is the GitHub repository name (default: GDAG)
+	// GitHubRepo is the GitHub repository name (default: QDAG)
 	GitHubRepo string
 
 	// UpdateChannel determines which releases to consider:
@@ -73,7 +73,7 @@ func DefaultConfig() *Config {
 		Enabled:          false,
 		CheckInterval:    24 * time.Hour,
 		GitHubOwner:      "QuantumDAG",
-		GitHubRepo:       "GDAG",
+		GitHubRepo:       "QDAG",
 		UpdateChannel:    "stable",
 		AutoDownload:     false,
 		AutoInstall:      false,
@@ -83,7 +83,7 @@ func DefaultConfig() *Config {
 		GitHubToken:      "",
 		AutoReportIssues: false,
 
-		// No key ships here, and unverified installs are never a default (GDAG-162).
+		// No key ships here, and unverified installs are never a default (QDAG-162).
 		ReleasePublicKey:       "",
 		AllowUnverifiedInstall: false,
 	}

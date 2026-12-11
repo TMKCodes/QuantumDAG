@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
 )
 
 func TestAddressExchange(t *testing.T) {

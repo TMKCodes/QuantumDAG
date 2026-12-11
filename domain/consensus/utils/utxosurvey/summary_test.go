@@ -15,7 +15,7 @@ func TestSummarizeEmptyRunSaysSoWithoutClaimingCleanliness(t *testing.T) {
 	// A survey that was never switched on and a sync in which nothing failed produce the same empty
 	// file. Reporting the second when it was the first would end the investigation on a false result.
 	rendered := summary.String()
-	if !strings.Contains(rendered, "GDAG_UTXO_SURVEY") {
+	if !strings.Contains(rendered, "QDAG_UTXO_SURVEY") {
 		t.Errorf("an empty summary must warn that it may mean the survey was never enabled, got:\n%s", rendered)
 	}
 }
@@ -756,7 +756,7 @@ func TestSummarizeTellsAHealthyRunFromAnUnwatchedOne(t *testing.T) {
 	}
 
 	unwatched := Summarize(nil)
-	if !strings.Contains(unwatched.String(), "GDAG_UTXO_SURVEY") {
+	if !strings.Contains(unwatched.String(), "QDAG_UTXO_SURVEY") {
 		t.Error("an empty file with no checkpoints must still warn that the survey may never have run")
 	}
 	if strings.Contains(unwatched.String(), "this is not silence") {

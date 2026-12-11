@@ -4,14 +4,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/addressexchange"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/addressexchange"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 type fakeReceiveAddressesContext struct{}

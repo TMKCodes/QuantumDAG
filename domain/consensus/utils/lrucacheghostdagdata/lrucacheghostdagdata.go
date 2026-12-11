@@ -1,7 +1,7 @@
 package lrucacheghostdagdata
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // lruKey identifies a cache entry (hash + trusted flag)

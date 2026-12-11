@@ -12,8 +12,8 @@ privately.
 
 Include:
 
-- the affected component (`gdag`, `gdagwallet`, `gdagminer`, `gdagctl` or a library package)
-- the version (`gdag --version`)
+- the affected component (`qdag`, `qdagwallet`, `qdagminer`, `qdagctl` or a library package)
+- the version (`qdag --version`)
 - steps to reproduce, or a proof of concept
 - the impact you expect: consensus split, crash, fund loss, key exposure, denial of service
 

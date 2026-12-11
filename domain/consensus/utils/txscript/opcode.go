@@ -10,11 +10,11 @@ import (
 	"encoding/binary"
 	"fmt"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 
 	"golang.org/x/crypto/blake2b"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
 	"github.com/kaspanet/go-secp256k1"
 )

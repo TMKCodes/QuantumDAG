@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // TestCoinbasePayloadRoundTrip pins that a serialized coinbase payload, including its entropy prefix, parses back to

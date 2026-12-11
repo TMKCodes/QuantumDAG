@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // blockingRequestHandler replaces the GetBlockCount handler with one that runs until release is closed, and the
@@ -55,7 +55,7 @@ func TestShutdownWaitsForRunningRequestHandlers(t *testing.T) {
 	}()
 	<-started
 
-	// What gdagApp.main does on shutdown: ComponentManager.Stop, which stops the request handlers, then closes the
+	// What qdagApp.main does on shutdown: ComponentManager.Stop, which stops the request handlers, then closes the
 	// database.
 	stopped := make(chan bool, 1)
 	databaseClosed := make(chan struct{})

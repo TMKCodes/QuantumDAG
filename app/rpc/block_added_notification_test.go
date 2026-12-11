@@ -4,13 +4,13 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // missingBlockConsensus reports every block as absent, which is what the live consensus does for a
@@ -33,7 +33,7 @@ func (missingBlockDomain) Consensus() externalapi.Consensus { return missingBloc
 
 func (missingBlockDomain) MiningManager() miningmanager.MiningManager { return nil }
 
-// TestBlockAddedNotificationSurvivesAnUndescribableBlock is GDAG-225's regression test.
+// TestBlockAddedNotificationSurvivesAnUndescribableBlock is QDAG-225's regression test.
 //
 // notifyBlockAddedToDAG used to return the error from PopulateRPCBlockWithVerboseData to
 // initConsensusEventsHandler, which panics on it - and since that handler runs on a spawned

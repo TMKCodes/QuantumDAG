@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 

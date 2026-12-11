@@ -5,7 +5,7 @@
 package appmessage
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MsgRequestAnticone implements the Message interface and represents a quantumdag

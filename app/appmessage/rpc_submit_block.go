@@ -1,7 +1,7 @@
 package appmessage
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // SubmitBlockRequestMessage is an appmessage corresponding to
@@ -66,7 +66,7 @@ func NewSubmitBlockResponseMessage() *SubmitBlockResponseMessage {
 	return &SubmitBlockResponseMessage{}
 }
 
-// RPCBlock is a gdag block representation meant to be
+// RPCBlock is a qdag block representation meant to be
 // used over RPC
 type RPCBlock struct {
 	Header       *RPCBlockHeader
@@ -74,7 +74,7 @@ type RPCBlock struct {
 	VerboseData  *RPCBlockVerboseData
 }
 
-// RPCBlockHeader is a gdag block header representation meant to be
+// RPCBlockHeader is a qdag block header representation meant to be
 // used over RPC
 type RPCBlockHeader struct {
 	Version              uint32

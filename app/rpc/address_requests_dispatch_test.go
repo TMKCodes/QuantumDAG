@@ -4,15 +4,15 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // TestAddressIndexRequestDoesNotHoldUpOtherRequestsFromTheSameClient pins that a slow address-index request does not
 // hold up a client's other requests. A client's requests used to be handled one at a time, and since the address-index
 // RPCs check every coin of an address against virtual's UTXO set, a balance query for a mining pool's address ran for
-// minutes on gdag5 on 2026-09-15 while the same client's GetBlockTemplate and SubmitBlock requests waited behind it, and
+// minutes on qdag5 on 2026-09-15 while the same client's GetBlockTemplate and SubmitBlock requests waited behind it, and
 // mining stopped.
 func TestAddressIndexRequestDoesNotHoldUpOtherRequestsFromTheSameClient(t *testing.T) {
 	release := make(chan struct{})

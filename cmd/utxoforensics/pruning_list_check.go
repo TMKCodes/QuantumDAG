@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 // gateVerdict is what one of the gated checks would make of this datadir: PASS and FAIL are the
@@ -30,7 +30,7 @@ func gateError(format string, args ...any) gateVerdict {
 }
 
 // pruningListCheck runs, read-only, the two checks dagconfig.ValidateIBDPruningListVersion turns on for an
-// imported pruning point (GDAG-006): pruningManager.IsValidPruningPoint on the current pruning point and
+// imported pruning point (QDAG-006): pruningManager.IsValidPruningPoint on the current pruning point and
 // pruningManager.ArePruningPointsInValidChain on the newest end of the stored list. Both are reproduced step for step
 // against this datadir's stores, including the order they read data in, so the verdict is what the gate would return
 // here and, when it is not PASS, the step and block where it stops.
@@ -43,7 +43,7 @@ func gateError(format string, args ...any) gateVerdict {
 // all the way to genesis, with no tolerance for skipped indices. It is not what the gate runs; it shows
 // how far the list lines up with the headers when nothing is tolerated.
 func pruningListCheck(s *stores, sa *model.StagingArea, params *dagconfig.Params) (pruningListVerdicts, error) {
-	fmt.Printf("\n=== pruning point list check (GDAG-006)\n")
+	fmt.Printf("\n=== pruning point list check (QDAG-006)\n")
 
 	pruningPoint, err := s.pruning.PruningPoint(s.db, sa)
 	if err != nil {

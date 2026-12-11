@@ -1,8 +1,8 @@
 package consensusstatemanager
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 func (csm *consensusStateManager) isViolatingFinality(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
@@ -59,7 +59,7 @@ func (csm *consensusStateManager) isViolatingFinality(stagingArea *model.Staging
 		// On IBD it's pretty normal to get blocks in the anticone of the pruning
 		// point, so we don't notify on cases when the pruning point is in the future
 		// of the finality point.
-		log.Debugf("Block %s violates finality, but gdag is currently doing IBD, so this is normal", blockHash)
+		log.Debugf("Block %s violates finality, but qdag is currently doing IBD, so this is normal", blockHash)
 		return true, false, nil
 	}
 	log.Debugf("Block %s does not violate finality", blockHash)

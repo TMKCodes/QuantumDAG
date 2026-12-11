@@ -1,14 +1,14 @@
 package consensusstatemanager
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/util/math"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/math"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
 )
 
 func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingArea, tips []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
@@ -73,7 +73,7 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 	// Different candidate tips' merge-set BFS (inside mergeSetIncrease) walk the same shared DAG and
 	// visit heavily overlapping ancestors on a DAG with many tips - a live CPU profile showed this
 	// exact reachability check (IsAncestorOfAny, called once per BFS-visited node) as the largest
-	// single cost in block processing while nearly synced. See GDAG-215.
+	// single cost in block processing while nearly synced. See QDAG-215.
 	knownPastOfSelectedVirtualParents := hashset.New()
 
 	// First condition implies that no point in searching since limit was already reached

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/syndtr/goleveldb/leveldb/iterator"
 )
 

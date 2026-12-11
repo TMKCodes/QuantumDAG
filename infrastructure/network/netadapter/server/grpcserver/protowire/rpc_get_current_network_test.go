@@ -7,11 +7,11 @@ import (
 	"runtime/debug"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"google.golang.org/protobuf/proto"
 )
 
-const getCurrentNetworkChildEnv = "GDAG_TEST_GET_CURRENT_NETWORK_CHILD"
+const getCurrentNetworkChildEnv = "QDAG_TEST_GET_CURRENT_NETWORK_CHILD"
 
 // TestGetCurrentNetworkResponseToAppMessage converts a GetCurrentNetworkResponse received from the
 // wire. The P2P and RPC receive loops (and rpcclient) call ToAppMessage on every incoming message,
@@ -36,13 +36,13 @@ func TestGetCurrentNetworkResponseToAppMessage(t *testing.T) {
 }
 
 func convertGetCurrentNetworkResponse(t *testing.T) {
-	wire, err := proto.Marshal(&GDAGMessage{Payload: &GDAGMessage_GetCurrentNetworkResponse{
+	wire, err := proto.Marshal(&QDAGMessage{Payload: &QDAGMessage_GetCurrentNetworkResponse{
 		GetCurrentNetworkResponse: &GetCurrentNetworkResponseMessage{CurrentNetwork: "quantumdag-mainnet"},
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	received := &GDAGMessage{}
+	received := &QDAGMessage{}
 	if err := proto.Unmarshal(wire, received); err != nil {
 		t.Fatal(err)
 	}

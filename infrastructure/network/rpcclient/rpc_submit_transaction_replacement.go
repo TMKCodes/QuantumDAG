@@ -3,7 +3,7 @@ package rpcclient
 import (
 	"strings"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 )
 
 // SubmitTransactionReplacement sends an RPC request respective to the function's name and returns the RPC server's response.

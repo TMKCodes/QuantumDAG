@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 // Faults apply only to the isolated read view, never foreground validation. The old
@@ -213,8 +213,8 @@ func newPP42PhaseNode(t *testing.T, cfg *consensus.Config, hook func(string)) (*
 	t.Helper()
 	cfg.DisableDifficultyAdjustment = true
 	cfg.PruningLegacyFixture = true
-	t.Setenv("GDAG_TEST_MODE", "0")
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("QDAG_TEST_MODE", "0")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
 
 	dir := t.TempDir()
 	if override := os.Getenv("PP42_NODE_CRASH_DIR"); override != "" {
@@ -1278,7 +1278,7 @@ func TestPP42ActualOldBinaryAfterUnfinishedJob(t *testing.T) {
 	}
 }
 
-// The --prepare-downgrade entry point (consensus.PrepareDowngrade, which gdag calls
+// The --prepare-downgrade entry point (consensus.PrepareDowngrade, which qdag calls
 // with its own config and active prefix) runs directly on a database killed inside a
 // job, with no prior reopen, then the actual pinned old implementation runs on it.
 func TestPP42PrepareDowngradeEntryPoint(t *testing.T) {

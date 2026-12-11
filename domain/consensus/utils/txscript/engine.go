@@ -8,10 +8,10 @@ import (
 	"fmt"
 	"math"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 )
 

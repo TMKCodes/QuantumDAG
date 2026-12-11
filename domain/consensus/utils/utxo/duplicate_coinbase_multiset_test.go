@@ -3,10 +3,10 @@ package utxo
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 )
 
 func coinbaseTransaction(value uint64) *externalapi.DomainTransaction {
@@ -204,7 +204,7 @@ func TestMultisetSkipsACoinHeldOnlyInTheBase(t *testing.T) {
 
 // TestMultisetRestampsWhenDAADiffers: addEntry keeps the incoming BlockDAAScore when the same coin
 // is already held under a different stamp. The multiset must Remove(old)+Add(new) or the table and
-// the commitment disagree (GDAG-005-shaped drift).
+// the commitment disagree (QDAG-005-shaped drift).
 func TestMultisetRestampsWhenDAADiffers(t *testing.T) {
 	const oldDAA, newDAA = uint64(400), uint64(500)
 	coinbase := coinbaseTransaction(100)

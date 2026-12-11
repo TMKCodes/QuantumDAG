@@ -4,10 +4,10 @@ import (
 	"os"
 	"sync/atomic"
 
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/rpc"
-	"github.com/QuantumDAG/GDAG/v2/util/panics"
-	"github.com/QuantumDAG/GDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/v2/util/profiling"
 	"github.com/pkg/errors"
 )
 

@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )

@@ -9,10 +9,10 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
 // mustParseShortForm parses the passed short form script and returns the

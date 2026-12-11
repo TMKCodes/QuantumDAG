@@ -6,14 +6,14 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 
@@ -152,7 +152,7 @@ func stageHeadersProofSync(t *testing.T, factory consensus.Factory, cfg *consens
 	return syncee, teardown
 }
 
-// TestPruningPointOfAnOrderedSyncMeetsTheChain pins the acceptance guard of GDAG-196 on a real consensus:
+// TestPruningPointOfAnOrderedSyncMeetsTheChain pins the acceptance guard of QDAG-196 on a real consensus:
 // a headers-proof sync that inserts the pruning point anticone parent-first, as the IBD flow does, puts
 // the pruning point on the selected chain of both the syncer's tip and this node's own headers tip, so
 // the guard the IBD flow runs before committing accepts it. The children-first order that used to leave

@@ -1,8 +1,8 @@
 package app
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/jessevdk/go-flags"
 	"testing"
 )

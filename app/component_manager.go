@@ -6,26 +6,26 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc"
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/muhashjournal"
-	"github.com/QuantumDAG/GDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/autoupdate"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	infrastructuredatabase "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/connmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/signal"
-	"github.com/QuantumDAG/GDAG/v2/util"
-	"github.com/QuantumDAG/GDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhashjournal"
+	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/autoupdate"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	infrastructuredatabase "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/connmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/util/panics"
 	"github.com/pkg/errors"
 )
 
@@ -83,7 +83,7 @@ func mergedAndValidatedFrozenAddresses(defaults, extra []string, prefix util.Bec
 	return append(defaults, extra...), nil
 }
 
-// ComponentManager is a wrapper for all the gdag services
+// ComponentManager is a wrapper for all the qdag services
 type ComponentManager struct {
 	cfg               *config.Config
 	addressManager    *addressmanager.AddressManager
@@ -96,14 +96,14 @@ type ComponentManager struct {
 	started, shutdown int32
 }
 
-// Start launches all the gdag services.
+// Start launches all the qdag services.
 func (a *ComponentManager) Start() {
 	// Already started?
 	if atomic.AddInt32(&a.started, 1) != 1 {
 		return
 	}
 
-	log.Trace("Starting gdag")
+	log.Trace("Starting qdag")
 
 	err := a.netAdapter.Start()
 	if err != nil {
@@ -129,16 +129,16 @@ const rpcRequestHandlersTimeout = 20 * time.Second
 // are still running.
 var stopRPCRequestHandlers = (*rpc.Manager).StopRequestHandlers
 
-// Stop gracefully shuts down all the gdag services. It reports whether they all finished; if not, goroutines
+// Stop gracefully shuts down all the qdag services. It reports whether they all finished; if not, goroutines
 // may still be using the database, and the caller must not close it.
 func (a *ComponentManager) Stop() bool {
 	// Make sure this only happens once.
 	if atomic.AddInt32(&a.shutdown, 1) != 1 {
-		log.Infof("gdag is already in the process of shutting down")
+		log.Infof("qdag is already in the process of shutting down")
 		return false
 	}
 
-	log.Warnf("gdag shutting down")
+	log.Warnf("qdag shutting down")
 
 	// Stop the auto-updater first
 	if a.updater != nil {
@@ -325,7 +325,7 @@ func NewComponentManager(cfg *config.Config, db infrastructuredatabase.Database,
 			Enabled:          bool(cfg.AutoUpdateEnabled),
 			CheckInterval:    cfg.AutoUpdateCheckInterval,
 			GitHubOwner:      "QuantumDAG",
-			GitHubRepo:       "GDAG",
+			GitHubRepo:       "QDAG",
 			UpdateChannel:    cfg.AutoUpdateChannel,
 			AutoDownload:     bool(cfg.AutoUpdateDownload),
 			AutoInstall:      bool(cfg.AutoUpdateInstall),

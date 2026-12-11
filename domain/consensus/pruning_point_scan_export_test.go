@@ -3,7 +3,7 @@ package consensus
 import (
 	"context"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // ScanPruningPointUTXOSetForTest runs one scan synchronously so tests can inspect

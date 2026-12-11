@@ -1,11 +1,11 @@
 package mempool
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/util"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 const (
@@ -49,7 +49,7 @@ const (
 
 	// defaultInputMinAgeDAAScore is how many DAA score units old every input must be - counted after
 	// consensus coinbase maturity for a coinbase input - before this node accepts or relays a transaction
-	// spending it. It matches gdagwallet's inputMinAgeDAAScore. See checkInputMinAge.
+	// spending it. It matches qdagwallet's inputMinAgeDAAScore. See checkInputMinAge.
 	defaultInputMinAgeDAAScore uint64 = 1000
 )
 

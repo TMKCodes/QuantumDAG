@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"sort"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
 )
 
 func (mp *mempool) validateAndInsertTransactionReplacement(transaction *externalapi.DomainTransaction, isHighPriority bool) (

@@ -1,7 +1,7 @@
 package winservice
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/btcsuite/winsvc/svc"
 )
 

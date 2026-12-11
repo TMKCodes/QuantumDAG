@@ -66,11 +66,11 @@ func TestIsValidJSONObjectOptimized(t *testing.T) {
   "type": "poll_create",
   "v": 1,
   "title": "Transaction Fee Adjustment Vote",
-  "description": "Should we increase the platform fee to 1 GDAG?",
+  "description": "Should we increase the platform fee to 1 QDAG?",
   "options": [
-    "Yes, increase to 1 GDAG",
-    "No, keep at 0.0001 GDAG",
-    "Increase to 0.5 GDAG (middle ground)"
+    "Yes, increase to 1 QDAG",
+    "No, keep at 0.0001 QDAG",
+    "Increase to 0.5 QDAG (middle ground)"
   ],
   "startDate": 1760355780000,
   "endDate": 1760788800000,
@@ -86,8 +86,8 @@ func TestIsValidJSONObjectOptimized(t *testing.T) {
 			input: []byte(`{
   "type": "poll_create",
   "v": 1,
-  "title": "[GDAG] Should Tonto stop addressing FUD? ",
-  "description": "We have our GDAG voting platform and every person who is spreading FUD can instead come here to create polls to see what GDAG community thinks about their opinions. ",
+  "title": "[QDAG] Should Tonto stop addressing FUD? ",
+  "description": "We have our QDAG voting platform and every person who is spreading FUD can instead come here to create polls to see what QDAG community thinks about their opinions. ",
   "options": [
     "Whatever, don't really care.",
     "Yes! Tell them to voice their opinions here and stop addressing the FUD.",
@@ -373,11 +373,11 @@ func TestDataTransactionPayloadValidation(t *testing.T) {
   "type": "poll_create",
   "v": 1,
   "title": "Transaction Fee Adjustment Vote",
-  "description": "Should we increase the platform fee to 1 GDAG?",
+  "description": "Should we increase the platform fee to 1 QDAG?",
   "options": [
-    "Yes, increase to 1 GDAG",
-    "No, keep at 0.0001 GDAG",
-    "Increase to 0.5 GDAG (middle ground)"
+    "Yes, increase to 1 QDAG",
+    "No, keep at 0.0001 QDAG",
+    "Increase to 0.5 QDAG (middle ground)"
   ],
   "startDate": 1760355780000,
   "endDate": 1760788800000,

@@ -4,10 +4,10 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	rawdb "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	rawdb "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 type failingSnapshotBackend struct {

@@ -9,17 +9,17 @@ import (
 	"math"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/pkg/errors"
 )
 
@@ -218,7 +218,7 @@ func TestCheckTransactionStandardInIsolation(t *testing.T) {
 		t.Fatalf("PayToAddrScript: unexpected error: %v", err)
 	}
 	dummyTxOut := externalapi.DomainTransactionOutput{
-		Value:           100000000, // 1 GDAG
+		Value:           100000000, // 1 QDAG
 		ScriptPublicKey: dummyScriptPublicKey,
 	}
 

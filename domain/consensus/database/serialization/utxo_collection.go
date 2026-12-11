@@ -1,9 +1,9 @@
 package serialization
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
 func utxoCollectionToDBUTXOCollection(utxoCollection externalapi.UTXOCollection, buffer *memory.Block[*DbUtxoCollectionItem]) ([]*DbUtxoCollectionItem, *memory.Block[*DbUtxoCollectionItem], error) {

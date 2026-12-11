@@ -4,10 +4,10 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/pkg/errors"
 )
 
@@ -120,7 +120,7 @@ func buildBoundaryTestCSM(t *testing.T) (csm *consensusStateManager, pruningPoin
 	return csm, pruningPoint, boundaryBlock, healthyBlock, healthyBlockParent
 }
 
-// TestBlockInheritsKnownUTXOCommitmentOffsetCoversTheBoundaryBlock is GDAG-208's fix option 1: the
+// TestBlockInheritsKnownUTXOCommitmentOffsetCoversTheBoundaryBlock is QDAG-208's fix option 1: the
 // very first block above an imported pruning point has nothing to inherit an offset from except the
 // pruning point itself, and the pruning point's own multiset was already checked against its own
 // header at import time - so signal 2 (selected parent's multiset vs its header) is structurally
@@ -140,7 +140,7 @@ func TestBlockInheritsKnownUTXOCommitmentOffsetCoversTheBoundaryBlock(t *testing
 	}
 }
 
-// TestConfirmBaselineOffsetMakesUTXOSetHealthHonest is GDAG-208's fix option 2: once the boundary
+// TestConfirmBaselineOffsetMakesUTXOSetHealthHonest is QDAG-208's fix option 2: once the boundary
 // block has demonstrably failed its own commitment check, UTXOSetHealth (and so GetInfo's
 // IsUtxoSetVerified) must stop reporting the baseline as verified, even though the pruning point's
 // own stored multiset still hashes correctly against its own header - that hash alone cannot tell

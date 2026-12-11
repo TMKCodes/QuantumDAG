@@ -7,14 +7,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
 
@@ -334,7 +334,7 @@ func acceptedFee(txAcceptance *externalapi.TransactionAcceptanceData) uint64 {
 
 // calcMergedBlockReward computes the subsidy+fees a merge set block earns for being merged. Every
 // merge set block with acceptance data earns it, whether or not it landed in the merging block's
-// difficulty-adjustment window (GDAG-216).
+// difficulty-adjustment window (QDAG-216).
 func (c *coinbaseManager) calcMergedBlockReward(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
 	blockAcceptanceData *externalapi.BlockAcceptanceData,
 ) (uint64, error) {

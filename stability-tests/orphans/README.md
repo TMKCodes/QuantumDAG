@@ -1,8 +1,8 @@
 # Orphans
-This tool makes sure orphan resolution works and doesn't crash gdag
+This tool makes sure orphan resolution works and doesn't crash qdag
 
 ## Running
- 1. `go install` gdag and orphans.
+ 1. `go install` qdag and orphans.
  2. `cd run`
  3. `./run.sh`
 

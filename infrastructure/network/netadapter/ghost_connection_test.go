@@ -5,8 +5,8 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server"
 )
 
 // disconnectableConnection behaves like a gRPC connection for the adapter's bookkeeping: Disconnect runs

@@ -4,10 +4,10 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 type knownBlocksConsensus struct {

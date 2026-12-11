@@ -2,7 +2,7 @@ package consensus
 
 import (
 	"fmt"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
 	"math"
 	"math/big"
 	"os"
@@ -11,19 +11,19 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/util/memory"
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/domain/exodus"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/util/staging"
-	"github.com/QuantumDAG/GDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/exodus"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
+	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/pkg/errors"
 )
 
@@ -258,7 +258,7 @@ func (s *consensus) Init(skipAddingGenesis bool) error {
 	}
 
 	// Start goroutine to display cache sizes every minute
-	if os.Getenv("GDAG_PROFILER") != "" {
+	if os.Getenv("QDAG_PROFILER") != "" {
 		go s.displayCacheSizes()
 		go s.displayMemUse()
 		go func() {
@@ -955,7 +955,7 @@ func (s *consensus) GetPruningPointUTXOs(expectedPruningPointHash *externalapi.D
 			"being updated", pruningPointHash)
 	}
 
-	// GDAG-005's serve half: the pruning point's commitment is law, so a node whose own set does not hash to it must not hand
+	// QDAG-005's serve half: the pruning point's commitment is law, so a node whose own set does not hash to it must not hand
 	// that set to anyone else.
 	//
 	// This is the loop that makes the condition spread. MuHash is homomorphic, so an offset imported
@@ -1083,7 +1083,7 @@ func (s *consensus) virtualUTXOEntries(outpoints []*externalapi.DomainOutpoint, 
 //
 // It does not populate the cache on a miss: an address with more coins than the cache holds would
 // otherwise scan through it evicting everything block validation put there, going cold for the path
-// that actually needs it, for no benefit to itself - see GDAG-207. Without the cache, every refresh of
+// that actually needs it, for no benefit to itself - see QDAG-207. Without the cache, every refresh of
 // a wallet reads all its coins from the database, so the misses are read in key order through one
 // cursor rather than one Get each.
 func (s *consensus) virtualUTXOEntriesNoLock(outpoints []*externalapi.DomainOutpoint, ordered []model.OrderedVirtualUTXOKey,
@@ -1785,7 +1785,7 @@ func (s *consensus) TrustedDataDataDAAHeader(trustedBlockHash, daaBlockHash *ext
 // trustedWindowGHOSTDAGData finds daaBlockHash's GHOSTDAG data in trustedBlockHash's stored trusted
 // DAA window.
 //
-// GDAG-204. This used to read the entry at daaBlockWindowIndex and return it without checking which
+// QDAG-204. This used to read the entry at daaBlockWindowIndex and return it without checking which
 // block it was. daaBlockWindowIndex is the position of daaBlockHash in the list being SERVED; the
 // store is indexed by position in the window as it was originally RECEIVED. Those only coincide
 // while the served window happens to be exactly the received one, in the same order - which was only
@@ -1796,7 +1796,7 @@ func (s *consensus) TrustedDataDataDAAHeader(trustedBlockHash, daaBlockHash *ext
 // right difficulty, the two orders diverge. Reading by index then either returns a DIFFERENT block's
 // GHOSTDAG data under this block's header - silently wrong trusted data handed to a syncing peer - or
 // runs past the end of the stored window, which is the "DAA window <hash> does not exist in db"
-// failure that sank the original GDAG-204 patch.
+// failure that sank the original QDAG-204 patch.
 //
 // The index is still tried first, because on the common path it is correct and costs one read. It
 // is only trusted if the entry it names is actually daaBlockHash; otherwise the window is searched by
@@ -2568,7 +2568,7 @@ func (s *consensus) CheckMergeSetBluesAndIfBlockExistsInThem(searchedBlock *exte
 // UTXO diffs and never recomputed, so any diff that was mis-applied stays mis-applied forever,
 // while the acceptance data is what the per-block multiset chain - the thing block headers
 // actually commit to - is computed from. On a mainnet database idle since August the two differ
-// by seven outpoints out of 10,150,996, including a spendable 629,814 GDAG output the materialised
+// by seven outpoints out of 10,150,996, including a spendable 629,814 QDAG output the materialised
 // table had lost.
 //
 // For anything whose purpose is to become a trusted floor - an exodus pruning point candidate

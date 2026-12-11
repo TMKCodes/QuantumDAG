@@ -9,7 +9,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
 	"github.com/davecgh/go-spew/spew"
 )
 

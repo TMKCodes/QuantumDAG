@@ -1,4 +1,4 @@
-# GDAG v2.17.3 Release Notes
+# QDAG v2.17.3 Release Notes
 
 Release date: 2026-09-25
 
@@ -7,7 +7,7 @@ Release date: 2026-09-25
 - **Miners get paid for every valid block.** No more blocks that earn nothing.
 - **New nodes sync without getting stuck.**
 - **Fewer crashes, fewer stuck nodes, and fewer bans of honest peers.**
-- **Developers:** change imports to `github.com/QuantumDAG/GDAG/v2`.
+- **Developers:** change imports to `github.com/QuantumDAG/QDAG/v2`.
 
 Covers everything since v2.17.0 (including the v2.17.1 and v2.17.2 patch releases).
 
@@ -17,10 +17,10 @@ Covers everything since v2.17.0 (including the v2.17.1 and v2.17.2 patch release
 
 - **Block version 10 hard fork on mainnet** at DAA score 227,679,830.
 - **Fairer coinbase rewards from version 10.** Every accepted merge set block is now paid its subsidy and fees. Before, a valid block could get nothing because it fell outside the difficulty window's sample. On a live node, almost every coinbase over a 12-hour window dropped at least one block this way. Version 10 also removes rounding errors from coinbase reward calculation.
-- **Headers-proof IBD now works reliably (GDAG-196).** Nodes syncing from a pruning point proof now color blocks exactly as their syncer does. They no longer get stuck on a pruning point that meets the peer's chain only at virtual genesis.
+- **Headers-proof IBD now works reliably (QDAG-196).** Nodes syncing from a pruning point proof now color blocks exactly as their syncer does. They no longer get stuck on a pruning point that meets the peer's chain only at virtual genesis.
 - **Difficulty no longer collapses after an outage.** A long gap in the difficulty window used to push difficulty straight to the easiest possible value. Nodes that had just finished a headers-proof IBD also mined at genesis difficulty. Both are fixed.
 - **Fewer false disqualifications.** Several UTXO commitment and multiset defects that wrongly disqualified valid chains are fixed. If the node does end up disqualifying the network's chain, it now shuts down after 15 consecutive disqualified blocks. Before, it kept running on a stale virtual while looking healthy.
-- **Go module path is now `github.com/QuantumDAG/GDAG/v2`.** Projects that import GDAG packages need to update their imports.
+- **Go module path is now `github.com/QuantumDAG/QDAG/v2`.** Projects that import QDAG packages need to update their imports.
 
 ## Consensus
 
@@ -59,7 +59,7 @@ Covers everything since v2.17.0 (including the v2.17.1 and v2.17.2 patch release
 - Concurrent subnetwork ID formatting no longer returns another transaction's ID.
 
 ## IBD and pruning
-- Headers-proof sync fixes (GDAG-196):
+- Headers-proof sync fixes (QDAG-196):
   - A block is treated as pruned only when this node has no GHOSTDAG data for it.
   - The pruning point anticone is served sorted by the syncer's own blue work and reordered by parent links on receipt.
   - Proof headers are colored the same way the syncer colors them.
@@ -135,7 +135,7 @@ Covers everything since v2.17.0 (including the v2.17.1 and v2.17.2 patch release
 
 ## Database and startup
 - A corrupted pebble datadir is now detected and recovered at startup. Before, the node failed to start.
-- Offline tools (`utxoforensics`, `gdagexodus`, the pruning proof harness) never delete a datadir.
+- Offline tools (`utxoforensics`, `qdagexodus`, the pruning proof harness) never delete a datadir.
 - Opening a pebble datadir with the LevelDB engine is refused instead of destroying it.
 - Values written with `BatchPut` are visible inside the same pebble transaction.
 - Every tracked cursor is closed when the database closes.
@@ -151,7 +151,7 @@ Covers everything since v2.17.0 (including the v2.17.1 and v2.17.2 patch release
 - The new binary is installed by rename, so the old one is never deleted first.
 - Restart now requests a graceful shutdown instead of `exec` followed by `os.Exit`.
 
-## Wallet (gdagwallet)
+## Wallet (qdagwallet)
 - The keys file is saved atomically, and a failed save can't damage the original.
 - A send is never rebuilt and rebroadcast after a broadcast error. When a broadcast fails partway, the error names the transactions already submitted.
 - Sweeps include every coin, and the merge step no longer spends coins the splits already spend.

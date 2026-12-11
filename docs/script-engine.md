@@ -1,6 +1,6 @@
-# GDAG Script Engine (txscript)
+# QDAG Script Engine (txscript)
 
-This document describes how the current GDAG “script engine” works, what it can do today, and how to use it from Go code.
+This document describes how the current QDAG “script engine” works, what it can do today, and how to use it from Go code.
 
 In this codebase, the script engine is the transaction script virtual machine (VM) implemented in `domain/consensus/utils/txscript`. It is responsible for validating that a transaction input’s **signature script** (a.k.a. `SignatureScript`) satisfies the **locking script** in the referenced UTXO (`ScriptPublicKey`).
 
@@ -23,7 +23,7 @@ Consensus validates scripts as part of transaction validation. The core call sit
 
 See: `domain/consensus/processes/transactionvalidator/transaction_in_context.go`.
 
-GDAG uses an engine pool (`enginePool`) and calls `Reset()` after each validation to reuse allocations.
+QDAG uses an engine pool (`enginePool`) and calls `Reset()` after each validation to reuse allocations.
 
 ---
 
@@ -62,9 +62,9 @@ Key details:
 - The **alt stack does not persist across scripts**; it is cleared when a script ends.
 - It is illegal for conditionals to “straddle” script boundaries. If a script ends while `condStack` is non-empty, the engine fails with `ErrUnbalancedConditional`.
 
-### P2SH behavior in GDAG
+### P2SH behavior in QDAG
 
-GDAG’s P2SH is a standard “script-hash” pattern:
+QDAG’s P2SH is a standard “script-hash” pattern:
 
 - A P2SH `ScriptPublicKey` has the form:
 
@@ -92,7 +92,7 @@ This matches the classic “scriptSig pushes redeemScript” model.
 
 ## Consensus limits and validation rules
 
-The engine enforces limits typical of Bitcoin-style script VMs (with GDAG-specific values):
+The engine enforces limits typical of Bitcoin-style script VMs (with QDAG-specific values):
 
 - `MaxScriptSize = 10,000` bytes (raw script length).
 - `MaxScriptElementSize = 520` bytes (max push size). Under `ScriptEnableMLDSA44` pushes of exactly 1312 bytes (ML-DSA-44 public key) and 2421 bytes (ML-DSA-44 signature + sighash type) are exempt; every other size keeps the limit.
@@ -125,7 +125,7 @@ This means outputs created with higher script versions are **invalid under curre
 
 ## Signature verification capabilities
 
-GDAG supports two public key + signature verification paths, plus a third that is implemented but dormant until its hard fork:
+QDAG supports two public key + signature verification paths, plus a third that is implemented but dormant until its hard fork:
 
 1. **Schnorr**
    - Public key encoding: 32 bytes (checked by `checkPubKeyEncoding`)
@@ -256,7 +256,7 @@ if err := vm.Execute(); err != nil {
 
 ### Example 3: Build a CLTV script (CHECKLOCKTIMEVERIFY)
 
-GDAG includes `OP_CHECKLOCKTIMEVERIFY` and the consensus tests show how to build a script that enforces a minimum lock time.
+QDAG includes `OP_CHECKLOCKTIMEVERIFY` and the consensus tests show how to build a script that enforces a minimum lock time.
 
 From `domain/consensus/timelock_CLTV_test.go`:
 
@@ -293,15 +293,15 @@ sigScript, err := txscript.PayToScriptHashSignatureScript(redeemScript, signatur
 
 Kaspa’s node (kaspad) has spent a lot of effort on: (a) keeping script execution deterministic and safe under consensus rules, (b) separating “consensus validity” from “policy/standardness”, and (c) preparing for controlled, versioned upgrades.
 
-Below are concrete directions GDAG can take that follow those themes.
+Below are concrete directions QDAG can take that follow those themes.
 
-> This section is intentionally written as design guidance (not a drop-in patch). Each proposal should be evaluated against GDAG’s upgrade policy and existing network assumptions.
+> This section is intentionally written as design guidance (not a drop-in patch). Each proposal should be evaluated against QDAG’s upgrade policy and existing network assumptions.
 
 ---
 
 ## What it would take to implement a full programmable VM (smart contracts)
 
-GDAG’s current script engine is intentionally small and consensus-focused: it’s designed to prove authorization to spend a UTXO under tight, predictable limits.
+QDAG’s current script engine is intentionally small and consensus-focused: it’s designed to prove authorization to spend a UTXO under tight, predictable limits.
 
 Building a **full-scale programmable VM** (i.e. smart contracts) is a much larger project. It requires decisions not just about the VM instruction set, but also about the on-chain **state model**, fee metering, upgrade/activation, and tooling.
 
@@ -324,7 +324,7 @@ Common options:
   - Pros: familiar to EVM-like ecosystems.
   - Cons: higher contention, harder parallelism, introduces more global consensus state and replay/ordering concerns.
 
-GDAG is currently UTXO-based, so an eUTXO-style contract model usually fits better with the existing architecture.
+QDAG is currently UTXO-based, so an eUTXO-style contract model usually fits better with the existing architecture.
 
 ### 2) Choose the VM type and its determinism constraints
 
@@ -340,7 +340,7 @@ VM choices you could make:
 
 - **Adopt a bytecode VM (custom)**
   - Define a small, deterministic bytecode with well-defined semantics.
-  - Pros: tailored to GDAG; can be designed for static metering.
+  - Pros: tailored to QDAG; can be designed for static metering.
   - Cons: you own everything: compiler, tooling, spec, audits.
 
 - **WASM-based VM (restricted, deterministic subset)**

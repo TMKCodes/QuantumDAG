@@ -3,16 +3,16 @@ package standalone
 import (
 	"sync"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 
 	"github.com/pkg/errors"
 )

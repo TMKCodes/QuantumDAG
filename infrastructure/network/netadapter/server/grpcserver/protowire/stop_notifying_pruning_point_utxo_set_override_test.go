@@ -3,7 +3,7 @@ package protowire
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 )
 
 // TestStopNotifyingPruningPointUTXOSetOverrideResponseWire pins that the stop response can be put on the wire. It had

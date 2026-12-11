@@ -1,15 +1,15 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_Version) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_Version) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_Version is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_Version is nil")
 	}
 	return x.Version.toAppMessage()
 }
@@ -57,7 +57,7 @@ func (x *VersionMessage) toAppMessage() (appmessage.Message, error) {
 	}, nil
 }
 
-func (x *GDAGMessage_Version) fromAppMessage(msgVersion *appmessage.MsgVersion) error {
+func (x *QDAGMessage_Version) fromAppMessage(msgVersion *appmessage.MsgVersion) error {
 	err := appmessage.ValidateUserAgent(msgVersion.UserAgent)
 	if err != nil {
 		return err

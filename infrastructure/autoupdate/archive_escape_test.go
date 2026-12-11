@@ -72,14 +72,14 @@ func writeTarGz(t *testing.T, path string, entries ...tarEntry) {
 func TestExtractArchiveStaysInsideDestination(t *testing.T) {
 	tests := map[string]func(t *testing.T, archive string){
 		"zip dotdot entry": func(t *testing.T, archive string) {
-			writeZip(t, archive, "gdag", "../../escaped")
+			writeZip(t, archive, "qdag", "../../escaped")
 		},
 		"tar dotdot entry": func(t *testing.T, archive string) {
-			writeTarGz(t, archive, tarEntry{name: "gdag", typeflag: tar.TypeReg},
+			writeTarGz(t, archive, tarEntry{name: "qdag", typeflag: tar.TypeReg},
 				tarEntry{name: "../../escaped", typeflag: tar.TypeReg})
 		},
 		"tar symlink out of destination": func(t *testing.T, archive string) {
-			writeTarGz(t, archive, tarEntry{name: "gdag", typeflag: tar.TypeReg},
+			writeTarGz(t, archive, tarEntry{name: "qdag", typeflag: tar.TypeReg},
 				tarEntry{name: "link", typeflag: tar.TypeSymlink, linkname: "../.."},
 				tarEntry{name: "link/escaped", typeflag: tar.TypeReg})
 		},

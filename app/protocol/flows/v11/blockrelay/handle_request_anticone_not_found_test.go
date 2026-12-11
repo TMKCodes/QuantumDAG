@@ -3,14 +3,14 @@ package blockrelay
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 
@@ -39,7 +39,7 @@ type anticoneNotFoundContext struct {
 func (c anticoneNotFoundContext) Domain() domain.Domain  { return c.domain }
 func (c anticoneNotFoundContext) Config() *config.Config { return c.config }
 
-// TestHandleRequestAnticoneDoesNotForceABanOnNotFound is GDAG-168's regression test.
+// TestHandleRequestAnticoneDoesNotForceABanOnNotFound is QDAG-168's regression test.
 //
 // GetAnticone fails, among other reasons, whenever the peer asks about a hash this node has pruned or
 // never had - a legitimate case, not evidence of anything attributable to the peer's request. The flow

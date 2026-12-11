@@ -3,10 +3,10 @@ package pruningmanager
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 )
 
 var diffTestScript = &externalapi.ScriptPublicKey{Script: []byte{0x51}, Version: 0}

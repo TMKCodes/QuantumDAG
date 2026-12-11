@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // OnConnectedHandler is a function that is to be called

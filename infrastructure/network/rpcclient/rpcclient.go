@@ -5,12 +5,12 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/rpcclient/grpcclient"
-	"github.com/QuantumDAG/GDAG/v2/util/panics"
-	"github.com/QuantumDAG/GDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient/grpcclient"
+	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/pkg/errors"
 )
 

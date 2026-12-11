@@ -1,11 +1,11 @@
 package blockrelay
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // SendVirtualSelectedParentInvContext is the interface for the context needed for the SendVirtualSelectedParentInv flow.

@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_RequestBlockLocator) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_RequestBlockLocator) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_RequestBlockLocator is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_RequestBlockLocator is nil")
 	}
 	return x.RequestBlockLocator.toAppMessage()
 }
@@ -28,7 +28,7 @@ func (x *RequestBlockLocatorMessage) toAppMessage() (appmessage.Message, error) 
 	}, nil
 }
 
-func (x *GDAGMessage_RequestBlockLocator) fromAppMessage(msgGetBlockLocator *appmessage.MsgRequestBlockLocator) error {
+func (x *QDAGMessage_RequestBlockLocator) fromAppMessage(msgGetBlockLocator *appmessage.MsgRequestBlockLocator) error {
 	x.RequestBlockLocator = &RequestBlockLocatorMessage{
 		HighHash: domainHashToProto(msgGetBlockLocator.HighHash),
 		Limit:    msgGetBlockLocator.Limit,

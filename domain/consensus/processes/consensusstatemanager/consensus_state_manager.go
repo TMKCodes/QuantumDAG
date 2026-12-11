@@ -4,12 +4,12 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/lrucache"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/lrucache"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 )
 
 // resolveBlockStatusCacheEntry stores the cached result of ResolveBlockStatus
@@ -99,7 +99,7 @@ type consensusStateManager struct {
 	// header (see confirmBaselineOffsetIfBoundaryBlock). pruningPointBaselineIsOffset's usual check
 	// re-hashes that same pruning point multiset on every call and would keep reporting it verified
 	// forever, because the offset only becomes visible one block later. This makes it visible from
-	// here on, until the pruning point advances past the confirmed one. See GDAG-208.
+	// here on, until the pruning point advances past the confirmed one. See QDAG-208.
 	boundaryOffsetConfirmedPruningPoint *externalapi.DomainHash
 
 	// rejectionReasons carries, per block hash, why each of that block's merge-set transactions was

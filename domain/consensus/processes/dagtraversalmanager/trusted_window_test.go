@@ -4,11 +4,11 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 )
 
 // testHash builds a distinct DomainHash from a single byte. dagtraversalmanager's other tests use
@@ -60,7 +60,7 @@ func stagePrunedBlockWithTrustedWindow(t *testing.T, tc testapi.TestConsensus,
 	return prunedBlock
 }
 
-// TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock is GDAG-204's regression test.
+// TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock is QDAG-204's regression test.
 //
 // calculateBlockWindowHeap used to break on a virtual-genesis selected parent BEFORE the
 // daaWindowStore lookup, so the walk stopped one statement short of the data it came for and a
@@ -88,7 +88,7 @@ func TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock(t *testing.T) {
 
 		if len(window) != trustedWindowSize {
 			t.Fatalf("expected the trusted DAA window of %d blocks, but the window has %d blocks. "+
-				"An empty window here is GDAG-204: every block above the pruning point inherits it and "+
+				"An empty window here is QDAG-204: every block above the pruning point inherits it and "+
 				"the node mines at genesis difficulty.", trustedWindowSize, len(window))
 		}
 	})
@@ -97,12 +97,12 @@ func TestDifficultyWindowReachesTheTrustedWindowOfAPrunedBlock(t *testing.T) {
 // TestNonTrustedWindowStopsAtThePruningBoundary pins the includeTrustedWindow=false mode, which must
 // keep the OLD behaviour.
 //
-// This was first written as "the SERVING window stops at the boundary", because the first GDAG-204
+// This was first written as "the SERVING window stops at the boundary", because the first QDAG-204
 // change left serving truncated. That turned out to be the wrong half to leave alone: it made the fix
 // work for exactly one hop, since a node syncing from a headers-proof peer received that peer's
 // truncated window. Serving now uses the trusted window too - see DAABlockWindow and
 // consensus.trustedWindowGHOSTDAGData - and the end-to-end proof lives in blockprocessor's
-// gdag204_difficulty_sync_test.go.
+// qdag204_difficulty_sync_test.go.
 //
 // What still uses false, and why it must: pastMedianTimeManager, which feeds validateMedianTime - an
 // ENABLED check, so widening its window would change which blocks this node accepts - and

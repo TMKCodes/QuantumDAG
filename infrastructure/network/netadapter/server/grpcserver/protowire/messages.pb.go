@@ -21,173 +21,173 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type GDAGMessage struct {
+type QDAGMessage struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	// Types that are valid to be assigned to Payload:
 	//
-	//	*GDAGMessage_Addresses
-	//	*GDAGMessage_Block
-	//	*GDAGMessage_Transaction
-	//	*GDAGMessage_BlockLocator
-	//	*GDAGMessage_RequestAddresses
-	//	*GDAGMessage_RequestRelayBlocks
-	//	*GDAGMessage_RequestTransactions
-	//	*GDAGMessage_IbdBlock
-	//	*GDAGMessage_InvRelayBlock
-	//	*GDAGMessage_InvTransactions
-	//	*GDAGMessage_Ping
-	//	*GDAGMessage_Pong
-	//	*GDAGMessage_Verack
-	//	*GDAGMessage_Version
-	//	*GDAGMessage_TransactionNotFound
-	//	*GDAGMessage_Reject
-	//	*GDAGMessage_PruningPointUtxoSetChunk
-	//	*GDAGMessage_RequestIBDBlocks
-	//	*GDAGMessage_UnexpectedPruningPoint
-	//	*GDAGMessage_IbdBlockLocator
-	//	*GDAGMessage_IbdBlockLocatorHighestHash
-	//	*GDAGMessage_RequestNextPruningPointUtxoSetChunk
-	//	*GDAGMessage_DonePruningPointUtxoSetChunks
-	//	*GDAGMessage_IbdBlockLocatorHighestHashNotFound
-	//	*GDAGMessage_BlockWithTrustedData
-	//	*GDAGMessage_DoneBlocksWithTrustedData
-	//	*GDAGMessage_RequestPruningPointAndItsAnticone
-	//	*GDAGMessage_BlockHeaders
-	//	*GDAGMessage_RequestNextHeaders
-	//	*GDAGMessage_DoneHeaders
-	//	*GDAGMessage_RequestPruningPointUTXOSet
-	//	*GDAGMessage_RequestHeaders
-	//	*GDAGMessage_RequestBlockLocator
-	//	*GDAGMessage_PruningPoints
-	//	*GDAGMessage_RequestPruningPointProof
-	//	*GDAGMessage_PruningPointProof
-	//	*GDAGMessage_Ready
-	//	*GDAGMessage_BlockWithTrustedDataV4
-	//	*GDAGMessage_TrustedData
-	//	*GDAGMessage_RequestIBDChainBlockLocator
-	//	*GDAGMessage_IbdChainBlockLocator
-	//	*GDAGMessage_RequestAnticone
-	//	*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks
-	//	*GDAGMessage_GetCurrentNetworkRequest
-	//	*GDAGMessage_GetCurrentNetworkResponse
-	//	*GDAGMessage_SubmitBlockRequest
-	//	*GDAGMessage_SubmitBlockResponse
-	//	*GDAGMessage_GetBlockTemplateRequest
-	//	*GDAGMessage_GetBlockTemplateResponse
-	//	*GDAGMessage_NotifyBlockAddedRequest
-	//	*GDAGMessage_NotifyBlockAddedResponse
-	//	*GDAGMessage_BlockAddedNotification
-	//	*GDAGMessage_GetPeerAddressesRequest
-	//	*GDAGMessage_GetPeerAddressesResponse
-	//	*GDAGMessage_GetSelectedTipHashRequest
-	//	*GDAGMessage_GetSelectedTipHashResponse
-	//	*GDAGMessage_GetMempoolEntryRequest
-	//	*GDAGMessage_GetMempoolEntryResponse
-	//	*GDAGMessage_GetConnectedPeerInfoRequest
-	//	*GDAGMessage_GetConnectedPeerInfoResponse
-	//	*GDAGMessage_AddPeerRequest
-	//	*GDAGMessage_AddPeerResponse
-	//	*GDAGMessage_SubmitTransactionRequest
-	//	*GDAGMessage_SubmitTransactionResponse
-	//	*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest
-	//	*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse
-	//	*GDAGMessage_VirtualSelectedParentChainChangedNotification
-	//	*GDAGMessage_GetBlockRequest
-	//	*GDAGMessage_GetBlockResponse
-	//	*GDAGMessage_GetSubnetworkRequest
-	//	*GDAGMessage_GetSubnetworkResponse
-	//	*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest
-	//	*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse
-	//	*GDAGMessage_GetBlocksRequest
-	//	*GDAGMessage_GetBlocksResponse
-	//	*GDAGMessage_GetBlockCountRequest
-	//	*GDAGMessage_GetBlockCountResponse
-	//	*GDAGMessage_GetBlockDagInfoRequest
-	//	*GDAGMessage_GetBlockDagInfoResponse
-	//	*GDAGMessage_ResolveFinalityConflictRequest
-	//	*GDAGMessage_ResolveFinalityConflictResponse
-	//	*GDAGMessage_NotifyFinalityConflictsRequest
-	//	*GDAGMessage_NotifyFinalityConflictsResponse
-	//	*GDAGMessage_FinalityConflictNotification
-	//	*GDAGMessage_FinalityConflictResolvedNotification
-	//	*GDAGMessage_GetMempoolEntriesRequest
-	//	*GDAGMessage_GetMempoolEntriesResponse
-	//	*GDAGMessage_ShutDownRequest
-	//	*GDAGMessage_ShutDownResponse
-	//	*GDAGMessage_GetHeadersRequest
-	//	*GDAGMessage_GetHeadersResponse
-	//	*GDAGMessage_NotifyUtxosChangedRequest
-	//	*GDAGMessage_NotifyUtxosChangedResponse
-	//	*GDAGMessage_UtxosChangedNotification
-	//	*GDAGMessage_GetUtxosByAddressesRequest
-	//	*GDAGMessage_GetUtxosByAddressesResponse
-	//	*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest
-	//	*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse
-	//	*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest
-	//	*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse
-	//	*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification
-	//	*GDAGMessage_BanRequest
-	//	*GDAGMessage_BanResponse
-	//	*GDAGMessage_UnbanRequest
-	//	*GDAGMessage_UnbanResponse
-	//	*GDAGMessage_GetInfoRequest
-	//	*GDAGMessage_GetInfoResponse
-	//	*GDAGMessage_StopNotifyingUtxosChangedRequest
-	//	*GDAGMessage_StopNotifyingUtxosChangedResponse
-	//	*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest
-	//	*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse
-	//	*GDAGMessage_PruningPointUTXOSetOverrideNotification
-	//	*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest
-	//	*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse
-	//	*GDAGMessage_EstimateNetworkHashesPerSecondRequest
-	//	*GDAGMessage_EstimateNetworkHashesPerSecondResponse
-	//	*GDAGMessage_NotifyVirtualDaaScoreChangedRequest
-	//	*GDAGMessage_NotifyVirtualDaaScoreChangedResponse
-	//	*GDAGMessage_VirtualDaaScoreChangedNotification
-	//	*GDAGMessage_GetBalanceByAddressRequest
-	//	*GDAGMessage_GetBalanceByAddressResponse
-	//	*GDAGMessage_GetBalancesByAddressesRequest
-	//	*GDAGMessage_GetBalancesByAddressesResponse
-	//	*GDAGMessage_NotifyNewBlockTemplateRequest
-	//	*GDAGMessage_NotifyNewBlockTemplateResponse
-	//	*GDAGMessage_NewBlockTemplateNotification
-	//	*GDAGMessage_GetMempoolEntriesByAddressesRequest
-	//	*GDAGMessage_GetMempoolEntriesByAddressesResponse
-	//	*GDAGMessage_GetCoinSupplyRequest
-	//	*GDAGMessage_GetCoinSupplyResponse
-	//	*GDAGMessage_GetBlockByTransactionIdRequest
-	//	*GDAGMessage_GetBlockByTransactionIdResponse
-	//	*GDAGMessage_GetTransactionStatusRequest
-	//	*GDAGMessage_GetTransactionStatusResponse
-	//	*GDAGMessage_GetUsableAddressesRequest
-	//	*GDAGMessage_GetUsableAddressesResponse
-	//	*GDAGMessage_GetPaginatedUtxosByAddressesRequest
-	//	*GDAGMessage_GetPaginatedUtxosByAddressesResponse
-	//	*GDAGMessage_SubmitTransactionReplacementRequest
-	//	*GDAGMessage_SubmitTransactionReplacementResponse
-	//	*GDAGMessage_GetFeeEstimateRequest
-	//	*GDAGMessage_GetFeeEstimateResponse
-	//	*GDAGMessage_GetWalletUtxosRequest
-	//	*GDAGMessage_GetWalletUtxosResponse
-	Payload       isGDAGMessage_Payload `protobuf_oneof:"payload"`
+	//	*QDAGMessage_Addresses
+	//	*QDAGMessage_Block
+	//	*QDAGMessage_Transaction
+	//	*QDAGMessage_BlockLocator
+	//	*QDAGMessage_RequestAddresses
+	//	*QDAGMessage_RequestRelayBlocks
+	//	*QDAGMessage_RequestTransactions
+	//	*QDAGMessage_IbdBlock
+	//	*QDAGMessage_InvRelayBlock
+	//	*QDAGMessage_InvTransactions
+	//	*QDAGMessage_Ping
+	//	*QDAGMessage_Pong
+	//	*QDAGMessage_Verack
+	//	*QDAGMessage_Version
+	//	*QDAGMessage_TransactionNotFound
+	//	*QDAGMessage_Reject
+	//	*QDAGMessage_PruningPointUtxoSetChunk
+	//	*QDAGMessage_RequestIBDBlocks
+	//	*QDAGMessage_UnexpectedPruningPoint
+	//	*QDAGMessage_IbdBlockLocator
+	//	*QDAGMessage_IbdBlockLocatorHighestHash
+	//	*QDAGMessage_RequestNextPruningPointUtxoSetChunk
+	//	*QDAGMessage_DonePruningPointUtxoSetChunks
+	//	*QDAGMessage_IbdBlockLocatorHighestHashNotFound
+	//	*QDAGMessage_BlockWithTrustedData
+	//	*QDAGMessage_DoneBlocksWithTrustedData
+	//	*QDAGMessage_RequestPruningPointAndItsAnticone
+	//	*QDAGMessage_BlockHeaders
+	//	*QDAGMessage_RequestNextHeaders
+	//	*QDAGMessage_DoneHeaders
+	//	*QDAGMessage_RequestPruningPointUTXOSet
+	//	*QDAGMessage_RequestHeaders
+	//	*QDAGMessage_RequestBlockLocator
+	//	*QDAGMessage_PruningPoints
+	//	*QDAGMessage_RequestPruningPointProof
+	//	*QDAGMessage_PruningPointProof
+	//	*QDAGMessage_Ready
+	//	*QDAGMessage_BlockWithTrustedDataV4
+	//	*QDAGMessage_TrustedData
+	//	*QDAGMessage_RequestIBDChainBlockLocator
+	//	*QDAGMessage_IbdChainBlockLocator
+	//	*QDAGMessage_RequestAnticone
+	//	*QDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks
+	//	*QDAGMessage_GetCurrentNetworkRequest
+	//	*QDAGMessage_GetCurrentNetworkResponse
+	//	*QDAGMessage_SubmitBlockRequest
+	//	*QDAGMessage_SubmitBlockResponse
+	//	*QDAGMessage_GetBlockTemplateRequest
+	//	*QDAGMessage_GetBlockTemplateResponse
+	//	*QDAGMessage_NotifyBlockAddedRequest
+	//	*QDAGMessage_NotifyBlockAddedResponse
+	//	*QDAGMessage_BlockAddedNotification
+	//	*QDAGMessage_GetPeerAddressesRequest
+	//	*QDAGMessage_GetPeerAddressesResponse
+	//	*QDAGMessage_GetSelectedTipHashRequest
+	//	*QDAGMessage_GetSelectedTipHashResponse
+	//	*QDAGMessage_GetMempoolEntryRequest
+	//	*QDAGMessage_GetMempoolEntryResponse
+	//	*QDAGMessage_GetConnectedPeerInfoRequest
+	//	*QDAGMessage_GetConnectedPeerInfoResponse
+	//	*QDAGMessage_AddPeerRequest
+	//	*QDAGMessage_AddPeerResponse
+	//	*QDAGMessage_SubmitTransactionRequest
+	//	*QDAGMessage_SubmitTransactionResponse
+	//	*QDAGMessage_NotifyVirtualSelectedParentChainChangedRequest
+	//	*QDAGMessage_NotifyVirtualSelectedParentChainChangedResponse
+	//	*QDAGMessage_VirtualSelectedParentChainChangedNotification
+	//	*QDAGMessage_GetBlockRequest
+	//	*QDAGMessage_GetBlockResponse
+	//	*QDAGMessage_GetSubnetworkRequest
+	//	*QDAGMessage_GetSubnetworkResponse
+	//	*QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest
+	//	*QDAGMessage_GetVirtualSelectedParentChainFromBlockResponse
+	//	*QDAGMessage_GetBlocksRequest
+	//	*QDAGMessage_GetBlocksResponse
+	//	*QDAGMessage_GetBlockCountRequest
+	//	*QDAGMessage_GetBlockCountResponse
+	//	*QDAGMessage_GetBlockDagInfoRequest
+	//	*QDAGMessage_GetBlockDagInfoResponse
+	//	*QDAGMessage_ResolveFinalityConflictRequest
+	//	*QDAGMessage_ResolveFinalityConflictResponse
+	//	*QDAGMessage_NotifyFinalityConflictsRequest
+	//	*QDAGMessage_NotifyFinalityConflictsResponse
+	//	*QDAGMessage_FinalityConflictNotification
+	//	*QDAGMessage_FinalityConflictResolvedNotification
+	//	*QDAGMessage_GetMempoolEntriesRequest
+	//	*QDAGMessage_GetMempoolEntriesResponse
+	//	*QDAGMessage_ShutDownRequest
+	//	*QDAGMessage_ShutDownResponse
+	//	*QDAGMessage_GetHeadersRequest
+	//	*QDAGMessage_GetHeadersResponse
+	//	*QDAGMessage_NotifyUtxosChangedRequest
+	//	*QDAGMessage_NotifyUtxosChangedResponse
+	//	*QDAGMessage_UtxosChangedNotification
+	//	*QDAGMessage_GetUtxosByAddressesRequest
+	//	*QDAGMessage_GetUtxosByAddressesResponse
+	//	*QDAGMessage_GetVirtualSelectedParentBlueScoreRequest
+	//	*QDAGMessage_GetVirtualSelectedParentBlueScoreResponse
+	//	*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest
+	//	*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse
+	//	*QDAGMessage_VirtualSelectedParentBlueScoreChangedNotification
+	//	*QDAGMessage_BanRequest
+	//	*QDAGMessage_BanResponse
+	//	*QDAGMessage_UnbanRequest
+	//	*QDAGMessage_UnbanResponse
+	//	*QDAGMessage_GetInfoRequest
+	//	*QDAGMessage_GetInfoResponse
+	//	*QDAGMessage_StopNotifyingUtxosChangedRequest
+	//	*QDAGMessage_StopNotifyingUtxosChangedResponse
+	//	*QDAGMessage_NotifyPruningPointUTXOSetOverrideRequest
+	//	*QDAGMessage_NotifyPruningPointUTXOSetOverrideResponse
+	//	*QDAGMessage_PruningPointUTXOSetOverrideNotification
+	//	*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest
+	//	*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse
+	//	*QDAGMessage_EstimateNetworkHashesPerSecondRequest
+	//	*QDAGMessage_EstimateNetworkHashesPerSecondResponse
+	//	*QDAGMessage_NotifyVirtualDaaScoreChangedRequest
+	//	*QDAGMessage_NotifyVirtualDaaScoreChangedResponse
+	//	*QDAGMessage_VirtualDaaScoreChangedNotification
+	//	*QDAGMessage_GetBalanceByAddressRequest
+	//	*QDAGMessage_GetBalanceByAddressResponse
+	//	*QDAGMessage_GetBalancesByAddressesRequest
+	//	*QDAGMessage_GetBalancesByAddressesResponse
+	//	*QDAGMessage_NotifyNewBlockTemplateRequest
+	//	*QDAGMessage_NotifyNewBlockTemplateResponse
+	//	*QDAGMessage_NewBlockTemplateNotification
+	//	*QDAGMessage_GetMempoolEntriesByAddressesRequest
+	//	*QDAGMessage_GetMempoolEntriesByAddressesResponse
+	//	*QDAGMessage_GetCoinSupplyRequest
+	//	*QDAGMessage_GetCoinSupplyResponse
+	//	*QDAGMessage_GetBlockByTransactionIdRequest
+	//	*QDAGMessage_GetBlockByTransactionIdResponse
+	//	*QDAGMessage_GetTransactionStatusRequest
+	//	*QDAGMessage_GetTransactionStatusResponse
+	//	*QDAGMessage_GetUsableAddressesRequest
+	//	*QDAGMessage_GetUsableAddressesResponse
+	//	*QDAGMessage_GetPaginatedUtxosByAddressesRequest
+	//	*QDAGMessage_GetPaginatedUtxosByAddressesResponse
+	//	*QDAGMessage_SubmitTransactionReplacementRequest
+	//	*QDAGMessage_SubmitTransactionReplacementResponse
+	//	*QDAGMessage_GetFeeEstimateRequest
+	//	*QDAGMessage_GetFeeEstimateResponse
+	//	*QDAGMessage_GetWalletUtxosRequest
+	//	*QDAGMessage_GetWalletUtxosResponse
+	Payload       isQDAGMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GDAGMessage) Reset() {
-	*x = GDAGMessage{}
+func (x *QDAGMessage) Reset() {
+	*x = QDAGMessage{}
 	mi := &file_messages_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GDAGMessage) String() string {
+func (x *QDAGMessage) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GDAGMessage) ProtoMessage() {}
+func (*QDAGMessage) ProtoMessage() {}
 
-func (x *GDAGMessage) ProtoReflect() protoreflect.Message {
+func (x *QDAGMessage) ProtoReflect() protoreflect.Message {
 	mi := &file_messages_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -199,2188 +199,2188 @@ func (x *GDAGMessage) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GDAGMessage.ProtoReflect.Descriptor instead.
-func (*GDAGMessage) Descriptor() ([]byte, []int) {
+// Deprecated: Use QDAGMessage.ProtoReflect.Descriptor instead.
+func (*QDAGMessage) Descriptor() ([]byte, []int) {
 	return file_messages_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *GDAGMessage) GetPayload() isGDAGMessage_Payload {
+func (x *QDAGMessage) GetPayload() isQDAGMessage_Payload {
 	if x != nil {
 		return x.Payload
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetAddresses() *AddressesMessage {
+func (x *QDAGMessage) GetAddresses() *AddressesMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Addresses); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Addresses); ok {
 			return x.Addresses
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBlock() *BlockMessage {
+func (x *QDAGMessage) GetBlock() *BlockMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Block); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Block); ok {
 			return x.Block
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetTransaction() *TransactionMessage {
+func (x *QDAGMessage) GetTransaction() *TransactionMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Transaction); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Transaction); ok {
 			return x.Transaction
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBlockLocator() *BlockLocatorMessage {
+func (x *QDAGMessage) GetBlockLocator() *BlockLocatorMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BlockLocator); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BlockLocator); ok {
 			return x.BlockLocator
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestAddresses() *RequestAddressesMessage {
+func (x *QDAGMessage) GetRequestAddresses() *RequestAddressesMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestAddresses); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestAddresses); ok {
 			return x.RequestAddresses
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestRelayBlocks() *RequestRelayBlocksMessage {
+func (x *QDAGMessage) GetRequestRelayBlocks() *RequestRelayBlocksMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestRelayBlocks); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestRelayBlocks); ok {
 			return x.RequestRelayBlocks
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestTransactions() *RequestTransactionsMessage {
+func (x *QDAGMessage) GetRequestTransactions() *RequestTransactionsMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestTransactions); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestTransactions); ok {
 			return x.RequestTransactions
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetIbdBlock() *BlockMessage {
+func (x *QDAGMessage) GetIbdBlock() *BlockMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_IbdBlock); ok {
+		if x, ok := x.Payload.(*QDAGMessage_IbdBlock); ok {
 			return x.IbdBlock
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetInvRelayBlock() *InvRelayBlockMessage {
+func (x *QDAGMessage) GetInvRelayBlock() *InvRelayBlockMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_InvRelayBlock); ok {
+		if x, ok := x.Payload.(*QDAGMessage_InvRelayBlock); ok {
 			return x.InvRelayBlock
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetInvTransactions() *InvTransactionsMessage {
+func (x *QDAGMessage) GetInvTransactions() *InvTransactionsMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_InvTransactions); ok {
+		if x, ok := x.Payload.(*QDAGMessage_InvTransactions); ok {
 			return x.InvTransactions
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetPing() *PingMessage {
+func (x *QDAGMessage) GetPing() *PingMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Ping); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Ping); ok {
 			return x.Ping
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetPong() *PongMessage {
+func (x *QDAGMessage) GetPong() *PongMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Pong); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Pong); ok {
 			return x.Pong
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetVerack() *VerackMessage {
+func (x *QDAGMessage) GetVerack() *VerackMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Verack); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Verack); ok {
 			return x.Verack
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetVersion() *VersionMessage {
+func (x *QDAGMessage) GetVersion() *VersionMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Version); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Version); ok {
 			return x.Version
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetTransactionNotFound() *TransactionNotFoundMessage {
+func (x *QDAGMessage) GetTransactionNotFound() *TransactionNotFoundMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_TransactionNotFound); ok {
+		if x, ok := x.Payload.(*QDAGMessage_TransactionNotFound); ok {
 			return x.TransactionNotFound
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetReject() *RejectMessage {
+func (x *QDAGMessage) GetReject() *RejectMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Reject); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Reject); ok {
 			return x.Reject
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetPruningPointUtxoSetChunk() *PruningPointUtxoSetChunkMessage {
+func (x *QDAGMessage) GetPruningPointUtxoSetChunk() *PruningPointUtxoSetChunkMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_PruningPointUtxoSetChunk); ok {
+		if x, ok := x.Payload.(*QDAGMessage_PruningPointUtxoSetChunk); ok {
 			return x.PruningPointUtxoSetChunk
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestIBDBlocks() *RequestIBDBlocksMessage {
+func (x *QDAGMessage) GetRequestIBDBlocks() *RequestIBDBlocksMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestIBDBlocks); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestIBDBlocks); ok {
 			return x.RequestIBDBlocks
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetUnexpectedPruningPoint() *UnexpectedPruningPointMessage {
+func (x *QDAGMessage) GetUnexpectedPruningPoint() *UnexpectedPruningPointMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_UnexpectedPruningPoint); ok {
+		if x, ok := x.Payload.(*QDAGMessage_UnexpectedPruningPoint); ok {
 			return x.UnexpectedPruningPoint
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetIbdBlockLocator() *IbdBlockLocatorMessage {
+func (x *QDAGMessage) GetIbdBlockLocator() *IbdBlockLocatorMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_IbdBlockLocator); ok {
+		if x, ok := x.Payload.(*QDAGMessage_IbdBlockLocator); ok {
 			return x.IbdBlockLocator
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetIbdBlockLocatorHighestHash() *IbdBlockLocatorHighestHashMessage {
+func (x *QDAGMessage) GetIbdBlockLocatorHighestHash() *IbdBlockLocatorHighestHashMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_IbdBlockLocatorHighestHash); ok {
+		if x, ok := x.Payload.(*QDAGMessage_IbdBlockLocatorHighestHash); ok {
 			return x.IbdBlockLocatorHighestHash
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestNextPruningPointUtxoSetChunk() *RequestNextPruningPointUtxoSetChunkMessage {
+func (x *QDAGMessage) GetRequestNextPruningPointUtxoSetChunk() *RequestNextPruningPointUtxoSetChunkMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestNextPruningPointUtxoSetChunk); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestNextPruningPointUtxoSetChunk); ok {
 			return x.RequestNextPruningPointUtxoSetChunk
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetDonePruningPointUtxoSetChunks() *DonePruningPointUtxoSetChunksMessage {
+func (x *QDAGMessage) GetDonePruningPointUtxoSetChunks() *DonePruningPointUtxoSetChunksMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_DonePruningPointUtxoSetChunks); ok {
+		if x, ok := x.Payload.(*QDAGMessage_DonePruningPointUtxoSetChunks); ok {
 			return x.DonePruningPointUtxoSetChunks
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetIbdBlockLocatorHighestHashNotFound() *IbdBlockLocatorHighestHashNotFoundMessage {
+func (x *QDAGMessage) GetIbdBlockLocatorHighestHashNotFound() *IbdBlockLocatorHighestHashNotFoundMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_IbdBlockLocatorHighestHashNotFound); ok {
+		if x, ok := x.Payload.(*QDAGMessage_IbdBlockLocatorHighestHashNotFound); ok {
 			return x.IbdBlockLocatorHighestHashNotFound
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBlockWithTrustedData() *BlockWithTrustedDataMessage {
+func (x *QDAGMessage) GetBlockWithTrustedData() *BlockWithTrustedDataMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BlockWithTrustedData); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BlockWithTrustedData); ok {
 			return x.BlockWithTrustedData
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetDoneBlocksWithTrustedData() *DoneBlocksWithTrustedDataMessage {
+func (x *QDAGMessage) GetDoneBlocksWithTrustedData() *DoneBlocksWithTrustedDataMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_DoneBlocksWithTrustedData); ok {
+		if x, ok := x.Payload.(*QDAGMessage_DoneBlocksWithTrustedData); ok {
 			return x.DoneBlocksWithTrustedData
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestPruningPointAndItsAnticone() *RequestPruningPointAndItsAnticoneMessage {
+func (x *QDAGMessage) GetRequestPruningPointAndItsAnticone() *RequestPruningPointAndItsAnticoneMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestPruningPointAndItsAnticone); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestPruningPointAndItsAnticone); ok {
 			return x.RequestPruningPointAndItsAnticone
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBlockHeaders() *BlockHeadersMessage {
+func (x *QDAGMessage) GetBlockHeaders() *BlockHeadersMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BlockHeaders); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BlockHeaders); ok {
 			return x.BlockHeaders
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestNextHeaders() *RequestNextHeadersMessage {
+func (x *QDAGMessage) GetRequestNextHeaders() *RequestNextHeadersMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestNextHeaders); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestNextHeaders); ok {
 			return x.RequestNextHeaders
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetDoneHeaders() *DoneHeadersMessage {
+func (x *QDAGMessage) GetDoneHeaders() *DoneHeadersMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_DoneHeaders); ok {
+		if x, ok := x.Payload.(*QDAGMessage_DoneHeaders); ok {
 			return x.DoneHeaders
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestPruningPointUTXOSet() *RequestPruningPointUTXOSetMessage {
+func (x *QDAGMessage) GetRequestPruningPointUTXOSet() *RequestPruningPointUTXOSetMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestPruningPointUTXOSet); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestPruningPointUTXOSet); ok {
 			return x.RequestPruningPointUTXOSet
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestHeaders() *RequestHeadersMessage {
+func (x *QDAGMessage) GetRequestHeaders() *RequestHeadersMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestHeaders); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestHeaders); ok {
 			return x.RequestHeaders
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestBlockLocator() *RequestBlockLocatorMessage {
+func (x *QDAGMessage) GetRequestBlockLocator() *RequestBlockLocatorMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestBlockLocator); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestBlockLocator); ok {
 			return x.RequestBlockLocator
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetPruningPoints() *PruningPointsMessage {
+func (x *QDAGMessage) GetPruningPoints() *PruningPointsMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_PruningPoints); ok {
+		if x, ok := x.Payload.(*QDAGMessage_PruningPoints); ok {
 			return x.PruningPoints
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestPruningPointProof() *RequestPruningPointProofMessage {
+func (x *QDAGMessage) GetRequestPruningPointProof() *RequestPruningPointProofMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestPruningPointProof); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestPruningPointProof); ok {
 			return x.RequestPruningPointProof
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetPruningPointProof() *PruningPointProofMessage {
+func (x *QDAGMessage) GetPruningPointProof() *PruningPointProofMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_PruningPointProof); ok {
+		if x, ok := x.Payload.(*QDAGMessage_PruningPointProof); ok {
 			return x.PruningPointProof
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetReady() *ReadyMessage {
+func (x *QDAGMessage) GetReady() *ReadyMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_Ready); ok {
+		if x, ok := x.Payload.(*QDAGMessage_Ready); ok {
 			return x.Ready
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBlockWithTrustedDataV4() *BlockWithTrustedDataV4Message {
+func (x *QDAGMessage) GetBlockWithTrustedDataV4() *BlockWithTrustedDataV4Message {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BlockWithTrustedDataV4); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BlockWithTrustedDataV4); ok {
 			return x.BlockWithTrustedDataV4
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetTrustedData() *TrustedDataMessage {
+func (x *QDAGMessage) GetTrustedData() *TrustedDataMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_TrustedData); ok {
+		if x, ok := x.Payload.(*QDAGMessage_TrustedData); ok {
 			return x.TrustedData
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestIBDChainBlockLocator() *RequestIBDChainBlockLocatorMessage {
+func (x *QDAGMessage) GetRequestIBDChainBlockLocator() *RequestIBDChainBlockLocatorMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestIBDChainBlockLocator); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestIBDChainBlockLocator); ok {
 			return x.RequestIBDChainBlockLocator
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetIbdChainBlockLocator() *IbdChainBlockLocatorMessage {
+func (x *QDAGMessage) GetIbdChainBlockLocator() *IbdChainBlockLocatorMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_IbdChainBlockLocator); ok {
+		if x, ok := x.Payload.(*QDAGMessage_IbdChainBlockLocator); ok {
 			return x.IbdChainBlockLocator
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestAnticone() *RequestAnticoneMessage {
+func (x *QDAGMessage) GetRequestAnticone() *RequestAnticoneMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestAnticone); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestAnticone); ok {
 			return x.RequestAnticone
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetRequestNextPruningPointAndItsAnticoneBlocks() *RequestNextPruningPointAndItsAnticoneBlocksMessage {
+func (x *QDAGMessage) GetRequestNextPruningPointAndItsAnticoneBlocks() *RequestNextPruningPointAndItsAnticoneBlocksMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
+		if x, ok := x.Payload.(*QDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
 			return x.RequestNextPruningPointAndItsAnticoneBlocks
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetCurrentNetworkRequest() *GetCurrentNetworkRequestMessage {
+func (x *QDAGMessage) GetGetCurrentNetworkRequest() *GetCurrentNetworkRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetCurrentNetworkRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetCurrentNetworkRequest); ok {
 			return x.GetCurrentNetworkRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetCurrentNetworkResponse() *GetCurrentNetworkResponseMessage {
+func (x *QDAGMessage) GetGetCurrentNetworkResponse() *GetCurrentNetworkResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetCurrentNetworkResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetCurrentNetworkResponse); ok {
 			return x.GetCurrentNetworkResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetSubmitBlockRequest() *SubmitBlockRequestMessage {
+func (x *QDAGMessage) GetSubmitBlockRequest() *SubmitBlockRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_SubmitBlockRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_SubmitBlockRequest); ok {
 			return x.SubmitBlockRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetSubmitBlockResponse() *SubmitBlockResponseMessage {
+func (x *QDAGMessage) GetSubmitBlockResponse() *SubmitBlockResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_SubmitBlockResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_SubmitBlockResponse); ok {
 			return x.SubmitBlockResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockTemplateRequest() *GetBlockTemplateRequestMessage {
+func (x *QDAGMessage) GetGetBlockTemplateRequest() *GetBlockTemplateRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockTemplateRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockTemplateRequest); ok {
 			return x.GetBlockTemplateRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockTemplateResponse() *GetBlockTemplateResponseMessage {
+func (x *QDAGMessage) GetGetBlockTemplateResponse() *GetBlockTemplateResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockTemplateResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockTemplateResponse); ok {
 			return x.GetBlockTemplateResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyBlockAddedRequest() *NotifyBlockAddedRequestMessage {
+func (x *QDAGMessage) GetNotifyBlockAddedRequest() *NotifyBlockAddedRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyBlockAddedRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyBlockAddedRequest); ok {
 			return x.NotifyBlockAddedRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyBlockAddedResponse() *NotifyBlockAddedResponseMessage {
+func (x *QDAGMessage) GetNotifyBlockAddedResponse() *NotifyBlockAddedResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyBlockAddedResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyBlockAddedResponse); ok {
 			return x.NotifyBlockAddedResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBlockAddedNotification() *BlockAddedNotificationMessage {
+func (x *QDAGMessage) GetBlockAddedNotification() *BlockAddedNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BlockAddedNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BlockAddedNotification); ok {
 			return x.BlockAddedNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetPeerAddressesRequest() *GetPeerAddressesRequestMessage {
+func (x *QDAGMessage) GetGetPeerAddressesRequest() *GetPeerAddressesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetPeerAddressesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetPeerAddressesRequest); ok {
 			return x.GetPeerAddressesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetPeerAddressesResponse() *GetPeerAddressesResponseMessage {
+func (x *QDAGMessage) GetGetPeerAddressesResponse() *GetPeerAddressesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetPeerAddressesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetPeerAddressesResponse); ok {
 			return x.GetPeerAddressesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetSelectedTipHashRequest() *GetSelectedTipHashRequestMessage {
+func (x *QDAGMessage) GetGetSelectedTipHashRequest() *GetSelectedTipHashRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetSelectedTipHashRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetSelectedTipHashRequest); ok {
 			return x.GetSelectedTipHashRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetSelectedTipHashResponse() *GetSelectedTipHashResponseMessage {
+func (x *QDAGMessage) GetGetSelectedTipHashResponse() *GetSelectedTipHashResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetSelectedTipHashResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetSelectedTipHashResponse); ok {
 			return x.GetSelectedTipHashResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetMempoolEntryRequest() *GetMempoolEntryRequestMessage {
+func (x *QDAGMessage) GetGetMempoolEntryRequest() *GetMempoolEntryRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetMempoolEntryRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetMempoolEntryRequest); ok {
 			return x.GetMempoolEntryRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetMempoolEntryResponse() *GetMempoolEntryResponseMessage {
+func (x *QDAGMessage) GetGetMempoolEntryResponse() *GetMempoolEntryResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetMempoolEntryResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetMempoolEntryResponse); ok {
 			return x.GetMempoolEntryResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetConnectedPeerInfoRequest() *GetConnectedPeerInfoRequestMessage {
+func (x *QDAGMessage) GetGetConnectedPeerInfoRequest() *GetConnectedPeerInfoRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetConnectedPeerInfoRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetConnectedPeerInfoRequest); ok {
 			return x.GetConnectedPeerInfoRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetConnectedPeerInfoResponse() *GetConnectedPeerInfoResponseMessage {
+func (x *QDAGMessage) GetGetConnectedPeerInfoResponse() *GetConnectedPeerInfoResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetConnectedPeerInfoResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetConnectedPeerInfoResponse); ok {
 			return x.GetConnectedPeerInfoResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetAddPeerRequest() *AddPeerRequestMessage {
+func (x *QDAGMessage) GetAddPeerRequest() *AddPeerRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_AddPeerRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_AddPeerRequest); ok {
 			return x.AddPeerRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetAddPeerResponse() *AddPeerResponseMessage {
+func (x *QDAGMessage) GetAddPeerResponse() *AddPeerResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_AddPeerResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_AddPeerResponse); ok {
 			return x.AddPeerResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetSubmitTransactionRequest() *SubmitTransactionRequestMessage {
+func (x *QDAGMessage) GetSubmitTransactionRequest() *SubmitTransactionRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_SubmitTransactionRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_SubmitTransactionRequest); ok {
 			return x.SubmitTransactionRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetSubmitTransactionResponse() *SubmitTransactionResponseMessage {
+func (x *QDAGMessage) GetSubmitTransactionResponse() *SubmitTransactionResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_SubmitTransactionResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_SubmitTransactionResponse); ok {
 			return x.SubmitTransactionResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyVirtualSelectedParentChainChangedRequest() *NotifyVirtualSelectedParentChainChangedRequestMessage {
+func (x *QDAGMessage) GetNotifyVirtualSelectedParentChainChangedRequest() *NotifyVirtualSelectedParentChainChangedRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
 			return x.NotifyVirtualSelectedParentChainChangedRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyVirtualSelectedParentChainChangedResponse() *NotifyVirtualSelectedParentChainChangedResponseMessage {
+func (x *QDAGMessage) GetNotifyVirtualSelectedParentChainChangedResponse() *NotifyVirtualSelectedParentChainChangedResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
 			return x.NotifyVirtualSelectedParentChainChangedResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetVirtualSelectedParentChainChangedNotification() *VirtualSelectedParentChainChangedNotificationMessage {
+func (x *QDAGMessage) GetVirtualSelectedParentChainChangedNotification() *VirtualSelectedParentChainChangedNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_VirtualSelectedParentChainChangedNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_VirtualSelectedParentChainChangedNotification); ok {
 			return x.VirtualSelectedParentChainChangedNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockRequest() *GetBlockRequestMessage {
+func (x *QDAGMessage) GetGetBlockRequest() *GetBlockRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockRequest); ok {
 			return x.GetBlockRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockResponse() *GetBlockResponseMessage {
+func (x *QDAGMessage) GetGetBlockResponse() *GetBlockResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockResponse); ok {
 			return x.GetBlockResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetSubnetworkRequest() *GetSubnetworkRequestMessage {
+func (x *QDAGMessage) GetGetSubnetworkRequest() *GetSubnetworkRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetSubnetworkRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetSubnetworkRequest); ok {
 			return x.GetSubnetworkRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetSubnetworkResponse() *GetSubnetworkResponseMessage {
+func (x *QDAGMessage) GetGetSubnetworkResponse() *GetSubnetworkResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetSubnetworkResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetSubnetworkResponse); ok {
 			return x.GetSubnetworkResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetVirtualSelectedParentChainFromBlockRequest() *GetVirtualSelectedParentChainFromBlockRequestMessage {
+func (x *QDAGMessage) GetGetVirtualSelectedParentChainFromBlockRequest() *GetVirtualSelectedParentChainFromBlockRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
 			return x.GetVirtualSelectedParentChainFromBlockRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetVirtualSelectedParentChainFromBlockResponse() *GetVirtualSelectedParentChainFromBlockResponseMessage {
+func (x *QDAGMessage) GetGetVirtualSelectedParentChainFromBlockResponse() *GetVirtualSelectedParentChainFromBlockResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
 			return x.GetVirtualSelectedParentChainFromBlockResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlocksRequest() *GetBlocksRequestMessage {
+func (x *QDAGMessage) GetGetBlocksRequest() *GetBlocksRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlocksRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlocksRequest); ok {
 			return x.GetBlocksRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlocksResponse() *GetBlocksResponseMessage {
+func (x *QDAGMessage) GetGetBlocksResponse() *GetBlocksResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlocksResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlocksResponse); ok {
 			return x.GetBlocksResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockCountRequest() *GetBlockCountRequestMessage {
+func (x *QDAGMessage) GetGetBlockCountRequest() *GetBlockCountRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockCountRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockCountRequest); ok {
 			return x.GetBlockCountRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockCountResponse() *GetBlockCountResponseMessage {
+func (x *QDAGMessage) GetGetBlockCountResponse() *GetBlockCountResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockCountResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockCountResponse); ok {
 			return x.GetBlockCountResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockDagInfoRequest() *GetBlockDagInfoRequestMessage {
+func (x *QDAGMessage) GetGetBlockDagInfoRequest() *GetBlockDagInfoRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockDagInfoRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockDagInfoRequest); ok {
 			return x.GetBlockDagInfoRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockDagInfoResponse() *GetBlockDagInfoResponseMessage {
+func (x *QDAGMessage) GetGetBlockDagInfoResponse() *GetBlockDagInfoResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockDagInfoResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockDagInfoResponse); ok {
 			return x.GetBlockDagInfoResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetResolveFinalityConflictRequest() *ResolveFinalityConflictRequestMessage {
+func (x *QDAGMessage) GetResolveFinalityConflictRequest() *ResolveFinalityConflictRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_ResolveFinalityConflictRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_ResolveFinalityConflictRequest); ok {
 			return x.ResolveFinalityConflictRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetResolveFinalityConflictResponse() *ResolveFinalityConflictResponseMessage {
+func (x *QDAGMessage) GetResolveFinalityConflictResponse() *ResolveFinalityConflictResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_ResolveFinalityConflictResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_ResolveFinalityConflictResponse); ok {
 			return x.ResolveFinalityConflictResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyFinalityConflictsRequest() *NotifyFinalityConflictsRequestMessage {
+func (x *QDAGMessage) GetNotifyFinalityConflictsRequest() *NotifyFinalityConflictsRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyFinalityConflictsRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyFinalityConflictsRequest); ok {
 			return x.NotifyFinalityConflictsRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyFinalityConflictsResponse() *NotifyFinalityConflictsResponseMessage {
+func (x *QDAGMessage) GetNotifyFinalityConflictsResponse() *NotifyFinalityConflictsResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyFinalityConflictsResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyFinalityConflictsResponse); ok {
 			return x.NotifyFinalityConflictsResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetFinalityConflictNotification() *FinalityConflictNotificationMessage {
+func (x *QDAGMessage) GetFinalityConflictNotification() *FinalityConflictNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_FinalityConflictNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_FinalityConflictNotification); ok {
 			return x.FinalityConflictNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetFinalityConflictResolvedNotification() *FinalityConflictResolvedNotificationMessage {
+func (x *QDAGMessage) GetFinalityConflictResolvedNotification() *FinalityConflictResolvedNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_FinalityConflictResolvedNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_FinalityConflictResolvedNotification); ok {
 			return x.FinalityConflictResolvedNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetMempoolEntriesRequest() *GetMempoolEntriesRequestMessage {
+func (x *QDAGMessage) GetGetMempoolEntriesRequest() *GetMempoolEntriesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetMempoolEntriesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetMempoolEntriesRequest); ok {
 			return x.GetMempoolEntriesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetMempoolEntriesResponse() *GetMempoolEntriesResponseMessage {
+func (x *QDAGMessage) GetGetMempoolEntriesResponse() *GetMempoolEntriesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetMempoolEntriesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetMempoolEntriesResponse); ok {
 			return x.GetMempoolEntriesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetShutDownRequest() *ShutDownRequestMessage {
+func (x *QDAGMessage) GetShutDownRequest() *ShutDownRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_ShutDownRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_ShutDownRequest); ok {
 			return x.ShutDownRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetShutDownResponse() *ShutDownResponseMessage {
+func (x *QDAGMessage) GetShutDownResponse() *ShutDownResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_ShutDownResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_ShutDownResponse); ok {
 			return x.ShutDownResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetHeadersRequest() *GetHeadersRequestMessage {
+func (x *QDAGMessage) GetGetHeadersRequest() *GetHeadersRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetHeadersRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetHeadersRequest); ok {
 			return x.GetHeadersRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetHeadersResponse() *GetHeadersResponseMessage {
+func (x *QDAGMessage) GetGetHeadersResponse() *GetHeadersResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetHeadersResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetHeadersResponse); ok {
 			return x.GetHeadersResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyUtxosChangedRequest() *NotifyUtxosChangedRequestMessage {
+func (x *QDAGMessage) GetNotifyUtxosChangedRequest() *NotifyUtxosChangedRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyUtxosChangedRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyUtxosChangedRequest); ok {
 			return x.NotifyUtxosChangedRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyUtxosChangedResponse() *NotifyUtxosChangedResponseMessage {
+func (x *QDAGMessage) GetNotifyUtxosChangedResponse() *NotifyUtxosChangedResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyUtxosChangedResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyUtxosChangedResponse); ok {
 			return x.NotifyUtxosChangedResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetUtxosChangedNotification() *UtxosChangedNotificationMessage {
+func (x *QDAGMessage) GetUtxosChangedNotification() *UtxosChangedNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_UtxosChangedNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_UtxosChangedNotification); ok {
 			return x.UtxosChangedNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetUtxosByAddressesRequest() *GetUtxosByAddressesRequestMessage {
+func (x *QDAGMessage) GetGetUtxosByAddressesRequest() *GetUtxosByAddressesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetUtxosByAddressesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetUtxosByAddressesRequest); ok {
 			return x.GetUtxosByAddressesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetUtxosByAddressesResponse() *GetUtxosByAddressesResponseMessage {
+func (x *QDAGMessage) GetGetUtxosByAddressesResponse() *GetUtxosByAddressesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetUtxosByAddressesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetUtxosByAddressesResponse); ok {
 			return x.GetUtxosByAddressesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetVirtualSelectedParentBlueScoreRequest() *GetVirtualSelectedParentBlueScoreRequestMessage {
+func (x *QDAGMessage) GetGetVirtualSelectedParentBlueScoreRequest() *GetVirtualSelectedParentBlueScoreRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
 			return x.GetVirtualSelectedParentBlueScoreRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetVirtualSelectedParentBlueScoreResponse() *GetVirtualSelectedParentBlueScoreResponseMessage {
+func (x *QDAGMessage) GetGetVirtualSelectedParentBlueScoreResponse() *GetVirtualSelectedParentBlueScoreResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
 			return x.GetVirtualSelectedParentBlueScoreResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyVirtualSelectedParentBlueScoreChangedRequest() *NotifyVirtualSelectedParentBlueScoreChangedRequestMessage {
+func (x *QDAGMessage) GetNotifyVirtualSelectedParentBlueScoreChangedRequest() *NotifyVirtualSelectedParentBlueScoreChangedRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
 			return x.NotifyVirtualSelectedParentBlueScoreChangedRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyVirtualSelectedParentBlueScoreChangedResponse() *NotifyVirtualSelectedParentBlueScoreChangedResponseMessage {
+func (x *QDAGMessage) GetNotifyVirtualSelectedParentBlueScoreChangedResponse() *NotifyVirtualSelectedParentBlueScoreChangedResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
 			return x.NotifyVirtualSelectedParentBlueScoreChangedResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetVirtualSelectedParentBlueScoreChangedNotification() *VirtualSelectedParentBlueScoreChangedNotificationMessage {
+func (x *QDAGMessage) GetVirtualSelectedParentBlueScoreChangedNotification() *VirtualSelectedParentBlueScoreChangedNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
 			return x.VirtualSelectedParentBlueScoreChangedNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBanRequest() *BanRequestMessage {
+func (x *QDAGMessage) GetBanRequest() *BanRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BanRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BanRequest); ok {
 			return x.BanRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetBanResponse() *BanResponseMessage {
+func (x *QDAGMessage) GetBanResponse() *BanResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_BanResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_BanResponse); ok {
 			return x.BanResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetUnbanRequest() *UnbanRequestMessage {
+func (x *QDAGMessage) GetUnbanRequest() *UnbanRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_UnbanRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_UnbanRequest); ok {
 			return x.UnbanRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetUnbanResponse() *UnbanResponseMessage {
+func (x *QDAGMessage) GetUnbanResponse() *UnbanResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_UnbanResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_UnbanResponse); ok {
 			return x.UnbanResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetInfoRequest() *GetInfoRequestMessage {
+func (x *QDAGMessage) GetGetInfoRequest() *GetInfoRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetInfoRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetInfoRequest); ok {
 			return x.GetInfoRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetInfoResponse() *GetInfoResponseMessage {
+func (x *QDAGMessage) GetGetInfoResponse() *GetInfoResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetInfoResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetInfoResponse); ok {
 			return x.GetInfoResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetStopNotifyingUtxosChangedRequest() *StopNotifyingUtxosChangedRequestMessage {
+func (x *QDAGMessage) GetStopNotifyingUtxosChangedRequest() *StopNotifyingUtxosChangedRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_StopNotifyingUtxosChangedRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_StopNotifyingUtxosChangedRequest); ok {
 			return x.StopNotifyingUtxosChangedRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetStopNotifyingUtxosChangedResponse() *StopNotifyingUtxosChangedResponseMessage {
+func (x *QDAGMessage) GetStopNotifyingUtxosChangedResponse() *StopNotifyingUtxosChangedResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_StopNotifyingUtxosChangedResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_StopNotifyingUtxosChangedResponse); ok {
 			return x.StopNotifyingUtxosChangedResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyPruningPointUTXOSetOverrideRequest() *NotifyPruningPointUTXOSetOverrideRequestMessage {
+func (x *QDAGMessage) GetNotifyPruningPointUTXOSetOverrideRequest() *NotifyPruningPointUTXOSetOverrideRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
 			return x.NotifyPruningPointUTXOSetOverrideRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyPruningPointUTXOSetOverrideResponse() *NotifyPruningPointUTXOSetOverrideResponseMessage {
+func (x *QDAGMessage) GetNotifyPruningPointUTXOSetOverrideResponse() *NotifyPruningPointUTXOSetOverrideResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
 			return x.NotifyPruningPointUTXOSetOverrideResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetPruningPointUTXOSetOverrideNotification() *PruningPointUTXOSetOverrideNotificationMessage {
+func (x *QDAGMessage) GetPruningPointUTXOSetOverrideNotification() *PruningPointUTXOSetOverrideNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_PruningPointUTXOSetOverrideNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_PruningPointUTXOSetOverrideNotification); ok {
 			return x.PruningPointUTXOSetOverrideNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetStopNotifyingPruningPointUTXOSetOverrideRequest() *StopNotifyingPruningPointUTXOSetOverrideRequestMessage {
+func (x *QDAGMessage) GetStopNotifyingPruningPointUTXOSetOverrideRequest() *StopNotifyingPruningPointUTXOSetOverrideRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
 			return x.StopNotifyingPruningPointUTXOSetOverrideRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetStopNotifyingPruningPointUTXOSetOverrideResponse() *StopNotifyingPruningPointUTXOSetOverrideResponseMessage {
+func (x *QDAGMessage) GetStopNotifyingPruningPointUTXOSetOverrideResponse() *StopNotifyingPruningPointUTXOSetOverrideResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
 			return x.StopNotifyingPruningPointUTXOSetOverrideResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetEstimateNetworkHashesPerSecondRequest() *EstimateNetworkHashesPerSecondRequestMessage {
+func (x *QDAGMessage) GetEstimateNetworkHashesPerSecondRequest() *EstimateNetworkHashesPerSecondRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_EstimateNetworkHashesPerSecondRequest); ok {
 			return x.EstimateNetworkHashesPerSecondRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetEstimateNetworkHashesPerSecondResponse() *EstimateNetworkHashesPerSecondResponseMessage {
+func (x *QDAGMessage) GetEstimateNetworkHashesPerSecondResponse() *EstimateNetworkHashesPerSecondResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_EstimateNetworkHashesPerSecondResponse); ok {
 			return x.EstimateNetworkHashesPerSecondResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyVirtualDaaScoreChangedRequest() *NotifyVirtualDaaScoreChangedRequestMessage {
+func (x *QDAGMessage) GetNotifyVirtualDaaScoreChangedRequest() *NotifyVirtualDaaScoreChangedRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyVirtualDaaScoreChangedRequest); ok {
 			return x.NotifyVirtualDaaScoreChangedRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyVirtualDaaScoreChangedResponse() *NotifyVirtualDaaScoreChangedResponseMessage {
+func (x *QDAGMessage) GetNotifyVirtualDaaScoreChangedResponse() *NotifyVirtualDaaScoreChangedResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyVirtualDaaScoreChangedResponse); ok {
 			return x.NotifyVirtualDaaScoreChangedResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetVirtualDaaScoreChangedNotification() *VirtualDaaScoreChangedNotificationMessage {
+func (x *QDAGMessage) GetVirtualDaaScoreChangedNotification() *VirtualDaaScoreChangedNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_VirtualDaaScoreChangedNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_VirtualDaaScoreChangedNotification); ok {
 			return x.VirtualDaaScoreChangedNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBalanceByAddressRequest() *GetBalanceByAddressRequestMessage {
+func (x *QDAGMessage) GetGetBalanceByAddressRequest() *GetBalanceByAddressRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBalanceByAddressRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBalanceByAddressRequest); ok {
 			return x.GetBalanceByAddressRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBalanceByAddressResponse() *GetBalanceByAddressResponseMessage {
+func (x *QDAGMessage) GetGetBalanceByAddressResponse() *GetBalanceByAddressResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBalanceByAddressResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBalanceByAddressResponse); ok {
 			return x.GetBalanceByAddressResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBalancesByAddressesRequest() *GetBalancesByAddressesRequestMessage {
+func (x *QDAGMessage) GetGetBalancesByAddressesRequest() *GetBalancesByAddressesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBalancesByAddressesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBalancesByAddressesRequest); ok {
 			return x.GetBalancesByAddressesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBalancesByAddressesResponse() *GetBalancesByAddressesResponseMessage {
+func (x *QDAGMessage) GetGetBalancesByAddressesResponse() *GetBalancesByAddressesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBalancesByAddressesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBalancesByAddressesResponse); ok {
 			return x.GetBalancesByAddressesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyNewBlockTemplateRequest() *NotifyNewBlockTemplateRequestMessage {
+func (x *QDAGMessage) GetNotifyNewBlockTemplateRequest() *NotifyNewBlockTemplateRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyNewBlockTemplateRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyNewBlockTemplateRequest); ok {
 			return x.NotifyNewBlockTemplateRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNotifyNewBlockTemplateResponse() *NotifyNewBlockTemplateResponseMessage {
+func (x *QDAGMessage) GetNotifyNewBlockTemplateResponse() *NotifyNewBlockTemplateResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NotifyNewBlockTemplateResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyNewBlockTemplateResponse); ok {
 			return x.NotifyNewBlockTemplateResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetNewBlockTemplateNotification() *NewBlockTemplateNotificationMessage {
+func (x *QDAGMessage) GetNewBlockTemplateNotification() *NewBlockTemplateNotificationMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_NewBlockTemplateNotification); ok {
+		if x, ok := x.Payload.(*QDAGMessage_NewBlockTemplateNotification); ok {
 			return x.NewBlockTemplateNotification
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetMempoolEntriesByAddressesRequest() *GetMempoolEntriesByAddressesRequestMessage {
+func (x *QDAGMessage) GetGetMempoolEntriesByAddressesRequest() *GetMempoolEntriesByAddressesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetMempoolEntriesByAddressesRequest); ok {
 			return x.GetMempoolEntriesByAddressesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetMempoolEntriesByAddressesResponse() *GetMempoolEntriesByAddressesResponseMessage {
+func (x *QDAGMessage) GetGetMempoolEntriesByAddressesResponse() *GetMempoolEntriesByAddressesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetMempoolEntriesByAddressesResponse); ok {
 			return x.GetMempoolEntriesByAddressesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetCoinSupplyRequest() *GetCoinSupplyRequestMessage {
+func (x *QDAGMessage) GetGetCoinSupplyRequest() *GetCoinSupplyRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetCoinSupplyRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetCoinSupplyRequest); ok {
 			return x.GetCoinSupplyRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetCoinSupplyResponse() *GetCoinSupplyResponseMessage {
+func (x *QDAGMessage) GetGetCoinSupplyResponse() *GetCoinSupplyResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetCoinSupplyResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetCoinSupplyResponse); ok {
 			return x.GetCoinSupplyResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockByTransactionIdRequest() *GetBlockByTransactionIDRequestMessage {
+func (x *QDAGMessage) GetGetBlockByTransactionIdRequest() *GetBlockByTransactionIDRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockByTransactionIdRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockByTransactionIdRequest); ok {
 			return x.GetBlockByTransactionIdRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetBlockByTransactionIdResponse() *GetBlockByTransactionIDResponseMessage {
+func (x *QDAGMessage) GetGetBlockByTransactionIdResponse() *GetBlockByTransactionIDResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetBlockByTransactionIdResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockByTransactionIdResponse); ok {
 			return x.GetBlockByTransactionIdResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetTransactionStatusRequest() *GetTransactionStatusRequestMessage {
+func (x *QDAGMessage) GetGetTransactionStatusRequest() *GetTransactionStatusRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetTransactionStatusRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetTransactionStatusRequest); ok {
 			return x.GetTransactionStatusRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetTransactionStatusResponse() *GetTransactionStatusResponseMessage {
+func (x *QDAGMessage) GetGetTransactionStatusResponse() *GetTransactionStatusResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetTransactionStatusResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetTransactionStatusResponse); ok {
 			return x.GetTransactionStatusResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetUsableAddressesRequest() *GetUsableAddressesRequestMessage {
+func (x *QDAGMessage) GetGetUsableAddressesRequest() *GetUsableAddressesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetUsableAddressesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetUsableAddressesRequest); ok {
 			return x.GetUsableAddressesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetUsableAddressesResponse() *GetUsableAddressesResponseMessage {
+func (x *QDAGMessage) GetGetUsableAddressesResponse() *GetUsableAddressesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetUsableAddressesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetUsableAddressesResponse); ok {
 			return x.GetUsableAddressesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetPaginatedUtxosByAddressesRequest() *GetPaginatedUtxosByAddressesRequestMessage {
+func (x *QDAGMessage) GetGetPaginatedUtxosByAddressesRequest() *GetPaginatedUtxosByAddressesRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetPaginatedUtxosByAddressesRequest); ok {
 			return x.GetPaginatedUtxosByAddressesRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetPaginatedUtxosByAddressesResponse() *GetPaginatedUtxosByAddressesResponseMessage {
+func (x *QDAGMessage) GetGetPaginatedUtxosByAddressesResponse() *GetPaginatedUtxosByAddressesResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetPaginatedUtxosByAddressesResponse); ok {
 			return x.GetPaginatedUtxosByAddressesResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetSubmitTransactionReplacementRequest() *SubmitTransactionReplacementRequestMessage {
+func (x *QDAGMessage) GetSubmitTransactionReplacementRequest() *SubmitTransactionReplacementRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_SubmitTransactionReplacementRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_SubmitTransactionReplacementRequest); ok {
 			return x.SubmitTransactionReplacementRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetSubmitTransactionReplacementResponse() *SubmitTransactionReplacementResponseMessage {
+func (x *QDAGMessage) GetSubmitTransactionReplacementResponse() *SubmitTransactionReplacementResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_SubmitTransactionReplacementResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_SubmitTransactionReplacementResponse); ok {
 			return x.SubmitTransactionReplacementResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetFeeEstimateRequest() *GetFeeEstimateRequestMessage {
+func (x *QDAGMessage) GetGetFeeEstimateRequest() *GetFeeEstimateRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetFeeEstimateRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetFeeEstimateRequest); ok {
 			return x.GetFeeEstimateRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetFeeEstimateResponse() *GetFeeEstimateResponseMessage {
+func (x *QDAGMessage) GetGetFeeEstimateResponse() *GetFeeEstimateResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetFeeEstimateResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetFeeEstimateResponse); ok {
 			return x.GetFeeEstimateResponse
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetWalletUtxosRequest() *GetWalletUtxosRequestMessage {
+func (x *QDAGMessage) GetGetWalletUtxosRequest() *GetWalletUtxosRequestMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetWalletUtxosRequest); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetWalletUtxosRequest); ok {
 			return x.GetWalletUtxosRequest
 		}
 	}
 	return nil
 }
 
-func (x *GDAGMessage) GetGetWalletUtxosResponse() *GetWalletUtxosResponseMessage {
+func (x *QDAGMessage) GetGetWalletUtxosResponse() *GetWalletUtxosResponseMessage {
 	if x != nil {
-		if x, ok := x.Payload.(*GDAGMessage_GetWalletUtxosResponse); ok {
+		if x, ok := x.Payload.(*QDAGMessage_GetWalletUtxosResponse); ok {
 			return x.GetWalletUtxosResponse
 		}
 	}
 	return nil
 }
 
-type isGDAGMessage_Payload interface {
-	isGDAGMessage_Payload()
+type isQDAGMessage_Payload interface {
+	isQDAGMessage_Payload()
 }
 
-type GDAGMessage_Addresses struct {
+type QDAGMessage_Addresses struct {
 	Addresses *AddressesMessage `protobuf:"bytes,1,opt,name=addresses,proto3,oneof"`
 }
 
-type GDAGMessage_Block struct {
+type QDAGMessage_Block struct {
 	Block *BlockMessage `protobuf:"bytes,2,opt,name=block,proto3,oneof"`
 }
 
-type GDAGMessage_Transaction struct {
+type QDAGMessage_Transaction struct {
 	Transaction *TransactionMessage `protobuf:"bytes,3,opt,name=transaction,proto3,oneof"`
 }
 
-type GDAGMessage_BlockLocator struct {
+type QDAGMessage_BlockLocator struct {
 	BlockLocator *BlockLocatorMessage `protobuf:"bytes,5,opt,name=blockLocator,proto3,oneof"`
 }
 
-type GDAGMessage_RequestAddresses struct {
+type QDAGMessage_RequestAddresses struct {
 	RequestAddresses *RequestAddressesMessage `protobuf:"bytes,6,opt,name=requestAddresses,proto3,oneof"`
 }
 
-type GDAGMessage_RequestRelayBlocks struct {
+type QDAGMessage_RequestRelayBlocks struct {
 	RequestRelayBlocks *RequestRelayBlocksMessage `protobuf:"bytes,10,opt,name=requestRelayBlocks,proto3,oneof"`
 }
 
-type GDAGMessage_RequestTransactions struct {
+type QDAGMessage_RequestTransactions struct {
 	RequestTransactions *RequestTransactionsMessage `protobuf:"bytes,12,opt,name=requestTransactions,proto3,oneof"`
 }
 
-type GDAGMessage_IbdBlock struct {
+type QDAGMessage_IbdBlock struct {
 	IbdBlock *BlockMessage `protobuf:"bytes,13,opt,name=ibdBlock,proto3,oneof"`
 }
 
-type GDAGMessage_InvRelayBlock struct {
+type QDAGMessage_InvRelayBlock struct {
 	InvRelayBlock *InvRelayBlockMessage `protobuf:"bytes,14,opt,name=invRelayBlock,proto3,oneof"`
 }
 
-type GDAGMessage_InvTransactions struct {
+type QDAGMessage_InvTransactions struct {
 	InvTransactions *InvTransactionsMessage `protobuf:"bytes,15,opt,name=invTransactions,proto3,oneof"`
 }
 
-type GDAGMessage_Ping struct {
+type QDAGMessage_Ping struct {
 	Ping *PingMessage `protobuf:"bytes,16,opt,name=ping,proto3,oneof"`
 }
 
-type GDAGMessage_Pong struct {
+type QDAGMessage_Pong struct {
 	Pong *PongMessage `protobuf:"bytes,17,opt,name=pong,proto3,oneof"`
 }
 
-type GDAGMessage_Verack struct {
+type QDAGMessage_Verack struct {
 	Verack *VerackMessage `protobuf:"bytes,19,opt,name=verack,proto3,oneof"`
 }
 
-type GDAGMessage_Version struct {
+type QDAGMessage_Version struct {
 	Version *VersionMessage `protobuf:"bytes,20,opt,name=version,proto3,oneof"`
 }
 
-type GDAGMessage_TransactionNotFound struct {
+type QDAGMessage_TransactionNotFound struct {
 	TransactionNotFound *TransactionNotFoundMessage `protobuf:"bytes,21,opt,name=transactionNotFound,proto3,oneof"`
 }
 
-type GDAGMessage_Reject struct {
+type QDAGMessage_Reject struct {
 	Reject *RejectMessage `protobuf:"bytes,22,opt,name=reject,proto3,oneof"`
 }
 
-type GDAGMessage_PruningPointUtxoSetChunk struct {
+type QDAGMessage_PruningPointUtxoSetChunk struct {
 	PruningPointUtxoSetChunk *PruningPointUtxoSetChunkMessage `protobuf:"bytes,25,opt,name=pruningPointUtxoSetChunk,proto3,oneof"`
 }
 
-type GDAGMessage_RequestIBDBlocks struct {
+type QDAGMessage_RequestIBDBlocks struct {
 	RequestIBDBlocks *RequestIBDBlocksMessage `protobuf:"bytes,26,opt,name=requestIBDBlocks,proto3,oneof"`
 }
 
-type GDAGMessage_UnexpectedPruningPoint struct {
+type QDAGMessage_UnexpectedPruningPoint struct {
 	UnexpectedPruningPoint *UnexpectedPruningPointMessage `protobuf:"bytes,27,opt,name=unexpectedPruningPoint,proto3,oneof"`
 }
 
-type GDAGMessage_IbdBlockLocator struct {
+type QDAGMessage_IbdBlockLocator struct {
 	IbdBlockLocator *IbdBlockLocatorMessage `protobuf:"bytes,30,opt,name=ibdBlockLocator,proto3,oneof"`
 }
 
-type GDAGMessage_IbdBlockLocatorHighestHash struct {
+type QDAGMessage_IbdBlockLocatorHighestHash struct {
 	IbdBlockLocatorHighestHash *IbdBlockLocatorHighestHashMessage `protobuf:"bytes,31,opt,name=ibdBlockLocatorHighestHash,proto3,oneof"`
 }
 
-type GDAGMessage_RequestNextPruningPointUtxoSetChunk struct {
+type QDAGMessage_RequestNextPruningPointUtxoSetChunk struct {
 	RequestNextPruningPointUtxoSetChunk *RequestNextPruningPointUtxoSetChunkMessage `protobuf:"bytes,33,opt,name=requestNextPruningPointUtxoSetChunk,proto3,oneof"`
 }
 
-type GDAGMessage_DonePruningPointUtxoSetChunks struct {
+type QDAGMessage_DonePruningPointUtxoSetChunks struct {
 	DonePruningPointUtxoSetChunks *DonePruningPointUtxoSetChunksMessage `protobuf:"bytes,34,opt,name=donePruningPointUtxoSetChunks,proto3,oneof"`
 }
 
-type GDAGMessage_IbdBlockLocatorHighestHashNotFound struct {
+type QDAGMessage_IbdBlockLocatorHighestHashNotFound struct {
 	IbdBlockLocatorHighestHashNotFound *IbdBlockLocatorHighestHashNotFoundMessage `protobuf:"bytes,35,opt,name=ibdBlockLocatorHighestHashNotFound,proto3,oneof"`
 }
 
-type GDAGMessage_BlockWithTrustedData struct {
+type QDAGMessage_BlockWithTrustedData struct {
 	BlockWithTrustedData *BlockWithTrustedDataMessage `protobuf:"bytes,36,opt,name=blockWithTrustedData,proto3,oneof"`
 }
 
-type GDAGMessage_DoneBlocksWithTrustedData struct {
+type QDAGMessage_DoneBlocksWithTrustedData struct {
 	DoneBlocksWithTrustedData *DoneBlocksWithTrustedDataMessage `protobuf:"bytes,37,opt,name=doneBlocksWithTrustedData,proto3,oneof"`
 }
 
-type GDAGMessage_RequestPruningPointAndItsAnticone struct {
+type QDAGMessage_RequestPruningPointAndItsAnticone struct {
 	RequestPruningPointAndItsAnticone *RequestPruningPointAndItsAnticoneMessage `protobuf:"bytes,40,opt,name=requestPruningPointAndItsAnticone,proto3,oneof"`
 }
 
-type GDAGMessage_BlockHeaders struct {
+type QDAGMessage_BlockHeaders struct {
 	BlockHeaders *BlockHeadersMessage `protobuf:"bytes,41,opt,name=blockHeaders,proto3,oneof"`
 }
 
-type GDAGMessage_RequestNextHeaders struct {
+type QDAGMessage_RequestNextHeaders struct {
 	RequestNextHeaders *RequestNextHeadersMessage `protobuf:"bytes,42,opt,name=requestNextHeaders,proto3,oneof"`
 }
 
-type GDAGMessage_DoneHeaders struct {
+type QDAGMessage_DoneHeaders struct {
 	DoneHeaders *DoneHeadersMessage `protobuf:"bytes,43,opt,name=DoneHeaders,proto3,oneof"`
 }
 
-type GDAGMessage_RequestPruningPointUTXOSet struct {
+type QDAGMessage_RequestPruningPointUTXOSet struct {
 	RequestPruningPointUTXOSet *RequestPruningPointUTXOSetMessage `protobuf:"bytes,44,opt,name=requestPruningPointUTXOSet,proto3,oneof"`
 }
 
-type GDAGMessage_RequestHeaders struct {
+type QDAGMessage_RequestHeaders struct {
 	RequestHeaders *RequestHeadersMessage `protobuf:"bytes,45,opt,name=requestHeaders,proto3,oneof"`
 }
 
-type GDAGMessage_RequestBlockLocator struct {
+type QDAGMessage_RequestBlockLocator struct {
 	RequestBlockLocator *RequestBlockLocatorMessage `protobuf:"bytes,46,opt,name=requestBlockLocator,proto3,oneof"`
 }
 
-type GDAGMessage_PruningPoints struct {
+type QDAGMessage_PruningPoints struct {
 	PruningPoints *PruningPointsMessage `protobuf:"bytes,47,opt,name=pruningPoints,proto3,oneof"`
 }
 
-type GDAGMessage_RequestPruningPointProof struct {
+type QDAGMessage_RequestPruningPointProof struct {
 	RequestPruningPointProof *RequestPruningPointProofMessage `protobuf:"bytes,48,opt,name=requestPruningPointProof,proto3,oneof"`
 }
 
-type GDAGMessage_PruningPointProof struct {
+type QDAGMessage_PruningPointProof struct {
 	PruningPointProof *PruningPointProofMessage `protobuf:"bytes,49,opt,name=pruningPointProof,proto3,oneof"`
 }
 
-type GDAGMessage_Ready struct {
+type QDAGMessage_Ready struct {
 	Ready *ReadyMessage `protobuf:"bytes,50,opt,name=ready,proto3,oneof"`
 }
 
-type GDAGMessage_BlockWithTrustedDataV4 struct {
+type QDAGMessage_BlockWithTrustedDataV4 struct {
 	BlockWithTrustedDataV4 *BlockWithTrustedDataV4Message `protobuf:"bytes,51,opt,name=blockWithTrustedDataV4,proto3,oneof"`
 }
 
-type GDAGMessage_TrustedData struct {
+type QDAGMessage_TrustedData struct {
 	TrustedData *TrustedDataMessage `protobuf:"bytes,52,opt,name=trustedData,proto3,oneof"`
 }
 
-type GDAGMessage_RequestIBDChainBlockLocator struct {
+type QDAGMessage_RequestIBDChainBlockLocator struct {
 	RequestIBDChainBlockLocator *RequestIBDChainBlockLocatorMessage `protobuf:"bytes,53,opt,name=requestIBDChainBlockLocator,proto3,oneof"`
 }
 
-type GDAGMessage_IbdChainBlockLocator struct {
+type QDAGMessage_IbdChainBlockLocator struct {
 	IbdChainBlockLocator *IbdChainBlockLocatorMessage `protobuf:"bytes,54,opt,name=ibdChainBlockLocator,proto3,oneof"`
 }
 
-type GDAGMessage_RequestAnticone struct {
+type QDAGMessage_RequestAnticone struct {
 	RequestAnticone *RequestAnticoneMessage `protobuf:"bytes,55,opt,name=requestAnticone,proto3,oneof"`
 }
 
-type GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks struct {
+type QDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks struct {
 	RequestNextPruningPointAndItsAnticoneBlocks *RequestNextPruningPointAndItsAnticoneBlocksMessage `protobuf:"bytes,56,opt,name=requestNextPruningPointAndItsAnticoneBlocks,proto3,oneof"`
 }
 
-type GDAGMessage_GetCurrentNetworkRequest struct {
+type QDAGMessage_GetCurrentNetworkRequest struct {
 	GetCurrentNetworkRequest *GetCurrentNetworkRequestMessage `protobuf:"bytes,1001,opt,name=getCurrentNetworkRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetCurrentNetworkResponse struct {
+type QDAGMessage_GetCurrentNetworkResponse struct {
 	GetCurrentNetworkResponse *GetCurrentNetworkResponseMessage `protobuf:"bytes,1002,opt,name=getCurrentNetworkResponse,proto3,oneof"`
 }
 
-type GDAGMessage_SubmitBlockRequest struct {
+type QDAGMessage_SubmitBlockRequest struct {
 	SubmitBlockRequest *SubmitBlockRequestMessage `protobuf:"bytes,1003,opt,name=submitBlockRequest,proto3,oneof"`
 }
 
-type GDAGMessage_SubmitBlockResponse struct {
+type QDAGMessage_SubmitBlockResponse struct {
 	SubmitBlockResponse *SubmitBlockResponseMessage `protobuf:"bytes,1004,opt,name=submitBlockResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockTemplateRequest struct {
+type QDAGMessage_GetBlockTemplateRequest struct {
 	GetBlockTemplateRequest *GetBlockTemplateRequestMessage `protobuf:"bytes,1005,opt,name=getBlockTemplateRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockTemplateResponse struct {
+type QDAGMessage_GetBlockTemplateResponse struct {
 	GetBlockTemplateResponse *GetBlockTemplateResponseMessage `protobuf:"bytes,1006,opt,name=getBlockTemplateResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyBlockAddedRequest struct {
+type QDAGMessage_NotifyBlockAddedRequest struct {
 	NotifyBlockAddedRequest *NotifyBlockAddedRequestMessage `protobuf:"bytes,1007,opt,name=notifyBlockAddedRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyBlockAddedResponse struct {
+type QDAGMessage_NotifyBlockAddedResponse struct {
 	NotifyBlockAddedResponse *NotifyBlockAddedResponseMessage `protobuf:"bytes,1008,opt,name=notifyBlockAddedResponse,proto3,oneof"`
 }
 
-type GDAGMessage_BlockAddedNotification struct {
+type QDAGMessage_BlockAddedNotification struct {
 	BlockAddedNotification *BlockAddedNotificationMessage `protobuf:"bytes,1009,opt,name=blockAddedNotification,proto3,oneof"`
 }
 
-type GDAGMessage_GetPeerAddressesRequest struct {
+type QDAGMessage_GetPeerAddressesRequest struct {
 	GetPeerAddressesRequest *GetPeerAddressesRequestMessage `protobuf:"bytes,1010,opt,name=getPeerAddressesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetPeerAddressesResponse struct {
+type QDAGMessage_GetPeerAddressesResponse struct {
 	GetPeerAddressesResponse *GetPeerAddressesResponseMessage `protobuf:"bytes,1011,opt,name=getPeerAddressesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetSelectedTipHashRequest struct {
+type QDAGMessage_GetSelectedTipHashRequest struct {
 	GetSelectedTipHashRequest *GetSelectedTipHashRequestMessage `protobuf:"bytes,1012,opt,name=getSelectedTipHashRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetSelectedTipHashResponse struct {
+type QDAGMessage_GetSelectedTipHashResponse struct {
 	GetSelectedTipHashResponse *GetSelectedTipHashResponseMessage `protobuf:"bytes,1013,opt,name=getSelectedTipHashResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetMempoolEntryRequest struct {
+type QDAGMessage_GetMempoolEntryRequest struct {
 	GetMempoolEntryRequest *GetMempoolEntryRequestMessage `protobuf:"bytes,1014,opt,name=getMempoolEntryRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetMempoolEntryResponse struct {
+type QDAGMessage_GetMempoolEntryResponse struct {
 	GetMempoolEntryResponse *GetMempoolEntryResponseMessage `protobuf:"bytes,1015,opt,name=getMempoolEntryResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetConnectedPeerInfoRequest struct {
+type QDAGMessage_GetConnectedPeerInfoRequest struct {
 	GetConnectedPeerInfoRequest *GetConnectedPeerInfoRequestMessage `protobuf:"bytes,1016,opt,name=getConnectedPeerInfoRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetConnectedPeerInfoResponse struct {
+type QDAGMessage_GetConnectedPeerInfoResponse struct {
 	GetConnectedPeerInfoResponse *GetConnectedPeerInfoResponseMessage `protobuf:"bytes,1017,opt,name=getConnectedPeerInfoResponse,proto3,oneof"`
 }
 
-type GDAGMessage_AddPeerRequest struct {
+type QDAGMessage_AddPeerRequest struct {
 	AddPeerRequest *AddPeerRequestMessage `protobuf:"bytes,1018,opt,name=addPeerRequest,proto3,oneof"`
 }
 
-type GDAGMessage_AddPeerResponse struct {
+type QDAGMessage_AddPeerResponse struct {
 	AddPeerResponse *AddPeerResponseMessage `protobuf:"bytes,1019,opt,name=addPeerResponse,proto3,oneof"`
 }
 
-type GDAGMessage_SubmitTransactionRequest struct {
+type QDAGMessage_SubmitTransactionRequest struct {
 	SubmitTransactionRequest *SubmitTransactionRequestMessage `protobuf:"bytes,1020,opt,name=submitTransactionRequest,proto3,oneof"`
 }
 
-type GDAGMessage_SubmitTransactionResponse struct {
+type QDAGMessage_SubmitTransactionResponse struct {
 	SubmitTransactionResponse *SubmitTransactionResponseMessage `protobuf:"bytes,1021,opt,name=submitTransactionResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest struct {
+type QDAGMessage_NotifyVirtualSelectedParentChainChangedRequest struct {
 	NotifyVirtualSelectedParentChainChangedRequest *NotifyVirtualSelectedParentChainChangedRequestMessage `protobuf:"bytes,1022,opt,name=notifyVirtualSelectedParentChainChangedRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse struct {
+type QDAGMessage_NotifyVirtualSelectedParentChainChangedResponse struct {
 	NotifyVirtualSelectedParentChainChangedResponse *NotifyVirtualSelectedParentChainChangedResponseMessage `protobuf:"bytes,1023,opt,name=notifyVirtualSelectedParentChainChangedResponse,proto3,oneof"`
 }
 
-type GDAGMessage_VirtualSelectedParentChainChangedNotification struct {
+type QDAGMessage_VirtualSelectedParentChainChangedNotification struct {
 	VirtualSelectedParentChainChangedNotification *VirtualSelectedParentChainChangedNotificationMessage `protobuf:"bytes,1024,opt,name=virtualSelectedParentChainChangedNotification,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockRequest struct {
+type QDAGMessage_GetBlockRequest struct {
 	GetBlockRequest *GetBlockRequestMessage `protobuf:"bytes,1025,opt,name=getBlockRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockResponse struct {
+type QDAGMessage_GetBlockResponse struct {
 	GetBlockResponse *GetBlockResponseMessage `protobuf:"bytes,1026,opt,name=getBlockResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetSubnetworkRequest struct {
+type QDAGMessage_GetSubnetworkRequest struct {
 	GetSubnetworkRequest *GetSubnetworkRequestMessage `protobuf:"bytes,1027,opt,name=getSubnetworkRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetSubnetworkResponse struct {
+type QDAGMessage_GetSubnetworkResponse struct {
 	GetSubnetworkResponse *GetSubnetworkResponseMessage `protobuf:"bytes,1028,opt,name=getSubnetworkResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest struct {
+type QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest struct {
 	GetVirtualSelectedParentChainFromBlockRequest *GetVirtualSelectedParentChainFromBlockRequestMessage `protobuf:"bytes,1029,opt,name=getVirtualSelectedParentChainFromBlockRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse struct {
+type QDAGMessage_GetVirtualSelectedParentChainFromBlockResponse struct {
 	GetVirtualSelectedParentChainFromBlockResponse *GetVirtualSelectedParentChainFromBlockResponseMessage `protobuf:"bytes,1030,opt,name=getVirtualSelectedParentChainFromBlockResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlocksRequest struct {
+type QDAGMessage_GetBlocksRequest struct {
 	GetBlocksRequest *GetBlocksRequestMessage `protobuf:"bytes,1031,opt,name=getBlocksRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlocksResponse struct {
+type QDAGMessage_GetBlocksResponse struct {
 	GetBlocksResponse *GetBlocksResponseMessage `protobuf:"bytes,1032,opt,name=getBlocksResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockCountRequest struct {
+type QDAGMessage_GetBlockCountRequest struct {
 	GetBlockCountRequest *GetBlockCountRequestMessage `protobuf:"bytes,1033,opt,name=getBlockCountRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockCountResponse struct {
+type QDAGMessage_GetBlockCountResponse struct {
 	GetBlockCountResponse *GetBlockCountResponseMessage `protobuf:"bytes,1034,opt,name=getBlockCountResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockDagInfoRequest struct {
+type QDAGMessage_GetBlockDagInfoRequest struct {
 	GetBlockDagInfoRequest *GetBlockDagInfoRequestMessage `protobuf:"bytes,1035,opt,name=getBlockDagInfoRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockDagInfoResponse struct {
+type QDAGMessage_GetBlockDagInfoResponse struct {
 	GetBlockDagInfoResponse *GetBlockDagInfoResponseMessage `protobuf:"bytes,1036,opt,name=getBlockDagInfoResponse,proto3,oneof"`
 }
 
-type GDAGMessage_ResolveFinalityConflictRequest struct {
+type QDAGMessage_ResolveFinalityConflictRequest struct {
 	ResolveFinalityConflictRequest *ResolveFinalityConflictRequestMessage `protobuf:"bytes,1037,opt,name=resolveFinalityConflictRequest,proto3,oneof"`
 }
 
-type GDAGMessage_ResolveFinalityConflictResponse struct {
+type QDAGMessage_ResolveFinalityConflictResponse struct {
 	ResolveFinalityConflictResponse *ResolveFinalityConflictResponseMessage `protobuf:"bytes,1038,opt,name=resolveFinalityConflictResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyFinalityConflictsRequest struct {
+type QDAGMessage_NotifyFinalityConflictsRequest struct {
 	NotifyFinalityConflictsRequest *NotifyFinalityConflictsRequestMessage `protobuf:"bytes,1039,opt,name=notifyFinalityConflictsRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyFinalityConflictsResponse struct {
+type QDAGMessage_NotifyFinalityConflictsResponse struct {
 	NotifyFinalityConflictsResponse *NotifyFinalityConflictsResponseMessage `protobuf:"bytes,1040,opt,name=notifyFinalityConflictsResponse,proto3,oneof"`
 }
 
-type GDAGMessage_FinalityConflictNotification struct {
+type QDAGMessage_FinalityConflictNotification struct {
 	FinalityConflictNotification *FinalityConflictNotificationMessage `protobuf:"bytes,1041,opt,name=finalityConflictNotification,proto3,oneof"`
 }
 
-type GDAGMessage_FinalityConflictResolvedNotification struct {
+type QDAGMessage_FinalityConflictResolvedNotification struct {
 	FinalityConflictResolvedNotification *FinalityConflictResolvedNotificationMessage `protobuf:"bytes,1042,opt,name=finalityConflictResolvedNotification,proto3,oneof"`
 }
 
-type GDAGMessage_GetMempoolEntriesRequest struct {
+type QDAGMessage_GetMempoolEntriesRequest struct {
 	GetMempoolEntriesRequest *GetMempoolEntriesRequestMessage `protobuf:"bytes,1043,opt,name=getMempoolEntriesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetMempoolEntriesResponse struct {
+type QDAGMessage_GetMempoolEntriesResponse struct {
 	GetMempoolEntriesResponse *GetMempoolEntriesResponseMessage `protobuf:"bytes,1044,opt,name=getMempoolEntriesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_ShutDownRequest struct {
+type QDAGMessage_ShutDownRequest struct {
 	ShutDownRequest *ShutDownRequestMessage `protobuf:"bytes,1045,opt,name=shutDownRequest,proto3,oneof"`
 }
 
-type GDAGMessage_ShutDownResponse struct {
+type QDAGMessage_ShutDownResponse struct {
 	ShutDownResponse *ShutDownResponseMessage `protobuf:"bytes,1046,opt,name=shutDownResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetHeadersRequest struct {
+type QDAGMessage_GetHeadersRequest struct {
 	GetHeadersRequest *GetHeadersRequestMessage `protobuf:"bytes,1047,opt,name=getHeadersRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetHeadersResponse struct {
+type QDAGMessage_GetHeadersResponse struct {
 	GetHeadersResponse *GetHeadersResponseMessage `protobuf:"bytes,1048,opt,name=getHeadersResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyUtxosChangedRequest struct {
+type QDAGMessage_NotifyUtxosChangedRequest struct {
 	NotifyUtxosChangedRequest *NotifyUtxosChangedRequestMessage `protobuf:"bytes,1049,opt,name=notifyUtxosChangedRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyUtxosChangedResponse struct {
+type QDAGMessage_NotifyUtxosChangedResponse struct {
 	NotifyUtxosChangedResponse *NotifyUtxosChangedResponseMessage `protobuf:"bytes,1050,opt,name=notifyUtxosChangedResponse,proto3,oneof"`
 }
 
-type GDAGMessage_UtxosChangedNotification struct {
+type QDAGMessage_UtxosChangedNotification struct {
 	UtxosChangedNotification *UtxosChangedNotificationMessage `protobuf:"bytes,1051,opt,name=utxosChangedNotification,proto3,oneof"`
 }
 
-type GDAGMessage_GetUtxosByAddressesRequest struct {
+type QDAGMessage_GetUtxosByAddressesRequest struct {
 	GetUtxosByAddressesRequest *GetUtxosByAddressesRequestMessage `protobuf:"bytes,1052,opt,name=getUtxosByAddressesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetUtxosByAddressesResponse struct {
+type QDAGMessage_GetUtxosByAddressesResponse struct {
 	GetUtxosByAddressesResponse *GetUtxosByAddressesResponseMessage `protobuf:"bytes,1053,opt,name=getUtxosByAddressesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetVirtualSelectedParentBlueScoreRequest struct {
+type QDAGMessage_GetVirtualSelectedParentBlueScoreRequest struct {
 	GetVirtualSelectedParentBlueScoreRequest *GetVirtualSelectedParentBlueScoreRequestMessage `protobuf:"bytes,1054,opt,name=getVirtualSelectedParentBlueScoreRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetVirtualSelectedParentBlueScoreResponse struct {
+type QDAGMessage_GetVirtualSelectedParentBlueScoreResponse struct {
 	GetVirtualSelectedParentBlueScoreResponse *GetVirtualSelectedParentBlueScoreResponseMessage `protobuf:"bytes,1055,opt,name=getVirtualSelectedParentBlueScoreResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest struct {
+type QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest struct {
 	NotifyVirtualSelectedParentBlueScoreChangedRequest *NotifyVirtualSelectedParentBlueScoreChangedRequestMessage `protobuf:"bytes,1056,opt,name=notifyVirtualSelectedParentBlueScoreChangedRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse struct {
+type QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse struct {
 	NotifyVirtualSelectedParentBlueScoreChangedResponse *NotifyVirtualSelectedParentBlueScoreChangedResponseMessage `protobuf:"bytes,1057,opt,name=notifyVirtualSelectedParentBlueScoreChangedResponse,proto3,oneof"`
 }
 
-type GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification struct {
+type QDAGMessage_VirtualSelectedParentBlueScoreChangedNotification struct {
 	VirtualSelectedParentBlueScoreChangedNotification *VirtualSelectedParentBlueScoreChangedNotificationMessage `protobuf:"bytes,1058,opt,name=virtualSelectedParentBlueScoreChangedNotification,proto3,oneof"`
 }
 
-type GDAGMessage_BanRequest struct {
+type QDAGMessage_BanRequest struct {
 	BanRequest *BanRequestMessage `protobuf:"bytes,1059,opt,name=banRequest,proto3,oneof"`
 }
 
-type GDAGMessage_BanResponse struct {
+type QDAGMessage_BanResponse struct {
 	BanResponse *BanResponseMessage `protobuf:"bytes,1060,opt,name=banResponse,proto3,oneof"`
 }
 
-type GDAGMessage_UnbanRequest struct {
+type QDAGMessage_UnbanRequest struct {
 	UnbanRequest *UnbanRequestMessage `protobuf:"bytes,1061,opt,name=unbanRequest,proto3,oneof"`
 }
 
-type GDAGMessage_UnbanResponse struct {
+type QDAGMessage_UnbanResponse struct {
 	UnbanResponse *UnbanResponseMessage `protobuf:"bytes,1062,opt,name=unbanResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetInfoRequest struct {
+type QDAGMessage_GetInfoRequest struct {
 	GetInfoRequest *GetInfoRequestMessage `protobuf:"bytes,1063,opt,name=getInfoRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetInfoResponse struct {
+type QDAGMessage_GetInfoResponse struct {
 	GetInfoResponse *GetInfoResponseMessage `protobuf:"bytes,1064,opt,name=getInfoResponse,proto3,oneof"`
 }
 
-type GDAGMessage_StopNotifyingUtxosChangedRequest struct {
+type QDAGMessage_StopNotifyingUtxosChangedRequest struct {
 	StopNotifyingUtxosChangedRequest *StopNotifyingUtxosChangedRequestMessage `protobuf:"bytes,1065,opt,name=stopNotifyingUtxosChangedRequest,proto3,oneof"`
 }
 
-type GDAGMessage_StopNotifyingUtxosChangedResponse struct {
+type QDAGMessage_StopNotifyingUtxosChangedResponse struct {
 	StopNotifyingUtxosChangedResponse *StopNotifyingUtxosChangedResponseMessage `protobuf:"bytes,1066,opt,name=stopNotifyingUtxosChangedResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest struct {
+type QDAGMessage_NotifyPruningPointUTXOSetOverrideRequest struct {
 	NotifyPruningPointUTXOSetOverrideRequest *NotifyPruningPointUTXOSetOverrideRequestMessage `protobuf:"bytes,1067,opt,name=notifyPruningPointUTXOSetOverrideRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse struct {
+type QDAGMessage_NotifyPruningPointUTXOSetOverrideResponse struct {
 	NotifyPruningPointUTXOSetOverrideResponse *NotifyPruningPointUTXOSetOverrideResponseMessage `protobuf:"bytes,1068,opt,name=notifyPruningPointUTXOSetOverrideResponse,proto3,oneof"`
 }
 
-type GDAGMessage_PruningPointUTXOSetOverrideNotification struct {
+type QDAGMessage_PruningPointUTXOSetOverrideNotification struct {
 	PruningPointUTXOSetOverrideNotification *PruningPointUTXOSetOverrideNotificationMessage `protobuf:"bytes,1069,opt,name=pruningPointUTXOSetOverrideNotification,proto3,oneof"`
 }
 
-type GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest struct {
+type QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest struct {
 	StopNotifyingPruningPointUTXOSetOverrideRequest *StopNotifyingPruningPointUTXOSetOverrideRequestMessage `protobuf:"bytes,1070,opt,name=stopNotifyingPruningPointUTXOSetOverrideRequest,proto3,oneof"`
 }
 
-type GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse struct {
+type QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse struct {
 	StopNotifyingPruningPointUTXOSetOverrideResponse *StopNotifyingPruningPointUTXOSetOverrideResponseMessage `protobuf:"bytes,1071,opt,name=stopNotifyingPruningPointUTXOSetOverrideResponse,proto3,oneof"`
 }
 
-type GDAGMessage_EstimateNetworkHashesPerSecondRequest struct {
+type QDAGMessage_EstimateNetworkHashesPerSecondRequest struct {
 	EstimateNetworkHashesPerSecondRequest *EstimateNetworkHashesPerSecondRequestMessage `protobuf:"bytes,1072,opt,name=estimateNetworkHashesPerSecondRequest,proto3,oneof"`
 }
 
-type GDAGMessage_EstimateNetworkHashesPerSecondResponse struct {
+type QDAGMessage_EstimateNetworkHashesPerSecondResponse struct {
 	EstimateNetworkHashesPerSecondResponse *EstimateNetworkHashesPerSecondResponseMessage `protobuf:"bytes,1073,opt,name=estimateNetworkHashesPerSecondResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyVirtualDaaScoreChangedRequest struct {
+type QDAGMessage_NotifyVirtualDaaScoreChangedRequest struct {
 	NotifyVirtualDaaScoreChangedRequest *NotifyVirtualDaaScoreChangedRequestMessage `protobuf:"bytes,1074,opt,name=notifyVirtualDaaScoreChangedRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyVirtualDaaScoreChangedResponse struct {
+type QDAGMessage_NotifyVirtualDaaScoreChangedResponse struct {
 	NotifyVirtualDaaScoreChangedResponse *NotifyVirtualDaaScoreChangedResponseMessage `protobuf:"bytes,1075,opt,name=notifyVirtualDaaScoreChangedResponse,proto3,oneof"`
 }
 
-type GDAGMessage_VirtualDaaScoreChangedNotification struct {
+type QDAGMessage_VirtualDaaScoreChangedNotification struct {
 	VirtualDaaScoreChangedNotification *VirtualDaaScoreChangedNotificationMessage `protobuf:"bytes,1076,opt,name=virtualDaaScoreChangedNotification,proto3,oneof"`
 }
 
-type GDAGMessage_GetBalanceByAddressRequest struct {
+type QDAGMessage_GetBalanceByAddressRequest struct {
 	GetBalanceByAddressRequest *GetBalanceByAddressRequestMessage `protobuf:"bytes,1077,opt,name=getBalanceByAddressRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBalanceByAddressResponse struct {
+type QDAGMessage_GetBalanceByAddressResponse struct {
 	GetBalanceByAddressResponse *GetBalanceByAddressResponseMessage `protobuf:"bytes,1078,opt,name=getBalanceByAddressResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetBalancesByAddressesRequest struct {
+type QDAGMessage_GetBalancesByAddressesRequest struct {
 	GetBalancesByAddressesRequest *GetBalancesByAddressesRequestMessage `protobuf:"bytes,1079,opt,name=getBalancesByAddressesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBalancesByAddressesResponse struct {
+type QDAGMessage_GetBalancesByAddressesResponse struct {
 	GetBalancesByAddressesResponse *GetBalancesByAddressesResponseMessage `protobuf:"bytes,1080,opt,name=getBalancesByAddressesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyNewBlockTemplateRequest struct {
+type QDAGMessage_NotifyNewBlockTemplateRequest struct {
 	NotifyNewBlockTemplateRequest *NotifyNewBlockTemplateRequestMessage `protobuf:"bytes,1081,opt,name=notifyNewBlockTemplateRequest,proto3,oneof"`
 }
 
-type GDAGMessage_NotifyNewBlockTemplateResponse struct {
+type QDAGMessage_NotifyNewBlockTemplateResponse struct {
 	NotifyNewBlockTemplateResponse *NotifyNewBlockTemplateResponseMessage `protobuf:"bytes,1082,opt,name=notifyNewBlockTemplateResponse,proto3,oneof"`
 }
 
-type GDAGMessage_NewBlockTemplateNotification struct {
+type QDAGMessage_NewBlockTemplateNotification struct {
 	NewBlockTemplateNotification *NewBlockTemplateNotificationMessage `protobuf:"bytes,1083,opt,name=newBlockTemplateNotification,proto3,oneof"`
 }
 
-type GDAGMessage_GetMempoolEntriesByAddressesRequest struct {
+type QDAGMessage_GetMempoolEntriesByAddressesRequest struct {
 	GetMempoolEntriesByAddressesRequest *GetMempoolEntriesByAddressesRequestMessage `protobuf:"bytes,1084,opt,name=getMempoolEntriesByAddressesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetMempoolEntriesByAddressesResponse struct {
+type QDAGMessage_GetMempoolEntriesByAddressesResponse struct {
 	GetMempoolEntriesByAddressesResponse *GetMempoolEntriesByAddressesResponseMessage `protobuf:"bytes,1085,opt,name=getMempoolEntriesByAddressesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetCoinSupplyRequest struct {
+type QDAGMessage_GetCoinSupplyRequest struct {
 	GetCoinSupplyRequest *GetCoinSupplyRequestMessage `protobuf:"bytes,1086,opt,name=getCoinSupplyRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetCoinSupplyResponse struct {
+type QDAGMessage_GetCoinSupplyResponse struct {
 	GetCoinSupplyResponse *GetCoinSupplyResponseMessage `protobuf:"bytes,1087,opt,name=getCoinSupplyResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockByTransactionIdRequest struct {
+type QDAGMessage_GetBlockByTransactionIdRequest struct {
 	GetBlockByTransactionIdRequest *GetBlockByTransactionIDRequestMessage `protobuf:"bytes,1088,opt,name=getBlockByTransactionIdRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetBlockByTransactionIdResponse struct {
+type QDAGMessage_GetBlockByTransactionIdResponse struct {
 	GetBlockByTransactionIdResponse *GetBlockByTransactionIDResponseMessage `protobuf:"bytes,1089,opt,name=getBlockByTransactionIdResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetTransactionStatusRequest struct {
+type QDAGMessage_GetTransactionStatusRequest struct {
 	GetTransactionStatusRequest *GetTransactionStatusRequestMessage `protobuf:"bytes,1094,opt,name=getTransactionStatusRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetTransactionStatusResponse struct {
+type QDAGMessage_GetTransactionStatusResponse struct {
 	GetTransactionStatusResponse *GetTransactionStatusResponseMessage `protobuf:"bytes,1095,opt,name=getTransactionStatusResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetUsableAddressesRequest struct {
+type QDAGMessage_GetUsableAddressesRequest struct {
 	GetUsableAddressesRequest *GetUsableAddressesRequestMessage `protobuf:"bytes,1090,opt,name=getUsableAddressesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetUsableAddressesResponse struct {
+type QDAGMessage_GetUsableAddressesResponse struct {
 	GetUsableAddressesResponse *GetUsableAddressesResponseMessage `protobuf:"bytes,1091,opt,name=getUsableAddressesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetPaginatedUtxosByAddressesRequest struct {
+type QDAGMessage_GetPaginatedUtxosByAddressesRequest struct {
 	GetPaginatedUtxosByAddressesRequest *GetPaginatedUtxosByAddressesRequestMessage `protobuf:"bytes,1092,opt,name=getPaginatedUtxosByAddressesRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetPaginatedUtxosByAddressesResponse struct {
+type QDAGMessage_GetPaginatedUtxosByAddressesResponse struct {
 	GetPaginatedUtxosByAddressesResponse *GetPaginatedUtxosByAddressesResponseMessage `protobuf:"bytes,1093,opt,name=getPaginatedUtxosByAddressesResponse,proto3,oneof"`
 }
 
-type GDAGMessage_SubmitTransactionReplacementRequest struct {
+type QDAGMessage_SubmitTransactionReplacementRequest struct {
 	SubmitTransactionReplacementRequest *SubmitTransactionReplacementRequestMessage `protobuf:"bytes,1100,opt,name=submitTransactionReplacementRequest,proto3,oneof"`
 }
 
-type GDAGMessage_SubmitTransactionReplacementResponse struct {
+type QDAGMessage_SubmitTransactionReplacementResponse struct {
 	SubmitTransactionReplacementResponse *SubmitTransactionReplacementResponseMessage `protobuf:"bytes,1101,opt,name=submitTransactionReplacementResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetFeeEstimateRequest struct {
+type QDAGMessage_GetFeeEstimateRequest struct {
 	GetFeeEstimateRequest *GetFeeEstimateRequestMessage `protobuf:"bytes,1106,opt,name=getFeeEstimateRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetFeeEstimateResponse struct {
+type QDAGMessage_GetFeeEstimateResponse struct {
 	GetFeeEstimateResponse *GetFeeEstimateResponseMessage `protobuf:"bytes,1107,opt,name=getFeeEstimateResponse,proto3,oneof"`
 }
 
-type GDAGMessage_GetWalletUtxosRequest struct {
+type QDAGMessage_GetWalletUtxosRequest struct {
 	GetWalletUtxosRequest *GetWalletUtxosRequestMessage `protobuf:"bytes,1108,opt,name=getWalletUtxosRequest,proto3,oneof"`
 }
 
-type GDAGMessage_GetWalletUtxosResponse struct {
+type QDAGMessage_GetWalletUtxosResponse struct {
 	GetWalletUtxosResponse *GetWalletUtxosResponseMessage `protobuf:"bytes,1109,opt,name=getWalletUtxosResponse,proto3,oneof"`
 }
 
-func (*GDAGMessage_Addresses) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Addresses) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Block) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Block) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Transaction) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Transaction) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BlockLocator) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BlockLocator) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestAddresses) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestAddresses) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestRelayBlocks) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestRelayBlocks) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestTransactions) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestTransactions) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_IbdBlock) isGDAGMessage_Payload() {}
+func (*QDAGMessage_IbdBlock) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_InvRelayBlock) isGDAGMessage_Payload() {}
+func (*QDAGMessage_InvRelayBlock) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_InvTransactions) isGDAGMessage_Payload() {}
+func (*QDAGMessage_InvTransactions) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Ping) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Ping) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Pong) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Pong) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Verack) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Verack) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Version) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Version) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_TransactionNotFound) isGDAGMessage_Payload() {}
+func (*QDAGMessage_TransactionNotFound) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Reject) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Reject) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_PruningPointUtxoSetChunk) isGDAGMessage_Payload() {}
+func (*QDAGMessage_PruningPointUtxoSetChunk) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestIBDBlocks) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestIBDBlocks) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_UnexpectedPruningPoint) isGDAGMessage_Payload() {}
+func (*QDAGMessage_UnexpectedPruningPoint) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_IbdBlockLocator) isGDAGMessage_Payload() {}
+func (*QDAGMessage_IbdBlockLocator) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_IbdBlockLocatorHighestHash) isGDAGMessage_Payload() {}
+func (*QDAGMessage_IbdBlockLocatorHighestHash) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestNextPruningPointUtxoSetChunk) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestNextPruningPointUtxoSetChunk) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_DonePruningPointUtxoSetChunks) isGDAGMessage_Payload() {}
+func (*QDAGMessage_DonePruningPointUtxoSetChunks) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_IbdBlockLocatorHighestHashNotFound) isGDAGMessage_Payload() {}
+func (*QDAGMessage_IbdBlockLocatorHighestHashNotFound) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BlockWithTrustedData) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BlockWithTrustedData) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_DoneBlocksWithTrustedData) isGDAGMessage_Payload() {}
+func (*QDAGMessage_DoneBlocksWithTrustedData) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestPruningPointAndItsAnticone) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestPruningPointAndItsAnticone) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BlockHeaders) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BlockHeaders) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestNextHeaders) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestNextHeaders) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_DoneHeaders) isGDAGMessage_Payload() {}
+func (*QDAGMessage_DoneHeaders) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestPruningPointUTXOSet) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestPruningPointUTXOSet) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestHeaders) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestHeaders) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestBlockLocator) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestBlockLocator) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_PruningPoints) isGDAGMessage_Payload() {}
+func (*QDAGMessage_PruningPoints) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestPruningPointProof) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestPruningPointProof) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_PruningPointProof) isGDAGMessage_Payload() {}
+func (*QDAGMessage_PruningPointProof) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_Ready) isGDAGMessage_Payload() {}
+func (*QDAGMessage_Ready) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BlockWithTrustedDataV4) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BlockWithTrustedDataV4) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_TrustedData) isGDAGMessage_Payload() {}
+func (*QDAGMessage_TrustedData) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestIBDChainBlockLocator) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestIBDChainBlockLocator) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_IbdChainBlockLocator) isGDAGMessage_Payload() {}
+func (*QDAGMessage_IbdChainBlockLocator) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestAnticone) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestAnticone) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) isGDAGMessage_Payload() {}
+func (*QDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetCurrentNetworkRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetCurrentNetworkRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetCurrentNetworkResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetCurrentNetworkResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_SubmitBlockRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_SubmitBlockRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_SubmitBlockResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_SubmitBlockResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockTemplateRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockTemplateRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockTemplateResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockTemplateResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyBlockAddedRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyBlockAddedRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyBlockAddedResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyBlockAddedResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BlockAddedNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BlockAddedNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetPeerAddressesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetPeerAddressesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetPeerAddressesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetPeerAddressesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetSelectedTipHashRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetSelectedTipHashRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetSelectedTipHashResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetSelectedTipHashResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetMempoolEntryRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetMempoolEntryRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetMempoolEntryResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetMempoolEntryResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetConnectedPeerInfoRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetConnectedPeerInfoRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetConnectedPeerInfoResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetConnectedPeerInfoResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_AddPeerRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_AddPeerRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_AddPeerResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_AddPeerResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_SubmitTransactionRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_SubmitTransactionRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_SubmitTransactionResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_SubmitTransactionResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_VirtualSelectedParentChainChangedNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_VirtualSelectedParentChainChangedNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetSubnetworkRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetSubnetworkRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetSubnetworkResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetSubnetworkResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlocksRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlocksRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlocksResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlocksResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockCountRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockCountRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockCountResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockCountResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockDagInfoRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockDagInfoRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockDagInfoResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockDagInfoResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_ResolveFinalityConflictRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_ResolveFinalityConflictRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_ResolveFinalityConflictResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_ResolveFinalityConflictResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyFinalityConflictsRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyFinalityConflictsRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyFinalityConflictsResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyFinalityConflictsResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_FinalityConflictNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_FinalityConflictNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_FinalityConflictResolvedNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_FinalityConflictResolvedNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetMempoolEntriesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetMempoolEntriesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetMempoolEntriesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetMempoolEntriesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_ShutDownRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_ShutDownRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_ShutDownResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_ShutDownResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetHeadersRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetHeadersRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetHeadersResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetHeadersResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyUtxosChangedRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyUtxosChangedRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyUtxosChangedResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyUtxosChangedResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_UtxosChangedNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_UtxosChangedNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetUtxosByAddressesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetUtxosByAddressesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetUtxosByAddressesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetUtxosByAddressesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetVirtualSelectedParentBlueScoreRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetVirtualSelectedParentBlueScoreResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BanRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BanRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_BanResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_BanResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_UnbanRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_UnbanRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_UnbanResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_UnbanResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetInfoRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetInfoRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetInfoResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetInfoResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_StopNotifyingUtxosChangedRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_StopNotifyingUtxosChangedRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_StopNotifyingUtxosChangedResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_StopNotifyingUtxosChangedResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_PruningPointUTXOSetOverrideNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_PruningPointUTXOSetOverrideNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_EstimateNetworkHashesPerSecondRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_EstimateNetworkHashesPerSecondRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_EstimateNetworkHashesPerSecondResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_EstimateNetworkHashesPerSecondResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyVirtualDaaScoreChangedRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyVirtualDaaScoreChangedRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyVirtualDaaScoreChangedResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyVirtualDaaScoreChangedResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_VirtualDaaScoreChangedNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_VirtualDaaScoreChangedNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBalanceByAddressRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBalanceByAddressRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBalanceByAddressResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBalanceByAddressResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBalancesByAddressesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBalancesByAddressesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBalancesByAddressesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBalancesByAddressesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyNewBlockTemplateRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyNewBlockTemplateRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NotifyNewBlockTemplateResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NotifyNewBlockTemplateResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_NewBlockTemplateNotification) isGDAGMessage_Payload() {}
+func (*QDAGMessage_NewBlockTemplateNotification) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetMempoolEntriesByAddressesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetMempoolEntriesByAddressesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetMempoolEntriesByAddressesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetMempoolEntriesByAddressesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetCoinSupplyRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetCoinSupplyRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetCoinSupplyResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetCoinSupplyResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockByTransactionIdRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockByTransactionIdRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetBlockByTransactionIdResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetBlockByTransactionIdResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetTransactionStatusRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetTransactionStatusRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetTransactionStatusResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetTransactionStatusResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetUsableAddressesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetUsableAddressesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetUsableAddressesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetUsableAddressesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetPaginatedUtxosByAddressesRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetPaginatedUtxosByAddressesRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetPaginatedUtxosByAddressesResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetPaginatedUtxosByAddressesResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_SubmitTransactionReplacementRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_SubmitTransactionReplacementRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_SubmitTransactionReplacementResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_SubmitTransactionReplacementResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetFeeEstimateRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetFeeEstimateRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetFeeEstimateResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetFeeEstimateResponse) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetWalletUtxosRequest) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetWalletUtxosRequest) isQDAGMessage_Payload() {}
 
-func (*GDAGMessage_GetWalletUtxosResponse) isGDAGMessage_Payload() {}
+func (*QDAGMessage_GetWalletUtxosResponse) isQDAGMessage_Payload() {}
 
 var File_messages_proto protoreflect.FileDescriptor
 
 const file_messages_proto_rawDesc = "" +
 	"\n" +
 	"\x0emessages.proto\x12\tprotowire\x1a\tp2p.proto\x1a\trpc.proto\"\xccz\n" +
-	"\vGDAGMessage\x12;\n" +
+	"\vQDAGMessage\x12;\n" +
 	"\taddresses\x18\x01 \x01(\v2\x1b.protowire.AddressesMessageH\x00R\taddresses\x12/\n" +
 	"\x05block\x18\x02 \x01(\v2\x17.protowire.BlockMessageH\x00R\x05block\x12A\n" +
 	"\vtransaction\x18\x03 \x01(\v2\x1d.protowire.TransactionMessageH\x00R\vtransaction\x12D\n" +
@@ -2530,9 +2530,9 @@ const file_messages_proto_rawDesc = "" +
 	"\x16getWalletUtxosResponse\x18\xd5\b \x01(\v2(.protowire.GetWalletUtxosResponseMessageH\x00R\x16getWalletUtxosResponseB\t\n" +
 	"\apayload2L\n" +
 	"\x03P2P\x12E\n" +
-	"\rMessageStream\x12\x16.protowire.GDAGMessage\x1a\x16.protowire.GDAGMessage\"\x00(\x010\x012L\n" +
+	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x012L\n" +
 	"\x03RPC\x12E\n" +
-	"\rMessageStream\x12\x16.protowire.GDAGMessage\x1a\x16.protowire.GDAGMessage\"\x00(\x010\x01B)Z'github.com/QuantumDAG/GDAG/v2/protowireb\x06proto3"
+	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x01B)Z'github.com/QuantumDAG/QDAG/v2/protowireb\x06proto3"
 
 var (
 	file_messages_proto_rawDescOnce sync.Once
@@ -2548,7 +2548,7 @@ func file_messages_proto_rawDescGZIP() []byte {
 
 var file_messages_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_messages_proto_goTypes = []any{
-	(*GDAGMessage)(nil),                                                // 0: protowire.GDAGMessage
+	(*QDAGMessage)(nil),                                                // 0: protowire.QDAGMessage
 	(*AddressesMessage)(nil),                                           // 1: protowire.AddressesMessage
 	(*BlockMessage)(nil),                                               // 2: protowire.BlockMessage
 	(*TransactionMessage)(nil),                                         // 3: protowire.TransactionMessage
@@ -2694,154 +2694,154 @@ var file_messages_proto_goTypes = []any{
 	(*GetWalletUtxosResponseMessage)(nil),                              // 143: protowire.GetWalletUtxosResponseMessage
 }
 var file_messages_proto_depIdxs = []int32{
-	1,   // 0: protowire.GDAGMessage.addresses:type_name -> protowire.AddressesMessage
-	2,   // 1: protowire.GDAGMessage.block:type_name -> protowire.BlockMessage
-	3,   // 2: protowire.GDAGMessage.transaction:type_name -> protowire.TransactionMessage
-	4,   // 3: protowire.GDAGMessage.blockLocator:type_name -> protowire.BlockLocatorMessage
-	5,   // 4: protowire.GDAGMessage.requestAddresses:type_name -> protowire.RequestAddressesMessage
-	6,   // 5: protowire.GDAGMessage.requestRelayBlocks:type_name -> protowire.RequestRelayBlocksMessage
-	7,   // 6: protowire.GDAGMessage.requestTransactions:type_name -> protowire.RequestTransactionsMessage
-	2,   // 7: protowire.GDAGMessage.ibdBlock:type_name -> protowire.BlockMessage
-	8,   // 8: protowire.GDAGMessage.invRelayBlock:type_name -> protowire.InvRelayBlockMessage
-	9,   // 9: protowire.GDAGMessage.invTransactions:type_name -> protowire.InvTransactionsMessage
-	10,  // 10: protowire.GDAGMessage.ping:type_name -> protowire.PingMessage
-	11,  // 11: protowire.GDAGMessage.pong:type_name -> protowire.PongMessage
-	12,  // 12: protowire.GDAGMessage.verack:type_name -> protowire.VerackMessage
-	13,  // 13: protowire.GDAGMessage.version:type_name -> protowire.VersionMessage
-	14,  // 14: protowire.GDAGMessage.transactionNotFound:type_name -> protowire.TransactionNotFoundMessage
-	15,  // 15: protowire.GDAGMessage.reject:type_name -> protowire.RejectMessage
-	16,  // 16: protowire.GDAGMessage.pruningPointUtxoSetChunk:type_name -> protowire.PruningPointUtxoSetChunkMessage
-	17,  // 17: protowire.GDAGMessage.requestIBDBlocks:type_name -> protowire.RequestIBDBlocksMessage
-	18,  // 18: protowire.GDAGMessage.unexpectedPruningPoint:type_name -> protowire.UnexpectedPruningPointMessage
-	19,  // 19: protowire.GDAGMessage.ibdBlockLocator:type_name -> protowire.IbdBlockLocatorMessage
-	20,  // 20: protowire.GDAGMessage.ibdBlockLocatorHighestHash:type_name -> protowire.IbdBlockLocatorHighestHashMessage
-	21,  // 21: protowire.GDAGMessage.requestNextPruningPointUtxoSetChunk:type_name -> protowire.RequestNextPruningPointUtxoSetChunkMessage
-	22,  // 22: protowire.GDAGMessage.donePruningPointUtxoSetChunks:type_name -> protowire.DonePruningPointUtxoSetChunksMessage
-	23,  // 23: protowire.GDAGMessage.ibdBlockLocatorHighestHashNotFound:type_name -> protowire.IbdBlockLocatorHighestHashNotFoundMessage
-	24,  // 24: protowire.GDAGMessage.blockWithTrustedData:type_name -> protowire.BlockWithTrustedDataMessage
-	25,  // 25: protowire.GDAGMessage.doneBlocksWithTrustedData:type_name -> protowire.DoneBlocksWithTrustedDataMessage
-	26,  // 26: protowire.GDAGMessage.requestPruningPointAndItsAnticone:type_name -> protowire.RequestPruningPointAndItsAnticoneMessage
-	27,  // 27: protowire.GDAGMessage.blockHeaders:type_name -> protowire.BlockHeadersMessage
-	28,  // 28: protowire.GDAGMessage.requestNextHeaders:type_name -> protowire.RequestNextHeadersMessage
-	29,  // 29: protowire.GDAGMessage.DoneHeaders:type_name -> protowire.DoneHeadersMessage
-	30,  // 30: protowire.GDAGMessage.requestPruningPointUTXOSet:type_name -> protowire.RequestPruningPointUTXOSetMessage
-	31,  // 31: protowire.GDAGMessage.requestHeaders:type_name -> protowire.RequestHeadersMessage
-	32,  // 32: protowire.GDAGMessage.requestBlockLocator:type_name -> protowire.RequestBlockLocatorMessage
-	33,  // 33: protowire.GDAGMessage.pruningPoints:type_name -> protowire.PruningPointsMessage
-	34,  // 34: protowire.GDAGMessage.requestPruningPointProof:type_name -> protowire.RequestPruningPointProofMessage
-	35,  // 35: protowire.GDAGMessage.pruningPointProof:type_name -> protowire.PruningPointProofMessage
-	36,  // 36: protowire.GDAGMessage.ready:type_name -> protowire.ReadyMessage
-	37,  // 37: protowire.GDAGMessage.blockWithTrustedDataV4:type_name -> protowire.BlockWithTrustedDataV4Message
-	38,  // 38: protowire.GDAGMessage.trustedData:type_name -> protowire.TrustedDataMessage
-	39,  // 39: protowire.GDAGMessage.requestIBDChainBlockLocator:type_name -> protowire.RequestIBDChainBlockLocatorMessage
-	40,  // 40: protowire.GDAGMessage.ibdChainBlockLocator:type_name -> protowire.IbdChainBlockLocatorMessage
-	41,  // 41: protowire.GDAGMessage.requestAnticone:type_name -> protowire.RequestAnticoneMessage
-	42,  // 42: protowire.GDAGMessage.requestNextPruningPointAndItsAnticoneBlocks:type_name -> protowire.RequestNextPruningPointAndItsAnticoneBlocksMessage
-	43,  // 43: protowire.GDAGMessage.getCurrentNetworkRequest:type_name -> protowire.GetCurrentNetworkRequestMessage
-	44,  // 44: protowire.GDAGMessage.getCurrentNetworkResponse:type_name -> protowire.GetCurrentNetworkResponseMessage
-	45,  // 45: protowire.GDAGMessage.submitBlockRequest:type_name -> protowire.SubmitBlockRequestMessage
-	46,  // 46: protowire.GDAGMessage.submitBlockResponse:type_name -> protowire.SubmitBlockResponseMessage
-	47,  // 47: protowire.GDAGMessage.getBlockTemplateRequest:type_name -> protowire.GetBlockTemplateRequestMessage
-	48,  // 48: protowire.GDAGMessage.getBlockTemplateResponse:type_name -> protowire.GetBlockTemplateResponseMessage
-	49,  // 49: protowire.GDAGMessage.notifyBlockAddedRequest:type_name -> protowire.NotifyBlockAddedRequestMessage
-	50,  // 50: protowire.GDAGMessage.notifyBlockAddedResponse:type_name -> protowire.NotifyBlockAddedResponseMessage
-	51,  // 51: protowire.GDAGMessage.blockAddedNotification:type_name -> protowire.BlockAddedNotificationMessage
-	52,  // 52: protowire.GDAGMessage.getPeerAddressesRequest:type_name -> protowire.GetPeerAddressesRequestMessage
-	53,  // 53: protowire.GDAGMessage.getPeerAddressesResponse:type_name -> protowire.GetPeerAddressesResponseMessage
-	54,  // 54: protowire.GDAGMessage.getSelectedTipHashRequest:type_name -> protowire.GetSelectedTipHashRequestMessage
-	55,  // 55: protowire.GDAGMessage.getSelectedTipHashResponse:type_name -> protowire.GetSelectedTipHashResponseMessage
-	56,  // 56: protowire.GDAGMessage.getMempoolEntryRequest:type_name -> protowire.GetMempoolEntryRequestMessage
-	57,  // 57: protowire.GDAGMessage.getMempoolEntryResponse:type_name -> protowire.GetMempoolEntryResponseMessage
-	58,  // 58: protowire.GDAGMessage.getConnectedPeerInfoRequest:type_name -> protowire.GetConnectedPeerInfoRequestMessage
-	59,  // 59: protowire.GDAGMessage.getConnectedPeerInfoResponse:type_name -> protowire.GetConnectedPeerInfoResponseMessage
-	60,  // 60: protowire.GDAGMessage.addPeerRequest:type_name -> protowire.AddPeerRequestMessage
-	61,  // 61: protowire.GDAGMessage.addPeerResponse:type_name -> protowire.AddPeerResponseMessage
-	62,  // 62: protowire.GDAGMessage.submitTransactionRequest:type_name -> protowire.SubmitTransactionRequestMessage
-	63,  // 63: protowire.GDAGMessage.submitTransactionResponse:type_name -> protowire.SubmitTransactionResponseMessage
-	64,  // 64: protowire.GDAGMessage.notifyVirtualSelectedParentChainChangedRequest:type_name -> protowire.NotifyVirtualSelectedParentChainChangedRequestMessage
-	65,  // 65: protowire.GDAGMessage.notifyVirtualSelectedParentChainChangedResponse:type_name -> protowire.NotifyVirtualSelectedParentChainChangedResponseMessage
-	66,  // 66: protowire.GDAGMessage.virtualSelectedParentChainChangedNotification:type_name -> protowire.VirtualSelectedParentChainChangedNotificationMessage
-	67,  // 67: protowire.GDAGMessage.getBlockRequest:type_name -> protowire.GetBlockRequestMessage
-	68,  // 68: protowire.GDAGMessage.getBlockResponse:type_name -> protowire.GetBlockResponseMessage
-	69,  // 69: protowire.GDAGMessage.getSubnetworkRequest:type_name -> protowire.GetSubnetworkRequestMessage
-	70,  // 70: protowire.GDAGMessage.getSubnetworkResponse:type_name -> protowire.GetSubnetworkResponseMessage
-	71,  // 71: protowire.GDAGMessage.getVirtualSelectedParentChainFromBlockRequest:type_name -> protowire.GetVirtualSelectedParentChainFromBlockRequestMessage
-	72,  // 72: protowire.GDAGMessage.getVirtualSelectedParentChainFromBlockResponse:type_name -> protowire.GetVirtualSelectedParentChainFromBlockResponseMessage
-	73,  // 73: protowire.GDAGMessage.getBlocksRequest:type_name -> protowire.GetBlocksRequestMessage
-	74,  // 74: protowire.GDAGMessage.getBlocksResponse:type_name -> protowire.GetBlocksResponseMessage
-	75,  // 75: protowire.GDAGMessage.getBlockCountRequest:type_name -> protowire.GetBlockCountRequestMessage
-	76,  // 76: protowire.GDAGMessage.getBlockCountResponse:type_name -> protowire.GetBlockCountResponseMessage
-	77,  // 77: protowire.GDAGMessage.getBlockDagInfoRequest:type_name -> protowire.GetBlockDagInfoRequestMessage
-	78,  // 78: protowire.GDAGMessage.getBlockDagInfoResponse:type_name -> protowire.GetBlockDagInfoResponseMessage
-	79,  // 79: protowire.GDAGMessage.resolveFinalityConflictRequest:type_name -> protowire.ResolveFinalityConflictRequestMessage
-	80,  // 80: protowire.GDAGMessage.resolveFinalityConflictResponse:type_name -> protowire.ResolveFinalityConflictResponseMessage
-	81,  // 81: protowire.GDAGMessage.notifyFinalityConflictsRequest:type_name -> protowire.NotifyFinalityConflictsRequestMessage
-	82,  // 82: protowire.GDAGMessage.notifyFinalityConflictsResponse:type_name -> protowire.NotifyFinalityConflictsResponseMessage
-	83,  // 83: protowire.GDAGMessage.finalityConflictNotification:type_name -> protowire.FinalityConflictNotificationMessage
-	84,  // 84: protowire.GDAGMessage.finalityConflictResolvedNotification:type_name -> protowire.FinalityConflictResolvedNotificationMessage
-	85,  // 85: protowire.GDAGMessage.getMempoolEntriesRequest:type_name -> protowire.GetMempoolEntriesRequestMessage
-	86,  // 86: protowire.GDAGMessage.getMempoolEntriesResponse:type_name -> protowire.GetMempoolEntriesResponseMessage
-	87,  // 87: protowire.GDAGMessage.shutDownRequest:type_name -> protowire.ShutDownRequestMessage
-	88,  // 88: protowire.GDAGMessage.shutDownResponse:type_name -> protowire.ShutDownResponseMessage
-	89,  // 89: protowire.GDAGMessage.getHeadersRequest:type_name -> protowire.GetHeadersRequestMessage
-	90,  // 90: protowire.GDAGMessage.getHeadersResponse:type_name -> protowire.GetHeadersResponseMessage
-	91,  // 91: protowire.GDAGMessage.notifyUtxosChangedRequest:type_name -> protowire.NotifyUtxosChangedRequestMessage
-	92,  // 92: protowire.GDAGMessage.notifyUtxosChangedResponse:type_name -> protowire.NotifyUtxosChangedResponseMessage
-	93,  // 93: protowire.GDAGMessage.utxosChangedNotification:type_name -> protowire.UtxosChangedNotificationMessage
-	94,  // 94: protowire.GDAGMessage.getUtxosByAddressesRequest:type_name -> protowire.GetUtxosByAddressesRequestMessage
-	95,  // 95: protowire.GDAGMessage.getUtxosByAddressesResponse:type_name -> protowire.GetUtxosByAddressesResponseMessage
-	96,  // 96: protowire.GDAGMessage.getVirtualSelectedParentBlueScoreRequest:type_name -> protowire.GetVirtualSelectedParentBlueScoreRequestMessage
-	97,  // 97: protowire.GDAGMessage.getVirtualSelectedParentBlueScoreResponse:type_name -> protowire.GetVirtualSelectedParentBlueScoreResponseMessage
-	98,  // 98: protowire.GDAGMessage.notifyVirtualSelectedParentBlueScoreChangedRequest:type_name -> protowire.NotifyVirtualSelectedParentBlueScoreChangedRequestMessage
-	99,  // 99: protowire.GDAGMessage.notifyVirtualSelectedParentBlueScoreChangedResponse:type_name -> protowire.NotifyVirtualSelectedParentBlueScoreChangedResponseMessage
-	100, // 100: protowire.GDAGMessage.virtualSelectedParentBlueScoreChangedNotification:type_name -> protowire.VirtualSelectedParentBlueScoreChangedNotificationMessage
-	101, // 101: protowire.GDAGMessage.banRequest:type_name -> protowire.BanRequestMessage
-	102, // 102: protowire.GDAGMessage.banResponse:type_name -> protowire.BanResponseMessage
-	103, // 103: protowire.GDAGMessage.unbanRequest:type_name -> protowire.UnbanRequestMessage
-	104, // 104: protowire.GDAGMessage.unbanResponse:type_name -> protowire.UnbanResponseMessage
-	105, // 105: protowire.GDAGMessage.getInfoRequest:type_name -> protowire.GetInfoRequestMessage
-	106, // 106: protowire.GDAGMessage.getInfoResponse:type_name -> protowire.GetInfoResponseMessage
-	107, // 107: protowire.GDAGMessage.stopNotifyingUtxosChangedRequest:type_name -> protowire.StopNotifyingUtxosChangedRequestMessage
-	108, // 108: protowire.GDAGMessage.stopNotifyingUtxosChangedResponse:type_name -> protowire.StopNotifyingUtxosChangedResponseMessage
-	109, // 109: protowire.GDAGMessage.notifyPruningPointUTXOSetOverrideRequest:type_name -> protowire.NotifyPruningPointUTXOSetOverrideRequestMessage
-	110, // 110: protowire.GDAGMessage.notifyPruningPointUTXOSetOverrideResponse:type_name -> protowire.NotifyPruningPointUTXOSetOverrideResponseMessage
-	111, // 111: protowire.GDAGMessage.pruningPointUTXOSetOverrideNotification:type_name -> protowire.PruningPointUTXOSetOverrideNotificationMessage
-	112, // 112: protowire.GDAGMessage.stopNotifyingPruningPointUTXOSetOverrideRequest:type_name -> protowire.StopNotifyingPruningPointUTXOSetOverrideRequestMessage
-	113, // 113: protowire.GDAGMessage.stopNotifyingPruningPointUTXOSetOverrideResponse:type_name -> protowire.StopNotifyingPruningPointUTXOSetOverrideResponseMessage
-	114, // 114: protowire.GDAGMessage.estimateNetworkHashesPerSecondRequest:type_name -> protowire.EstimateNetworkHashesPerSecondRequestMessage
-	115, // 115: protowire.GDAGMessage.estimateNetworkHashesPerSecondResponse:type_name -> protowire.EstimateNetworkHashesPerSecondResponseMessage
-	116, // 116: protowire.GDAGMessage.notifyVirtualDaaScoreChangedRequest:type_name -> protowire.NotifyVirtualDaaScoreChangedRequestMessage
-	117, // 117: protowire.GDAGMessage.notifyVirtualDaaScoreChangedResponse:type_name -> protowire.NotifyVirtualDaaScoreChangedResponseMessage
-	118, // 118: protowire.GDAGMessage.virtualDaaScoreChangedNotification:type_name -> protowire.VirtualDaaScoreChangedNotificationMessage
-	119, // 119: protowire.GDAGMessage.getBalanceByAddressRequest:type_name -> protowire.GetBalanceByAddressRequestMessage
-	120, // 120: protowire.GDAGMessage.getBalanceByAddressResponse:type_name -> protowire.GetBalanceByAddressResponseMessage
-	121, // 121: protowire.GDAGMessage.getBalancesByAddressesRequest:type_name -> protowire.GetBalancesByAddressesRequestMessage
-	122, // 122: protowire.GDAGMessage.getBalancesByAddressesResponse:type_name -> protowire.GetBalancesByAddressesResponseMessage
-	123, // 123: protowire.GDAGMessage.notifyNewBlockTemplateRequest:type_name -> protowire.NotifyNewBlockTemplateRequestMessage
-	124, // 124: protowire.GDAGMessage.notifyNewBlockTemplateResponse:type_name -> protowire.NotifyNewBlockTemplateResponseMessage
-	125, // 125: protowire.GDAGMessage.newBlockTemplateNotification:type_name -> protowire.NewBlockTemplateNotificationMessage
-	126, // 126: protowire.GDAGMessage.getMempoolEntriesByAddressesRequest:type_name -> protowire.GetMempoolEntriesByAddressesRequestMessage
-	127, // 127: protowire.GDAGMessage.getMempoolEntriesByAddressesResponse:type_name -> protowire.GetMempoolEntriesByAddressesResponseMessage
-	128, // 128: protowire.GDAGMessage.getCoinSupplyRequest:type_name -> protowire.GetCoinSupplyRequestMessage
-	129, // 129: protowire.GDAGMessage.getCoinSupplyResponse:type_name -> protowire.GetCoinSupplyResponseMessage
-	130, // 130: protowire.GDAGMessage.getBlockByTransactionIdRequest:type_name -> protowire.GetBlockByTransactionIDRequestMessage
-	131, // 131: protowire.GDAGMessage.getBlockByTransactionIdResponse:type_name -> protowire.GetBlockByTransactionIDResponseMessage
-	132, // 132: protowire.GDAGMessage.getTransactionStatusRequest:type_name -> protowire.GetTransactionStatusRequestMessage
-	133, // 133: protowire.GDAGMessage.getTransactionStatusResponse:type_name -> protowire.GetTransactionStatusResponseMessage
-	134, // 134: protowire.GDAGMessage.getUsableAddressesRequest:type_name -> protowire.GetUsableAddressesRequestMessage
-	135, // 135: protowire.GDAGMessage.getUsableAddressesResponse:type_name -> protowire.GetUsableAddressesResponseMessage
-	136, // 136: protowire.GDAGMessage.getPaginatedUtxosByAddressesRequest:type_name -> protowire.GetPaginatedUtxosByAddressesRequestMessage
-	137, // 137: protowire.GDAGMessage.getPaginatedUtxosByAddressesResponse:type_name -> protowire.GetPaginatedUtxosByAddressesResponseMessage
-	138, // 138: protowire.GDAGMessage.submitTransactionReplacementRequest:type_name -> protowire.SubmitTransactionReplacementRequestMessage
-	139, // 139: protowire.GDAGMessage.submitTransactionReplacementResponse:type_name -> protowire.SubmitTransactionReplacementResponseMessage
-	140, // 140: protowire.GDAGMessage.getFeeEstimateRequest:type_name -> protowire.GetFeeEstimateRequestMessage
-	141, // 141: protowire.GDAGMessage.getFeeEstimateResponse:type_name -> protowire.GetFeeEstimateResponseMessage
-	142, // 142: protowire.GDAGMessage.getWalletUtxosRequest:type_name -> protowire.GetWalletUtxosRequestMessage
-	143, // 143: protowire.GDAGMessage.getWalletUtxosResponse:type_name -> protowire.GetWalletUtxosResponseMessage
-	0,   // 144: protowire.P2P.MessageStream:input_type -> protowire.GDAGMessage
-	0,   // 145: protowire.RPC.MessageStream:input_type -> protowire.GDAGMessage
-	0,   // 146: protowire.P2P.MessageStream:output_type -> protowire.GDAGMessage
-	0,   // 147: protowire.RPC.MessageStream:output_type -> protowire.GDAGMessage
+	1,   // 0: protowire.QDAGMessage.addresses:type_name -> protowire.AddressesMessage
+	2,   // 1: protowire.QDAGMessage.block:type_name -> protowire.BlockMessage
+	3,   // 2: protowire.QDAGMessage.transaction:type_name -> protowire.TransactionMessage
+	4,   // 3: protowire.QDAGMessage.blockLocator:type_name -> protowire.BlockLocatorMessage
+	5,   // 4: protowire.QDAGMessage.requestAddresses:type_name -> protowire.RequestAddressesMessage
+	6,   // 5: protowire.QDAGMessage.requestRelayBlocks:type_name -> protowire.RequestRelayBlocksMessage
+	7,   // 6: protowire.QDAGMessage.requestTransactions:type_name -> protowire.RequestTransactionsMessage
+	2,   // 7: protowire.QDAGMessage.ibdBlock:type_name -> protowire.BlockMessage
+	8,   // 8: protowire.QDAGMessage.invRelayBlock:type_name -> protowire.InvRelayBlockMessage
+	9,   // 9: protowire.QDAGMessage.invTransactions:type_name -> protowire.InvTransactionsMessage
+	10,  // 10: protowire.QDAGMessage.ping:type_name -> protowire.PingMessage
+	11,  // 11: protowire.QDAGMessage.pong:type_name -> protowire.PongMessage
+	12,  // 12: protowire.QDAGMessage.verack:type_name -> protowire.VerackMessage
+	13,  // 13: protowire.QDAGMessage.version:type_name -> protowire.VersionMessage
+	14,  // 14: protowire.QDAGMessage.transactionNotFound:type_name -> protowire.TransactionNotFoundMessage
+	15,  // 15: protowire.QDAGMessage.reject:type_name -> protowire.RejectMessage
+	16,  // 16: protowire.QDAGMessage.pruningPointUtxoSetChunk:type_name -> protowire.PruningPointUtxoSetChunkMessage
+	17,  // 17: protowire.QDAGMessage.requestIBDBlocks:type_name -> protowire.RequestIBDBlocksMessage
+	18,  // 18: protowire.QDAGMessage.unexpectedPruningPoint:type_name -> protowire.UnexpectedPruningPointMessage
+	19,  // 19: protowire.QDAGMessage.ibdBlockLocator:type_name -> protowire.IbdBlockLocatorMessage
+	20,  // 20: protowire.QDAGMessage.ibdBlockLocatorHighestHash:type_name -> protowire.IbdBlockLocatorHighestHashMessage
+	21,  // 21: protowire.QDAGMessage.requestNextPruningPointUtxoSetChunk:type_name -> protowire.RequestNextPruningPointUtxoSetChunkMessage
+	22,  // 22: protowire.QDAGMessage.donePruningPointUtxoSetChunks:type_name -> protowire.DonePruningPointUtxoSetChunksMessage
+	23,  // 23: protowire.QDAGMessage.ibdBlockLocatorHighestHashNotFound:type_name -> protowire.IbdBlockLocatorHighestHashNotFoundMessage
+	24,  // 24: protowire.QDAGMessage.blockWithTrustedData:type_name -> protowire.BlockWithTrustedDataMessage
+	25,  // 25: protowire.QDAGMessage.doneBlocksWithTrustedData:type_name -> protowire.DoneBlocksWithTrustedDataMessage
+	26,  // 26: protowire.QDAGMessage.requestPruningPointAndItsAnticone:type_name -> protowire.RequestPruningPointAndItsAnticoneMessage
+	27,  // 27: protowire.QDAGMessage.blockHeaders:type_name -> protowire.BlockHeadersMessage
+	28,  // 28: protowire.QDAGMessage.requestNextHeaders:type_name -> protowire.RequestNextHeadersMessage
+	29,  // 29: protowire.QDAGMessage.DoneHeaders:type_name -> protowire.DoneHeadersMessage
+	30,  // 30: protowire.QDAGMessage.requestPruningPointUTXOSet:type_name -> protowire.RequestPruningPointUTXOSetMessage
+	31,  // 31: protowire.QDAGMessage.requestHeaders:type_name -> protowire.RequestHeadersMessage
+	32,  // 32: protowire.QDAGMessage.requestBlockLocator:type_name -> protowire.RequestBlockLocatorMessage
+	33,  // 33: protowire.QDAGMessage.pruningPoints:type_name -> protowire.PruningPointsMessage
+	34,  // 34: protowire.QDAGMessage.requestPruningPointProof:type_name -> protowire.RequestPruningPointProofMessage
+	35,  // 35: protowire.QDAGMessage.pruningPointProof:type_name -> protowire.PruningPointProofMessage
+	36,  // 36: protowire.QDAGMessage.ready:type_name -> protowire.ReadyMessage
+	37,  // 37: protowire.QDAGMessage.blockWithTrustedDataV4:type_name -> protowire.BlockWithTrustedDataV4Message
+	38,  // 38: protowire.QDAGMessage.trustedData:type_name -> protowire.TrustedDataMessage
+	39,  // 39: protowire.QDAGMessage.requestIBDChainBlockLocator:type_name -> protowire.RequestIBDChainBlockLocatorMessage
+	40,  // 40: protowire.QDAGMessage.ibdChainBlockLocator:type_name -> protowire.IbdChainBlockLocatorMessage
+	41,  // 41: protowire.QDAGMessage.requestAnticone:type_name -> protowire.RequestAnticoneMessage
+	42,  // 42: protowire.QDAGMessage.requestNextPruningPointAndItsAnticoneBlocks:type_name -> protowire.RequestNextPruningPointAndItsAnticoneBlocksMessage
+	43,  // 43: protowire.QDAGMessage.getCurrentNetworkRequest:type_name -> protowire.GetCurrentNetworkRequestMessage
+	44,  // 44: protowire.QDAGMessage.getCurrentNetworkResponse:type_name -> protowire.GetCurrentNetworkResponseMessage
+	45,  // 45: protowire.QDAGMessage.submitBlockRequest:type_name -> protowire.SubmitBlockRequestMessage
+	46,  // 46: protowire.QDAGMessage.submitBlockResponse:type_name -> protowire.SubmitBlockResponseMessage
+	47,  // 47: protowire.QDAGMessage.getBlockTemplateRequest:type_name -> protowire.GetBlockTemplateRequestMessage
+	48,  // 48: protowire.QDAGMessage.getBlockTemplateResponse:type_name -> protowire.GetBlockTemplateResponseMessage
+	49,  // 49: protowire.QDAGMessage.notifyBlockAddedRequest:type_name -> protowire.NotifyBlockAddedRequestMessage
+	50,  // 50: protowire.QDAGMessage.notifyBlockAddedResponse:type_name -> protowire.NotifyBlockAddedResponseMessage
+	51,  // 51: protowire.QDAGMessage.blockAddedNotification:type_name -> protowire.BlockAddedNotificationMessage
+	52,  // 52: protowire.QDAGMessage.getPeerAddressesRequest:type_name -> protowire.GetPeerAddressesRequestMessage
+	53,  // 53: protowire.QDAGMessage.getPeerAddressesResponse:type_name -> protowire.GetPeerAddressesResponseMessage
+	54,  // 54: protowire.QDAGMessage.getSelectedTipHashRequest:type_name -> protowire.GetSelectedTipHashRequestMessage
+	55,  // 55: protowire.QDAGMessage.getSelectedTipHashResponse:type_name -> protowire.GetSelectedTipHashResponseMessage
+	56,  // 56: protowire.QDAGMessage.getMempoolEntryRequest:type_name -> protowire.GetMempoolEntryRequestMessage
+	57,  // 57: protowire.QDAGMessage.getMempoolEntryResponse:type_name -> protowire.GetMempoolEntryResponseMessage
+	58,  // 58: protowire.QDAGMessage.getConnectedPeerInfoRequest:type_name -> protowire.GetConnectedPeerInfoRequestMessage
+	59,  // 59: protowire.QDAGMessage.getConnectedPeerInfoResponse:type_name -> protowire.GetConnectedPeerInfoResponseMessage
+	60,  // 60: protowire.QDAGMessage.addPeerRequest:type_name -> protowire.AddPeerRequestMessage
+	61,  // 61: protowire.QDAGMessage.addPeerResponse:type_name -> protowire.AddPeerResponseMessage
+	62,  // 62: protowire.QDAGMessage.submitTransactionRequest:type_name -> protowire.SubmitTransactionRequestMessage
+	63,  // 63: protowire.QDAGMessage.submitTransactionResponse:type_name -> protowire.SubmitTransactionResponseMessage
+	64,  // 64: protowire.QDAGMessage.notifyVirtualSelectedParentChainChangedRequest:type_name -> protowire.NotifyVirtualSelectedParentChainChangedRequestMessage
+	65,  // 65: protowire.QDAGMessage.notifyVirtualSelectedParentChainChangedResponse:type_name -> protowire.NotifyVirtualSelectedParentChainChangedResponseMessage
+	66,  // 66: protowire.QDAGMessage.virtualSelectedParentChainChangedNotification:type_name -> protowire.VirtualSelectedParentChainChangedNotificationMessage
+	67,  // 67: protowire.QDAGMessage.getBlockRequest:type_name -> protowire.GetBlockRequestMessage
+	68,  // 68: protowire.QDAGMessage.getBlockResponse:type_name -> protowire.GetBlockResponseMessage
+	69,  // 69: protowire.QDAGMessage.getSubnetworkRequest:type_name -> protowire.GetSubnetworkRequestMessage
+	70,  // 70: protowire.QDAGMessage.getSubnetworkResponse:type_name -> protowire.GetSubnetworkResponseMessage
+	71,  // 71: protowire.QDAGMessage.getVirtualSelectedParentChainFromBlockRequest:type_name -> protowire.GetVirtualSelectedParentChainFromBlockRequestMessage
+	72,  // 72: protowire.QDAGMessage.getVirtualSelectedParentChainFromBlockResponse:type_name -> protowire.GetVirtualSelectedParentChainFromBlockResponseMessage
+	73,  // 73: protowire.QDAGMessage.getBlocksRequest:type_name -> protowire.GetBlocksRequestMessage
+	74,  // 74: protowire.QDAGMessage.getBlocksResponse:type_name -> protowire.GetBlocksResponseMessage
+	75,  // 75: protowire.QDAGMessage.getBlockCountRequest:type_name -> protowire.GetBlockCountRequestMessage
+	76,  // 76: protowire.QDAGMessage.getBlockCountResponse:type_name -> protowire.GetBlockCountResponseMessage
+	77,  // 77: protowire.QDAGMessage.getBlockDagInfoRequest:type_name -> protowire.GetBlockDagInfoRequestMessage
+	78,  // 78: protowire.QDAGMessage.getBlockDagInfoResponse:type_name -> protowire.GetBlockDagInfoResponseMessage
+	79,  // 79: protowire.QDAGMessage.resolveFinalityConflictRequest:type_name -> protowire.ResolveFinalityConflictRequestMessage
+	80,  // 80: protowire.QDAGMessage.resolveFinalityConflictResponse:type_name -> protowire.ResolveFinalityConflictResponseMessage
+	81,  // 81: protowire.QDAGMessage.notifyFinalityConflictsRequest:type_name -> protowire.NotifyFinalityConflictsRequestMessage
+	82,  // 82: protowire.QDAGMessage.notifyFinalityConflictsResponse:type_name -> protowire.NotifyFinalityConflictsResponseMessage
+	83,  // 83: protowire.QDAGMessage.finalityConflictNotification:type_name -> protowire.FinalityConflictNotificationMessage
+	84,  // 84: protowire.QDAGMessage.finalityConflictResolvedNotification:type_name -> protowire.FinalityConflictResolvedNotificationMessage
+	85,  // 85: protowire.QDAGMessage.getMempoolEntriesRequest:type_name -> protowire.GetMempoolEntriesRequestMessage
+	86,  // 86: protowire.QDAGMessage.getMempoolEntriesResponse:type_name -> protowire.GetMempoolEntriesResponseMessage
+	87,  // 87: protowire.QDAGMessage.shutDownRequest:type_name -> protowire.ShutDownRequestMessage
+	88,  // 88: protowire.QDAGMessage.shutDownResponse:type_name -> protowire.ShutDownResponseMessage
+	89,  // 89: protowire.QDAGMessage.getHeadersRequest:type_name -> protowire.GetHeadersRequestMessage
+	90,  // 90: protowire.QDAGMessage.getHeadersResponse:type_name -> protowire.GetHeadersResponseMessage
+	91,  // 91: protowire.QDAGMessage.notifyUtxosChangedRequest:type_name -> protowire.NotifyUtxosChangedRequestMessage
+	92,  // 92: protowire.QDAGMessage.notifyUtxosChangedResponse:type_name -> protowire.NotifyUtxosChangedResponseMessage
+	93,  // 93: protowire.QDAGMessage.utxosChangedNotification:type_name -> protowire.UtxosChangedNotificationMessage
+	94,  // 94: protowire.QDAGMessage.getUtxosByAddressesRequest:type_name -> protowire.GetUtxosByAddressesRequestMessage
+	95,  // 95: protowire.QDAGMessage.getUtxosByAddressesResponse:type_name -> protowire.GetUtxosByAddressesResponseMessage
+	96,  // 96: protowire.QDAGMessage.getVirtualSelectedParentBlueScoreRequest:type_name -> protowire.GetVirtualSelectedParentBlueScoreRequestMessage
+	97,  // 97: protowire.QDAGMessage.getVirtualSelectedParentBlueScoreResponse:type_name -> protowire.GetVirtualSelectedParentBlueScoreResponseMessage
+	98,  // 98: protowire.QDAGMessage.notifyVirtualSelectedParentBlueScoreChangedRequest:type_name -> protowire.NotifyVirtualSelectedParentBlueScoreChangedRequestMessage
+	99,  // 99: protowire.QDAGMessage.notifyVirtualSelectedParentBlueScoreChangedResponse:type_name -> protowire.NotifyVirtualSelectedParentBlueScoreChangedResponseMessage
+	100, // 100: protowire.QDAGMessage.virtualSelectedParentBlueScoreChangedNotification:type_name -> protowire.VirtualSelectedParentBlueScoreChangedNotificationMessage
+	101, // 101: protowire.QDAGMessage.banRequest:type_name -> protowire.BanRequestMessage
+	102, // 102: protowire.QDAGMessage.banResponse:type_name -> protowire.BanResponseMessage
+	103, // 103: protowire.QDAGMessage.unbanRequest:type_name -> protowire.UnbanRequestMessage
+	104, // 104: protowire.QDAGMessage.unbanResponse:type_name -> protowire.UnbanResponseMessage
+	105, // 105: protowire.QDAGMessage.getInfoRequest:type_name -> protowire.GetInfoRequestMessage
+	106, // 106: protowire.QDAGMessage.getInfoResponse:type_name -> protowire.GetInfoResponseMessage
+	107, // 107: protowire.QDAGMessage.stopNotifyingUtxosChangedRequest:type_name -> protowire.StopNotifyingUtxosChangedRequestMessage
+	108, // 108: protowire.QDAGMessage.stopNotifyingUtxosChangedResponse:type_name -> protowire.StopNotifyingUtxosChangedResponseMessage
+	109, // 109: protowire.QDAGMessage.notifyPruningPointUTXOSetOverrideRequest:type_name -> protowire.NotifyPruningPointUTXOSetOverrideRequestMessage
+	110, // 110: protowire.QDAGMessage.notifyPruningPointUTXOSetOverrideResponse:type_name -> protowire.NotifyPruningPointUTXOSetOverrideResponseMessage
+	111, // 111: protowire.QDAGMessage.pruningPointUTXOSetOverrideNotification:type_name -> protowire.PruningPointUTXOSetOverrideNotificationMessage
+	112, // 112: protowire.QDAGMessage.stopNotifyingPruningPointUTXOSetOverrideRequest:type_name -> protowire.StopNotifyingPruningPointUTXOSetOverrideRequestMessage
+	113, // 113: protowire.QDAGMessage.stopNotifyingPruningPointUTXOSetOverrideResponse:type_name -> protowire.StopNotifyingPruningPointUTXOSetOverrideResponseMessage
+	114, // 114: protowire.QDAGMessage.estimateNetworkHashesPerSecondRequest:type_name -> protowire.EstimateNetworkHashesPerSecondRequestMessage
+	115, // 115: protowire.QDAGMessage.estimateNetworkHashesPerSecondResponse:type_name -> protowire.EstimateNetworkHashesPerSecondResponseMessage
+	116, // 116: protowire.QDAGMessage.notifyVirtualDaaScoreChangedRequest:type_name -> protowire.NotifyVirtualDaaScoreChangedRequestMessage
+	117, // 117: protowire.QDAGMessage.notifyVirtualDaaScoreChangedResponse:type_name -> protowire.NotifyVirtualDaaScoreChangedResponseMessage
+	118, // 118: protowire.QDAGMessage.virtualDaaScoreChangedNotification:type_name -> protowire.VirtualDaaScoreChangedNotificationMessage
+	119, // 119: protowire.QDAGMessage.getBalanceByAddressRequest:type_name -> protowire.GetBalanceByAddressRequestMessage
+	120, // 120: protowire.QDAGMessage.getBalanceByAddressResponse:type_name -> protowire.GetBalanceByAddressResponseMessage
+	121, // 121: protowire.QDAGMessage.getBalancesByAddressesRequest:type_name -> protowire.GetBalancesByAddressesRequestMessage
+	122, // 122: protowire.QDAGMessage.getBalancesByAddressesResponse:type_name -> protowire.GetBalancesByAddressesResponseMessage
+	123, // 123: protowire.QDAGMessage.notifyNewBlockTemplateRequest:type_name -> protowire.NotifyNewBlockTemplateRequestMessage
+	124, // 124: protowire.QDAGMessage.notifyNewBlockTemplateResponse:type_name -> protowire.NotifyNewBlockTemplateResponseMessage
+	125, // 125: protowire.QDAGMessage.newBlockTemplateNotification:type_name -> protowire.NewBlockTemplateNotificationMessage
+	126, // 126: protowire.QDAGMessage.getMempoolEntriesByAddressesRequest:type_name -> protowire.GetMempoolEntriesByAddressesRequestMessage
+	127, // 127: protowire.QDAGMessage.getMempoolEntriesByAddressesResponse:type_name -> protowire.GetMempoolEntriesByAddressesResponseMessage
+	128, // 128: protowire.QDAGMessage.getCoinSupplyRequest:type_name -> protowire.GetCoinSupplyRequestMessage
+	129, // 129: protowire.QDAGMessage.getCoinSupplyResponse:type_name -> protowire.GetCoinSupplyResponseMessage
+	130, // 130: protowire.QDAGMessage.getBlockByTransactionIdRequest:type_name -> protowire.GetBlockByTransactionIDRequestMessage
+	131, // 131: protowire.QDAGMessage.getBlockByTransactionIdResponse:type_name -> protowire.GetBlockByTransactionIDResponseMessage
+	132, // 132: protowire.QDAGMessage.getTransactionStatusRequest:type_name -> protowire.GetTransactionStatusRequestMessage
+	133, // 133: protowire.QDAGMessage.getTransactionStatusResponse:type_name -> protowire.GetTransactionStatusResponseMessage
+	134, // 134: protowire.QDAGMessage.getUsableAddressesRequest:type_name -> protowire.GetUsableAddressesRequestMessage
+	135, // 135: protowire.QDAGMessage.getUsableAddressesResponse:type_name -> protowire.GetUsableAddressesResponseMessage
+	136, // 136: protowire.QDAGMessage.getPaginatedUtxosByAddressesRequest:type_name -> protowire.GetPaginatedUtxosByAddressesRequestMessage
+	137, // 137: protowire.QDAGMessage.getPaginatedUtxosByAddressesResponse:type_name -> protowire.GetPaginatedUtxosByAddressesResponseMessage
+	138, // 138: protowire.QDAGMessage.submitTransactionReplacementRequest:type_name -> protowire.SubmitTransactionReplacementRequestMessage
+	139, // 139: protowire.QDAGMessage.submitTransactionReplacementResponse:type_name -> protowire.SubmitTransactionReplacementResponseMessage
+	140, // 140: protowire.QDAGMessage.getFeeEstimateRequest:type_name -> protowire.GetFeeEstimateRequestMessage
+	141, // 141: protowire.QDAGMessage.getFeeEstimateResponse:type_name -> protowire.GetFeeEstimateResponseMessage
+	142, // 142: protowire.QDAGMessage.getWalletUtxosRequest:type_name -> protowire.GetWalletUtxosRequestMessage
+	143, // 143: protowire.QDAGMessage.getWalletUtxosResponse:type_name -> protowire.GetWalletUtxosResponseMessage
+	0,   // 144: protowire.P2P.MessageStream:input_type -> protowire.QDAGMessage
+	0,   // 145: protowire.RPC.MessageStream:input_type -> protowire.QDAGMessage
+	0,   // 146: protowire.P2P.MessageStream:output_type -> protowire.QDAGMessage
+	0,   // 147: protowire.RPC.MessageStream:output_type -> protowire.QDAGMessage
 	146, // [146:148] is the sub-list for method output_type
 	144, // [144:146] is the sub-list for method input_type
 	144, // [144:144] is the sub-list for extension type_name
@@ -2857,150 +2857,150 @@ func file_messages_proto_init() {
 	file_p2p_proto_init()
 	file_rpc_proto_init()
 	file_messages_proto_msgTypes[0].OneofWrappers = []any{
-		(*GDAGMessage_Addresses)(nil),
-		(*GDAGMessage_Block)(nil),
-		(*GDAGMessage_Transaction)(nil),
-		(*GDAGMessage_BlockLocator)(nil),
-		(*GDAGMessage_RequestAddresses)(nil),
-		(*GDAGMessage_RequestRelayBlocks)(nil),
-		(*GDAGMessage_RequestTransactions)(nil),
-		(*GDAGMessage_IbdBlock)(nil),
-		(*GDAGMessage_InvRelayBlock)(nil),
-		(*GDAGMessage_InvTransactions)(nil),
-		(*GDAGMessage_Ping)(nil),
-		(*GDAGMessage_Pong)(nil),
-		(*GDAGMessage_Verack)(nil),
-		(*GDAGMessage_Version)(nil),
-		(*GDAGMessage_TransactionNotFound)(nil),
-		(*GDAGMessage_Reject)(nil),
-		(*GDAGMessage_PruningPointUtxoSetChunk)(nil),
-		(*GDAGMessage_RequestIBDBlocks)(nil),
-		(*GDAGMessage_UnexpectedPruningPoint)(nil),
-		(*GDAGMessage_IbdBlockLocator)(nil),
-		(*GDAGMessage_IbdBlockLocatorHighestHash)(nil),
-		(*GDAGMessage_RequestNextPruningPointUtxoSetChunk)(nil),
-		(*GDAGMessage_DonePruningPointUtxoSetChunks)(nil),
-		(*GDAGMessage_IbdBlockLocatorHighestHashNotFound)(nil),
-		(*GDAGMessage_BlockWithTrustedData)(nil),
-		(*GDAGMessage_DoneBlocksWithTrustedData)(nil),
-		(*GDAGMessage_RequestPruningPointAndItsAnticone)(nil),
-		(*GDAGMessage_BlockHeaders)(nil),
-		(*GDAGMessage_RequestNextHeaders)(nil),
-		(*GDAGMessage_DoneHeaders)(nil),
-		(*GDAGMessage_RequestPruningPointUTXOSet)(nil),
-		(*GDAGMessage_RequestHeaders)(nil),
-		(*GDAGMessage_RequestBlockLocator)(nil),
-		(*GDAGMessage_PruningPoints)(nil),
-		(*GDAGMessage_RequestPruningPointProof)(nil),
-		(*GDAGMessage_PruningPointProof)(nil),
-		(*GDAGMessage_Ready)(nil),
-		(*GDAGMessage_BlockWithTrustedDataV4)(nil),
-		(*GDAGMessage_TrustedData)(nil),
-		(*GDAGMessage_RequestIBDChainBlockLocator)(nil),
-		(*GDAGMessage_IbdChainBlockLocator)(nil),
-		(*GDAGMessage_RequestAnticone)(nil),
-		(*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks)(nil),
-		(*GDAGMessage_GetCurrentNetworkRequest)(nil),
-		(*GDAGMessage_GetCurrentNetworkResponse)(nil),
-		(*GDAGMessage_SubmitBlockRequest)(nil),
-		(*GDAGMessage_SubmitBlockResponse)(nil),
-		(*GDAGMessage_GetBlockTemplateRequest)(nil),
-		(*GDAGMessage_GetBlockTemplateResponse)(nil),
-		(*GDAGMessage_NotifyBlockAddedRequest)(nil),
-		(*GDAGMessage_NotifyBlockAddedResponse)(nil),
-		(*GDAGMessage_BlockAddedNotification)(nil),
-		(*GDAGMessage_GetPeerAddressesRequest)(nil),
-		(*GDAGMessage_GetPeerAddressesResponse)(nil),
-		(*GDAGMessage_GetSelectedTipHashRequest)(nil),
-		(*GDAGMessage_GetSelectedTipHashResponse)(nil),
-		(*GDAGMessage_GetMempoolEntryRequest)(nil),
-		(*GDAGMessage_GetMempoolEntryResponse)(nil),
-		(*GDAGMessage_GetConnectedPeerInfoRequest)(nil),
-		(*GDAGMessage_GetConnectedPeerInfoResponse)(nil),
-		(*GDAGMessage_AddPeerRequest)(nil),
-		(*GDAGMessage_AddPeerResponse)(nil),
-		(*GDAGMessage_SubmitTransactionRequest)(nil),
-		(*GDAGMessage_SubmitTransactionResponse)(nil),
-		(*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest)(nil),
-		(*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse)(nil),
-		(*GDAGMessage_VirtualSelectedParentChainChangedNotification)(nil),
-		(*GDAGMessage_GetBlockRequest)(nil),
-		(*GDAGMessage_GetBlockResponse)(nil),
-		(*GDAGMessage_GetSubnetworkRequest)(nil),
-		(*GDAGMessage_GetSubnetworkResponse)(nil),
-		(*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest)(nil),
-		(*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse)(nil),
-		(*GDAGMessage_GetBlocksRequest)(nil),
-		(*GDAGMessage_GetBlocksResponse)(nil),
-		(*GDAGMessage_GetBlockCountRequest)(nil),
-		(*GDAGMessage_GetBlockCountResponse)(nil),
-		(*GDAGMessage_GetBlockDagInfoRequest)(nil),
-		(*GDAGMessage_GetBlockDagInfoResponse)(nil),
-		(*GDAGMessage_ResolveFinalityConflictRequest)(nil),
-		(*GDAGMessage_ResolveFinalityConflictResponse)(nil),
-		(*GDAGMessage_NotifyFinalityConflictsRequest)(nil),
-		(*GDAGMessage_NotifyFinalityConflictsResponse)(nil),
-		(*GDAGMessage_FinalityConflictNotification)(nil),
-		(*GDAGMessage_FinalityConflictResolvedNotification)(nil),
-		(*GDAGMessage_GetMempoolEntriesRequest)(nil),
-		(*GDAGMessage_GetMempoolEntriesResponse)(nil),
-		(*GDAGMessage_ShutDownRequest)(nil),
-		(*GDAGMessage_ShutDownResponse)(nil),
-		(*GDAGMessage_GetHeadersRequest)(nil),
-		(*GDAGMessage_GetHeadersResponse)(nil),
-		(*GDAGMessage_NotifyUtxosChangedRequest)(nil),
-		(*GDAGMessage_NotifyUtxosChangedResponse)(nil),
-		(*GDAGMessage_UtxosChangedNotification)(nil),
-		(*GDAGMessage_GetUtxosByAddressesRequest)(nil),
-		(*GDAGMessage_GetUtxosByAddressesResponse)(nil),
-		(*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest)(nil),
-		(*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse)(nil),
-		(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)(nil),
-		(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)(nil),
-		(*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification)(nil),
-		(*GDAGMessage_BanRequest)(nil),
-		(*GDAGMessage_BanResponse)(nil),
-		(*GDAGMessage_UnbanRequest)(nil),
-		(*GDAGMessage_UnbanResponse)(nil),
-		(*GDAGMessage_GetInfoRequest)(nil),
-		(*GDAGMessage_GetInfoResponse)(nil),
-		(*GDAGMessage_StopNotifyingUtxosChangedRequest)(nil),
-		(*GDAGMessage_StopNotifyingUtxosChangedResponse)(nil),
-		(*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest)(nil),
-		(*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse)(nil),
-		(*GDAGMessage_PruningPointUTXOSetOverrideNotification)(nil),
-		(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)(nil),
-		(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)(nil),
-		(*GDAGMessage_EstimateNetworkHashesPerSecondRequest)(nil),
-		(*GDAGMessage_EstimateNetworkHashesPerSecondResponse)(nil),
-		(*GDAGMessage_NotifyVirtualDaaScoreChangedRequest)(nil),
-		(*GDAGMessage_NotifyVirtualDaaScoreChangedResponse)(nil),
-		(*GDAGMessage_VirtualDaaScoreChangedNotification)(nil),
-		(*GDAGMessage_GetBalanceByAddressRequest)(nil),
-		(*GDAGMessage_GetBalanceByAddressResponse)(nil),
-		(*GDAGMessage_GetBalancesByAddressesRequest)(nil),
-		(*GDAGMessage_GetBalancesByAddressesResponse)(nil),
-		(*GDAGMessage_NotifyNewBlockTemplateRequest)(nil),
-		(*GDAGMessage_NotifyNewBlockTemplateResponse)(nil),
-		(*GDAGMessage_NewBlockTemplateNotification)(nil),
-		(*GDAGMessage_GetMempoolEntriesByAddressesRequest)(nil),
-		(*GDAGMessage_GetMempoolEntriesByAddressesResponse)(nil),
-		(*GDAGMessage_GetCoinSupplyRequest)(nil),
-		(*GDAGMessage_GetCoinSupplyResponse)(nil),
-		(*GDAGMessage_GetBlockByTransactionIdRequest)(nil),
-		(*GDAGMessage_GetBlockByTransactionIdResponse)(nil),
-		(*GDAGMessage_GetTransactionStatusRequest)(nil),
-		(*GDAGMessage_GetTransactionStatusResponse)(nil),
-		(*GDAGMessage_GetUsableAddressesRequest)(nil),
-		(*GDAGMessage_GetUsableAddressesResponse)(nil),
-		(*GDAGMessage_GetPaginatedUtxosByAddressesRequest)(nil),
-		(*GDAGMessage_GetPaginatedUtxosByAddressesResponse)(nil),
-		(*GDAGMessage_SubmitTransactionReplacementRequest)(nil),
-		(*GDAGMessage_SubmitTransactionReplacementResponse)(nil),
-		(*GDAGMessage_GetFeeEstimateRequest)(nil),
-		(*GDAGMessage_GetFeeEstimateResponse)(nil),
-		(*GDAGMessage_GetWalletUtxosRequest)(nil),
-		(*GDAGMessage_GetWalletUtxosResponse)(nil),
+		(*QDAGMessage_Addresses)(nil),
+		(*QDAGMessage_Block)(nil),
+		(*QDAGMessage_Transaction)(nil),
+		(*QDAGMessage_BlockLocator)(nil),
+		(*QDAGMessage_RequestAddresses)(nil),
+		(*QDAGMessage_RequestRelayBlocks)(nil),
+		(*QDAGMessage_RequestTransactions)(nil),
+		(*QDAGMessage_IbdBlock)(nil),
+		(*QDAGMessage_InvRelayBlock)(nil),
+		(*QDAGMessage_InvTransactions)(nil),
+		(*QDAGMessage_Ping)(nil),
+		(*QDAGMessage_Pong)(nil),
+		(*QDAGMessage_Verack)(nil),
+		(*QDAGMessage_Version)(nil),
+		(*QDAGMessage_TransactionNotFound)(nil),
+		(*QDAGMessage_Reject)(nil),
+		(*QDAGMessage_PruningPointUtxoSetChunk)(nil),
+		(*QDAGMessage_RequestIBDBlocks)(nil),
+		(*QDAGMessage_UnexpectedPruningPoint)(nil),
+		(*QDAGMessage_IbdBlockLocator)(nil),
+		(*QDAGMessage_IbdBlockLocatorHighestHash)(nil),
+		(*QDAGMessage_RequestNextPruningPointUtxoSetChunk)(nil),
+		(*QDAGMessage_DonePruningPointUtxoSetChunks)(nil),
+		(*QDAGMessage_IbdBlockLocatorHighestHashNotFound)(nil),
+		(*QDAGMessage_BlockWithTrustedData)(nil),
+		(*QDAGMessage_DoneBlocksWithTrustedData)(nil),
+		(*QDAGMessage_RequestPruningPointAndItsAnticone)(nil),
+		(*QDAGMessage_BlockHeaders)(nil),
+		(*QDAGMessage_RequestNextHeaders)(nil),
+		(*QDAGMessage_DoneHeaders)(nil),
+		(*QDAGMessage_RequestPruningPointUTXOSet)(nil),
+		(*QDAGMessage_RequestHeaders)(nil),
+		(*QDAGMessage_RequestBlockLocator)(nil),
+		(*QDAGMessage_PruningPoints)(nil),
+		(*QDAGMessage_RequestPruningPointProof)(nil),
+		(*QDAGMessage_PruningPointProof)(nil),
+		(*QDAGMessage_Ready)(nil),
+		(*QDAGMessage_BlockWithTrustedDataV4)(nil),
+		(*QDAGMessage_TrustedData)(nil),
+		(*QDAGMessage_RequestIBDChainBlockLocator)(nil),
+		(*QDAGMessage_IbdChainBlockLocator)(nil),
+		(*QDAGMessage_RequestAnticone)(nil),
+		(*QDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks)(nil),
+		(*QDAGMessage_GetCurrentNetworkRequest)(nil),
+		(*QDAGMessage_GetCurrentNetworkResponse)(nil),
+		(*QDAGMessage_SubmitBlockRequest)(nil),
+		(*QDAGMessage_SubmitBlockResponse)(nil),
+		(*QDAGMessage_GetBlockTemplateRequest)(nil),
+		(*QDAGMessage_GetBlockTemplateResponse)(nil),
+		(*QDAGMessage_NotifyBlockAddedRequest)(nil),
+		(*QDAGMessage_NotifyBlockAddedResponse)(nil),
+		(*QDAGMessage_BlockAddedNotification)(nil),
+		(*QDAGMessage_GetPeerAddressesRequest)(nil),
+		(*QDAGMessage_GetPeerAddressesResponse)(nil),
+		(*QDAGMessage_GetSelectedTipHashRequest)(nil),
+		(*QDAGMessage_GetSelectedTipHashResponse)(nil),
+		(*QDAGMessage_GetMempoolEntryRequest)(nil),
+		(*QDAGMessage_GetMempoolEntryResponse)(nil),
+		(*QDAGMessage_GetConnectedPeerInfoRequest)(nil),
+		(*QDAGMessage_GetConnectedPeerInfoResponse)(nil),
+		(*QDAGMessage_AddPeerRequest)(nil),
+		(*QDAGMessage_AddPeerResponse)(nil),
+		(*QDAGMessage_SubmitTransactionRequest)(nil),
+		(*QDAGMessage_SubmitTransactionResponse)(nil),
+		(*QDAGMessage_NotifyVirtualSelectedParentChainChangedRequest)(nil),
+		(*QDAGMessage_NotifyVirtualSelectedParentChainChangedResponse)(nil),
+		(*QDAGMessage_VirtualSelectedParentChainChangedNotification)(nil),
+		(*QDAGMessage_GetBlockRequest)(nil),
+		(*QDAGMessage_GetBlockResponse)(nil),
+		(*QDAGMessage_GetSubnetworkRequest)(nil),
+		(*QDAGMessage_GetSubnetworkResponse)(nil),
+		(*QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest)(nil),
+		(*QDAGMessage_GetVirtualSelectedParentChainFromBlockResponse)(nil),
+		(*QDAGMessage_GetBlocksRequest)(nil),
+		(*QDAGMessage_GetBlocksResponse)(nil),
+		(*QDAGMessage_GetBlockCountRequest)(nil),
+		(*QDAGMessage_GetBlockCountResponse)(nil),
+		(*QDAGMessage_GetBlockDagInfoRequest)(nil),
+		(*QDAGMessage_GetBlockDagInfoResponse)(nil),
+		(*QDAGMessage_ResolveFinalityConflictRequest)(nil),
+		(*QDAGMessage_ResolveFinalityConflictResponse)(nil),
+		(*QDAGMessage_NotifyFinalityConflictsRequest)(nil),
+		(*QDAGMessage_NotifyFinalityConflictsResponse)(nil),
+		(*QDAGMessage_FinalityConflictNotification)(nil),
+		(*QDAGMessage_FinalityConflictResolvedNotification)(nil),
+		(*QDAGMessage_GetMempoolEntriesRequest)(nil),
+		(*QDAGMessage_GetMempoolEntriesResponse)(nil),
+		(*QDAGMessage_ShutDownRequest)(nil),
+		(*QDAGMessage_ShutDownResponse)(nil),
+		(*QDAGMessage_GetHeadersRequest)(nil),
+		(*QDAGMessage_GetHeadersResponse)(nil),
+		(*QDAGMessage_NotifyUtxosChangedRequest)(nil),
+		(*QDAGMessage_NotifyUtxosChangedResponse)(nil),
+		(*QDAGMessage_UtxosChangedNotification)(nil),
+		(*QDAGMessage_GetUtxosByAddressesRequest)(nil),
+		(*QDAGMessage_GetUtxosByAddressesResponse)(nil),
+		(*QDAGMessage_GetVirtualSelectedParentBlueScoreRequest)(nil),
+		(*QDAGMessage_GetVirtualSelectedParentBlueScoreResponse)(nil),
+		(*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)(nil),
+		(*QDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)(nil),
+		(*QDAGMessage_VirtualSelectedParentBlueScoreChangedNotification)(nil),
+		(*QDAGMessage_BanRequest)(nil),
+		(*QDAGMessage_BanResponse)(nil),
+		(*QDAGMessage_UnbanRequest)(nil),
+		(*QDAGMessage_UnbanResponse)(nil),
+		(*QDAGMessage_GetInfoRequest)(nil),
+		(*QDAGMessage_GetInfoResponse)(nil),
+		(*QDAGMessage_StopNotifyingUtxosChangedRequest)(nil),
+		(*QDAGMessage_StopNotifyingUtxosChangedResponse)(nil),
+		(*QDAGMessage_NotifyPruningPointUTXOSetOverrideRequest)(nil),
+		(*QDAGMessage_NotifyPruningPointUTXOSetOverrideResponse)(nil),
+		(*QDAGMessage_PruningPointUTXOSetOverrideNotification)(nil),
+		(*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)(nil),
+		(*QDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)(nil),
+		(*QDAGMessage_EstimateNetworkHashesPerSecondRequest)(nil),
+		(*QDAGMessage_EstimateNetworkHashesPerSecondResponse)(nil),
+		(*QDAGMessage_NotifyVirtualDaaScoreChangedRequest)(nil),
+		(*QDAGMessage_NotifyVirtualDaaScoreChangedResponse)(nil),
+		(*QDAGMessage_VirtualDaaScoreChangedNotification)(nil),
+		(*QDAGMessage_GetBalanceByAddressRequest)(nil),
+		(*QDAGMessage_GetBalanceByAddressResponse)(nil),
+		(*QDAGMessage_GetBalancesByAddressesRequest)(nil),
+		(*QDAGMessage_GetBalancesByAddressesResponse)(nil),
+		(*QDAGMessage_NotifyNewBlockTemplateRequest)(nil),
+		(*QDAGMessage_NotifyNewBlockTemplateResponse)(nil),
+		(*QDAGMessage_NewBlockTemplateNotification)(nil),
+		(*QDAGMessage_GetMempoolEntriesByAddressesRequest)(nil),
+		(*QDAGMessage_GetMempoolEntriesByAddressesResponse)(nil),
+		(*QDAGMessage_GetCoinSupplyRequest)(nil),
+		(*QDAGMessage_GetCoinSupplyResponse)(nil),
+		(*QDAGMessage_GetBlockByTransactionIdRequest)(nil),
+		(*QDAGMessage_GetBlockByTransactionIdResponse)(nil),
+		(*QDAGMessage_GetTransactionStatusRequest)(nil),
+		(*QDAGMessage_GetTransactionStatusResponse)(nil),
+		(*QDAGMessage_GetUsableAddressesRequest)(nil),
+		(*QDAGMessage_GetUsableAddressesResponse)(nil),
+		(*QDAGMessage_GetPaginatedUtxosByAddressesRequest)(nil),
+		(*QDAGMessage_GetPaginatedUtxosByAddressesResponse)(nil),
+		(*QDAGMessage_SubmitTransactionReplacementRequest)(nil),
+		(*QDAGMessage_SubmitTransactionReplacementResponse)(nil),
+		(*QDAGMessage_GetFeeEstimateRequest)(nil),
+		(*QDAGMessage_GetFeeEstimateResponse)(nil),
+		(*QDAGMessage_GetWalletUtxosRequest)(nil),
+		(*QDAGMessage_GetWalletUtxosResponse)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

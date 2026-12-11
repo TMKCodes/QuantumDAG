@@ -1,26 +1,26 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_GetCurrentNetworkRequest) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetCurrentNetworkRequest) toAppMessage() (appmessage.Message, error) {
 	return &appmessage.GetCurrentNetworkRequestMessage{}, nil
 }
 
-func (x *GDAGMessage_GetCurrentNetworkRequest) fromAppMessage(_ *appmessage.GetCurrentNetworkRequestMessage) error {
+func (x *QDAGMessage_GetCurrentNetworkRequest) fromAppMessage(_ *appmessage.GetCurrentNetworkRequestMessage) error {
 	return nil
 }
 
-func (x *GDAGMessage_GetCurrentNetworkResponse) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetCurrentNetworkResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetCurrentNetworkResponse is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetCurrentNetworkResponse is nil")
 	}
 	return x.GetCurrentNetworkResponse.toAppMessage()
 }
 
-func (x *GDAGMessage_GetCurrentNetworkResponse) fromAppMessage(message *appmessage.GetCurrentNetworkResponseMessage) error {
+func (x *QDAGMessage_GetCurrentNetworkResponse) fromAppMessage(message *appmessage.GetCurrentNetworkResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

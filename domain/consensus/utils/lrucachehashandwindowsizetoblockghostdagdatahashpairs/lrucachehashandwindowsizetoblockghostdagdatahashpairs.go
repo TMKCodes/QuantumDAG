@@ -3,7 +3,7 @@ package lrucachehashandwindowsizetoblockghostdagdatahashpairs
 import (
 	// "sync"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 type lruKey struct {
@@ -12,7 +12,7 @@ type lruKey struct {
 	// includeTrustedWindow separates the two windows a block can have. The difficulty path walks
 	// into a pruned block's trusted DAA window; every other caller stops at the pruning boundary.
 	// They are different answers for the same (hash, windowSize), so they must not share an entry -
-	// see dagtraversalmanager.calculateBlockWindowHeap (GDAG-204).
+	// see dagtraversalmanager.calculateBlockWindowHeap (QDAG-204).
 	includeTrustedWindow bool
 }
 

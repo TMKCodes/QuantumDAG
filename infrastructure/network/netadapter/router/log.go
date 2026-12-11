@@ -1,7 +1,7 @@
 package router
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 var log = logger.RegisterSubSystem("ROUT")

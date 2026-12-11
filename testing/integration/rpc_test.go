@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"google.golang.org/grpc/codes"
 	grpcstatus "google.golang.org/grpc/status"
 )

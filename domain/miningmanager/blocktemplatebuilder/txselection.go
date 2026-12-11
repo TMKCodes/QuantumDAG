@@ -3,10 +3,10 @@ package blocktemplatebuilder
 import (
 	"math"
 
-	consensusexternalapi "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/GDAG/v2/util/random"
+	consensusexternalapi "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/util/random"
 )
 
 const (

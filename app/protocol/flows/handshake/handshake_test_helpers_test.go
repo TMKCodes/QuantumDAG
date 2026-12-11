@@ -4,11 +4,11 @@ import (
 	"net"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 type handshakeContext struct {

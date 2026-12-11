@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 func TestCalcDeflationaryPeriodBlockSubsidy(t *testing.T) {
@@ -166,7 +166,7 @@ func (s *singleBlockStore) Block(_ model.DBReader, _ *model.StagingArea, blockHa
 	return s.block, nil
 }
 
-// TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow is GDAG-216's regression test: every merge set block with
+// TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow is QDAG-216's regression test: every merge set block with
 // valid acceptance data is paid its own subsidy, whether or not it landed in the merging block's
 // difficulty-adjustment window sample.
 func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow(t *testing.T) {

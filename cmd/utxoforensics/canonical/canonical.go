@@ -2,7 +2,7 @@
 // set: the set's entry count, its MuHash, and the SHA-256 of a canonical byte encoding.
 //
 // The point of the artefact is that two people, on two machines, from two copies of a datadir, get
-// byte-identical output or find out exactly where they differ. GDAG-002 and GDAG-005 are both
+// byte-identical output or find out exactly where they differ. QDAG-002 and QDAG-005 are both
 // arguments about whether a given UTXO set is the right one, conducted so far by comparing numbers
 // that were computed slightly differently each time. A canonical encoding makes "the same set"
 // checkable.
@@ -23,8 +23,8 @@
 // # What it deliberately does not do
 //
 // It does not decide which pruning point to use, and it does not decide whether the historical
-// header commitment or a recomputed one is authoritative. Those are maintainer decisions (GDAG-002,
-// GDAG-005). This only answers "what, exactly, is in this set, and what does it hash to".
+// header commitment or a recomputed one is authoritative. Those are maintainer decisions (QDAG-002,
+// QDAG-005). This only answers "what, exactly, is in this set, and what does it hash to".
 package canonical
 
 import (
@@ -37,14 +37,14 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 )
 
 // Magic identifies the encoding, so a file cannot be mistaken for another format's.
-const Magic = "GDAGUTXO\x00"
+const Magic = "QDAGUTXO\x00"
 
 // FormatVersion is bumped whenever the encoding changes in any way that would alter the SHA-256 of
 // the same logical set. Changing it is a deliberate act: every previously published encoding hash
@@ -235,7 +235,7 @@ func BuildFromUnordered(pairs []Pair, out io.Writer) (*Artifact, error) {
 // compareOutpoints orders by transaction ID bytes, then by index. It returns -1, 0 or 1.
 //
 // The byte comparison is DomainTransactionID.Less, which is bytes.Compare over the underlying array
-// - not a comparison of hex strings, which GDAG-230 removed from the consensus hot paths for being
+// - not a comparison of hex strings, which QDAG-230 removed from the consensus hot paths for being
 // 25x slower and allocating two 64-byte strings per comparison. Both orders happen to agree, since
 // lowercase hex is monotonic, but there is no reason to pay for the slow one.
 func compareOutpoints(a, b *externalapi.DomainOutpoint) int {

@@ -4,11 +4,11 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 func TestPP42JournalAdmissionRejectsDisabledWALBeforeWrites(t *testing.T) {
-	t.Setenv("GDAG_TEST_MODE", "1")
+	t.Setenv("QDAG_TEST_MODE", "1")
 	db, err := OpenPebbleDB(t.TempDir(), 8)
 	if err != nil {
 		t.Fatal(err)

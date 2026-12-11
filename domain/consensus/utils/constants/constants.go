@@ -22,7 +22,7 @@ const (
 	// MaxScriptPublicKeyVersion is the current latest supported public key script version.
 	MaxScriptPublicKeyVersion uint16 = 0
 
-	// SompiPerQuantumDAG is the number of sompi in one quantumdag (1 GDAG).
+	// SompiPerQuantumDAG is the number of sompi in one quantumdag (1 QDAG).
 	SompiPerQuantumDAG = 100_000_000
 
 	// MaxSompi is the maximum transaction amount allowed in sompi.

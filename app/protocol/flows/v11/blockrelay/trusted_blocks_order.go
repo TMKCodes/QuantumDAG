@@ -1,9 +1,9 @@
 package blockrelay
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 // orderBlocksWithTrustedDataTopologically returns blocks reordered so that each block comes after
@@ -14,7 +14,7 @@ import (
 // before one of its parents treats that parent as pruned: its selected parent becomes virtual
 // genesis and its merge set and reachability lose the parent. Every block colored on top of it can
 // then differ from the syncer's DAG, which is one way the imported pruning point ends up off the
-// tip's selected chain (GDAG-196). Peers order this set by the blue work written in each header,
+// tip's selected chain (QDAG-196). Peers order this set by the blue work written in each header,
 // which nothing validates, so the syncee cannot rely on their order and fixes it itself.
 //
 // A set with a cycle cannot come from a real DAG; whatever cannot be placed is appended in the

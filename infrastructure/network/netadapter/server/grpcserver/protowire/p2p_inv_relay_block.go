@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_InvRelayBlock) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_InvRelayBlock) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_InvRelayBlock is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_InvRelayBlock is nil")
 	}
 	return x.InvRelayBlock.toAppMessage()
 }
@@ -24,7 +24,7 @@ func (x *InvRelayBlockMessage) toAppMessage() (appmessage.Message, error) {
 	return &appmessage.MsgInvRelayBlock{Hash: hash}, nil
 }
 
-func (x *GDAGMessage_InvRelayBlock) fromAppMessage(msgInvRelayBlock *appmessage.MsgInvRelayBlock) error {
+func (x *QDAGMessage_InvRelayBlock) fromAppMessage(msgInvRelayBlock *appmessage.MsgInvRelayBlock) error {
 	x.InvRelayBlock = &InvRelayBlockMessage{
 		Hash: domainHashToProto(msgInvRelayBlock.Hash),
 	}

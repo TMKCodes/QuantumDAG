@@ -4,10 +4,10 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 func trustedBlockWithParents(nonce uint64, blueWork int64, parents ...*externalapi.DomainHash) (
@@ -25,7 +25,7 @@ func headerHashOf(block *appmessage.MsgBlockWithTrustedDataV4) *externalapi.Doma
 	return consensushashing.HeaderHash(appmessage.BlockHeaderToDomainBlockHeader(&block.Block.Header))
 }
 
-// TestOrderBlocksWithTrustedDataTopologically pins the syncee half of the GDAG-196 anticone order fix:
+// TestOrderBlocksWithTrustedDataTopologically pins the syncee half of the QDAG-196 anticone order fix:
 // whatever order a peer sends the pruning point anticone in, the syncee inserts every block after
 // its parents, and an order that is already valid is kept as sent.
 func TestOrderBlocksWithTrustedDataTopologically(t *testing.T) {

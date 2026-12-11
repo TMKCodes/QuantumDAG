@@ -7,12 +7,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"google.golang.org/grpc"
 )
 
-const closeWhileReconnectingChildEnv = "GDAG_RPCCLIENT_CLOSE_WHILE_RECONNECTING_CHILD"
+const closeWhileReconnectingChildEnv = "QDAG_RPCCLIENT_CLOSE_WHILE_RECONNECTING_CHILD"
 
 // TestCloseWhileReconnectingDoesNotExitTheProcess pins that closing an RPCClient while it is reconnecting shuts
 // it down instead of ending the process. When its node went away the receive loop called Reconnect, and

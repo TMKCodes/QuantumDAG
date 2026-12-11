@@ -1,6 +1,6 @@
 # QuantumDAG: a proof-of-work BlockDAG for the post-quantum era
 
-**Whitepaper · describes GDAG 2.19.3 on `master` · living document**
+**Whitepaper · describes QDAG 2.19.3 on `master` · living document**
 
 > [!NOTE]
 > This paper describes the code in this repository, not a plan. Each section names the
@@ -23,7 +23,7 @@ of proof of work, though only quadratically.
 
 QuantumDAG (QDAG) is a research network that studies what a proof-of-work currency needs
 to stay secure after large-scale quantum computers exist, and tests the answers on a
-running full node and a public testnet. Its full node, GDAG, combines:
+running full node and a public testnet. Its full node, QDAG, combines:
 
 - **ML-DSA-44** (FIPS 204) post-quantum signatures in the transaction script engine,
   valid from genesis, with pay-to-public-key-hash, pay-to-script-hash and multisig forms;
@@ -94,7 +94,7 @@ real network, and to measure the costs.
 
 ## 2. Status, lineage and scope
 
-**Lineage.** GDAG is a fork of the Hoosat Network node (HTND), which is a fork of Kaspa's
+**Lineage.** QDAG is a fork of the Hoosat Network node (HTND), which is a fork of Kaspa's
 kaspad, which descends from btcd. Much of the code, its structure and its terms still
 follow kaspad, and kaspad documentation usually applies.
 
@@ -111,7 +111,7 @@ entropy field (section 9.4).
 
 **Scope.** This paper covers the consensus rules, the cryptography, the monetary policy,
 and the parts of node policy that affect users. It does not document every RPC command
-or configuration flag; see `gdag --help`, [`infrastructure/config/`](../infrastructure/config/)
+or configuration flag; see `qdag --help`, [`infrastructure/config/`](../infrastructure/config/)
 and the [README](../README.md).
 
 *Source:* [`domain/consensus/utils/constants/`](../domain/consensus/utils/constants/),
@@ -119,7 +119,7 @@ and the [README](../README.md).
 
 ## 3. System overview
 
-GDAG is a single Go binary with these parts:
+QDAG is a single Go binary with these parts:
 
 | Part | What it does | Code |
 |---|---|---|
@@ -130,8 +130,8 @@ GDAG is a single Go binary with these parts:
 | UTXO index | Optional address-to-UTXO index used by wallets | [`domain/utxoindex/`](../domain/utxoindex/) |
 | Storage | Pebble key-value store (LevelDB optional) | [`infrastructure/db/`](../infrastructure/db/) |
 
-The repository also ships a wallet with ML-DSA-44 support (`gdagwallet`), a CPU miner
-(`gdagminer`), an RPC client (`gdagctl`) and offline forensics tools.
+The repository also ships a wallet with ML-DSA-44 support (`qdagwallet`), a CPU miner
+(`qdagminer`), an RPC client (`qdagctl`) and offline forensics tools.
 
 Inside consensus, all writes for a block go through a staging area and are committed in
 one database transaction, so a crash never leaves the state half-updated. Public calls
@@ -208,7 +208,7 @@ anticone (the blocks that neither precede nor follow it). Blocks mined by honest
 on a network with bounded delay tend to be blue; blocks withheld by an attacker tend to
 be red.
 
-For each block GDAG computes:
+For each block QDAG computes:
 
 - its **selected parent**, the parent with the most accumulated blue work;
 - its **merge set**, the blocks in its past that are not in its selected parent's past,
@@ -229,7 +229,7 @@ room than necessary.
 
 DAGKnight (Sompolinsky and Sutton, 2022) removes the assumption: it looks for the
 smallest K at which a set of blocks "wins" a vote against the rest of the DAG, which
-adapts K to the actual conditions. GDAG uses this to choose K **for each block**:
+adapts K to the actual conditions. QDAG uses this to choose K **for each block**:
 
 1. When a block arrives, its parent set *P* is ranked with DAGKnight's rank procedure
    (`CalculateRank(P, P)`): for increasing values of k it computes a k-coloring of each
@@ -382,7 +382,7 @@ category 2.
 | Signature (+ 1-byte sighash type) | 64 (+1) bytes | 2,420 (+1) bytes |
 | Secure against Shor's algorithm | No | Yes (as far as known) |
 
-GDAG verifies ML-DSA-44 with Cloudflare's CIRCL library. A test pins that CIRCL agrees
+QDAG verifies ML-DSA-44 with Cloudflare's CIRCL library. A test pins that CIRCL agrees
 with Go's standard `crypto/mldsa`. Verification takes about 20 µs on amd64, less than a
 Schnorr verification.
 
@@ -443,7 +443,7 @@ question (section 13).
 
 ### 7.5 Key derivation in the wallet
 
-`gdagwallet` derives ML-DSA-44 keys from the same BIP39 mnemonic as its classical keys,
+`qdagwallet` derives ML-DSA-44 keys from the same BIP39 mnemonic as its classical keys,
 but **never through secp256k1**. Deriving an ML-DSA seed from a BIP32 private key would
 be simpler, but anyone who can break secp256k1 on a published public key (an extended
 public key, or any pay-to-public-key address) could recover that private key and with it
@@ -458,7 +458,7 @@ BLAKE2b-256( key = BIP39 seed,
 a PBKDF2 output of the mnemonic and is not recoverable from any public key, so the
 derivation is hash-only from end to end.
 
-*Source:* [`cmd/gdagwallet/libgdagwallet/mldsa44.go`](../cmd/gdagwallet/libgdagwallet/mldsa44.go).
+*Source:* [`cmd/qdagwallet/libqdagwallet/mldsa44.go`](../cmd/qdagwallet/libqdagwallet/mldsa44.go).
 
 ## 8. Migration from classical keys
 
@@ -468,7 +468,7 @@ means coins on classical addresses are still exposed to a future quantum attacke
 the practical defense is to move them to ML-DSA-44 addresses before such an attacker
 exists.
 
-`gdagwallet protect` does this for one wallet. It moves every Schnorr and ECDSA coin of
+`qdagwallet protect` does this for one wallet. It moves every Schnorr and ECDSA coin of
 the wallet to one ML-DSA-44 address of the same wallet. Because a mistake here would send
 coins somewhere their owner cannot reach, it is deliberately strict:
 
@@ -485,7 +485,7 @@ Migration on a live network raises questions this tool does not answer: what to 
 coins whose public keys are already exposed, coins whose owners never move them, and
 whether classical signatures should eventually be retired. These are listed in section 13.
 
-*Source:* [`cmd/gdagwallet/protect.go`](../cmd/gdagwallet/protect.go).
+*Source:* [`cmd/qdagwallet/protect.go`](../cmd/qdagwallet/protect.go).
 
 ## 9. Monetary policy
 
@@ -495,7 +495,7 @@ Every block in a block's merge set, **blue or red**, is paid its own subsidy plu
 of its accepted transactions, in a separate output to that block's own miner. Payments
 are made by the coinbase of the block that merges it, in hash order, so every node
 builds the same coinbase. This differs from kaspad, where the reward of a red block goes
-to the merging block: in GDAG, mining a block that ends up red still pays.
+to the merging block: in QDAG, mining a block that ends up red still pays.
 
 Newly mined coins can be spent after **200 blocks** (coinbase maturity, about 20 seconds).
 
@@ -575,7 +575,7 @@ diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
 
 **Exodus bundles.** For networks where nodes disagree about the UTXO set at a pruning
 point (for example after a stall left some outputs unrecoverable on some nodes),
-`gdagexodus` can create, verify and compare UTXO-set bundles, and an operator can
+`qdagexodus` can create, verify and compare UTXO-set bundles, and an operator can
 explicitly import an agreed bundle into their own node. This is tooling, not
 consensus: nothing is imported automatically and no checkpoint ships in the binary.
 
@@ -736,3 +736,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | Date | Version | Change |
 |---|---|---|
 | 2026-12-11 | 2.19.3 | First version, written against the chain restart that makes HoohashV2, ML-DSA-44, DAGKnight dynamic K and 10 BPS the rules from genesis. |
+| 2026-12-11 | 2.19.3 | The node and its tools are renamed from GDAG to QDAG (`qdag`, `qdagctl`, `qdagwallet`, `qdagminer`, `qdagexodus`); module path, datadir `~/.qdag`, config file, `QDAG_*` variables and protobuf names follow. No consensus rule changes. |

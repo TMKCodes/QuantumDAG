@@ -1,8 +1,8 @@
 package grpcclient
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/encoding/protojson"
 )
@@ -12,7 +12,7 @@ import (
 // that arrives back, and returns the response as JSON
 func (c *GRPCClient) PostJSON(requestJSON string) (string, error) {
 	requestBytes := []byte(requestJSON)
-	var parsedRequest protowire.GDAGMessage
+	var parsedRequest protowire.QDAGMessage
 	err := protojson.Unmarshal(requestBytes, &parsedRequest)
 	if err != nil {
 		return "", errors.Wrapf(err, "error parsing the request")
@@ -51,7 +51,7 @@ func (c *GRPCClient) PostAppMessage(requestAppMessage appmessage.Message) (appme
 // Post is a helper function that sends the given request to the
 // RPC server, accepts the first response that arrives back, and
 // returns the response
-func (c *GRPCClient) Post(request *protowire.GDAGMessage) (*protowire.GDAGMessage, error) {
+func (c *GRPCClient) Post(request *protowire.QDAGMessage) (*protowire.QDAGMessage, error) {
 	c.sendMutex.Lock()
 	err := c.stream.Send(request)
 	c.sendMutex.Unlock()

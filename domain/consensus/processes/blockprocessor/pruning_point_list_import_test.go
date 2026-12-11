@@ -3,12 +3,12 @@ package blockprocessor_test
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 // pruningPointUTXOs pages the syncer's pruning point UTXO set the way IBD does.
@@ -37,7 +37,7 @@ func pruningPointUTXOs(t *testing.T, syncer testapi.TestConsensus, pruningPoint 
 	}
 }
 
-// TestImportedPruningPointListIsValidated is GDAG-006's path: a syncee that holds only a headers proof,
+// TestImportedPruningPointListIsValidated is QDAG-006's path: a syncee that holds only a headers proof,
 // the pruning point headers and the headers above the pruning point imports the pruning point, and
 // ArePruningPointsInValidChain and IsValidPruningPoint run on it. The selected-chain walk
 // ArePruningPointsInValidChain used to do failed the import here with "Pruning point is not expected

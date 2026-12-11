@@ -1,7 +1,7 @@
 package model
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // ConsensusStateManager manages the node's consensus state

@@ -1,7 +1,7 @@
 package rpc
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // log is a logger that is initialized with no output filters. This

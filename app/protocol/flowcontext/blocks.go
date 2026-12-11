@@ -6,14 +6,14 @@ import (
 	"strconv"
 	"time"
 
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 )
 
 // OnNewBlock updates the mempool after a new block arrival, and
@@ -217,7 +217,7 @@ func (f *FlowContext) TrySetIBDRunning(ibdPeer *peerpkg.Peer, isNearlySynced boo
 
 	// Only trade CPU for memory if this is a MASSIVE initial sync (not nearly synced)
 	// and the user hasn't explicitly disabled it.
-	if !isNearlySynced && os.Getenv("GDAG_HIGCIBD") != "" {
+	if !isNearlySynced && os.Getenv("QDAG_HIGCIBD") != "" {
 		log.Infof("Entering Initial IBD - Trading CPU for memory by lowering GC target to 20%%")
 		debug.SetGCPercent(20)
 		f.loweredGCForIBD = true // We need to add this boolean to the FlowContext struct!

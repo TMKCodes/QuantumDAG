@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/version"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 )
 
 // MaxUserAgentLen is the maximum allowed length for the user agent field in a
@@ -20,7 +20,7 @@ import (
 const MaxUserAgentLen = 256
 
 // DefaultUserAgent for appmessage in the stack
-var DefaultUserAgent = fmt.Sprintf("/gdag:%s/", version.Version())
+var DefaultUserAgent = fmt.Sprintf("/qdag:%s/", version.Version())
 
 // MsgVersion implements the Message interface and represents a quantumdag version
 // message. It is used for a peer to advertise itself as soon as an outbound

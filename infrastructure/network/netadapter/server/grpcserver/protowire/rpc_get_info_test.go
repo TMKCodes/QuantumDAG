@@ -3,7 +3,7 @@ package protowire
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 )
 
 // TestGetInfoResponseRoundTrip pins every field of GetInfo across the wire in both directions.
@@ -28,7 +28,7 @@ func TestGetInfoResponseRoundTrip(t *testing.T) {
 			ReferenceSupplyDescription: "balances-20260801-00 (2026-08-01 00:00 UTC)",
 		}
 
-		wire := &GDAGMessage_GetInfoResponse{}
+		wire := &QDAGMessage_GetInfoResponse{}
 		if err := wire.fromAppMessage(original); err != nil {
 			t.Fatalf("fromAppMessage: %+v", err)
 		}
@@ -63,7 +63,7 @@ func TestGetInfoResponseRoundTrip(t *testing.T) {
 // node's UTXO set", never "trusted". Had the boolean been named the other way round, every
 // unupgraded node on the network would have advertised itself as healthy.
 func TestGetInfoUnverifiedIsTheDefault(t *testing.T) {
-	wire := &GDAGMessage_GetInfoResponse{
+	wire := &QDAGMessage_GetInfoResponse{
 		GetInfoResponse: &GetInfoResponseMessage{P2PId: "p2p-id"},
 	}
 	converted, err := wire.toAppMessage()
@@ -83,7 +83,7 @@ func TestGetInfoUnverifiedIsTheDefault(t *testing.T) {
 // snapshots differ, comparing their growth numbers is meaningless - and would look fine. Sending the
 // reference makes that mismatch visible instead of silent.
 func TestGetInfoSupplyIsSelfDescribing(t *testing.T) {
-	wire := &GDAGMessage_GetInfoResponse{}
+	wire := &QDAGMessage_GetInfoResponse{}
 	err := wire.fromAppMessage(&appmessage.GetInfoResponseMessage{
 		P2PID:                      "p2p-id",
 		CirculatingSompiSupply:     830217308434142827,
@@ -112,7 +112,7 @@ func TestGetInfoSupplyIsSelfDescribing(t *testing.T) {
 // TestGetInfoSupplyAbsentWithoutIndex pins that a node with no utxoindex reports zero rather than a
 // number it cannot stand behind.
 func TestGetInfoSupplyAbsentWithoutIndex(t *testing.T) {
-	wire := &GDAGMessage_GetInfoResponse{
+	wire := &QDAGMessage_GetInfoResponse{
 		GetInfoResponse: &GetInfoResponseMessage{P2PId: "p2p-id"},
 	}
 	converted, err := wire.toAppMessage()

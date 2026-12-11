@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 )
 
 // TestStopReturnsWhenTheConnectionLoopIsNotWaiting pins that Stop never waits for the connection loop. Stop wakes the

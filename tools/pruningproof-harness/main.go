@@ -10,16 +10,16 @@ import (
 	"sort"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	externalapi "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager"
-	prefixpkg "github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
-	dbpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
-	infralogger "github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	externalapi "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager"
+	prefixpkg "github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	dbpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	infralogger "github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 type LevelInfo struct {

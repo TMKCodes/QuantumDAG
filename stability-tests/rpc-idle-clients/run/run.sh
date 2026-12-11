@@ -1,32 +1,32 @@
 #!/bin/bash
-rm -rf /tmp/gdag-temp
+rm -rf /tmp/qdag-temp
 
 NUM_CLIENTS=128
-GDAG --devnet --appdir=/tmp/gdag-temp --profile=6061 --rpcmaxwebsockets=$NUM_CLIENTS &
-GDAG_PID=$!
-GDAG_KILLED=0
-function killGDAGIfNotKilled() {
-  if [ $GDAG_KILLED -eq 0 ]; then
-    kill $GDAG_PID
+QDAG --devnet --appdir=/tmp/qdag-temp --profile=6061 --rpcmaxwebsockets=$NUM_CLIENTS &
+QDAG_PID=$!
+QDAG_KILLED=0
+function killQDAGIfNotKilled() {
+  if [ $QDAG_KILLED -eq 0 ]; then
+    kill $QDAG_PID
   fi
 }
-trap "killGDAGIfNotKilled" EXIT
+trap "killQDAGIfNotKilled" EXIT
 
 sleep 1
 
 rpc-idle-clients --devnet --profile=7000 -n=$NUM_CLIENTS
 TEST_EXIT_CODE=$?
 
-kill $GDAG_PID
+kill $QDAG_PID
 
-wait $GDAG_PID
-GDAG_EXIT_CODE=$?
-GDAG_KILLED=1
+wait $QDAG_PID
+QDAG_EXIT_CODE=$?
+QDAG_KILLED=1
 
 echo "Exit code: $TEST_EXIT_CODE"
-echo "GDAG exit code: $GDAG_EXIT_CODE"
+echo "QDAG exit code: $QDAG_EXIT_CODE"
 
-if [ $TEST_EXIT_CODE -eq 0 ] && [ $GDAG_EXIT_CODE -eq 0 ]; then
+if [ $TEST_EXIT_CODE -eq 0 ] && [ $QDAG_EXIT_CODE -eq 0 ]; then
   echo "rpc-idle-clients test: PASSED"
   exit 0
 fi

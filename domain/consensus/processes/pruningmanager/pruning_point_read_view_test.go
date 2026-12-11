@@ -6,24 +6,24 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockheaderstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockrelationstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/multisetstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/reachabilitydatastore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/utxodiffstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/dagtopologymanager"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/dagtraversalmanager"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/reachabilitymanager"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
-	"github.com/QuantumDAG/GDAG/v2/util/staging"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockheaderstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockrelationstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/multisetstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/reachabilitydatastore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/utxodiffstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/dagtopologymanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/dagtraversalmanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/reachabilitymanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
 )
 
 // This fixture deliberately rewrites mutable diff records and warms the LIVE store
@@ -37,8 +37,8 @@ func TestPP05PrivateViewDoesNotLeakLiveDiffCache(t *testing.T) {
 }
 
 func testPrivateViewEquivalence(t *testing.T, recorded string) {
-	t.Setenv("GDAG_TEST_MODE", "0")
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("QDAG_TEST_MODE", "0")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
 	raw, err := pebble.OpenPebbleDB(t.TempDir(), 8)
 	if err != nil {
 		t.Fatal(err)

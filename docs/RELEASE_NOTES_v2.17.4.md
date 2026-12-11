@@ -1,11 +1,11 @@
-# GDAG v2.17.4 Release Notes
+# QDAG v2.17.4 Release Notes
 
 Release date:  1.10.2026
 
 ## TL;DR
 - **Update your node.** This build enforces the block version 10 coinbase and value checks that earlier builds only tolerated. Mainnet is already on version 10, so these checks apply as soon as you upgrade.
 - **Mempool now requires inputs to be at least 1000 DAA old.** Transactions that spend fresh outputs, or outputs of unconfirmed transactions, are refused. Wallets, exchanges and pools that chain unconfirmed transactions need to adjust.
-- **gdagwallet waits longer before spending coinbase outputs**, so a short reorg can no longer leave a send spending coins that don't exist.
+- **qdagwallet waits longer before spending coinbase outputs**, so a short reorg can no longer leave a send spending coins that don't exist.
 - **Much faster virtual resolution on long chains.** DAGKnight tip ordering went from over a minute to under a second.
 - **Better diagnostics** for UTXO commitment mismatches and disqualified blocks.
 
@@ -24,7 +24,7 @@ Covers everything since the v2.17.3 release.
 ### Validation rules
 - From block version 10:
   - **Missing-input acceptances are validated.** Found inputs get script, signature, maturity, sequence lock and sigop checks. Outputs can't exceed the found inputs (`ErrSpendTooHigh`), and the real fee is recorded. A transaction with no found inputs is rejected (`ErrMissingTxOut`).
-  - **Coinbase toleration is bounded.** An imperfect coinbase is tolerated only if its fields, output count and payee scripts match. Each output, and the total, may exceed the expected value by at most 0.1 GDAG for each merge set transaction this node couldn't price. Underpaying is allowed. Anything else disqualifies the block.
+  - **Coinbase toleration is bounded.** An imperfect coinbase is tolerated only if its fields, output count and payee scripts match. Each output, and the total, may exceed the expected value by at most 0.1 QDAG for each merge set transaction this node couldn't price. Underpaying is allowed. Anything else disqualifies the block.
   - The UTXO commitment check is strict, except for the miner's-view toleration described above.
 - The miner's-view toleration now has its own gate, `StrictMinersViewFieldsVersion`, which isn't scheduled. It can only be activated once every mining node commits the same multiset.
 - The miner's-view toleration now applies on every node. Before, it depended on which node happened to mine the current pruning point. A node could switch enforcement on as soon as its pruning point moved, and then disqualify an ordinary block.
@@ -49,7 +49,7 @@ Covers everything since the v2.17.3 release.
 - The policy applies to RPC submissions, relayed transactions, replacements and promoted orphans. Block validation and block template building are unchanged.
 - `--input-min-age-daa=0` turns the policy off. `--coinbase-reorg-safety-margin` remains as a hidden, deprecated alias that overrides it when given.
 
-## Wallet (gdagwallet)
+## Wallet (qdagwallet)
 - **Coin selection.** Coins are only selected if they pass the same input-age rule. Coinbase outputs wait for maturity plus a 1000 DAA margin. On 2026-09-29, a compound transaction spent a coinbase five DAA units past maturity. A reorg then removed that coinbase, leaving the transaction spending coins that don't exist.
 - **Unconfirmed outputs.** The wallet never spends unconfirmed outputs.
 - **Balance.** `GetBalance` reports coins that aren't old enough yet as pending instead of available.

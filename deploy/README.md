@@ -1,12 +1,12 @@
 # Deployment examples
 
-Reference deployment artefacts for gdag. Copy and adapt — none of these is applied automatically.
+Reference deployment artefacts for qdag. Copy and adapt — none of these is applied automatically.
 
 | File | What it is |
 |---|---|
 | [`docker-compose.yml`](docker-compose.yml) | Steady-state node. No repair flags. |
 | [`docker-compose.repair.yml`](docker-compose.repair.yml) | One-shot recovery runs, profile-gated so they cannot start by accident. |
-| [`gdag.service`](gdag.service) | Sample systemd unit. Owns restarts. |
+| [`qdag.service`](qdag.service) | Sample systemd unit. Owns restarts. |
 
 ## The one rule these files exist to enforce
 
@@ -22,7 +22,7 @@ one of them, so every `GetBlockTemplate` call failed with `Multiset <hash> does 
 The pool saw miners connected at 0 H/s, and nothing in the logs connected that to a flag set much
 earlier. Full walkthrough: [`docs/runbooks/stratum-zero-hashrate.md`](../docs/runbooks/stratum-zero-hashrate.md).
 
-Since this branch, gdag logs a warning at **every** start while either flag is set. If you see it
+Since this branch, qdag logs a warning at **every** start while either flag is set. If you see it
 during a normal run, the flag is still in your configuration and should come out.
 
 `docker-compose.repair.yml` keeps these runs in a separate file, under a `repair` profile, with
@@ -31,16 +31,16 @@ during a normal run, the flag is still in your configuration and should come out
 
 ## Restarts are the supervisor's job
 
-gdag does **not** start its own replacement after an automatic update any more (GDAG-164). It used to
-`exec` a second gdag and then `os.Exit(0)`, which started the new process while the old one still
+qdag does **not** start its own replacement after an automatic update any more (QDAG-164). It used to
+`exec` a second qdag and then `os.Exit(0)`, which started the new process while the old one still
 held the database lock and skipped every deferred shutdown — including closing the database.
 
 It now asks for a graceful shutdown and stops. Something has to bring it back:
 
 - Docker: `restart: unless-stopped` (set in `docker-compose.yml`).
-- systemd: `Restart=always` (set in `gdag.service`).
+- systemd: `Restart=always` (set in `qdag.service`).
 
-**If you run gdag with auto-install enabled and no supervisor, it will stop after an update and stay
+**If you run qdag with auto-install enabled and no supervisor, it will stop after an update and stay
 stopped.** It warns about this on every restart request.
 
 ## Shutdown timing
@@ -53,7 +53,7 @@ Reduce them only if you know your node shuts down faster.
 
 ## Auto-update is off in these examples
 
-Both examples pass `--autoupdate=false`. If you turn it on, read GDAG-162 first: an update installs
+Both examples pass `--autoupdate=false`. If you turn it on, read QDAG-162 first: an update installs
 only when its checksum appears in a list signed by the key given in `--autoupdate-public-key`, and
 **no key ships in this repository**. Without one, auto-install refuses to run. Do not reach for
 `--autoupdate-allow-unverified` to get past that on a node holding value.
@@ -76,7 +76,7 @@ client can make the node buffer a lot. Both are now settable:
 **Lower the RPC one if RPC is reachable beyond localhost.** Be much more careful with the P2P one: a
 ceiling below the largest legitimate message will reject honest peers and stall IBD, and nobody has
 measured what that maximum actually is on this chain — which is exactly why the defaults were left
-alone rather than guessed downward (GDAG-166).
+alone rather than guessed downward (QDAG-166).
 
 There is still no public/authenticated endpoint split. Until there is, treat an exposed RPC port as
 something to put behind authentication or a trusted network, not as something to publish.

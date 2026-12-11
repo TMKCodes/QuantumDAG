@@ -1,6 +1,6 @@
 package model
 
-import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
 // UTXODiffStore represents a store of UTXODiffs
 type UTXODiffStore interface {

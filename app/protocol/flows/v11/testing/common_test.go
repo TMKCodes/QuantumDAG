@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
 	"github.com/pkg/errors"
 )
 

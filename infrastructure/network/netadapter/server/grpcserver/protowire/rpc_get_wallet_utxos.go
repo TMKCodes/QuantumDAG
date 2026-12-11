@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_GetWalletUtxosRequest) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetWalletUtxosRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetWalletUtxosRequest is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetWalletUtxosRequest is nil")
 	}
 	return x.GetWalletUtxosRequest.toAppMessage()
 }
 
-func (x *GDAGMessage_GetWalletUtxosRequest) fromAppMessage(message *appmessage.GetWalletUTXOsRequestMessage) error {
+func (x *QDAGMessage_GetWalletUtxosRequest) fromAppMessage(message *appmessage.GetWalletUTXOsRequestMessage) error {
 	x.GetWalletUtxosRequest = &GetWalletUtxosRequestMessage{
 		ExtendedPublicKeys: message.ExtendedPublicKeys,
 		MinimumSignatures:  message.MinimumSignatures,
@@ -36,14 +36,14 @@ func (x *GetWalletUtxosRequestMessage) toAppMessage() (appmessage.Message, error
 	}, nil
 }
 
-func (x *GDAGMessage_GetWalletUtxosResponse) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetWalletUtxosResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetWalletUtxosResponse is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetWalletUtxosResponse is nil")
 	}
 	return x.GetWalletUtxosResponse.toAppMessage()
 }
 
-func (x *GDAGMessage_GetWalletUtxosResponse) fromAppMessage(message *appmessage.GetWalletUTXOsResponseMessage) error {
+func (x *QDAGMessage_GetWalletUtxosResponse) fromAppMessage(message *appmessage.GetWalletUTXOsResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

@@ -1,6 +1,6 @@
 # Runbook: the pool reports 0 H/s
 
-**Symptom.** A stratum pool in front of gdag shows workers at `0.00 H/s`, often with
+**Symptom.** A stratum pool in front of qdag shows workers at `0.00 H/s`, often with
 `Mining difficulty 0.000000`, and miners may connect and disconnect repeatedly.
 
 This symptom has **three unrelated causes** that look identical on the pool dashboard. Two are not
@@ -14,7 +14,7 @@ actually an outage and the only one that is fixed on the node.
 This is the real failure mode, and the one that took a live network down.
 
 ```sh
-docker logs gdag 2>&1 | grep -i "does not exist in db" | tail
+docker logs qdag 2>&1 | grep -i "does not exist in db" | tail
 ```
 
 **If you see `Multiset <hash> does not exist in db`:** the node cannot build a template, so the
@@ -38,7 +38,7 @@ Run the targeted repair **once**, with the node stopped:
 ```sh
 docker compose -f docker-compose.yml down
 docker compose -f docker-compose.yml -f docker-compose.repair.yml \
-    --profile repair run --rm gdag-repair-multisets
+    --profile repair run --rm qdag-repair-multisets
 ```
 
 Expect exactly one line:
@@ -51,7 +51,7 @@ RepairMissingMultisets marked N block(s) for re-verification
 - `N == 0` — this was not your problem. Go to step 2. Do not re-run it hoping for a different
   number; it is deterministic.
 
-Then **remove both repair flags from the launch command.** Since this branch, gdag logs a warning at
+Then **remove both repair flags from the launch command.** Since this branch, qdag logs a warning at
 every start while either is set — if you see
 
 ```
@@ -71,8 +71,8 @@ serves RPC, and is what creates this state in the first place. Prefer the target
 If templates are being built, check whether submissions are landing:
 
 ```sh
-docker logs gdag --since 10m 2>&1 | grep -ci "StatusUTXOValid\|UTXOPendingVerification"
-docker logs gdag --since 10m 2>&1 | grep -ci "Invalid"
+docker logs qdag --since 10m 2>&1 | grep -ci "StatusUTXOValid\|UTXOPendingVerification"
+docker logs qdag --since 10m 2>&1 | grep -ci "Invalid"
 ```
 
 A healthy node shows many accepted blocks and **zero** invalid. Measured during the real incident:
@@ -86,7 +86,7 @@ twice sent down the wrong path.
 
 ## Step 3: distinguishing the two non-node causes
 
-### 3a. Miner sessions restarting every few seconds (GDAG-229)
+### 3a. Miner sessions restarting every few seconds (QDAG-229)
 
 ```sh
 docker logs <bridge-container> 2>&1 | grep -c "error unmarshalling event"
@@ -110,16 +110,16 @@ Each occurrence costs **a found block and the miner's session**. Measured over 3
 unmarshalling errors, 379 client disconnects. Per-worker hashrate counters restart on every
 reconnect, which is why the 1h and 24h columns read `0.00 H/s` even though blocks are being found.
 
-**This is a bridge defect, not a gdag defect.** GDAG contains no stratum code. The fix belongs in
+**This is a bridge defect, not a qdag defect.** QDAG contains no stratum code. The fix belongs in
 the bridge: read the socket with a line-oriented reader (`bufio.Scanner`, or
 `bufio.Reader.ReadString('\n')`) and decode one complete newline-delimited message at a time. A
 parse failure should also not, by itself, drop a mining connection. See
-[`docs/bridge-GDAG-229.md`](../bridge-GDAG-229.md).
+[`docs/bridge-QDAG-229.md`](../bridge-QDAG-229.md).
 
-### 3b. Network difficulty pinned at the floor (GDAG-228)
+### 3b. Network difficulty pinned at the floor (QDAG-228)
 
 ```sh
-gdagctl get-block-dag-info | grep -i difficulty
+qdagctl get-block-dag-info | grep -i difficulty
 ```
 
 If difficulty reads `1`, the target is at `powMax` — the floor. Bridges commonly derive both
@@ -144,5 +144,5 @@ bounded, blue-work-ranked window naturally aging old samples out, which needs re
 | Finding | Cause | Action |
 |---|---|---|
 | `Multiset ... does not exist in db` | Leftover `--repair-block-statuses` | One-shot `--repair-missing-multisets`, then remove both flags |
-| Accepted > 0, invalid == 0, truncated JSON in bridge log | Bridge reads without line-buffering (GDAG-229) | Fix the bridge; node needs no change |
-| Difficulty == 1 | Target at `powMax` floor (GDAG-228) | Nothing; display artifact, lifts with hashrate |
+| Accepted > 0, invalid == 0, truncated JSON in bridge log | Bridge reads without line-buffering (QDAG-229) | Fix the bridge; node needs no change |
+| Difficulty == 1 | Target at `powMax` floor (QDAG-228) | Nothing; display artifact, lifts with hashrate |

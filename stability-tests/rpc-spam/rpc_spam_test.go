@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/rpcclient"
-	"github.com/QuantumDAG/GDAG/v2/internal/ci"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/GDAG/v2/util/panics"
-	"github.com/QuantumDAG/GDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/v2/internal/ci"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/v2/util/profiling"
 )
 
 type rpcCall func(client *rpcclient.RPCClient) error
@@ -59,7 +59,7 @@ func TestRPCSpam(t *testing.T) {
 
 	var cleanup func()
 	if cfg.StartNode {
-		cleanup = common.RunGDAGForTesting(t, "rpc-spam", cfg.RPCAddress)
+		cleanup = common.RunQDAGForTesting(t, "rpc-spam", cfg.RPCAddress)
 		defer cleanup()
 	}
 

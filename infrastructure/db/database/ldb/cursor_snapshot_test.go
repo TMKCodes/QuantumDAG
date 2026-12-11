@@ -3,7 +3,7 @@ package ldb
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/syndtr/goleveldb/leveldb/util"
 )
 

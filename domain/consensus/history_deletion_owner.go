@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
 )
 
 // Retry backoff of a failed history deletion job : from historyDeletionRetryMin, doubling up to

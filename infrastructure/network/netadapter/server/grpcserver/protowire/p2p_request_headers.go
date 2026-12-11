@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_RequestHeaders) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_RequestHeaders) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_RequestBlockLocator is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_RequestBlockLocator is nil")
 	}
 	lowHash, err := x.RequestHeaders.LowHash.toDomain()
 	if err != nil {
@@ -45,7 +45,7 @@ func (x *RequestHeadersMessage) toAppMessage() (appmessage.Message, error) {
 	}, nil
 }
 
-func (x *GDAGMessage_RequestHeaders) fromAppMessage(msgRequestHeaders *appmessage.MsgRequestHeaders) error {
+func (x *QDAGMessage_RequestHeaders) fromAppMessage(msgRequestHeaders *appmessage.MsgRequestHeaders) error {
 	x.RequestHeaders = &RequestHeadersMessage{
 		LowHash:  domainHashToProto(msgRequestHeaders.LowHash),
 		HighHash: domainHashToProto(msgRequestHeaders.HighHash),

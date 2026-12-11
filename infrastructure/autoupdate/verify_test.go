@@ -17,7 +17,7 @@ import (
 	"testing"
 )
 
-// GDAG-162: the auto-updater used to install whatever it downloaded. VerifyChecksum and
+// QDAG-162: the auto-updater used to install whatever it downloaded. VerifyChecksum and
 // VerifyFileSize existed in downloader.go but had no callers anywhere in the tree, so an attacker
 // who could serve a release asset - or anyone who could MITM the download, or a compromised release
 // pipeline - got code execution as the node's user on every node with auto-install enabled.
@@ -95,13 +95,13 @@ func signedRelease(t *testing.T) (fixture *releaseFixture, publicKeyHex, archive
 	}
 
 	fixture = newReleaseFixture(t)
-	archiveName = "GDAG-v9.9.9-linux-amd64.tar.gz"
+	archiveName = "QDAG-v9.9.9-linux-amd64.tar.gz"
 	archiveContents := []byte("not really a tarball, but it hashes like a file")
 	archivePath = fixture.writeArchive(t, archiveName, archiveContents)
 
 	checksumList = []byte(fmt.Sprintf("%s  %s\n%s  %s\n",
 		sha256Hex(archiveContents), archiveName,
-		sha256Hex([]byte("some other asset")), "GDAG-v9.9.9-windows-amd64.zip"))
+		sha256Hex([]byte("some other asset")), "QDAG-v9.9.9-windows-amd64.zip"))
 
 	fixture.addAsset(archiveName, archiveContents)
 	fixture.addAsset("SHA256SUMS", checksumList)
@@ -205,7 +205,7 @@ func TestVerifyArchiveRejectsAChecksumListSignedByAnotherKey(t *testing.T) {
 	}
 
 	fixture := newReleaseFixture(t)
-	archiveName := "GDAG-v9.9.9-linux-amd64.tar.gz"
+	archiveName := "QDAG-v9.9.9-linux-amd64.tar.gz"
 	payload := []byte("malicious payload")
 	archivePath := fixture.writeArchive(t, archiveName, payload)
 
@@ -238,7 +238,7 @@ func TestVerifyArchiveRejectsAReleaseWithNoChecksumList(t *testing.T) {
 	publicKey := privateKey.Public().(ed25519.PublicKey)
 
 	fixture := newReleaseFixture(t)
-	archiveName := "GDAG-v9.9.9-linux-amd64.tar.gz"
+	archiveName := "QDAG-v9.9.9-linux-amd64.tar.gz"
 	archivePath := fixture.writeArchive(t, archiveName, []byte("contents"))
 	fixture.addAsset(archiveName, []byte("contents"))
 
@@ -262,7 +262,7 @@ func TestVerifyArchiveRejectsAReleaseWithNoChecksumList(t *testing.T) {
 func TestVerifyArchiveRejectsASignedListThatDoesNotCoverThisArchive(t *testing.T) {
 	fixture, publicKeyHex, _, _, _, _ := signedRelease(t)
 
-	unsignedName := "GDAG-v9.9.9-linux-arm64.tar.gz"
+	unsignedName := "QDAG-v9.9.9-linux-arm64.tar.gz"
 	unsignedPath := fixture.writeArchive(t, unsignedName, []byte("never signed"))
 	fixture.addAsset(unsignedName, []byte("never signed"))
 
@@ -287,7 +287,7 @@ func TestVerifyArchiveRejectsAReleaseWithNoSignature(t *testing.T) {
 	}
 
 	fixture := newReleaseFixture(t)
-	archiveName := "GDAG-v9.9.9-linux-amd64.tar.gz"
+	archiveName := "QDAG-v9.9.9-linux-amd64.tar.gz"
 	contents := []byte("contents")
 	archivePath := fixture.writeArchive(t, archiveName, contents)
 	checksumList := []byte(fmt.Sprintf("%s  %s\n", sha256Hex(contents), archiveName))
@@ -335,13 +335,13 @@ func TestNewReleaseVerifierRejectsAMalformedKey(t *testing.T) {
 func TestChecksumForAssetToleratesRealisticListFormats(t *testing.T) {
 	wantChecksum := sha256Hex([]byte("x"))
 	for _, testCase := range []struct{ name, line string }{
-		{"two spaces", wantChecksum + "  GDAG-v1-linux-amd64.zip"},
-		{"binary marker", wantChecksum + " *GDAG-v1-linux-amd64.zip"},
-		{"path prefix", wantChecksum + "  ./dist/GDAG-v1-linux-amd64.zip"},
-		{"single space", wantChecksum + " GDAG-v1-linux-amd64.zip"},
+		{"two spaces", wantChecksum + "  QDAG-v1-linux-amd64.zip"},
+		{"binary marker", wantChecksum + " *QDAG-v1-linux-amd64.zip"},
+		{"path prefix", wantChecksum + "  ./dist/QDAG-v1-linux-amd64.zip"},
+		{"single space", wantChecksum + " QDAG-v1-linux-amd64.zip"},
 	} {
 		t.Run(testCase.name, func(t *testing.T) {
-			got, err := checksumForAsset([]byte(testCase.line+"\n"), "GDAG-v1-linux-amd64.zip")
+			got, err := checksumForAsset([]byte(testCase.line+"\n"), "QDAG-v1-linux-amd64.zip")
 			if err != nil {
 				t.Fatalf("checksumForAsset: %+v", err)
 			}

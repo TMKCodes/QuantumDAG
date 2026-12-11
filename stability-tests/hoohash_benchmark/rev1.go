@@ -9,8 +9,8 @@ import (
 	"math/bits"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
 	"golang.org/x/crypto/blake2b"
 	// Import other necessary packages
 )

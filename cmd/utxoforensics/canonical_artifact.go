@@ -6,8 +6,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/QuantumDAG/GDAG/v2/cmd/utxoforensics/canonical"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/cmd/utxoforensics/canonical"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 )
 
 // canonicalArtifact enumerates the pruning-point UTXO bucket and reports the canonical artefact:
@@ -98,13 +98,13 @@ func canonicalArtifact(s *stores, sa *model.StagingArea, encodingPath string) {
 	fmt.Printf("  entries:       %d\n", artifact.EntryCount)
 	fmt.Printf("  muhash:        %s\n", artifact.MuHash)
 	fmt.Printf("  encoding-sha256: %x\n", artifact.EncodingSHA256)
-	fmt.Printf("  encoding-format: %s v%d\n", "GDAGUTXO", canonical.FormatVersion)
+	fmt.Printf("  encoding-format: %s v%d\n", "QDAGUTXO", canonical.FormatVersion)
 	if encodingPath != "" {
 		fmt.Printf("  encoding written to: %s\n", encodingPath)
 	}
 
 	// Comparing the artefact against the pruning point's own header commitment is the question
-	// GDAG-002 and GDAG-005 are both about, so it is answered here rather than left to the reader.
+	// QDAG-002 and QDAG-005 are both about, so it is answered here rather than left to the reader.
 	// Which of the two values is authoritative is NOT decided here - that is a maintainer decision.
 	header, err := s.headers.BlockHeader(s.db, sa, pruningPoint)
 	if err != nil {
@@ -119,7 +119,7 @@ func canonicalArtifact(s *stores, sa *model.StagingArea, encodingPath string) {
 		fmt.Printf("  => DOES NOT match the pruning point's header commitment\n")
 		fmt.Printf("       header commits to: %s\n", commitment)
 		fmt.Printf("       this set hashes to: %s\n", artifact.MuHash)
-		fmt.Printf("     This node is on an offset UTXO baseline (GDAG-002/GDAG-005). Whether the\n")
+		fmt.Printf("     This node is on an offset UTXO baseline (QDAG-002/QDAG-005). Whether the\n")
 		fmt.Printf("     historical header commitment or a recomputed one is authoritative is a\n")
 		fmt.Printf("     maintainer decision; this tool does not make it.\n")
 	}

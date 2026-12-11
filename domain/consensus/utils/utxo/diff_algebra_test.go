@@ -5,9 +5,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 func (mud *mutableUTXODiff) equal(other *mutableUTXODiff) bool {

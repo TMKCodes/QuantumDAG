@@ -15,13 +15,13 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/util"
-	"github.com/QuantumDAG/GDAG/v2/util/network"
-	"github.com/QuantumDAG/GDAG/v2/util/profiling"
-	"github.com/QuantumDAG/GDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/util/network"
+	"github.com/QuantumDAG/QDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/btcsuite/go-socks/socks"
 	"github.com/jessevdk/go-flags"
 	"github.com/pkg/errors"
@@ -74,11 +74,11 @@ const (
 )
 
 const (
-	defaultConfigFilename      = "gdag.conf"
+	defaultConfigFilename      = "qdag.conf"
 	defaultLogLevel            = "info"
 	defaultLogDirname          = "logs"
-	defaultLogFilename         = "gdag.log"
-	defaultErrLogFilename      = "gdag_err.log"
+	defaultLogFilename         = "qdag.log"
+	defaultErrLogFilename      = "qdag_err.log"
 	defaultTargetOutboundPeers = 8
 	defaultMaxInboundPeers     = 500
 	defaultBanDuration         = time.Hour * 24
@@ -94,7 +94,7 @@ const (
 	blockMaxMassMax              = 10_000_000
 	defaultMinRelayTxFee         = 1e-5 // 1 sompi per byte
 	defaultMaxOrphanTransactions = 100
-	// defaultInputMinAgeDAA matches the mempool's and gdagwallet's default.
+	// defaultInputMinAgeDAA matches the mempool's and qdagwallet's default.
 	defaultInputMinAgeDAA = 1000
 	// DefaultMaxOrphanTxSize is the default maximum size for an orphan transaction
 	DefaultMaxOrphanTxSize        = 100_000
@@ -110,8 +110,8 @@ const (
 )
 
 var (
-	// DefaultAppDir is the default home directory for gdag.
-	DefaultAppDir = util.AppDir("gdag", false)
+	// DefaultAppDir is the default home directory for qdag.
+	DefaultAppDir = util.AppDir("qdag", false)
 
 	defaultConfigFile  = filepath.Join(DefaultAppDir, defaultConfigFilename)
 	defaultDataDir     = DefaultAppDir
@@ -119,14 +119,14 @@ var (
 	defaultRPCCertFile = filepath.Join(DefaultAppDir, "rpc.cert")
 )
 
-//go:embed sample-gdag.conf
+//go:embed sample-qdag.conf
 var sampleConfig string
 
 // RunServiceCommand is only set to a real function on Windows. It is used
 // to parse and execute service commands specified via the -s flag.
 var RunServiceCommand func(string) error
 
-// Flags defines the configuration options for gdag.
+// Flags defines the configuration options for qdag.
 //
 // See loadConfig for details on the configuration load process.
 type Flags struct {
@@ -165,11 +165,11 @@ type Flags struct {
 	Profile                         string         `long:"profile" description:"Enable HTTP profiling on the given port (all interfaces) or host:port, e.g. 127.0.0.1:6061 -- NOTE port must be between 1024 and 65535"`
 	LogLevel                        string         `short:"d" long:"loglevel" description:"Logging level for all subsystems {trace, debug, info, warn, error, critical} -- You may also specify <subsystem>=<level>,<subsystem2>=<level>,... to set the log level for individual subsystems -- Use show to list available subsystems"`
 	Upnp                            bool           `long:"upnp" description:"Use UPnP to map our listening port outside of NAT"`
-	MinRelayTxFee                   float64        `long:"minrelaytxfee" description:"The minimum transaction fee in GDAG/kB to be considered a non-zero fee."`
+	MinRelayTxFee                   float64        `long:"minrelaytxfee" description:"The minimum transaction fee in QDAG/kB to be considered a non-zero fee."`
 	MaxOrphanTxs                    uint64         `long:"maxorphantx" description:"Max number of orphan transactions to keep in memory"`
 	BlockMaxMass                    uint64         `long:"blockmaxmass" description:"Maximum transaction mass to be used when creating a block"`
 	UserAgentComments               []string       `long:"uacomment" description:"Comment to add to the user agent -- See BIP 14 for more information."`
-	ForceSameVersion                bool           `long:"force-same-version" description:"Disconnect peers whose advertised GDAG version does not exactly match this node's version"`
+	ForceSameVersion                bool           `long:"force-same-version" description:"Disconnect peers whose advertised QDAG version does not exactly match this node's version"`
 	NoPeerBloomFilters              bool           `long:"nopeerbloomfilters" description:"Disable bloom filtering support"`
 	SigCacheMaxSize                 uint           `long:"sigcachemaxsize" description:"The maximum number of entries in the signature verification cache"`
 	BlocksOnly                      bool           `long:"blocksonly" description:"Do not accept transactions from remote peers."`
@@ -228,9 +228,9 @@ type Flags struct {
 	AutoUpdateDownload      Bool          `long:"autoupdate-download" description:"Automatically download available updates (opt-in, disabled by default)"`
 	AutoUpdateInstall       Bool          `long:"autoupdate-install" description:"Automatically install downloaded updates (requires autoupdate-download) (opt-in, disabled by default)"`
 	AutoReportIssues        Bool          `long:"autoreport-issues" description:"Automatically report issues to GitHub (opt-in, disabled by default)"`
-	// GDAG-162: an update is installed only if its checksum appears in a list signed by this key.
+	// QDAG-162: an update is installed only if its checksum appears in a list signed by this key.
 	// No key is built in, so auto-install refuses to run until one is set here.
-	// GDAG-166: 0 means the built-in default. The defaults are deliberately unchanged - a P2P
+	// QDAG-166: 0 means the built-in default. The defaults are deliberately unchanged - a P2P
 	// ceiling that is too low rejects legitimate large IBD messages and partitions this node - so
 	// these exist for an operator who has measured their own traffic, particularly one exposing RPC
 	// beyond localhost.
@@ -245,7 +245,7 @@ type Flags struct {
 	ServiceOptions *ServiceOptions
 }
 
-// Config defines the configuration options for gdag.
+// Config defines the configuration options for qdag.
 //
 // See loadConfig for details on the configuration load process.
 type Config struct {
@@ -330,7 +330,7 @@ func defaultFlags() *Flags {
 	}
 }
 
-// DefaultConfig returns the default gdag configuration
+// DefaultConfig returns the default qdag configuration
 func DefaultConfig() *Config {
 	config := &Config{Flags: defaultFlags()}
 	config.NetworkFlags.ActiveNetParams = &dagconfig.MainnetParams
@@ -356,7 +356,7 @@ func validateProtocolVersion(protocolVersion uint32) error {
 //  3. Load configuration file overwriting defaults with any specified options
 //  4. Parse CLI options and overwrite/add any specified options
 //
-// The above results in gdag functioning properly without any config settings
+// The above results in qdag functioning properly without any config settings
 // while still allowing the user to override settings with config files and
 // command line options. Command line options always take precedence.
 // minRelayTxFeeIsValid reports whether --minrelaytxfee, as given and as converted, is usable. util.Amount is
@@ -887,7 +887,7 @@ func LoadConfig() (*Config, error) {
 	return cfg, nil
 }
 
-// createDefaultConfig copies the file sample-gdag.conf to the given destination path,
+// createDefaultConfig copies the file sample-qdag.conf to the given destination path,
 // and populates it with some randomly generated RPC username and password.
 func createDefaultConfigFile(destinationPath string) error {
 	// Create the destination directory if it does not exists

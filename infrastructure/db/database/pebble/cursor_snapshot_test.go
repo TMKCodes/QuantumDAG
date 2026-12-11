@@ -3,7 +3,7 @@ package pebble
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 // TestCursorReadsTheStateItWasOpenedAt pins that a cursor reads the bucket as it was when the cursor was opened,

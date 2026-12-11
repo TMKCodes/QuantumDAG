@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_GetBlockByTransactionIdRequest) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetBlockByTransactionIdRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetBlockByTransactionIdRequest is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetBlockByTransactionIdRequest is nil")
 	}
 	return x.GetBlockByTransactionIdRequest.toAppMessage()
 }
 
-func (x *GDAGMessage_GetBlockByTransactionIdRequest) fromAppMessage(message *appmessage.GetBlockByTransactionIDRequestMessage) error {
+func (x *QDAGMessage_GetBlockByTransactionIdRequest) fromAppMessage(message *appmessage.GetBlockByTransactionIDRequestMessage) error {
 	x.GetBlockByTransactionIdRequest = &GetBlockByTransactionIDRequestMessage{
 		TransactionId:       message.TransactionID,
 		IncludeTransactions: message.IncludeTransactions,
@@ -30,14 +30,14 @@ func (x *GetBlockByTransactionIDRequestMessage) toAppMessage() (appmessage.Messa
 	}, nil
 }
 
-func (x *GDAGMessage_GetBlockByTransactionIdResponse) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetBlockByTransactionIdResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetBlockByTransactionIdResponse is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetBlockByTransactionIdResponse is nil")
 	}
 	return x.GetBlockByTransactionIdResponse.toAppMessage()
 }
 
-func (x *GDAGMessage_GetBlockByTransactionIdResponse) fromAppMessage(message *appmessage.GetBlockByTransactionIDResponseMessage) error {
+func (x *QDAGMessage_GetBlockByTransactionIdResponse) fromAppMessage(message *appmessage.GetBlockByTransactionIDResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

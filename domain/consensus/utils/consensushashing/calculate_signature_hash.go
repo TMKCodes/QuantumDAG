@@ -1,10 +1,10 @@
 package consensushashing
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/serialization"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/pkg/errors"
 )
 

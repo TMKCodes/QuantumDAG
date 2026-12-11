@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -20,7 +20,7 @@ func roundTripOverTheWire(t *testing.T, message appmessage.Message) appmessage.M
 	if err != nil {
 		t.Fatalf("Marshal: %+v", err)
 	}
-	received := &GDAGMessage{}
+	received := &QDAGMessage{}
 	if err := proto.Unmarshal(serialized, received); err != nil {
 		t.Fatalf("Unmarshal: %+v", err)
 	}

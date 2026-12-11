@@ -4,12 +4,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 
@@ -133,7 +133,7 @@ func validatePeerVersion(forceSameVersion bool, remoteUserAgent string) error {
 
 	remoteVersion, ok := extractUserAgentVersion(remoteUserAgent, userAgentName)
 	if !ok {
-		return protocolerrors.New(false, "peer is not advertising a gdag version")
+		return protocolerrors.New(false, "peer is not advertising a qdag version")
 	}
 
 	if remoteVersion != userAgentVersion {

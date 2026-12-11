@@ -1,10 +1,10 @@
-# Exodus pruning point candidate tooling (`gdagexodus`)
+# Exodus pruning point candidate tooling (`qdagexodus`)
 
 > Status: experimental, `exodus-pruning-point` test branch only. This tool does **not** change
 > any consensus rules and does **not** ship, embed, or require any checkpoint in the node
 > binary or `dagconfig`. `create`/`verify`/`diff` are local, read-only tooling for generating and
 > comparing candidate "exodus pruning points" so the community can converge on one
-> (QuantumDAG/GDAG#21). `import` (QuantumDAG/GDAG#20) is a separate, operator-invoked,
+> (QuantumDAG/QDAG#21). `import` (QuantumDAG/QDAG#20) is a separate, operator-invoked,
 > state-mutating command for rebaselining a node's own consensus state onto an already-agreed
 > candidate; it is not automatic and does not distribute candidates between nodes.
 
@@ -26,12 +26,12 @@ Only once the community has converged on a candidate does `import` come in: it l
 rebaseline their own node onto that candidate's UTXO set, forcing it to be treated as a trusted
 floor rather than something the node needs to (unreliably) recompute itself.
 
-That is what `gdagexodus` (`cmd/gdagexodus`) does.
+That is what `qdagexodus` (`cmd/qdagexodus`) does.
 
 ## Building
 
 ```sh
-go build -o gdagexodus ./cmd/gdagexodus
+go build -o qdagexodus ./cmd/qdagexodus
 ```
 
 ## Bundle format
@@ -74,14 +74,14 @@ description of the format.
 
 ## Usage
 
-The node must be stopped before running `gdagexodus create`, `gdagexodus diff --live`, or
-`gdagexodus import` against its database directory - all three would otherwise contend with a
-running node for the same database files. `gdagexodus verify` and a `gdagexodus diff` between two
+The node must be stopped before running `qdagexodus create`, `qdagexodus diff --live`, or
+`qdagexodus import` against its database directory - all three would otherwise contend with a
+running node for the same database files. `qdagexodus verify` and a `qdagexodus diff` between two
 already-generated bundles do not touch a node's database at all and can be run at any time.
 
 ### Automatic export at the next pruning-point movement
 
-For operator investigations, start `gdag` with `--enable-auto-exodus-export-on-pruning`. The
+For operator investigations, start `qdag` with `--enable-auto-exodus-export-on-pruning`. The
 next (and every subsequent) pruning-point movement schedules one best-effort asynchronous bundle
 export using the `acceptance-data` derivation. It is disabled by default and does not alter
 consensus decisions or make pruning fail when an export fails.
@@ -93,7 +93,7 @@ Bundles are written under `<AppDir>/exodus-auto-export` by default, in a
 Look for the `[AUTO-EXODUS] PASS` or `[AUTO-EXODUS] FAIL` line. It records the pruning-point
 hash and DAA score, exported entry count, computed commitment, header commitment, and bundle
 path. `PASS` means that node's acceptance-data export reproduced the pruning-point header
-commitment; `FAIL` leaves the bundle available for `gdagexodus diff` but means it must not be
+commitment; `FAIL` leaves the bundle available for `qdagexodus diff` but means it must not be
 treated as a candidate without further investigation.
 
 ### Generate a candidate
@@ -101,8 +101,8 @@ treated as a candidate without further investigation.
 By block hash:
 
 ```sh
-./gdagexodus create \
-  --db-path ~/.gdag/quantumdag-mainnet/datadir2 \
+./qdagexodus create \
+  --db-path ~/.qdag/quantumdag-mainnet/datadir2 \
   --network mainnet \
   --block <hex-block-hash> \
   --out ./candidate-2025-09 \
@@ -113,8 +113,8 @@ By DAA score (resolved by walking the selected parent chain from the tip; the re
 must fall between the node's local pruning point and its current tip):
 
 ```sh
-./gdagexodus create \
-  --db-path ~/.gdag/quantumdag-mainnet/datadir2 \
+./qdagexodus create \
+  --db-path ~/.qdag/quantumdag-mainnet/datadir2 \
   --network mainnet \
   --daa-score 123456789 \
   --out ./candidate-2025-09
@@ -142,7 +142,7 @@ The two are meant to be the same set. In practice they are not: the materialised
 maintained by applying UTXO diffs and is never recomputed, so a diff that was mis-applied stays
 mis-applied indefinitely. On a mainnet database idle since August the two derivations differ by
 seven outpoints out of 10,150,996 - six coinbase outputs the table holds that the acceptance
-history says were never created, and one spendable 629,814 GDAG output the acceptance history says
+history says were never created, and one spendable 629,814 QDAG output the acceptance history says
 exists and the table had lost. Use `materialised` only to compare the two against each other.
 
 #### The header commitment check
@@ -158,14 +158,14 @@ If the check fails, the bundle is still written (so it can be diffed) but `creat
 and says not to publish it. Retry with `--source acceptance-data` if it was built from the
 materialised table; if it already was, this node's own pruning point set is offset from what the
 chain committed to and no bundle derived from it can be trusted - compare against an
-independently-run node with `gdagexodus diff` before going further. `--allow-commitment-mismatch`
+independently-run node with `qdagexodus diff` before going further. `--allow-commitment-mismatch`
 downgrades the failure to a warning, and exists only for producing an artifact for that
 comparison.
 
 ### Verify a candidate bundle
 
 ```sh
-./gdagexodus verify --bundle ./candidate-2025-09
+./qdagexodus verify --bundle ./candidate-2025-09
 ```
 
 Re-reads every chunk, checks its SHA-256 digest and entry count against the manifest, recomputes
@@ -179,8 +179,8 @@ against that block's own header UTXO commitment, which is the check that actuall
 a candidate is adoptable:
 
 ```sh
-./gdagexodus verify --bundle ./candidate-2025-09 \
-  --db-path ~/.gdag/quantumdag-mainnet/datadir2 --network mainnet
+./qdagexodus verify --bundle ./candidate-2025-09 \
+  --db-path ~/.qdag/quantumdag-mainnet/datadir2 --network mainnet
 ```
 
 A bundle that is internally consistent but does not match the header commitment fails verification.
@@ -188,14 +188,14 @@ A bundle that is internally consistent but does not match the header commitment 
 ### Diff two candidates
 
 ```sh
-./gdagexodus diff --bundle-a ./candidate-2025-09 --bundle-b ./candidate-from-bob
+./qdagexodus diff --bundle-a ./candidate-2025-09 --bundle-b ./candidate-from-bob
 ```
 
 ### Diff a candidate against a live node recomputation
 
 ```sh
-./gdagexodus diff --bundle-a ./candidate-2025-09 --live \
-  --db-path ~/.gdag/quantumdag-mainnet/datadir2 --network mainnet
+./qdagexodus diff --bundle-a ./candidate-2025-09 --live \
+  --db-path ~/.qdag/quantumdag-mainnet/datadir2 --network mainnet
 ```
 
 `--source` applies here too. Diffing one node's two derivations against each other -
@@ -221,15 +221,15 @@ from someone else may never have run `create` or `verify` on it, so the check be
 > time you run this against a database you care about.
 
 ```sh
-./gdagexodus import \
+./qdagexodus import \
   --bundle ./candidate-2025-09 \
-  --db-path ~/.gdag/quantumdag-mainnet/datadir2 \
+  --db-path ~/.qdag/quantumdag-mainnet/datadir2 \
   --network mainnet \
   --force
 ```
 
 `--force` is mandatory and has no default: it exists so this can never run by accident, only by
-explicit operator decision, consistent with QuantumDAG/GDAG#20 requiring this to be
+explicit operator decision, consistent with QuantumDAG/QDAG#20 requiring this to be
 operator-invoked, never automatic.
 
 What it does, in order:
@@ -254,7 +254,7 @@ What it does, in order:
   ever advanced by the node's ordinary block-processing pruning-depth logic
   (`UpdatePruningPointByVirtual`), which is unmodified by this tool. It will lag behind the new
   virtual parent until normal operation catches up; this is intentional (see
-  QuantumDAG/GDAG#21's explicit non-goal of not touching pruning-point selection logic).
+  QuantumDAG/QDAG#21's explicit non-goal of not touching pruning-point selection logic).
 - It reuses the same UTXO-commitment-mismatch tolerance logic real IBD already has (see
   `pruningmanager.go`'s `verifyAndRepairImportedPruningPointUTXOSet`): if the bundle's computed
   commitment doesn't match the target block's own header commitment (a known, tolerated
@@ -264,7 +264,7 @@ What it does, in order:
 - It only supports rebaselining onto a block already on the node's own known chain; it does not
   attempt to resolve or discard a locally-diverging fork.
 
-## Non-goals (see QuantumDAG/GDAG#21)
+## Non-goals (see QuantumDAG/QDAG#21)
 
 - No hard fork, no consensus rule changes.
 - No signature scheme or key management - `--note` is free text, unauthenticated.

@@ -3,10 +3,10 @@ package consensusstatestore
 import (
 	"bytes"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/pkg/errors"
 )
 
@@ -94,7 +94,7 @@ func (css *consensusStateStore) UTXOByOutpoint(dbContext model.DBReader, staging
 // count can dwarf the cache size (e.g. GetVirtualUTXOEntries answering an address-balance query),
 // populating on every miss evicts entries block validation put there for its own working set, and
 // buys the bulk lookup nothing back: it is walking a fixed list of outpoints it already has, not
-// going to revisit the same key before it finishes. See GDAG-207.
+// going to revisit the same key before it finishes. See QDAG-207.
 func (css *consensusStateStore) UTXOByOutpointWithoutPopulatingCache(dbContext model.DBReader,
 	stagingArea *model.StagingArea, outpoint *externalapi.DomainOutpoint,
 ) (externalapi.UTXOEntry, bool, error) {

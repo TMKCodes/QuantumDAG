@@ -3,11 +3,11 @@ package consensusstatemanager
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxosurvey"
 	"github.com/pkg/errors"
 )
 
@@ -100,7 +100,7 @@ func TestVirtualPositionDoesNotChangeMissingInputVerdict(t *testing.T) {
 // pass and must be rejected as a double spend, including when the first spend only cancelled a ToAdd
 // entry and left nothing in ToRemove.
 func TestSameMergeSetPassSpendIsADoubleSpend(t *testing.T) {
-	t.Setenv("GDAG_UTXO_SURVEY", "/dev/null")
+	t.Setenv("QDAG_UTXO_SURVEY", "/dev/null")
 	utxosurvey.Reset()
 	t.Cleanup(utxosurvey.Reset)
 

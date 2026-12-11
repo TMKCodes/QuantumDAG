@@ -1,19 +1,19 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_GetTransactionStatusRequest) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetTransactionStatusRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetTransactionStatusRequest is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetTransactionStatusRequest is nil")
 	}
 	return x.GetTransactionStatusRequest.toAppMessage()
 }
 
-func (x *GDAGMessage_GetTransactionStatusRequest) fromAppMessage(message *appmessage.GetTransactionStatusRequestMessage) error {
+func (x *QDAGMessage_GetTransactionStatusRequest) fromAppMessage(message *appmessage.GetTransactionStatusRequestMessage) error {
 	x.GetTransactionStatusRequest = &GetTransactionStatusRequestMessage{TransactionId: message.TransactionID}
 	return nil
 }
@@ -25,14 +25,14 @@ func (x *GetTransactionStatusRequestMessage) toAppMessage() (appmessage.Message,
 	return &appmessage.GetTransactionStatusRequestMessage{TransactionID: x.TransactionId}, nil
 }
 
-func (x *GDAGMessage_GetTransactionStatusResponse) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_GetTransactionStatusResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetTransactionStatusResponse is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_GetTransactionStatusResponse is nil")
 	}
 	return x.GetTransactionStatusResponse.toAppMessage()
 }
 
-func (x *GDAGMessage_GetTransactionStatusResponse) fromAppMessage(message *appmessage.GetTransactionStatusResponseMessage) error {
+func (x *QDAGMessage_GetTransactionStatusResponse) fromAppMessage(message *appmessage.GetTransactionStatusResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

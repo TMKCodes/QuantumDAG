@@ -1,11 +1,11 @@
 package protowire
 
-import "github.com/QuantumDAG/GDAG/v2/app/appmessage"
+import "github.com/QuantumDAG/QDAG/v2/app/appmessage"
 
-func (x *GDAGMessage_UnexpectedPruningPoint) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_UnexpectedPruningPoint) toAppMessage() (appmessage.Message, error) {
 	return &appmessage.MsgUnexpectedPruningPoint{}, nil
 }
 
-func (x *GDAGMessage_UnexpectedPruningPoint) fromAppMessage(_ *appmessage.MsgUnexpectedPruningPoint) error {
+func (x *QDAGMessage_UnexpectedPruningPoint) fromAppMessage(_ *appmessage.MsgUnexpectedPruningPoint) error {
 	return nil
 }

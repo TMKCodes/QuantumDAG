@@ -4,8 +4,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 )
 
 // TestMalformedIPLengthIsNotRoutable pins that an address whose IP is neither 4 nor 16 bytes is rejected. Peers

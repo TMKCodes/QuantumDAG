@@ -8,14 +8,14 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/util/network"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/util/network"
 
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
 // These variables are the DAG proof-of-work limit parameters for each default
@@ -193,7 +193,7 @@ type Params struct {
 	// PruningPointCheckpoint is a permanent, release-pinned stamp: a block, with its blue score, DAA score
 	// and UTXO commitment, that every pruning point imported by IBD must be at or descended from. nil
 	// disables the check. It is trusted, not derived; once shipped it must never be moved or removed.
-	// Foztor - validated as present on mainnet 5 October 27 and x referened to var|GDAG
+	// Foztor - validated as present on mainnet 5 October 27 and x referened to var|QDAG
 	PruningPointCheckpoint *Checkpoint
 }
 
@@ -259,11 +259,11 @@ var MainnetParams = Params{
 		"quantumdag.seed-eu.evern00b.com",
 		"quantumdag.seed-in.evern00b.com",
 		// Seeder run by Foztor in the UK
-		"gdag-mainnet-seed.gdag.foztor.net",
+		"qdag-mainnet-seed.qdag.foztor.net",
 		// Seeder ran by QbaWr in the EU
-		"gdag-mainnet-seed.qbawr.eu",
+		"qdag-mainnet-seed.qbawr.eu",
 		// Seeder ran by Chargn in NZ
-		"gdag-mainnet-seed.quantumdagworld.net",
+		"qdag-mainnet-seed.quantumdagworld.net",
 	},
 
 	// DAG parameters

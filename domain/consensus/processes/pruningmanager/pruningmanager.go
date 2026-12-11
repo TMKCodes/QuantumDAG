@@ -8,19 +8,19 @@ import (
 	"sort"
 	"time"
 
-	consensusdatabase "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/virtual"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/util/staging"
+	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/virtual"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
 	"github.com/pkg/errors"
 )
 
@@ -1177,7 +1177,7 @@ func (pm *pruningManager) pruningPointCandidate(stagingArea *model.StagingArea) 
 }
 
 // validateUTXOSetFitsCommitment makes sure that the calculated UTXOSet of the new pruning point fits the commitment.
-// This is a sanity test, to make sure that gdag doesn't store, and subsequently sends syncing peers the wrong UTXOSet.
+// This is a sanity test, to make sure that qdag doesn't store, and subsequently sends syncing peers the wrong UTXOSet.
 //
 // It also returns the served set's hash and stats whenever it got as far as hashing it, so a caller
 // reporting a mismatch does not need a second pass over the set.
@@ -2753,11 +2753,11 @@ func (pm *pruningManager) PruningPointAndItsAnticone() ([]*externalapi.DomainHas
 	// Sort the anticone topologically: a syncee inserts these blocks in this order, and a block
 	// inserted before one of its parents treats that parent as pruned, so its selected parent, merge
 	// set and reachability come out wrong and every block colored on top of it can differ from this
-	// node's DAG (GDAG-196).
+	// node's DAG (QDAG-196).
 	//
 	// The key is this node's own GHOSTDAG blue work, which strictly increases from every parent to
 	// its child. It used to be the blue work written in each header, which nothing validates
-	// (GDAG-006) and which mainnet headers are known to misstate, so it did not guarantee this order.
+	// (QDAG-006) and which mainnet headers are known to misstate, so it did not guarantee this order.
 	// Ties are broken by hash, so the order is total and the same on every node.
 	blueWork := make(map[externalapi.DomainHash]*big.Int, len(pruningPointAnticone))
 	for _, blockHash := range pruningPointAnticone {

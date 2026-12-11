@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	utilMath "github.com/QuantumDAG/GDAG/v2/util/math"
+	utilMath "github.com/QuantumDAG/QDAG/v2/util/math"
 )
 
 const (

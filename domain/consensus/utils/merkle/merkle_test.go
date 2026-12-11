@@ -3,7 +3,7 @@ package merkle
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // TestMerkleRootsOfNoTransactions pins that both merkle roots of an empty transaction list are the

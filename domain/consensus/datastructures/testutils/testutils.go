@@ -4,18 +4,18 @@ import (
 	"os"
 	"testing"
 
-	consensusdatabase "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
 )
 
 // NewTestDB creates a temporary LevelDB-backed consensus DBManager and a prefix bucket for stores.
 func NewTestDB(t *testing.T) (dbManager model.DBManager, prefixBucket model.DBBucket, teardown func()) {
 	t.Helper()
 
-	tmpDir, err := os.MkdirTemp("", "gdag-datastructures-test-*")
+	tmpDir, err := os.MkdirTemp("", "qdag-datastructures-test-*")
 	if err != nil {
 		t.Fatalf("MkdirTemp: %v", err)
 	}

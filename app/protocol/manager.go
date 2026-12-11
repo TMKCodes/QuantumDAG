@@ -5,20 +5,20 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
 
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flowcontext"
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/connmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flowcontext"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/connmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 )
 
 // Manager manages the p2p protocol

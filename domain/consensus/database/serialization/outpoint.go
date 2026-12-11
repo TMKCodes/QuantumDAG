@@ -1,7 +1,7 @@
 package serialization
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // DomainOutpointToDbOutpoint converts DomainOutpoint to DbOutpoint

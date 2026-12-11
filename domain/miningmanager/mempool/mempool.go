@@ -4,15 +4,15 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	miningmanagermodel "github.com/QuantumDAG/GDAG/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
 )
 
 func checkedUint64FromExtraOutputs(value int) uint64 {

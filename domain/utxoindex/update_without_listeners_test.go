@@ -4,11 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
 )
 
 // dumpDatabase returns every key and value of the database.

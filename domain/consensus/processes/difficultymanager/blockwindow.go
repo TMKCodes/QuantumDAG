@@ -4,10 +4,10 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
-	"github.com/QuantumDAG/GDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
 type difficultyBlock struct {
@@ -29,7 +29,7 @@ type blockWindow struct {
 // If the number of blocks in the past of startingBlock is less then windowSize,
 // the window will be padded by genesis blocks to achieve a size of windowSize.
 func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startingBlock *externalapi.DomainHash, windowSize int) (blockWindow, error) {
-	// GDAG-204: true asks for the trusted DAA window of a block whose selected parent was pruned.
+	// QDAG-204: true asks for the trusted DAA window of a block whose selected parent was pruned.
 	// Without it the pruning point's window is empty, every block above it inherits the truncation
 	// through the slice cache, and a freshly synced node mines at genesis difficulty - 65536.01 on
 	// mainnet, about 2000x too easy - until a full window of new blocks accumulates.

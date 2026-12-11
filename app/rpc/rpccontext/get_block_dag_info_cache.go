@@ -5,7 +5,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 )
 
 // GetBlockDAGInfoCache is a small TTL cache for the GetBlockDAGInfo RPC response.

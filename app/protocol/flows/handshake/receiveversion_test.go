@@ -3,7 +3,7 @@ package handshake
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
 	"github.com/pkg/errors"
 )
 
@@ -17,26 +17,26 @@ func TestExtractUserAgentVersion(t *testing.T) {
 		wantOK    bool
 	}{
 		{
-			name:      "plain gdag agent",
-			userAgent: "/gdag:1.2.3/",
+			name:      "plain qdag agent",
+			userAgent: "/qdag:1.2.3/",
 			want:      "1.2.3",
 			wantOK:    true,
 		},
 		{
-			name:      "gdag agent with comments",
-			userAgent: "/gdag:1.2.3(arm64; pruned)/other:9.9.9/",
+			name:      "qdag agent with comments",
+			userAgent: "/qdag:1.2.3(arm64; pruned)/other:9.9.9/",
 			want:      "1.2.3",
 			wantOK:    true,
 		},
 		{
-			name:      "missing gdag agent",
+			name:      "missing qdag agent",
 			userAgent: "/other:1.2.3/",
 			want:      "",
 			wantOK:    false,
 		},
 		{
-			name:      "empty gdag version",
-			userAgent: "/gdag:/",
+			name:      "empty qdag version",
+			userAgent: "/qdag:/",
 			want:      "",
 			wantOK:    false,
 		},
@@ -69,24 +69,24 @@ func TestValidatePeerVersion(t *testing.T) {
 		{
 			name:      "disabled ignores mismatches",
 			force:     false,
-			userAgent: "/gdag:0.0.1/",
+			userAgent: "/qdag:0.0.1/",
 		},
 		{
 			name:      "same version allowed",
 			force:     true,
-			userAgent: "/gdag:" + userAgentVersion + "/gdag:" + userAgentVersion + "(comment)/",
+			userAgent: "/qdag:" + userAgentVersion + "/qdag:" + userAgentVersion + "(comment)/",
 		},
 		{
 			name:      "different version rejected",
 			force:     true,
-			userAgent: "/gdag:0.0.1/",
+			userAgent: "/qdag:0.0.1/",
 			wantErr:   "peer version 0.0.1 does not match local version " + userAgentVersion,
 		},
 		{
-			name:      "missing gdag version rejected",
+			name:      "missing qdag version rejected",
 			force:     true,
 			userAgent: "/other:1.2.3/",
-			wantErr:   "peer is not advertising a gdag version",
+			wantErr:   "peer is not advertising a qdag version",
 		},
 	}
 

@@ -3,12 +3,12 @@ package consensushashing
 import (
 	"io"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/serialization"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/GDAG/v2/util/binaryserializer"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/v2/util/binaryserializer"
 	"github.com/pkg/errors"
 )
 

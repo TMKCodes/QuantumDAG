@@ -1,12 +1,12 @@
 syntax = "proto3";
 package protowire;
 
-option go_package = "github.com/QuantumDAG/GDAG/v2/protowire";
+option go_package = "github.com/QuantumDAG/QDAG/v2/protowire";
 
 import "p2p.proto";
 import "rpc.proto";
 
-message GDAGMessage {
+message QDAGMessage {
   oneof payload {
     AddressesMessage addresses = 1;
     BlockMessage block = 2;
@@ -160,9 +160,9 @@ message GDAGMessage {
 }
 
 service P2P {
-  rpc MessageStream (stream GDAGMessage) returns (stream GDAGMessage) {}
+  rpc MessageStream (stream QDAGMessage) returns (stream QDAGMessage) {}
 }
 
 service RPC {
-  rpc MessageStream (stream GDAGMessage) returns (stream GDAGMessage) {}
+  rpc MessageStream (stream QDAGMessage) returns (stream QDAGMessage) {}
 }

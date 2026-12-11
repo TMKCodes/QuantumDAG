@@ -14,14 +14,14 @@ func TestTargetFileSizesAreCapped(t *testing.T) {
 		t.Errorf("target file sizes %v, want %v", sizes, want)
 	}
 
-	t.Setenv("GDAG_MAX_FILE_SIZE_MB", "1024")
+	t.Setenv("QDAG_MAX_FILE_SIZE_MB", "1024")
 	if got := Options(64).TargetFileSizes[6]; got != 1024<<20 {
-		t.Errorf("with GDAG_MAX_FILE_SIZE_MB=1024 the last level targets %d bytes, want %d", got, 1024<<20)
+		t.Errorf("with QDAG_MAX_FILE_SIZE_MB=1024 the last level targets %d bytes, want %d", got, 1024<<20)
 	}
 
 	// A cap below the base file size would make the base level's tables smaller than a flush; it is
 	// raised to the base instead.
-	t.Setenv("GDAG_MAX_FILE_SIZE_MB", "16")
+	t.Setenv("QDAG_MAX_FILE_SIZE_MB", "16")
 	if got := Options(64).TargetFileSizes; got[0] != base || got[6] != base {
 		t.Errorf("with a cap below the base, target file sizes %v, want all %d", got, base)
 	}

@@ -4,7 +4,7 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
 	"github.com/jessevdk/go-flags"
 )
 
@@ -21,8 +21,8 @@ var (
 type configFlags struct {
 	LogLevel         string        `long:"loglevel" description:"Set log level {trace, debug, info, warn, error, critical}"`
 	Profile          string        `long:"profile" description:"Enable HTTP profiling on given port -- NOTE port must be between 1024 and 65536"`
-	RPCAddress       string        `long:"rpc-address" description:"RPC address of the gdag node"`
-	StartNode        bool          `long:"start-node" description:"Start a temporary gdag node for the test (devnet)"`
+	RPCAddress       string        `long:"rpc-address" description:"RPC address of the qdag node"`
+	StartNode        bool          `long:"start-node" description:"Start a temporary qdag node for the test (devnet)"`
 	Duration         time.Duration `long:"duration" description:"How long to spam RPC requests (e.g. 30s, 2m)" default:"30s"`
 	ProgressInterval time.Duration `long:"progress-interval" description:"How often to print progress logs while running" default:"5s"`
 	Workers          int           `long:"workers" description:"Number of concurrent request goroutines" default:"50"`

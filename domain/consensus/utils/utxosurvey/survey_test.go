@@ -15,9 +15,9 @@ import (
 func enableSurvey(t *testing.T, max int) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "survey.jsonl")
-	t.Setenv("GDAG_UTXO_SURVEY", path)
+	t.Setenv("QDAG_UTXO_SURVEY", path)
 	if max >= 0 {
-		t.Setenv("GDAG_UTXO_SURVEY_MAX", itoa(max))
+		t.Setenv("QDAG_UTXO_SURVEY_MAX", itoa(max))
 	}
 	Reset()
 	t.Cleanup(Reset)
@@ -69,12 +69,12 @@ func readRecords(t *testing.T, path string) []Record {
 // TestSurveyDisabledByDefault pins the property that makes this safe to leave in the tree: with no
 // environment set, nothing is enabled and nothing is written.
 func TestSurveyDisabledByDefault(t *testing.T) {
-	t.Setenv("GDAG_UTXO_SURVEY", "")
+	t.Setenv("QDAG_UTXO_SURVEY", "")
 	Reset()
 	t.Cleanup(Reset)
 
 	if Enabled() {
-		t.Fatal("survey reports itself enabled with GDAG_UTXO_SURVEY unset")
+		t.Fatal("survey reports itself enabled with QDAG_UTXO_SURVEY unset")
 	}
 	// Writing anyway must not create a file, panic, or otherwise misbehave.
 	Write(&Record{BlockHash: "should-not-be-written"})

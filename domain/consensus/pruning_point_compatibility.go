@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	consensusdatabase "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningmanager"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
-	infrastructuredatabase "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	infrastructuredatabase "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 type pruningDowngradeLock struct{}
@@ -39,7 +39,7 @@ func (s *consensus) PreparePruningPointDowngrade(ctx context.Context) error {
 	return pruningmanager.NormalizeBlockCountsForDowngrade(s.pruningManager)
 }
 
-// PrepareDowngrade is what gdag --prepare-downgrade runs, with the node's own
+// PrepareDowngrade is what qdag --prepare-downgrade runs, with the node's own
 // configuration and active prefix and no other component started. It opens the
 // consensus as a node start does, finishes any unfinished
 // pruning point UTXO journal job, checks the set against its commitment, runs the

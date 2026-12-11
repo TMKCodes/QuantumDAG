@@ -1,14 +1,14 @@
-ARG GDAG_IMAGE
+ARG QDAG_IMAGE
 ARG QUANTUMDAGMINER_IMAGE
 
-FROM ${GDAG_IMAGE} as gdag
-FROM ${QUANTUMDAGMINER_IMAGE} as gdagminer
+FROM ${QDAG_IMAGE} as qdag
+FROM ${QUANTUMDAGMINER_IMAGE} as qdagminer
 
 FROM golang:1.19-alpine
 
-RUN mkdir -p /go/src/github.com/QuantumDAG/GDAG
+RUN mkdir -p /go/src/github.com/QuantumDAG/QDAG
 
-WORKDIR /go/src/github.com/QuantumDAG/GDAG
+WORKDIR /go/src/github.com/QuantumDAG/QDAG
 
 RUN apk add bash build-base git
 
@@ -19,11 +19,11 @@ RUN go mod download
 
 COPY . .
 
-COPY --from=gdag /app/ /app/
-COPY --from=gdagminer /app/ /app/
+COPY --from=qdag /app/ /app/
+COPY --from=qdagminer /app/ /app/
 ENV PATH="/app:${PATH}"
 
-WORKDIR /go/src/github.com/QuantumDAG/GDAG/stability-tests
+WORKDIR /go/src/github.com/QuantumDAG/QDAG/stability-tests
 
 RUN go install ./...
 

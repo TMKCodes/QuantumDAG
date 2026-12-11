@@ -5,7 +5,7 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // TestHashLessMatchesHexStringOrder pins the substitution made when the hex-string comparisons in

@@ -63,7 +63,7 @@ func NewGitHubClient(owner, repo string) *GitHubClient {
 		},
 		owner:          owner,
 		repo:           repo,
-		userAgent:      fmt.Sprintf("GDAG-AutoUpdater/%s-%s", runtime.GOOS, runtime.GOARCH),
+		userAgent:      fmt.Sprintf("QDAG-AutoUpdater/%s-%s", runtime.GOOS, runtime.GOARCH),
 		rateLimiter:    NewRateLimiter(1 * time.Second),
 		errorReports:   make(map[string]time.Time),
 		reportCooldown: 24 * time.Hour,
@@ -235,7 +235,7 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 	arch := runtime.GOARCH
 
 	// Map GOOS and GOARCH to the naming convention used in releases
-	// GDAG releases use: linux, osx, windows for OS and amd64, aarch64 for architecture
+	// QDAG releases use: linux, osx, windows for OS and amd64, aarch64 for architecture
 	osName := platform
 	archName := arch
 
@@ -261,12 +261,12 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 	version := release.TagName
 
 	// Try different naming patterns with full version (including v prefix)
-	// Pattern: GDAG-{version}-{os}-{arch}.zip or .tar.gz
+	// Pattern: QDAG-{version}-{os}-{arch}.zip or .tar.gz
 	patterns := []string{
-		fmt.Sprintf("GDAG-%%s-%s-%s.zip", osName, archName),
-		fmt.Sprintf("GDAG-%%s-%s-%s.tar.gz", osName, archName),
-		fmt.Sprintf("gdag-%%s-%s-%s.zip", osName, archName),
-		fmt.Sprintf("gdag-%%s-%s-%s.tar.gz", osName, archName),
+		fmt.Sprintf("QDAG-%%s-%s-%s.zip", osName, archName),
+		fmt.Sprintf("QDAG-%%s-%s-%s.tar.gz", osName, archName),
+		fmt.Sprintf("qdag-%%s-%s-%s.zip", osName, archName),
+		fmt.Sprintf("qdag-%%s-%s-%s.tar.gz", osName, archName),
 	}
 
 	for _, pattern := range patterns {
@@ -289,12 +289,12 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 		}
 	}
 
-	// Try patterns without architecture (e.g., GDAG-v2.12.0-osx.zip)
+	// Try patterns without architecture (e.g., QDAG-v2.12.0-osx.zip)
 	osOnlyPatterns := []string{
-		fmt.Sprintf("GDAG-%%s-%s.zip", osName),
-		fmt.Sprintf("GDAG-%%s-%s.tar.gz", osName),
-		fmt.Sprintf("gdag-%%s-%s.zip", osName),
-		fmt.Sprintf("gdag-%%s-%s.tar.gz", osName),
+		fmt.Sprintf("QDAG-%%s-%s.zip", osName),
+		fmt.Sprintf("QDAG-%%s-%s.tar.gz", osName),
+		fmt.Sprintf("qdag-%%s-%s.zip", osName),
+		fmt.Sprintf("qdag-%%s-%s.tar.gz", osName),
 	}
 
 	for _, pattern := range osOnlyPatterns {
@@ -343,7 +343,7 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 func GetCurrentVersion() string {
 	// Try to read version from embedded variable
 	// This will be populated at build time with -ldflags
-	return os.Getenv("GDAG_VERSION")
+	return os.Getenv("QDAG_VERSION")
 }
 
 // CompareVersions compares two version strings (simple semantic version comparison)
@@ -447,7 +447,7 @@ func (gc *GitHubClient) generateIssueTitle(err error) string {
 
 // generateIssueBody creates detailed error report
 func (gc *GitHubClient) generateIssueBody(err error, nodeVersion, nodeOS, nodeArch string) string {
-	return fmt.Sprintf(`**Automatically reported by GDAG node via auto-updater**
+	return fmt.Sprintf(`**Automatically reported by QDAG node via auto-updater**
 
 **Node Information:**
 - Version: %s

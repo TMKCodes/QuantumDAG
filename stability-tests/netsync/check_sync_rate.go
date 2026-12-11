@@ -3,7 +3,7 @@ package main
 import (
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
 
 	"github.com/pkg/errors"
 )

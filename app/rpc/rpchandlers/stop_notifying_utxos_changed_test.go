@@ -3,9 +3,9 @@ package rpchandlers
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 )
 
 // TestHandleStopNotifyingUTXOsChangedParseErrorResponseType pins that an unparseable address is answered

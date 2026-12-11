@@ -5,7 +5,7 @@
 .tmp/
 
 # Databases
-gdag.db
+qdag.db
 *-shm
 *-wal
 
@@ -22,12 +22,12 @@ gdag.db
 *.test
 
 # Real binaries, build with `go build .`
-gdag
+qdag
 cmd/gencerts/gencerts
-cmd/gdagctl/gdagctl
-cmd/gdagminer/gdagminer
-cmd/gdagexodus/gdagexodus
-/gdagexodus
+cmd/qdagctl/qdagctl
+cmd/qdagminer/qdagminer
+cmd/qdagexodus/qdagexodus
+/qdagexodus
 *.exe
 *.exe~
 
@@ -65,8 +65,8 @@ coverage.txt
 
 testdbs/
 coverage.tmp
-/GDAG
-/gdagwallet
+/QDAG
+/qdagwallet
 esscapes_summary.txt
 .release-notes
 /utxoforensics

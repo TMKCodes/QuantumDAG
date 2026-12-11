@@ -4,17 +4,17 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/standalone"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/standalone"
 )
 
 func connectToNode() *standalone.Routes {
 	cfg := activeConfig()
 
-	gdagConfig := config.DefaultConfig()
-	gdagConfig.NetworkFlags = cfg.NetworkFlags
+	qdagConfig := config.DefaultConfig()
+	qdagConfig.NetworkFlags = cfg.NetworkFlags
 
-	minimalNetAdapter, err := standalone.NewMinimalNetAdapter(gdagConfig)
+	minimalNetAdapter, err := standalone.NewMinimalNetAdapter(qdagConfig)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error creating minimalNetAdapter: %+v", err)
 		os.Exit(1)

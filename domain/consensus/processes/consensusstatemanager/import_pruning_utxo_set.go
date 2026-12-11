@@ -3,17 +3,17 @@ package consensusstatemanager
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	// "github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	// "github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/util/staging"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	// "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	// "github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
 	"github.com/pkg/errors"
 )
 
@@ -159,7 +159,7 @@ func (csm *consensusStateManager) importPruningPointUTXOSet(stagingArea *model.S
 //   - accumulated multiset matches the header: nothing to do, use it.
 //   - it doesn't, but a fresh multiset over the deduplicated bucket does: the accumulation
 //     double-counted; use the recomputed multiset - the set itself was fine.
-//   - neither matches: the served set is genuinely incomplete (the known GDAG condition where
+//   - neither matches: the served set is genuinely incomplete (the known QDAG condition where
 //     blocks disqualified upstream leave their UTXO diffs out of the snapshotted pruning-point
 //     set). This node can't reconstruct the missing entries, and every peer has the same gap, so
 //     failing the import just prevents sync entirely. Proceed on the recomputed multiset anyway,

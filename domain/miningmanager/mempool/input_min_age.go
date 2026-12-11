@@ -3,8 +3,8 @@ package mempool
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 // checkInputMinAge refuses a transaction any of whose inputs is younger than
@@ -24,7 +24,7 @@ import (
 // about 231080711, and compound transaction 34195391... spent the coinbase of 0d44a4cf five units past
 // maturity, was mined on the losing chain, and was left spending coins no canonical UTXO set holds.
 // Requiring every input to be InputMinAgeDAAScore old keeps the coins this node pools, relays and
-// offers to miners well below the depth of any reorg seen. gdagwallet selects coins by the same rule.
+// offers to miners well below the depth of any reorg seen. qdagwallet selects coins by the same rule.
 //
 // The inputs must already be populated from the virtual UTXO set. The refusal is RejectImmatureSpend,
 // which the relay flow does not treat as misbehaviour: the sending peer is neither banned nor

@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/jessevdk/go-flags"
 )
 

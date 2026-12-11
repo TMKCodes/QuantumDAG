@@ -1,15 +1,15 @@
 package blockwindowheapslicestore
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 type shardKey struct {
 	hash       externalapi.DomainHash
 	windowSize int
 	// See the same field on the LRU cache's key: the trusted-window and pruning-boundary windows
-	// are different answers for the same block and size, so they need separate entries (GDAG-204).
+	// are different answers for the same block and size, so they need separate entries (QDAG-204).
 	includeTrustedWindow bool
 }
 

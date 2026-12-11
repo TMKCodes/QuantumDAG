@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 
 // TestAddressRequestsTimeOut pins that GetMempoolEntriesByAddresses and GetBalancesByAddresses give up after
-// the client's timeout when the node does not answer. Both waited without one; gdagwallet refreshes its UTXOs
+// the client's timeout when the node does not answer. Both waited without one; qdagwallet refreshes its UTXOs
 // with GetMempoolEntriesByAddresses while holding its server lock, so a stalled node hung the wallet.
 func TestAddressRequestsTimeOut(t *testing.T) {
 	// This server answers GetInfo, so the client connects, and ignores every other request.

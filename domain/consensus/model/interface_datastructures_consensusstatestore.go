@@ -1,6 +1,6 @@
 package model
 
-import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
 // OrderedVirtualUTXOKey is one outpoint encoded as a virtual-UTXO-set database key.
 // Index is that outpoint's position in the slice passed to PrepareOrderedVirtualUTXOKeys.
@@ -19,7 +19,7 @@ type ConsensusStateStore interface {
 	UTXOByOutpoint(dbContext DBReader, stagingArea *StagingArea, outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)
 	// UTXOByOutpointWithoutPopulatingCache behaves like UTXOByOutpoint but never adds a cache miss to
 	// the shared virtual UTXO cache - only a hit refreshes an entry's recency. For a bulk caller whose
-	// outpoint count can dwarf the cache size, see GDAG-207.
+	// outpoint count can dwarf the cache size, see QDAG-207.
 	UTXOByOutpointWithoutPopulatingCache(dbContext DBReader, stagingArea *StagingArea, outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)
 	// UTXOsByOutpointsWithoutPopulatingCache sets entries[i] to what UTXOByOutpointWithoutPopulatingCache
 	// would answer for outpoints[i], or nil where the coin does not exist, reading the database in key

@@ -3,18 +3,18 @@ package handshake
 import (
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/GDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/pkg/errors"
 )
 
 var (
 	// userAgentName is the user agent name and is used to help identify
 	// ourselves to other quantumdag peers.
-	userAgentName = "gdag"
+	userAgentName = "qdag"
 
 	// userAgentVersion is the user agent version and is used to help
 	// identify ourselves to other quantumdag peers.

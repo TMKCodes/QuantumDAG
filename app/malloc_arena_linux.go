@@ -10,26 +10,26 @@ package app
 #endif
 
 // The limit the constructor below set, or 0 if it left the allocator's default alone.
-static int gdagMallocArenaMax = 0;
+static int qdagMallocArenaMax = 0;
 
 // glibc gives every thread that mallocs its own arena, up to 8 per core. Pebble allocates its block
 // cache with C.calloc from whichever thread runs the read, so without a limit the cache is spread over
 // dozens of 64 MiB arena heaps that glibc can only trim from the top, and RSS outside the Go heap
 // grows with the thread count. This runs from the C start-up code, before the Go runtime starts any
 // thread, so only the main arena exists yet and the limit applies to all later ones.
-__attribute__((constructor)) static void gdagLimitMallocArenas(void) {
+__attribute__((constructor)) static void qdagLimitMallocArenas(void) {
 #ifdef __GLIBC__
 	const char *tunables = getenv("GLIBC_TUNABLES");
 	if (getenv("MALLOC_ARENA_MAX") != NULL || (tunables != NULL && strstr(tunables, "arena_max") != NULL)) {
 		return; // the operator chose a value and glibc has applied it already
 	}
 	if (mallopt(M_ARENA_MAX, 2) == 1) {
-		gdagMallocArenaMax = 2;
+		qdagMallocArenaMax = 2;
 	}
 #endif
 }
 
-static int gdagGetMallocArenaMax(void) { return gdagMallocArenaMax; }
+static int qdagGetMallocArenaMax(void) { return qdagMallocArenaMax; }
 */
 import "C"
 
@@ -39,10 +39,10 @@ import (
 	"strings"
 )
 
-// MallocArenaMax reports the glibc malloc arena limit gdag runs with, for the startup log.
+// MallocArenaMax reports the glibc malloc arena limit qdag runs with, for the startup log.
 func MallocArenaMax() string {
-	if n := C.gdagGetMallocArenaMax(); n > 0 {
-		return strconv.Itoa(int(n)) + " (set by gdag)"
+	if n := C.qdagGetMallocArenaMax(); n > 0 {
+		return strconv.Itoa(int(n)) + " (set by qdag)"
 	}
 	if v, ok := os.LookupEnv("MALLOC_ARENA_MAX"); ok {
 		return v + " (environment)"

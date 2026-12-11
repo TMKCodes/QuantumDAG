@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 // TestNewLevelDBLeavesPebbleDirectoryIntact pins that opening a pebble datadir with the LevelDB engine is refused
@@ -13,8 +13,8 @@ import (
 // which rebuilds a LevelDB manifest in place, so pointing ldbtool (or --dbtype=leveldb) at a pebble datadir -
 // even as a copy source - could destroy it.
 func TestNewLevelDBLeavesPebbleDirectoryIntact(t *testing.T) {
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "")
-	t.Setenv("GDAG_TEST_MODE", "")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "")
+	t.Setenv("QDAG_TEST_MODE", "")
 
 	dir := t.TempDir()
 	key := database.MakeBucket([]byte("bucket")).Key([]byte("key"))

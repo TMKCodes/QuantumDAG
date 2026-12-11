@@ -1,6 +1,6 @@
 package model
 
-import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
 // MultisetStore represents a store of Multisets
 type MultisetStore interface {

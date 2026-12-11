@@ -1,6 +1,6 @@
 package database
 
-// Transaction defines the interface of a generic gdag database
+// Transaction defines the interface of a generic qdag database
 // transaction.
 //
 // Note: Transactions provide data consistency over the state of

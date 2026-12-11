@@ -3,7 +3,7 @@ package database
 import (
 	"sync/atomic"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // HistoryMask is the logical delete of a running history deletion job: the blocks the job

@@ -18,17 +18,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/serialization"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningmanager"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 type pp42Expected struct {
@@ -100,7 +100,7 @@ func TestPP42ConsensusCrash(t *testing.T) {
 	}
 }
 
-// Archival nodes (Config.IsArchival, gdag --archival) run the same journal worker.
+// Archival nodes (Config.IsArchival, qdag --archival) run the same journal worker.
 // Kill at several phases, reopen: the recovered set and its commitment, and the next
 // move, equal the old synchronous path; history past the pruning point only flips to
 // header-only status and keeps its bodies. The non-archival control run shows the
@@ -309,8 +309,8 @@ func pp42ReadJSON(t *testing.T, path string, value interface{}) {
 // pp42CrashAt runs the child until the named boundary and kills it there.
 func pp42CrashAt(t *testing.T, point string) (string, pp42Expected) {
 	t.Helper()
-	t.Setenv("GDAG_TEST_MODE", "0")
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("QDAG_TEST_MODE", "0")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
 
 	dir := t.TempDir()
 	cmd := exec.Command(os.Args[0], "-test.run=^TestPP42ConsensusCrash$", "-test.timeout=120s")

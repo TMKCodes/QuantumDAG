@@ -1,12 +1,12 @@
 # Pruning journal and history worker
 
-The c4 worker for [issue #42](https://github.com/QuantumDAG/GDAG/issues/42) runs automatically on every network, including mainnet. There is no activation option. An existing 2.18.x datadir first finishes any legacy pending UTXO update using its recorded derivation method, then initializes the journal from the complete set.
+The c4 worker for [issue #42](https://github.com/QuantumDAG/QDAG/issues/42) runs automatically on every network, including mainnet. There is no activation option. An existing 2.18.x datadir first finishes any legacy pending UTXO update using its recorded derivation method, then initializes the journal from the complete set.
 
 Pruning UTXO updates use private snapshots and a durable redo journal. Once the complete set passes its commitment check, a separate joined owner deletes history in batches behind a logical read mask. Pending-set refusal remains in effect. Archival nodes retain block data. The node requires Pebble snapshots and an enabled WAL; synchronous tools and unsupported backends without durable work retain the synchronous implementation. Durable work on an unsupported backend is refused.
 
 ## Diagnostics and testing
 
-Use `gdag --pruning-diagnostics` with the usual configuration arguments to log owner consensus-lock waits and holds and journal build/cleanup and history planning/batch durations. Diagnostics default off; the disabled path reads no diagnostic clocks, allocates no diagnostic locker, and collects no observations. Existing operational completion logs remain. Reports should include the build and configuration, pruning progress, phase durations, acceptance/RPC latency, memory, snapshot lifetime, history backlog, disk/compaction growth, and restart/shutdown behavior. Report commitment mismatches, missing required data, repeated recovery errors or stalled work.
+Use `qdag --pruning-diagnostics` with the usual configuration arguments to log owner consensus-lock waits and holds and journal build/cleanup and history planning/batch durations. Diagnostics default off; the disabled path reads no diagnostic clocks, allocates no diagnostic locker, and collects no observations. Existing operational completion logs remain. Reports should include the build and configuration, pruning progress, phase durations, acceptance/RPC latency, memory, snapshot lifetime, history backlog, disk/compaction growth, and restart/shutdown behavior. Report commitment mismatches, missing required data, repeated recovery errors or stalled work.
 
 The `pruningtest` build tag adds deterministic crash barriers, lock accounting, masked-read counters and iterator statistics for tests. No environment variable activates these in a production binary. Small test batches exercise multiple crash boundaries; they do not measure production batch latency. Historical lab observation/engine-log schemas are not production telemetry.
 
@@ -21,7 +21,7 @@ Batch limits do not bound derivation/planning memory, snapshot retention, histor
 Every upgraded datadir needs preparation before an older release opens it:
 
 1. Stop the node and service restarts.
-2. Run this binary with the same data directory, network, archival and retention settings, adding `--prepare-downgrade`. For example, `gdag --prepare-downgrade` on mainnet or `gdag --testnet --prepare-downgrade` on testnet. The command starts no network, RPC or profiling service.
+2. Run this binary with the same data directory, network, archival and retention settings, adding `--prepare-downgrade`. For example, `qdag --prepare-downgrade` on mainnet or `qdag --testnet --prepare-downgrade` on testnet. The command starts no network, RPC or profiling service.
 3. Require successful exit and database close. Preparation joins owners, drains and verifies pending journal work, finishes history jobs, removes journal metadata and reconciles exact legacy block counts.
 4. Start the older release only after preparation succeeds.
 

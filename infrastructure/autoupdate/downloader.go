@@ -238,7 +238,7 @@ func GetFileHash(filePath, hashAlgorithm string) (string, error) {
 // FindBinaryInDirectory searches for an executable binary in a directory
 func FindBinaryInDirectory(dir string) (string, error) {
 	// Check common binary names
-	binaryNames := []string{"GDAG", "gdag"}
+	binaryNames := []string{"QDAG", "qdag"}
 
 	for _, name := range binaryNames {
 		binaryPath := filepath.Join(dir, name)
@@ -287,7 +287,7 @@ func isExecutableFile(entry os.DirEntry, fullPath string) bool {
 	if !entry.IsDir() {
 		// Check file extension or name
 		name := strings.ToLower(entry.Name())
-		if strings.HasPrefix(name, "gdag") || strings.HasPrefix(name, "GDAG") {
+		if strings.HasPrefix(name, "qdag") || strings.HasPrefix(name, "QDAG") {
 			// Check if it's executable
 			if fileInfo, err := os.Stat(fullPath); err == nil {
 				return fileInfo.Mode().IsRegular() && (fileInfo.Mode()&0111) != 0

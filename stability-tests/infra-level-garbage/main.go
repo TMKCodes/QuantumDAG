@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/GDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/util/profiling"
 )
 
 func main() {

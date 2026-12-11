@@ -21,16 +21,16 @@ never changes a validation verdict, and a failure to write is logged and swallow
 ## Running it
 
 ```sh
-GDAG_UTXO_SURVEY=/var/log/gdag/utxo-survey.jsonl gdag --...
+QDAG_UTXO_SURVEY=/var/log/qdag/utxo-survey.jsonl qdag --...
 ```
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `GDAG_UTXO_SURVEY` | unset (off) | File to append JSONL records to. |
-| `GDAG_UTXO_SURVEY_MAX` | `5000` | Stop after this many records. `0` means unlimited. |
-| `GDAG_UTXO_SURVEY_MAX_TXIDS` | `128` | Cap on each per-record transaction-ID, accepted-spend, and diff-element list. `0` means unlimited. |
-| `GDAG_UTXO_SURVEY_VERIFIED_EVERY` | `1000` | Write a checkpoint record after this many blocks pass every check. `0` disables it — but then a clean run and an unwatched one leave identical files. |
-| `GDAG_UTXO_SURVEY_DEEP` | `0` | How many records may pay for an O(UTXO-set) recomputation of the selected parent's multiset. **Leave it at 0 for a first run.** |
+| `QDAG_UTXO_SURVEY` | unset (off) | File to append JSONL records to. |
+| `QDAG_UTXO_SURVEY_MAX` | `5000` | Stop after this many records. `0` means unlimited. |
+| `QDAG_UTXO_SURVEY_MAX_TXIDS` | `128` | Cap on each per-record transaction-ID, accepted-spend, and diff-element list. `0` means unlimited. |
+| `QDAG_UTXO_SURVEY_VERIFIED_EVERY` | `1000` | Write a checkpoint record after this many blocks pass every check. `0` disables it — but then a clean run and an unwatched one leave identical files. |
+| `QDAG_UTXO_SURVEY_DEEP` | `0` | How many records may pay for an O(UTXO-set) recomputation of the selected parent's multiset. **Leave it at 0 for a first run.** |
 
 Records are flushed on every write, so a killed node keeps everything it surveyed.
 
@@ -39,7 +39,7 @@ The file is appended to, never replaced, so one file can hold several syncs. Eac
 each run — a coin created in one sync and absent in the next says nothing about either, least of all
 across a `--reset-db`. Every other count is over the whole file.
 
-`GDAG_UTXO_SURVEY_DEEP` deserves a warning. The recomputation it enables runs *inline in virtual
+`QDAG_UTXO_SURVEY_DEEP` deserves a warning. The recomputation it enables runs *inline in virtual
 resolution*, on the thread that is resolving the block, and it walks the entire UTXO set: on a
 16.4M-entry mainnet set that is one to three minutes during which the node resolves nothing. It is
 rationed rather than capped in duration, so `DEEP=2` costs two such stalls, not a bounded overhead.
@@ -117,7 +117,7 @@ different bytes is not lost, however many other symptoms accompany it.
 `utxoforensics -survey` prints the whole table in one command, and needs no database:
 
 ```sh
-go run ./cmd/utxoforensics -survey /var/log/gdag/utxo-survey.jsonl
+go run ./cmd/utxoforensics -survey /var/log/qdag/utxo-survey.jsonl
 ```
 
 It reports failures by error and by classification, their spread over DAA scores, whether the
@@ -145,7 +145,7 @@ a survey that quietly undercounts is worse than one that will not open.
 The same questions by hand, when you want to slice them differently:
 
 ```sh
-SURVEY=/var/log/gdag/utxo-survey.jsonl
+SURVEY=/var/log/qdag/utxo-survey.jsonl
 
 # How many failures, by error type and by classification.
 jq -r '.error'          "$SURVEY" | sort | uniq -c | sort -rn
@@ -198,7 +198,7 @@ never switched on. That is harmless while everything is failing and becomes the 
 first time a repair is attempted — "the rebaseline worked" must not rest on an absence of evidence.
 
 Blocks that pass every check are therefore counted, and a checkpoint record is written every
-`GDAG_UTXO_SURVEY_VERIFIED_EVERY` of them. `-survey` reports them as *"N verified and sound"*, and a
+`QDAG_UTXO_SURVEY_VERIFIED_EVERY` of them. `-survey` reports them as *"N verified and sound"*, and a
 file with checkpoints and no failures says so explicitly instead of looking like silence.
 
 ## Refusing a bad baseline

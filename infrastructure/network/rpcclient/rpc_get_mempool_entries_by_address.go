@@ -1,6 +1,6 @@
 package rpcclient
 
-import "github.com/QuantumDAG/GDAG/v2/app/appmessage"
+import "github.com/QuantumDAG/QDAG/v2/app/appmessage"
 
 // GetMempoolEntriesByAddresses sends an RPC request respective to the function's name and returns the RPC server's response
 func (c *RPCClient) GetMempoolEntriesByAddresses(addresses []string, includeOrphanPool bool, filterTransactionPool bool) (*appmessage.GetMempoolEntriesByAddressesResponseMessage, error) {

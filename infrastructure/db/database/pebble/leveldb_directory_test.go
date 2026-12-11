@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
 )
 
 // TestNewPebbleDBLeavesLevelDBDirectoryIntact checks that starting the node's pebble engine on a LevelDB datadir
@@ -14,8 +14,8 @@ import (
 // a directory whenever pebble reports corruption, which is the intended answer for a corrupted pebble datadir but
 // must not be the answer for a valid database written by the other engine.
 func TestNewPebbleDBLeavesLevelDBDirectoryIntact(t *testing.T) {
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "")
-	t.Setenv("GDAG_TEST_MODE", "")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "")
+	t.Setenv("QDAG_TEST_MODE", "")
 
 	dir := t.TempDir()
 	key := database.MakeBucket([]byte("bucket")).Key([]byte("key"))

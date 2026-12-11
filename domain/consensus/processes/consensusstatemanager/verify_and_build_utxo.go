@@ -4,15 +4,15 @@ import (
 	"bytes"
 	"sync"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/pkg/errors"
 )
 
@@ -231,7 +231,7 @@ func (csm *consensusStateManager) validateUTXOCommitment(stagingArea *model.Stag
 		// leaves virtual resolution permanently stuck right above the pruning point. Detect that
 		// situation from the block's own selected parent - if the parent's stored multiset already
 		// disagrees with the parent's header commitment, or the parent IS the pruning point itself
-		// (see blockInheritsKnownUTXOCommitmentOffset, GDAG-208), this block just carries the inherited
+		// (see blockInheritsKnownUTXOCommitmentOffset, QDAG-208), this block just carries the inherited
 		// offset, not fresh corruption - and tolerate it: stage the calculated multiset and continue.
 		// Fully self-scoping: as soon as the chain reaches a block whose selected parent is consistent
 		// (e.g. built on a clean pruning point), this returns false and strict enforcement resumes.
@@ -299,7 +299,7 @@ func (csm *consensusStateManager) validateUTXOCommitment(stagingArea *model.Stag
 //     own multiset against its own header - the exact check verifyAndRepairImportedPruningPointUTXOSet
 //     already ran and passed at import time - so it is structurally blind to an offset that the
 //     imported set hashes correctly at the pruning point but still gets wrong one block later (see
-//     GDAG-208: the import check answers "does this set hash to what the header says", not "is this
+//     QDAG-208: the import check answers "does this set hash to what the header says", not "is this
 //     set the set the network had"). This block has nothing else to inherit an offset from, so a
 //     commitment mismatch here is treated the same way. Self-scoping like the others: it only
 //     matches the one block immediately above the pruning point, and only while that pruning point
@@ -363,7 +363,7 @@ func (csm *consensusStateManager) currentPruningPoint(stagingArea *model.Staging
 // forever, because the offset this uncovers only becomes visible one block later. This makes it
 // visible from here on - UTXOSetHealth / IsUtxoSetVerified stop reporting the baseline as verified
 // once a descendant has demonstrated that it is not - until the pruning point advances past the one
-// recorded here. See GDAG-208.
+// recorded here. See QDAG-208.
 func (csm *consensusStateManager) confirmBaselineOffsetIfBoundaryBlock(stagingArea *model.StagingArea,
 	blockHash *externalapi.DomainHash,
 ) {

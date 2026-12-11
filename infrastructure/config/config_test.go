@@ -6,9 +6,9 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 func TestCreateDefaultConfigFile(t *testing.T) {
@@ -17,16 +17,16 @@ func TestCreateDefaultConfigFile(t *testing.T) {
 	if !ok {
 		t.Fatalf("Failed finding config file path")
 	}
-	sampleConfigFile := filepath.Join(filepath.Dir(path), "sample-gdag.conf")
+	sampleConfigFile := filepath.Join(filepath.Dir(path), "sample-qdag.conf")
 
 	// Setup a temporary directory
-	tmpDir, err := os.MkdirTemp("", "gdag")
+	tmpDir, err := os.MkdirTemp("", "qdag")
 	if err != nil {
 		t.Fatalf("Failed creating a temporary directory: %v", err)
 	}
 	testpath := filepath.Join(tmpDir, "test.conf")
 
-	// copy config file to location of gdag binary
+	// copy config file to location of qdag binary
 	data, err := os.ReadFile(sampleConfigFile)
 	if err != nil {
 		t.Fatalf("Failed reading sample config file: %v", err)
@@ -35,7 +35,7 @@ func TestCreateDefaultConfigFile(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Failed obtaining app path: %v", err)
 	}
-	tmpConfigFile := filepath.Join(appPath, "sample-gdag.conf")
+	tmpConfigFile := filepath.Join(appPath, "sample-qdag.conf")
 	err = os.WriteFile(tmpConfigFile, data, 0o600)
 	if err != nil {
 		t.Fatalf("Failed copying sample config file: %v", err)

@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/GDAG/v2/cmd/gdagwallet/libgdagwallet"
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
 func main() {
@@ -13,7 +13,7 @@ func main() {
 		panic(err)
 	}
 
-	privateKey, publicKey, err := libgdagwallet.CreateKeyPair(false)
+	privateKey, publicKey, err := libqdagwallet.CreateKeyPair(false)
 	if err != nil {
 		panic(err)
 	}

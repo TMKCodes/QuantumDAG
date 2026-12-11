@@ -3,8 +3,8 @@ package main
 import (
 	"encoding/json"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
 	"github.com/pkg/errors"
 )
 

@@ -34,7 +34,7 @@ QuantumDAG (QDAG) is a research project on quantum safety in proof-of-work Block
 networks. It studies what a cryptocurrency needs to stay secure once large-scale quantum
 computers exist, and it tests the answers on a running full node and a public testnet.
 
-The code base is **GDAG**, a full node written in Go. It is a fork of
+The code base is **QDAG**, a full node written in Go. It is a fork of
 [Hoosat Network](https://github.com/HoosatNetwork/HTND) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
 [btcd](https://github.com/btcsuite/btcd).
 
@@ -55,7 +55,7 @@ Shor's algorithm breaks the Schnorr and ECDSA signatures that protect most coins
 today. QDAG implements **ML-DSA-44 (FIPS 204)** in the script engine through
 `OP_CHECKSIGMLDSA44`, including ML-DSA-44 pay-to-public-key-hash and multisig
 scripts. The wallet can generate ML-DSA-44 addresses and move funds from classical
-addresses to them (`gdagwallet protect`).
+addresses to them (`qdagwallet protect`).
 
 *Open questions:* signature size, transaction mass and fee policy, and migration of
 funds whose public keys are already exposed.
@@ -105,13 +105,13 @@ Design notes, investigations and runbooks are in [docs/](docs/).
 git clone https://github.com/TMKCodes/QuantumDAG
 cd QuantumDAG
 go install -ldflags="-s -w" --tags="pebblegozstd" . ./cmd/...
-gdag
+qdag
 ```
 
 The node and the tools are installed in `$(go env GOPATH)/bin`. Add that directory to
-your `PATH` if you haven't already. Run `gdag --help` for the full list of options. A
+your `PATH` if you haven't already. Run `qdag --help` for the full list of options. A
 commented example configuration is in
-[infrastructure/config/sample-gdag.conf](infrastructure/config/sample-gdag.conf).
+[infrastructure/config/sample-qdag.conf](infrastructure/config/sample-qdag.conf).
 
 <details>
 <summary><b>🐧 Build from source on Linux</b></summary>
@@ -166,8 +166,8 @@ For a server setup, see [running a node on Ubuntu](docs/running-a-node-in-ubuntu
 <br>
 
 ```bash
-docker build -t gdag .
-docker run -d --name gdag -p 44411:44411 -v gdag-data:/nonexistent/.gdag gdag
+docker build -t qdag .
+docker run -d --name qdag -p 44411:44411 -v qdag-data:/nonexistent/.qdag qdag
 ```
 
 The image runs the node with `--utxoindex --saferpc` and turns automatic updates and
@@ -201,7 +201,7 @@ transactions.
 ### 1️⃣ Run a testnet node
 
 ```bash
-gdag --testnet --utxoindex
+qdag --testnet --utxoindex
 ```
 
 `--utxoindex` is needed by the wallet. The testnet has no DNS seeders yet, so tell the
@@ -209,7 +209,7 @@ node about at least one peer. Ask the maintainers for a current peer address by 
 an issue, then add it:
 
 ```bash
-gdag --testnet --utxoindex --addpeer=<testnet-peer-host>:44413
+qdag --testnet --utxoindex --addpeer=<testnet-peer-host>:44413
 ```
 
 > [!IMPORTANT]
@@ -219,49 +219,49 @@ gdag --testnet --utxoindex --addpeer=<testnet-peer-host>:44413
 Wait until the node has synced. You can check progress with:
 
 ```bash
-gdagctl --testnet GetBlockDagInfo
+qdagctl --testnet GetBlockDagInfo
 ```
 
 ### 2️⃣ Create a wallet with a post-quantum address
 
 ```bash
-gdagwallet create --testnet
-gdagwallet start-daemon --testnet
+qdagwallet create --testnet
+qdagwallet start-daemon --testnet
 ```
 
 In a second terminal, create ML-DSA-44 keys and a post-quantum address:
 
 ```bash
-gdagwallet generate-mldsa44-keys --testnet
-gdagwallet new-address --testnet --address-type=mldsa44
+qdagwallet generate-mldsa44-keys --testnet
+qdagwallet new-address --testnet --address-type=mldsa44
 ```
 
 Other address types are `p2pkh`, `p2pk`, `p2sh` and `mldsa44-p2sh`. Run
-`gdagwallet <command> --help` for each command's options.
+`qdagwallet <command> --help` for each command's options.
 
 ### 3️⃣ Get testnet coins by mining
 
 There is no faucet. Mine testnet coins to your address with the CPU miner:
 
 ```bash
-gdagminer --testnet --miningaddr=<your-quantumdagtest-address>
+qdagminer --testnet --miningaddr=<your-quantumdagtest-address>
 ```
 
-Check your balance with `gdagwallet balance --testnet`.
+Check your balance with `qdagwallet balance --testnet`.
 
 ### 4️⃣ Experiment and report
 
 Things that help the research:
 
 - [ ] Send transactions between classical and ML-DSA-44 addresses, and move funds with
-      `gdagwallet protect --testnet`.
+      `qdagwallet protect --testnet`.
 - [ ] Try ML-DSA-44 multisig (`export-mldsa44-keys` and `import-mldsa44-keys`).
 - [ ] Keep a node running for a long time and watch its sync, pruning and memory use.
 - [ ] Restart nodes, resync from scratch, and try odd network conditions.
 
 Report anything unexpected with the
 [testnet report form](https://github.com/TMKCodes/QuantumDAG/issues/new?template=testnet_report.yml).
-Include the node version (`gdag --version`), the operating system, the command you ran,
+Include the node version (`qdag --version`), the operating system, the command you ran,
 and the relevant log lines. Logs are in the `logs` folder of the node's data directory.
 
 ## 🏗️ Architecture
@@ -269,12 +269,12 @@ and the relevant log lines. Logs are in the `logs` folder of the node's data dir
 ```mermaid
 flowchart LR
     subgraph clients["Clients"]
-        wallet["gdagwallet<br/><sub>ML-DSA-44 keys</sub>"]
-        miner["gdagminer<br/><sub>HoohashV2 CPU miner</sub>"]
-        ctl["gdagctl"]
+        wallet["qdagwallet<br/><sub>ML-DSA-44 keys</sub>"]
+        miner["qdagminer<br/><sub>HoohashV2 CPU miner</sub>"]
+        ctl["qdagctl"]
     end
 
-    subgraph node["gdag full node"]
+    subgraph node["qdag full node"]
         rpc["RPC server"]
         p2p["P2P protocol<br/><sub>handshake · IBD · relay</sub>"]
         subgraph domain["Domain"]
@@ -310,7 +310,7 @@ flowchart LR
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
 | [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([docs](docs/exodus-pruning-point.md)) |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
-| [`cmd/`](cmd/) | `gdagctl`, `gdagwallet`, `gdagminer`, `genkeypair`, `gdagexodus` and forensics tools |
+| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `genkeypair`, `qdagexodus` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
 
 ## 🤝 Contributing
@@ -365,7 +365,7 @@ fix(p2p): disconnect a silent outbound peer without waiting for it to send
 
 - **Actions:** `fix`, `feat`, `perf`, `test`, `refactor`, `docs`, `chore`.
 - **Areas:** for example `consensus`, `p2p`, `rpc`, `db`, `mempool`, `mining`,
-  `pruning`, `ibd`, `utxoindex`, `config`, `gdagwallet`, `gdagctl`.
+  `pruning`, `ibd`, `utxoindex`, `config`, `qdagwallet`, `qdagctl`.
 
 In the body, explain the cause of the problem, why you chose this fix, and what you
 deliberately left alone. Wrap lines at about 80 columns.

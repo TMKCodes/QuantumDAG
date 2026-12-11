@@ -5,7 +5,7 @@
 package appmessage
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MsgTransactionNotFound defines a quantumdag TransactionNotFound message which is sent in response to

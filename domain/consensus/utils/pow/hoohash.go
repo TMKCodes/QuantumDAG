@@ -4,8 +4,8 @@ import (
 	"math"
 	"math/bits"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
 )
 
 // HoohashV2 is the only proof-of-work algorithm, for every block version. It is a port of
@@ -19,7 +19,7 @@ import (
 //     the platform.
 //  2. The final pass folds all 64 bits of every product into the hash. v1.1.0 used only the low byte
 //     of each product's integer part, so a miner could approximate FP64 with low-precision fixed
-//     point and still produce valid hashes (GDAG #149).
+//     point and still produce valid hashes (QDAG #149).
 //
 // Determinism rule: the Go spec lets the compiler fuse x*y+z into one FMA instruction (arm64,
 // ppc64le, s390x, riscv64 and loong64 do; amd64 does from GOAMD64=v3), which skips the rounding of

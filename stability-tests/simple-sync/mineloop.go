@@ -4,10 +4,10 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/rpc"
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/kaspanet/go-secp256k1"
 	"github.com/pkg/errors"
 )
@@ -41,7 +41,7 @@ func mineLoop(syncerRPCClient, syncedRPCClient *rpc.Client) error {
 		err = mineBlock(syncerRPCClient.Address(), miningAddr)
 		if err != nil {
 			// Ignore error and instead check that the block count changed correctly.
-			// TODO: Fix the race condition in gdagminer so it won't panic (proper shutdown handler)
+			// TODO: Fix the race condition in qdagminer so it won't panic (proper shutdown handler)
 			log.Warnf("mineBlock returned an err: %s", err)
 		}
 
@@ -142,8 +142,8 @@ func areTipsAreEqual(resultA, resultB *appmessage.GetBlockDAGInfoResponseMessage
 }
 
 func mineBlock(syncerRPCAddress string, miningAddress util.Address) error {
-	gdagMinerCmd, err := common.StartCmd("MINER",
-		"gdagminer",
+	qdagMinerCmd, err := common.StartCmd("MINER",
+		"qdagminer",
 		common.NetworkCliArgumentFromNetParams(activeConfig().NetParams()),
 		"-s", syncerRPCAddress,
 		"--mine-when-not-synced",
@@ -153,5 +153,5 @@ func mineBlock(syncerRPCAddress string, miningAddress util.Address) error {
 	if err != nil {
 		return err
 	}
-	return errors.Wrapf(gdagMinerCmd.Wait(), "error with command '%s'", gdagMinerCmd)
+	return errors.Wrapf(qdagMinerCmd.Wait(), "error with command '%s'", qdagMinerCmd)
 }

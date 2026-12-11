@@ -1,15 +1,15 @@
 package rpchandlers
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/cmd/gdagwallet/libgdagwallet"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/GDAG/v2/util"
-	"github.com/QuantumDAG/GDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/pkg/errors"
 )
 
@@ -48,7 +48,7 @@ func HandleGetWalletUTXOs(context *rpccontext.Context, _ *router.Router, request
 		return errorMessage, nil
 	}
 	if !context.Config.UTXOIndex {
-		return errorResponse("Method unavailable when gdag is run without --utxoindex")
+		return errorResponse("Method unavailable when qdag is run without --utxoindex")
 	}
 
 	getWalletUTXOsRequest := request.(*appmessage.GetWalletUTXOsRequestMessage)
@@ -113,14 +113,14 @@ func scanWalletUTXOs(params *dagconfig.Params, request *appmessage.GetWalletUTXO
 	}
 
 	result := &walletScanResult{}
-	for _, keyChain := range []uint8{libgdagwallet.ExternalKeychain, libgdagwallet.InternalKeychain} {
+	for _, keyChain := range []uint8{libqdagwallet.ExternalKeychain, libqdagwallet.InternalKeychain} {
 		for cosignerIndex := range cosignerCount {
 			scanned, err := scanWalletKeyChain(params, request, isMultisig, cosignerIndex, keyChain,
 				minimumSignatures, gapLimit, limit, lookup, result)
 			if err != nil {
 				return nil, err
 			}
-			if keyChain == libgdagwallet.ExternalKeychain {
+			if keyChain == libqdagwallet.ExternalKeychain {
 				result.scannedExternalIndexes = max(result.scannedExternalIndexes, scanned)
 			} else {
 				result.scannedInternalIndexes = max(result.scannedInternalIndexes, scanned)
@@ -146,8 +146,8 @@ func scanWalletKeyChain(params *dagconfig.Params, request *appmessage.GetWalletU
 			result.truncated = true
 			return index, nil
 		}
-		path := libgdagwallet.WalletAddressPath(isMultisig, cosignerIndex, keyChain, index)
-		addresses, err := libgdagwallet.WalletAddressesAtPath(params, request.ExtendedPublicKeys, minimumSignatures,
+		path := libqdagwallet.WalletAddressPath(isMultisig, cosignerIndex, keyChain, index)
+		addresses, err := libqdagwallet.WalletAddressesAtPath(params, request.ExtendedPublicKeys, minimumSignatures,
 			path, request.ECDSA)
 		if err != nil {
 			return 0, appmessage.RPCErrorf("Could not derive the address at %s: %s", path, err)

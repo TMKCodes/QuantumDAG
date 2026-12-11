@@ -4,12 +4,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
 	"github.com/pkg/errors"
 )
 
@@ -91,7 +91,7 @@ func (tx *deferredStopTransaction) Commit() error {
 // sets it, at the past-block deletion commit of a deferred pruning point UTXO set update run the way the app runs it
 // (UpdatePruningPointIfRequired after the insertion, the deletion commit in the background check that follows), then
 // restarts it on what is durable. The restart must finish the update, and the set must then match the pruning point's
-// commitment. Stopped after the deletion commit, nothing is left pending: QuantumDAG/GDAG#38 commits the flag clear
+// commitment. Stopped after the deletion commit, nothing is left pending: QuantumDAG/QDAG#38 commits the flag clear
 // with the deletion.
 func TestDeferredPruningPointUpdateSurvivesAStop(t *testing.T) {
 	for _, stopBefore := range []bool{true, false} {

@@ -53,7 +53,7 @@ func NewSubmitTransactionResponseMessage(transactionID string) *SubmitTransactio
 	}
 }
 
-// RPCTransaction is a gdag transaction representation meant to be
+// RPCTransaction is a qdag transaction representation meant to be
 // used over RPC
 type RPCTransaction struct {
 	Version      uint16
@@ -66,7 +66,7 @@ type RPCTransaction struct {
 	VerboseData  *RPCTransactionVerboseData
 }
 
-// RPCTransactionInput is a gdag transaction input representation
+// RPCTransactionInput is a qdag transaction input representation
 // meant to be used over RPC
 type RPCTransactionInput struct {
 	PreviousOutpoint *RPCOutpoint
@@ -76,13 +76,13 @@ type RPCTransactionInput struct {
 	VerboseData      *RPCTransactionInputVerboseData
 }
 
-// RPCScriptPublicKey is a gdag ScriptPublicKey representation
+// RPCScriptPublicKey is a qdag ScriptPublicKey representation
 type RPCScriptPublicKey struct {
 	Version uint16
 	Script  string
 }
 
-// RPCTransactionOutput is a gdag transaction output representation
+// RPCTransactionOutput is a qdag transaction output representation
 // meant to be used over RPC
 type RPCTransactionOutput struct {
 	Amount          uint64
@@ -90,14 +90,14 @@ type RPCTransactionOutput struct {
 	VerboseData     *RPCTransactionOutputVerboseData
 }
 
-// RPCOutpoint is a gdag outpoint representation meant to be used
+// RPCOutpoint is a qdag outpoint representation meant to be used
 // over RPC
 type RPCOutpoint struct {
 	TransactionID string
 	Index         uint32
 }
 
-// RPCUTXOEntry is a gdag utxo entry representation meant to be used
+// RPCUTXOEntry is a qdag utxo entry representation meant to be used
 // over RPC
 type RPCUTXOEntry struct {
 	Amount          uint64

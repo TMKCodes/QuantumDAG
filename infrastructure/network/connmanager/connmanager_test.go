@@ -4,7 +4,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 )
 
 func TestNeedsMoreOutboundPeers(t *testing.T) {

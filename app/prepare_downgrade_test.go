@@ -8,31 +8,31 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
-const prepareDowngradeChildEnv = "GDAG_TEST_PREPARE_DOWNGRADE_DIR"
+const prepareDowngradeChildEnv = "QDAG_TEST_PREPARE_DOWNGRADE_DIR"
 
-// gdag --prepare-downgrade, parsed from the command line like a real start, removes the
+// qdag --prepare-downgrade, parsed from the command line like a real start, removes the
 // pruning point UTXO journal of the active consensus, logs what it did and exits
 // without starting the node (a started node would block until interrupted).
 // Consensus integration tests cover interrupted normalization and journal recovery.
 func TestPrepareDowngradeFlag(t *testing.T) {
 	if dir := os.Getenv(prepareDowngradeChildEnv); dir != "" {
-		os.Args = []string{"gdag", "--simnet", "--appdir=" + dir, "--nodnsseed", "--profile=6061", "--prepare-downgrade"}
+		os.Args = []string{"qdag", "--simnet", "--appdir=" + dir, "--nodnsseed", "--profile=6061", "--prepare-downgrade"}
 		if err := StartApp(); err != nil {
 			os.Exit(1)
 		}
 		os.Exit(0)
 	}
-	t.Setenv("GDAG_TEST_MODE", "0")
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("QDAG_TEST_MODE", "0")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
 	dir := t.TempDir()
 	dbPath := filepath.Join(dir, dagconfig.SimnetParams.Name, defaultDataDirname)
 	marker := func() bool {
@@ -85,7 +85,7 @@ func TestPrepareDowngradeFlag(t *testing.T) {
 		return nil
 	})
 	if err != nil {
-		t.Fatalf("gdag --prepare-downgrade: %v\n%s", err, logs)
+		t.Fatalf("qdag --prepare-downgrade: %v\n%s", err, logs)
 	}
 	for _, line := range strings.Split(logs, "\n") {
 		if strings.Contains(line, "a downgrade") || strings.Contains(line, "Downgrade preparation") {

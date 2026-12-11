@@ -3,7 +3,7 @@ package model
 import (
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // PruningStore represents a store for the current pruning state

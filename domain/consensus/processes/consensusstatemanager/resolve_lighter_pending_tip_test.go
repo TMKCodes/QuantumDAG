@@ -4,13 +4,13 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 // TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip pins that ResolveVirtual does not move virtual to a
@@ -33,7 +33,7 @@ func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip(t *testing.
 		"case this test is about never happened")
 }
 
-// TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain is GDAG-211: the same
+// TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain is QDAG-211: the same
 // scenario as TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip, but with the lighter
 // chain short enough to resolve in a single pass (maxBlocksToResolve=0, i.e. unlimited), which is the
 // common case in practice - most IBD rounds end with only a small unverified backlog. The overcome

@@ -1,6 +1,6 @@
 package model
 
-import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
 // ReachabilityDataStore represents a store of ReachabilityData
 type ReachabilityDataStore interface {

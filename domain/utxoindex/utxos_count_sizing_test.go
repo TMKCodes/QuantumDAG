@@ -4,14 +4,14 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/GDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
-// TestUTXOsSizesFromTheMaintainedCountNotAScan is GDAG-214: UTXOs used to size its buffer with a
+// TestUTXOsSizesFromTheMaintainedCountNotAScan is QDAG-214: UTXOs used to size its buffer with a
 // dedicated cursor scan that only counted entries, immediately followed by the real fill scan over
 // the same cursor - doubling the cost of every unlimited (limit=0) call. applyUTXOCountDeltas already
 // maintains an exact per-script count in the same commit as the entries themselves, specifically so a

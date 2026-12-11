@@ -1,14 +1,14 @@
 package rpchandlers
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // HandleGetFeeEstimate handles the respectively named RPC command.
 func HandleGetFeeEstimate(context *rpccontext.Context, _ *router.Router, _ appmessage.Message) (appmessage.Message, error) {
-	// GDAG's config min relay fee is expressed as sompi per kB.
+	// QDAG's config min relay fee is expressed as sompi per kB.
 	// A good baseline feerate (sompi/gram) is therefore minRelay / 1000.
 	feerateSompiPerGram := float64(context.Config.MinRelayTxFee) / 1000.0
 

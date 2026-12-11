@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 // The DB wrapper stalls
@@ -65,8 +65,8 @@ func (tx *pp42WriteTx) Delete(k *database.Key) error { tx.db.pause(k); return tx
 func TestPP42DestinationWriteAllowsForeground(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
 		cfg.DisableDifficultyAdjustment = true
-		t.Setenv("GDAG_TEST_MODE", "0")
-		t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
+		t.Setenv("QDAG_TEST_MODE", "0")
+		t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
 		raw, e := pebble.OpenPebbleDB(t.TempDir(), 8)
 		if e != nil {
 			t.Fatal(e)

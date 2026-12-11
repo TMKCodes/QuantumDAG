@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_IbdBlock) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_IbdBlock) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_IbdBlock is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_IbdBlock is nil")
 	}
 	msgBlock, err := x.IbdBlock.toAppMessage()
 	if err != nil {
@@ -16,9 +16,9 @@ func (x *GDAGMessage_IbdBlock) toAppMessage() (appmessage.Message, error) {
 	return &appmessage.MsgIBDBlock{MsgBlock: msgBlock}, nil
 }
 
-func (x *GDAGMessage_IbdBlock) fromAppMessage(msgIBDBlock *appmessage.MsgIBDBlock) error {
+func (x *QDAGMessage_IbdBlock) fromAppMessage(msgIBDBlock *appmessage.MsgIBDBlock) error {
 	if x == nil {
-		return errors.Wrapf(errorNil, "GDAGMessage_IbdBlock is nil")
+		return errors.Wrapf(errorNil, "QDAGMessage_IbdBlock is nil")
 	}
 	if msgIBDBlock == nil {
 		return errors.Wrapf(errorNil, "msgIBDBlock is nil")

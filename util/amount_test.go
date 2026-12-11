@@ -8,8 +8,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
 func TestAmountCreation(t *testing.T) {
@@ -116,11 +116,11 @@ func TestAmountUnitConversions(t *testing.T) {
 			s:         "444.333222111 kHSAT",
 		},
 		{
-			name:      "GDAG",
+			name:      "QDAG",
 			amount:    util.Amount(44433322211100),
 			unit:      util.AmountHSAT,
 			converted: 444333.22211100,
-			s:         "444333.222111 GDAG",
+			s:         "444333.222111 QDAG",
 		},
 		{
 			name:      "mHSAT",
@@ -148,7 +148,7 @@ func TestAmountUnitConversions(t *testing.T) {
 			amount:    util.Amount(44433322211100),
 			unit:      util.AmountUnit(-1),
 			converted: 4443332.2211100,
-			s:         "4443332.22111 1e-1 GDAG",
+			s:         "4443332.22111 1e-1 QDAG",
 		},
 	}
 
@@ -189,16 +189,16 @@ func TestAmountMulF64(t *testing.T) {
 		res  util.Amount
 	}{
 		{
-			name: "Multiply 0.1 GDAG by 2",
-			amt:  util.Amount(100e5), // 0.1 GDAG
+			name: "Multiply 0.1 QDAG by 2",
+			amt:  util.Amount(100e5), // 0.1 QDAG
 			mul:  2,
-			res:  util.Amount(200e5), // 0.2 GDAG
+			res:  util.Amount(200e5), // 0.2 QDAG
 		},
 		{
-			name: "Multiply 0.2 GDAG by 0.02",
-			amt:  util.Amount(200e5), // 0.2 GDAG
+			name: "Multiply 0.2 QDAG by 0.02",
+			amt:  util.Amount(200e5), // 0.2 QDAG
 			mul:  1.02,
-			res:  util.Amount(204e5), // 0.204 GDAG
+			res:  util.Amount(204e5), // 0.204 QDAG
 		},
 		{
 			name: "Round down",
@@ -214,9 +214,9 @@ func TestAmountMulF64(t *testing.T) {
 		},
 		{
 			name: "Multiply by 0.",
-			amt:  util.Amount(1e8), // 1 GDAG
+			amt:  util.Amount(1e8), // 1 QDAG
 			mul:  0,
-			res:  util.Amount(0), // 0 GDAG
+			res:  util.Amount(0), // 0 QDAG
 		},
 		{
 			name: "Multiply 1 by 0.5.",

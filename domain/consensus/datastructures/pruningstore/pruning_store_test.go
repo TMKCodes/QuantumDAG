@@ -3,9 +3,9 @@ package pruningstore
 import (
 	"testing"
 
-	consensusdb "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	consensusdb "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 )
 
 func TestPruningStoreCandidateAndPruningPointProgression(t *testing.T) {

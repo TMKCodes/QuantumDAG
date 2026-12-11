@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // TestBlockLevelConcurrentCalls guards the lazy block level cache against data

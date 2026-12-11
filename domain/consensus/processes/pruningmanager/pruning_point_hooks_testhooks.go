@@ -2,7 +2,7 @@
 
 package pruningmanager
 
-import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 
 type pruningJournalHooks struct{ hook func(string) }
 

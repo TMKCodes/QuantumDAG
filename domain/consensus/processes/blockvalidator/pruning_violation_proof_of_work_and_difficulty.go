@@ -3,13 +3,13 @@ package blockvalidator
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/pow"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/virtual"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/virtual"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -79,7 +79,7 @@ func (v *blockValidator) ValidatePruningPointViolationAndProofOfWorkAndDifficult
 	}
 
 	// Stage the DAA window and check that the difficulty the header claims is the one this node
-	// computes (GDAG-007): proof of work is checked against the header's own bits, so without this a
+	// computes (QDAG-007): proof of work is checked against the header's own bits, so without this a
 	// miner could claim a difficulty the rest of the network never agreed on.
 	expectedBits, err := v.difficultyManager.StageDAADataAndReturnRequiredDifficulty(
 		stagingArea, blockHash, isBlockWithTrustedData)
@@ -97,7 +97,7 @@ func (v *blockValidator) ValidatePruningPointViolationAndProofOfWorkAndDifficult
 	return nil
 }
 
-// checkHeaderBits enforces GDAG-007: a header's bits must equal the difficulty this node computes for
+// checkHeaderBits enforces QDAG-007: a header's bits must equal the difficulty this node computes for
 // it. Blocks with trusted data are not checked: part of their DAA window came from the peer.
 func (v *blockValidator) checkHeaderBits(blockHash *externalapi.DomainHash, header externalapi.BlockHeader,
 	expectedBits uint32,

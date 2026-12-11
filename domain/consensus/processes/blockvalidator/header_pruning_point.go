@@ -1,14 +1,14 @@
 package blockvalidator
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/pkg/errors"
 )
 
 // validateHeaderPruningPoint checks that the header's pruning point is the one this node expects for
-// it from its selected parent - the same value the block builder writes into a template. GDAG-001:
+// it from its selected parent - the same value the block builder writes into a template. QDAG-001:
 // without it nothing cross-checks the pruning point a header claims, which is half of why two nodes
 // with identical blocks could choose different pruning points.
 func (v *blockValidator) validateHeaderPruningPoint(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,

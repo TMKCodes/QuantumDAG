@@ -1,10 +1,10 @@
 package consensus
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 func (tc *testConsensus) DatabaseContext() model.DBManager {
@@ -155,7 +155,7 @@ func (tc *testConsensus) Consensus() externalapi.Consensus {
 // shape validateAndInsertBlockWithTrustedData leaves a pruning point in: GHOSTDAG selected parent
 // replaced by the virtual-genesis marker, and the real window present only as trusted data.
 //
-// Test-only. Nothing in production needs this store from outside consensus, and GDAG-204 could not be
+// Test-only. Nothing in production needs this store from outside consensus, and QDAG-204 could not be
 // regression-tested without it.
 func (tc *testConsensus) BlocksWithTrustedDataDAAWindowStore() model.BlocksWithTrustedDataDAAWindowStore {
 	return tc.blocksWithTrustedDataDAAWindowStore

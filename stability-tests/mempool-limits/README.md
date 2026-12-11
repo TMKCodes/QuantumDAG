@@ -7,7 +7,7 @@ This tool:
 
 ## Running
 
-1. `go install` gdag and mempool-limits.
+1. `go install` qdag and mempool-limits.
 2. `cd run`
 3. `./run.sh`
 

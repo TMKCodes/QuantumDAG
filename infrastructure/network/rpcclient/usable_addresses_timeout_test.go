@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 
 // TestGetUsableAddressesTimesOut pins that GetUsableAddresses gives up after the client's timeout when the
-// node does not answer. It waited without a timeout, and gdagwallet makes the call while holding its server
+// node does not answer. It waited without a timeout, and qdagwallet makes the call while holding its server
 // lock, so a stalled node hung the wallet's sync loop and every wallet RPC that needed the lock.
 func TestGetUsableAddressesTimesOut(t *testing.T) {
 	// This server answers GetInfo, so the client connects, and ignores GetUsableAddresses.

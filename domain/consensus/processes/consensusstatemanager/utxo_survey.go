@@ -7,13 +7,13 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxosurvey"
 	"github.com/pkg/errors"
 )
 
@@ -48,7 +48,7 @@ type surveyMissingOutpoint struct {
 	spentBy  string
 }
 
-// newBlockSurvey returns a survey for one block, or nil when GDAG_UTXO_SURVEY is unset or the
+// newBlockSurvey returns a survey for one block, or nil when QDAG_UTXO_SURVEY is unset or the
 // record cap has been reached - in which case every method below is a no-op and no work is done.
 func newBlockSurvey(stage string) *blockSurvey {
 	if !utxosurvey.Enabled() {
@@ -232,7 +232,7 @@ func (csm *consensusStateManager) recordBlockSurvey(stagingArea *model.StagingAr
 	}
 
 	// Recomputing the parent's multiset from the actual UTXO set is an O(UTXO-set) scan - minutes on
-	// a mature chain - so it is rationed by GDAG_UTXO_SURVEY_DEEP rather than run per failing block.
+	// a mature chain - so it is rationed by QDAG_UTXO_SURVEY_DEEP rather than run per failing block.
 	// It is the check that separates "the parent's stored multiset drifted from its own UTXO set"
 	// from "the parent's set is right and this block's arithmetic is wrong".
 	if selectedParentPastUTXO != nil && utxosurvey.TakeDeepBudget() {

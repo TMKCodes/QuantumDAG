@@ -11,17 +11,17 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	pb2 "github.com/QuantumDAG/GDAG/v2/infrastructure/network/dnsseed/pb"
-	"github.com/QuantumDAG/GDAG/v2/util/random"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	pb2 "github.com/QuantumDAG/QDAG/v2/infrastructure/network/dnsseed/pb"
+	"github.com/QuantumDAG/QDAG/v2/util/random"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	"github.com/QuantumDAG/GDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 const (

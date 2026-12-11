@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -30,13 +30,13 @@ func (s *overlapDetectingStream) enterSendFamily() {
 	s.busy.Store(false)
 }
 
-func (s *overlapDetectingStream) Send(*protowire.GDAGMessage) error {
+func (s *overlapDetectingStream) Send(*protowire.QDAGMessage) error {
 	s.enterSendFamily()
 	return nil
 }
 
-func (s *overlapDetectingStream) Recv() (*protowire.GDAGMessage, error) {
-	return &protowire.GDAGMessage{}, nil
+func (s *overlapDetectingStream) Recv() (*protowire.QDAGMessage, error) {
+	return &protowire.QDAGMessage{}, nil
 }
 
 func (s *overlapDetectingStream) CloseSend() error {
@@ -50,7 +50,7 @@ func (s *overlapDetectingStream) Context() context.Context     { return context.
 func (s *overlapDetectingStream) SendMsg(interface{}) error    { return nil }
 func (s *overlapDetectingStream) RecvMsg(interface{}) error    { return nil }
 
-// TestPostAndDisconnectNeverOverlapOnTheUnderlyingStream is GDAG-213's regression test.
+// TestPostAndDisconnectNeverOverlapOnTheUnderlyingStream is QDAG-213's regression test.
 //
 // Post and Disconnect both reach into the same underlying gRPC stream (Send and CloseSend
 // respectively). Before this fix, Disconnect held closeSendMutex around CloseSend but Post (and
@@ -70,7 +70,7 @@ func TestPostAndDisconnectNeverOverlapOnTheUnderlyingStream(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			_, _ = client.Post(&protowire.GDAGMessage{})
+			_, _ = client.Post(&protowire.QDAGMessage{})
 		}
 	}()
 	go func() {

@@ -51,7 +51,7 @@ type assetFetcher func(ctx context.Context, url, destPath string) (string, error
 
 // ReleaseVerifier decides whether a downloaded release archive may be installed.
 //
-// The rule it enforces is GDAG-162's: no unsigned archive installs. An archive is installable only
+// The rule it enforces is QDAG-162's: no unsigned archive installs. An archive is installable only
 // when its SHA-256 appears in a checksum list that carries a valid ed25519 signature from the
 // pinned key. Everything else - no key configured, no checksum asset, no signature asset, a bad
 // signature, a checksum that does not match, an asset name absent from the list - is a refusal.
@@ -211,7 +211,7 @@ func readSignature(path string) ([]byte, error) {
 
 // checksumForAsset finds assetName's SHA-256 in a sha256sum-style list ("<hex>  <name>" per line).
 //
-// The name is compared on its base only. Some release tooling writes "./GDAG-v1-linux-amd64.zip"
+// The name is compared on its base only. Some release tooling writes "./QDAG-v1-linux-amd64.zip"
 // or a path prefix, and treating that as a different file would reject a correctly signed release.
 func checksumForAsset(checksumList []byte, assetName string) (string, error) {
 	wanted := strings.ToLower(filepath.Base(assetName))

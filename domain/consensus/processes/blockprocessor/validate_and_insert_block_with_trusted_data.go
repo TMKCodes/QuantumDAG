@@ -3,10 +3,10 @@ package blockprocessor
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
 func (bp *blockProcessor) validateAndInsertBlockWithTrustedData(stagingArea *model.StagingArea,
@@ -51,11 +51,11 @@ func (bp *blockProcessor) validateAndInsertBlockWithTrustedData(stagingArea *mod
 //
 // Those blocks are pruning point proof headers, and ApplyPruningPointProof colored them over the
 // proof's partial DAG with the blue score and blue work written in their headers. Nothing validates
-// those header values (GDAG-006), and mainnet headers do misstate them, so the parents the proof
+// those header values (QDAG-006), and mainnet headers do misstate them, so the parents the proof
 // coloring selected and the merge sets it built can differ from the syncer's. Coloring the headers
 // above the imported pruning point walks down exactly these blocks - the trusted block's selected
 // chain, K+1 deep, which is what the syncer sends GHOSTDAG data for - so a node that kept the
-// proof-derived data could color those headers differently from the syncer (GDAG-196).
+// proof-derived data could color those headers differently from the syncer (QDAG-196).
 //
 // Blocks this node has no GHOSTDAG data for are left alone, and references to blocks it cannot
 // color with are dropped the same way they are for the trusted block itself.
@@ -149,7 +149,7 @@ func (bp *blockProcessor) ghostdagDataWithoutPrunedBlocks(stagingArea *model.Sta
 // A header-only block is NOT pruned. Every header the pruning point proof delivers is header-only,
 // and those headers carry the GHOSTDAG data ApplyPruningPointProof computed for them, including the
 // pruning point's real selected parent and the blocks it merges. Counting them as pruned (as this
-// function did from 7b4a9248b until GDAG-196's root cause was found) gave the imported pruning point
+// function did from 7b4a9248b until QDAG-196's root cause was found) gave the imported pruning point
 // and its anticone virtual genesis as selected parent and emptied their merge sets. GHOSTDAG's blue
 // candidate walk then stopped at the pruning point, undercounted anticones and colored blocks blue
 // that every other node colors red. The syncing node's blue work above the pruning point came out

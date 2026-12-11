@@ -1,27 +1,27 @@
 #!/bin/bash
 
-APPDIR=/tmp/gdag-temp
-GDAG_RPC_PORT=29587
+APPDIR=/tmp/qdag-temp
+QDAG_RPC_PORT=29587
 
 rm -rf "${APPDIR}"
 
-GDAG --simnet --appdir="${APPDIR}" --rpclisten=0.0.0.0:"${GDAG_RPC_PORT}" --profile=6061 &
-GDAG_PID=$!
+QDAG --simnet --appdir="${APPDIR}" --rpclisten=0.0.0.0:"${QDAG_RPC_PORT}" --profile=6061 &
+QDAG_PID=$!
 
 sleep 1
 
-RUN_STABILITY_TESTS=true go test ../ -v -timeout 86400s -- --rpc-address=127.0.0.1:"${GDAG_RPC_PORT}" --profile=7000
+RUN_STABILITY_TESTS=true go test ../ -v -timeout 86400s -- --rpc-address=127.0.0.1:"${QDAG_RPC_PORT}" --profile=7000
 TEST_EXIT_CODE=$?
 
-kill $GDAG_PID
+kill $QDAG_PID
 
-wait $GDAG_PID
-GDAG_EXIT_CODE=$?
+wait $QDAG_PID
+QDAG_EXIT_CODE=$?
 
 echo "Exit code: $TEST_EXIT_CODE"
-echo "GDAG exit code: $GDAG_EXIT_CODE"
+echo "QDAG exit code: $QDAG_EXIT_CODE"
 
-if [ $TEST_EXIT_CODE -eq 0 ] && [ $GDAG_EXIT_CODE -eq 0 ]; then
+if [ $TEST_EXIT_CODE -eq 0 ] && [ $QDAG_EXIT_CODE -eq 0 ]; then
   echo "mempool-limits test: PASSED"
   exit 0
 fi

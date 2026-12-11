@@ -3,8 +3,8 @@ package utxo
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 // TestAddTransactionAtomicity ensures that when AddTransaction fails partway through - here on a
@@ -97,7 +97,7 @@ func TestAddOutputsSpendingResolvedInputsKeepsOutputsWhenAnInputIsAbsent(t *test
 
 // TestCollisionOnDifferentCoinDoesNotLoseIt covers both directions of the (outpoint, BlockDAAScore)
 // collision that put six coins into a mainnet node's UTXO set that its own acceptance history says
-// were never created, and left out one 629,814 GDAG output that it says was. containsWithDAAScore
+// were never created, and left out one 629,814 QDAG output that it says was. containsWithDAAScore
 // matches on outpoint and DAA score alone, so two entries can satisfy it and still be different
 // coins; cancelling them against each other silently loses one, permanently, once the diff reaches
 // the materialised UTXO set.
@@ -112,7 +112,7 @@ func TestCollisionOnDifferentCoinDoesNotLoseIt(t *testing.T) {
 		pendingRemoval := NewUTXOEntry(500, scriptA, false, daaScore)
 		diff.toRemove.add(outpoint0, pendingRemoval)
 
-		// Non-coinbase on purpose: the 629,814 GDAG output actually lost on mainnet was not a coinbase,
+		// Non-coinbase on purpose: the 629,814 QDAG output actually lost on mainnet was not a coinbase,
 		// and the pre-existing handling of this collision only covered coinbases.
 		created := NewUTXOEntry(1000, scriptB, false, daaScore)
 		if err := diff.addEntry(outpoint0, created); err != nil {

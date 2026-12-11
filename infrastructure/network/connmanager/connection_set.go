@@ -1,7 +1,7 @@
 package connmanager
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 )
 
 type connectionSet map[string]*netadapter.NetConnection

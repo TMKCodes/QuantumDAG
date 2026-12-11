@@ -1,6 +1,6 @@
 package appmessage
 
-import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 
 // MsgPruningPointUTXOSetChunk represents a quantumdag PruningPointUTXOSetChunk message
 type MsgPruningPointUTXOSetChunk struct {

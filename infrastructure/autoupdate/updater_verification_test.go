@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
 )
 
 // newTestUpdater builds an Updater without touching the network or the running binary's directory.
@@ -24,7 +24,7 @@ func newTestUpdater(t *testing.T, cfg *Config) *Updater {
 	return updater
 }
 
-// TestInstallUpdateRefusesAnArchiveThatWasNeverVerified pins GDAG-162's last line of defence.
+// TestInstallUpdateRefusesAnArchiveThatWasNeverVerified pins QDAG-162's last line of defence.
 //
 // downloadUpdate already refuses to record an unverified archive, but InstallUpdate is exported and
 // can be driven directly, so installUpdate must not trust downloadedBinaryPath on its own. The
@@ -36,7 +36,7 @@ func TestInstallUpdateRefusesAnArchiveThatWasNeverVerified(t *testing.T) {
 	cfg.AutoDownload = true
 	updater := newTestUpdater(t, cfg)
 
-	archivePath := filepath.Join(t.TempDir(), "GDAG-v9.9.9-linux-amd64.tar.gz")
+	archivePath := filepath.Join(t.TempDir(), "QDAG-v9.9.9-linux-amd64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("unverified payload"), 0644); err != nil {
 		t.Fatalf("writing archive: %+v", err)
 	}
@@ -118,13 +118,13 @@ func TestVerifyDownloadedArchiveRefusesWhenTheKeyIsMalformed(t *testing.T) {
 		t.Fatal("a malformed release key was accepted at construction")
 	}
 
-	archivePath := filepath.Join(t.TempDir(), "GDAG-v9.9.9-linux-amd64.tar.gz")
+	archivePath := filepath.Join(t.TempDir(), "QDAG-v9.9.9-linux-amd64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("payload"), 0644); err != nil {
 		t.Fatalf("writing archive: %+v", err)
 	}
 
 	err := updater.verifyDownloadedArchive(&GitHubRelease{TagName: "v9.9.9"},
-		"GDAG-v9.9.9-linux-amd64.tar.gz", archivePath)
+		"QDAG-v9.9.9-linux-amd64.tar.gz", archivePath)
 	if err == nil {
 		t.Fatal("verifyDownloadedArchive passed although the configured key is unusable")
 	}
@@ -133,7 +133,7 @@ func TestVerifyDownloadedArchiveRefusesWhenTheKeyIsMalformed(t *testing.T) {
 	}
 }
 
-// TestInstallUpdateDoesNotLeakAWaitGroupCount is GDAG-231.
+// TestInstallUpdateDoesNotLeakAWaitGroupCount is QDAG-231.
 //
 // InstallUpdate did u.wg.Add(1) and started installUpdate, which never called Done, so a single
 // InstallUpdate left the counter permanently above zero and Stop's wg.Wait blocked forever - the
@@ -172,9 +172,9 @@ func TestInstallUpdateDoesNotLeakAWaitGroupCount(t *testing.T) {
 	}
 }
 
-// TestRestartNodeRequestsShutdownInsteadOfExiting is GDAG-164.
+// TestRestartNodeRequestsShutdownInsteadOfExiting is QDAG-164.
 //
-// RestartNode used to exec a second gdag and then call os.Exit(0): the replacement raced the
+// RestartNode used to exec a second qdag and then call os.Exit(0): the replacement raced the
 // incumbent for a datadir that was still open, and os.Exit skipped app.main's deferred
 // componentManager.Stop and databaseContext.Close entirely.
 //

@@ -3,8 +3,8 @@ package protocol
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // TestRouterInitializedAfterCloseDoesNotPanic pins that a router whose flows goroutine starts after the

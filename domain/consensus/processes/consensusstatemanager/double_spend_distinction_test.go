@@ -3,9 +3,9 @@ package consensusstatemanager
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxosurvey"
 	"github.com/pkg/errors"
 )
 
@@ -94,7 +94,7 @@ func TestAcceptDespiteMissingInputsOnlyOnAnOffsetChain(t *testing.T) {
 // DAG produces constantly - was recorded identically to one this node could not accept because it
 // lacked a coin, and a survey read 82% of absent coins as self-inflicted damage on that basis.
 func TestRejectionReasonNamesADoubleSpend(t *testing.T) {
-	t.Setenv("GDAG_UTXO_SURVEY", "/dev/null")
+	t.Setenv("QDAG_UTXO_SURVEY", "/dev/null")
 	utxosurveyReset(t)
 
 	spent := outpoint(3, 0)

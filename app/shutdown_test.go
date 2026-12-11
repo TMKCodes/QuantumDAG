@@ -9,14 +9,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/app/rpc"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 	"github.com/pkg/errors"
 )
 
-const shutdownTestChildEnv = "GDAG_TEST_SHUTDOWN_CHILD"
+const shutdownTestChildEnv = "QDAG_TEST_SHUTDOWN_CHILD"
 
 // closeRecordingDatabase stands in for the node's database; only Close is used.
 type closeRecordingDatabase struct{ database.Database }
@@ -28,7 +28,7 @@ func (closeRecordingDatabase) Close() error {
 
 // TestShutdownTimeoutDoesNotCloseDatabase pins that the database is not closed under goroutines that
 // may still use it. Both shutdown timeouts used to fall through to the database Close deferred in
-// gdagApp.main: app.go's outer timeout logged and returned while ComponentManager.Stop kept running, and
+// qdagApp.main: app.go's outer timeout logged and returned while ComponentManager.Stop kept running, and
 // Stop itself returned normally when the consensus events handler outlived its drain timeout. A flow
 // or the handler then hit "pebble: closed", panicked and exited with status 1 during the close.
 // Each case runs in a subprocess because a timeout now exits the process.
@@ -78,7 +78,7 @@ func runShutdownTestChild(mode string) {
 		panic("unknown mode " + mode)
 	}
 
-	// The order of gdagApp.main: the database Close is deferred before the components are stopped.
+	// The order of qdagApp.main: the database Close is deferred before the components are stopped.
 	defer closeRecordingDatabase{}.Close()
 	stopComponents(stop, time.Second)
 }

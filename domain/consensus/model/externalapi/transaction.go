@@ -297,7 +297,7 @@ func NewDomainOutpoint(id *DomainTransactionID, index uint32) *DomainOutpoint {
 	}
 }
 
-// ScriptPublicKey represents a GDAG ScriptPublicKey
+// ScriptPublicKey represents a QDAG ScriptPublicKey
 type ScriptPublicKey struct {
 	Script  []byte
 	Version uint16
@@ -341,7 +341,7 @@ func NewScriptPublicKeyFromString(scriptPublicKeyString string) *ScriptPublicKey
 	return &ScriptPublicKey{Script: script, Version: version}
 }
 
-// DomainTransactionOutput represents a GDAG transaction output
+// DomainTransactionOutput represents a QDAG transaction output
 type DomainTransactionOutput struct {
 	Value           uint64
 	ScriptPublicKey *ScriptPublicKey

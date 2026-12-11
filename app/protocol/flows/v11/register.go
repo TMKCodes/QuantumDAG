@@ -1,17 +1,17 @@
 package v11
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flowcontext"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/addressexchange"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/blockrelay"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/ping"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/rejects"
-	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/transactionrelay"
-	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
-	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flowcontext"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/addressexchange"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/blockrelay"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/ping"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/rejects"
+	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/transactionrelay"
+	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
 type protocolManager interface {

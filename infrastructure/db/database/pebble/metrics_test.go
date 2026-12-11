@@ -9,17 +9,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/cockroachdb/pebble/v2"
 )
 
 func clearOptionsEnv(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{
-		"GDAG_BLOOM_FILTER_LEVEL", "GDAG_MEMTABLE_SIZE_MB", "GDAG_MEMTABLE_STOP_THRESHOLD",
-		"GDAG_PEBBLE_CACHE_MB", "GDAG_PEBBLE_MAX_OPEN_FILES", "GDAG_L0_COMPACTION_THRESHOLD",
-		"GDAG_L0_STOP_WRITES_THRESHOLD", "GDAG_L0_COMPACTION_FILE_THRESHOLD",
-		"GDAG_PEBBLE_DISABLE_WAL", "GDAG_TEST_MODE", "GDAG_PEBBLE_LOG_EVENTS",
+		"QDAG_BLOOM_FILTER_LEVEL", "QDAG_MEMTABLE_SIZE_MB", "QDAG_MEMTABLE_STOP_THRESHOLD",
+		"QDAG_PEBBLE_CACHE_MB", "QDAG_PEBBLE_MAX_OPEN_FILES", "QDAG_L0_COMPACTION_THRESHOLD",
+		"QDAG_L0_STOP_WRITES_THRESHOLD", "QDAG_L0_COMPACTION_FILE_THRESHOLD",
+		"QDAG_PEBBLE_DISABLE_WAL", "QDAG_TEST_MODE", "QDAG_PEBBLE_LOG_EVENTS",
 	} {
 		t.Setenv(name, "")
 	}
@@ -40,7 +40,7 @@ func TestOpenLogsEffectiveOptions(t *testing.T) {
 				t.Fatal(err)
 			}
 			oldLog := log
-			log = backend.Logger("GDAGB")
+			log = backend.Logger("QDAGB")
 			log.SetLevel(logger.LevelInfo)
 			if err := backend.Run(); err != nil {
 				t.Fatal(err)
@@ -85,11 +85,11 @@ func (nopLogCloser) Close() error { return nil }
 func TestEffectiveOptionsOverrides(t *testing.T) {
 	clearOptionsEnv(t)
 	for name, value := range map[string]string{
-		"GDAG_BLOOM_FILTER_LEVEL": "15", "GDAG_MEMTABLE_SIZE_MB": "32",
-		"GDAG_MEMTABLE_STOP_THRESHOLD": "3", "GDAG_PEBBLE_CACHE_MB": "512",
-		"GDAG_PEBBLE_MAX_OPEN_FILES": "128", "GDAG_L0_COMPACTION_THRESHOLD": "7",
-		"GDAG_L0_STOP_WRITES_THRESHOLD": "20", "GDAG_L0_COMPACTION_FILE_THRESHOLD": "5",
-		"GDAG_PEBBLE_DISABLE_WAL": "true",
+		"QDAG_BLOOM_FILTER_LEVEL": "15", "QDAG_MEMTABLE_SIZE_MB": "32",
+		"QDAG_MEMTABLE_STOP_THRESHOLD": "3", "QDAG_PEBBLE_CACHE_MB": "512",
+		"QDAG_PEBBLE_MAX_OPEN_FILES": "128", "QDAG_L0_COMPACTION_THRESHOLD": "7",
+		"QDAG_L0_STOP_WRITES_THRESHOLD": "20", "QDAG_L0_COMPACTION_FILE_THRESHOLD": "5",
+		"QDAG_PEBBLE_DISABLE_WAL": "true",
 	} {
 		t.Setenv(name, value)
 	}

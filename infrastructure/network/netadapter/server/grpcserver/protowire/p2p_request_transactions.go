@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *GDAGMessage_RequestTransactions) toAppMessage() (appmessage.Message, error) {
+func (x *QDAGMessage_RequestTransactions) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "GDAGMessage_RequestTransactions is nil")
+		return nil, errors.Wrapf(errorNil, "QDAGMessage_RequestTransactions is nil")
 	}
 	return x.RequestTransactions.toAppMessage()
 }
@@ -27,7 +27,7 @@ func (x *RequestTransactionsMessage) toAppMessage() (appmessage.Message, error) 
 	return &appmessage.MsgRequestTransactions{IDs: ids}, nil
 }
 
-func (x *GDAGMessage_RequestTransactions) fromAppMessage(msgGetTransactions *appmessage.MsgRequestTransactions) error {
+func (x *QDAGMessage_RequestTransactions) fromAppMessage(msgGetTransactions *appmessage.MsgRequestTransactions) error {
 	if len(msgGetTransactions.IDs) > appmessage.MaxInvPerRequestTransactionsMsg {
 		return errors.Errorf("too many hashes for message "+
 			"[count %d, max %d]", len(x.RequestTransactions.Ids), appmessage.MaxInvPerRequestTransactionsMsg)

@@ -3,7 +3,7 @@ package protowire
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 )
 
 // TestTransactionStatusRoundTrips is the guard on the conversion that was a raw numeric cast between
@@ -60,7 +60,7 @@ func TestOrphanIsNotReportedAsAccepted(t *testing.T) {
 // that as a hash failed, so a client could not read any status but accepted, confirmed or invalid.
 func TestStatusWithoutAcceptingBlockDecodes(t *testing.T) {
 	sent := appmessage.NewGetTransactionStatusResponseMessage(appmessage.TransactionStatusNotFound, nil, 0)
-	wire := &GDAGMessage_GetTransactionStatusResponse{}
+	wire := &QDAGMessage_GetTransactionStatusResponse{}
 	if err := wire.fromAppMessage(sent); err != nil {
 		t.Fatalf("fromAppMessage: %+v", err)
 	}

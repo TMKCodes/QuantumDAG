@@ -3,7 +3,7 @@ package lrucache
 import (
 	"sync"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // ConcurrentLRUCache is an LRUCache whose methods take a mutex, for the caches a goroutine

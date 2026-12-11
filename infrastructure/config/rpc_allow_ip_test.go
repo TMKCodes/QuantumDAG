@@ -57,7 +57,7 @@ func TestRPCAllowIPFlagAndINIParsing(t *testing.T) {
 	t.Run("ini file", func(t *testing.T) {
 		cfgFlags := defaultFlags()
 		parser := newConfigParser(cfgFlags, flags.None)
-		path := filepath.Join(t.TempDir(), "gdag.conf")
+		path := filepath.Join(t.TempDir(), "qdag.conf")
 		if err := os.WriteFile(path, []byte("[Application Options]\nrpcallowip=192.0.2.0/24, 198.51.100.7\n"), 0o600); err != nil {
 			t.Fatalf("WriteFile: %v", err)
 		}

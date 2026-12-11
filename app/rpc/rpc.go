@@ -3,12 +3,12 @@ package rpc
 import (
 	"sync"
 
-	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpchandlers"
-	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpcstats"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpchandlers"
+	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpcstats"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 

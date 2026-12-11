@@ -6,15 +6,15 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 )
 
 // verifySelectedParentDiff makes diffFromSelectedParentPast check every diff it computes from a
 // block's changes against the full DiffFrom it replaces, and use DiffFrom's answer on any
 // difference. On by default while the new computation is being proven on real chains;
-// GDAG_VERIFY_SELECTED_PARENT_DIFF=0 turns the check off, and with it the cost it exists to remove.
-var verifySelectedParentDiff = os.Getenv("GDAG_VERIFY_SELECTED_PARENT_DIFF") != "0"
+// QDAG_VERIFY_SELECTED_PARENT_DIFF=0 turns the check off, and with it the cost it exists to remove.
+var verifySelectedParentDiff = os.Getenv("QDAG_VERIFY_SELECTED_PARENT_DIFF") != "0"
 
 var selectedParentDiffStats struct {
 	verified   atomic.Uint64

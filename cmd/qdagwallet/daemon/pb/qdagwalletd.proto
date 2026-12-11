@@ -1,0 +1,204 @@
+syntax = "proto3";
+
+option go_package = "github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb";
+package qdagwalletd;
+
+service qdagwalletd {
+  rpc GetBalance (GetBalanceRequest) returns (GetBalanceResponse) {}
+  rpc GetExternalSpendableUTXOs (GetExternalSpendableUTXOsRequest) returns (GetExternalSpendableUTXOsResponse) {}
+  // GetUTXOs lists the coins on every address the daemon tracks, each with the path its address is derived at.
+  rpc GetUTXOs (GetUTXOsRequest) returns (GetUTXOsResponse) {}
+  rpc CreateUnsignedTransactions (CreateUnsignedTransactionsRequest) returns (CreateUnsignedTransactionsResponse) {}
+  rpc ShowAddresses (ShowAddressesRequest) returns (ShowAddressesResponse) {}
+  rpc NewAddress (NewAddressRequest) returns (NewAddressResponse) {}
+  rpc Shutdown (ShutdownRequest) returns (ShutdownResponse) {}
+  rpc Broadcast (BroadcastRequest) returns (BroadcastResponse) {}
+  // Since SendRequest contains a password - this command should only be used on a trusted or secure connection
+  rpc Send(SendRequest) returns (SendResponse) {}
+  // Since SignRequest contains a password - this command should only be used on a trusted or secure connection
+  rpc Sign(SignRequest) returns (SignResponse) {}
+  rpc GetVersion(GetVersionRequest) returns (GetVersionResponse) {}
+  rpc CreateUnsignedCompoundTransaction (CreateUnsignedCompoundTransactionRequest) returns (CreateUnsignedCompoundTransactionResponse) {}
+}
+
+message GetBalanceRequest {
+}
+
+message GetBalanceResponse {
+  uint64 available = 1;
+  uint64 pending = 2;
+  repeated AddressBalances addressBalances = 3;
+}
+
+message AddressBalances {
+  string address = 1;
+  uint64 available = 2;
+  uint64 pending = 3;
+}
+
+message CreateUnsignedTransactionsRequest {
+  string address = 1;
+  uint64 amount = 2;
+  repeated string from = 3;
+  bool useExistingChangeAddress = 4;
+  bool isSendAll = 5;
+  bytes payload = 6;
+  optional string limit = 7;
+  // Spend only coins whose script pays one of the from addresses itself. Without it, a from address
+  // selects every coin at its derivation path, which a key's P2PK, P2PKH and P2SH forms share.
+  // Older daemons ignore this field.
+  bool exactFromAddresses = 8;
+}
+
+message CreateUnsignedTransactionsResponse {
+  repeated bytes unsignedTransactions = 1;
+}
+
+message CreateUnsignedCompoundTransactionRequest {
+  string address = 1;
+  repeated string from = 2;
+  bool useExistingChangeAddress = 3;
+  optional string limit = 4;
+  // Spend only coins whose script pays one of the from addresses itself. Without it, a from address
+  // selects every coin at its derivation path, which a key's P2PK, P2PKH and P2SH forms share.
+  // Older daemons ignore this field.
+  bool exactFromAddresses = 5;
+}
+
+message CreateUnsignedCompoundTransactionResponse {
+  repeated bytes unsignedTransactions = 1;
+}
+
+message ShowAddressesRequest {
+  AddressType addressType = 1;
+  // For single-sig wallets, overrides addressType and returns P2PK, P2PKH, then P2SH for each index.
+  // To list ML-DSA-44 after activation, set includeAll to false and request addressType 4 or 6.
+  bool includeAll = 2;
+}
+
+message ShowAddressesResponse {
+  repeated string address = 1;
+}
+
+message NewAddressRequest {
+  AddressType addressType = 1;
+}
+
+message NewAddressResponse {
+  // address is the primary address string returned by the daemon.
+  // When addressType is unspecified it defaults to P2PK.
+  string address = 1;
+  // p2pkAddress, p2pkhAddress and p2shAddress are returned for single-sig wallets.
+  // For multisig wallets (P2SH), these fields are empty.
+  string p2pkAddress = 2;
+  string p2pkhAddress = 3;
+  string p2shAddress = 4;
+}
+
+enum AddressType {
+  ADDRESS_TYPE_UNSPECIFIED = 0;
+  ADDRESS_TYPE_P2PKH = 1;
+  ADDRESS_TYPE_P2PK = 2;
+  ADDRESS_TYPE_P2SH = 3;
+  // Post-quantum ML-DSA-44: P2PKH in a single-sig wallet, the multisig P2SH in a multisig wallet.
+  ADDRESS_TYPE_MLDSA44 = 4;
+  // 5 was ML-DSA-44 P2PK, removed before release: the 1312-byte key made every output that large.
+  reserved 5;
+  reserved "ADDRESS_TYPE_MLDSA44_P2PK";
+  // Post-quantum ML-DSA-44 P2SH of the P2PKH script; the multisig P2SH in a multisig wallet.
+  ADDRESS_TYPE_MLDSA44_P2SH = 6;
+}
+
+message BroadcastRequest {
+  bool isDomain = 1;
+  repeated bytes transactions = 2;
+  bool allowOrphan = 3;
+  optional bool isHighPriority = 4;
+}
+
+message BroadcastResponse {
+  repeated string txIDs = 1;
+}
+
+message ShutdownRequest {
+}
+
+message ShutdownResponse {
+}
+
+message Outpoint {
+  string transactionId = 1;
+  uint32 index = 2;
+}
+
+message UtxosByAddressesEntry {
+  string address = 1;
+  Outpoint outpoint = 2;
+  UtxoEntry utxoEntry = 3;
+}
+
+message GetUTXOsRequest {
+}
+
+message WalletUtxo {
+  string address = 1;
+  Outpoint outpoint = 2;
+  UtxoEntry utxoEntry = 3;
+  string derivationPath = 4;
+}
+
+message GetUTXOsResponse {
+  repeated WalletUtxo utxos = 1;
+}
+
+message ScriptPublicKey {
+  uint32 version = 1;
+  string scriptPublicKey = 2;
+}
+
+message UtxoEntry {
+  uint64 amount = 1;
+  ScriptPublicKey scriptPublicKey = 2;
+  uint64 blockDaaScore = 3;
+  bool isCoinbase = 4;
+}
+
+message GetExternalSpendableUTXOsRequest{
+  string address = 1;
+}
+
+message GetExternalSpendableUTXOsResponse{
+  repeated UtxosByAddressesEntry Entries = 1;
+}
+// Since SendRequest contains a password - this command should only be used on a trusted or secure connection
+message SendRequest{
+  string toAddress = 1;
+  uint64 amount = 2;
+  string password = 3;
+  repeated string from = 4;
+  bool useExistingChangeAddress = 5;
+  bool isSendAll = 6;
+  optional string limit = 7;
+}
+
+message SendResponse{
+  repeated string txIDs = 1;
+  repeated bytes signedTransactions = 2;
+}
+
+// Since SignRequest contains a password - this command should only be used on a trusted or secure connection
+message SignRequest{
+  repeated bytes unsignedTransactions = 1;
+  string password = 2;
+}
+
+message SignResponse{
+  repeated bytes signedTransactions = 1;
+}
+
+message GetVersionRequest{
+}
+
+message GetVersionResponse{
+  string version = 1;
+}

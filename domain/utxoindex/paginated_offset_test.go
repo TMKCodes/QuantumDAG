@@ -3,11 +3,11 @@ package utxoindex
 import (
 	"testing"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/GDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
 // TestPaginatedUTXOsOffset pins that offset counts the UTXOs to skip. Entries used to be collected only once the

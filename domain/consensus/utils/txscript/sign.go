@@ -5,14 +5,14 @@
 package txscript
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"github.com/kaspanet/go-secp256k1"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
 // RawTxInSignature returns the serialized Schnorr signature for the input idx of
@@ -71,7 +71,7 @@ func RawTxInSignatureMLDSA44(tx *externalapi.DomainTransaction, idx int, hashTyp
 	return append(signature, byte(hashType)), nil
 }
 
-// SignatureScriptMLDSA44 creates an input signature script for tx to spend GDAG sent
+// SignatureScriptMLDSA44 creates an input signature script for tx to spend QDAG sent
 // to an ML-DSA-44 pay-to-pubkey-hash output.
 // The returned script pushes: <sig> <pubkey>.
 //
@@ -89,7 +89,7 @@ func SignatureScriptMLDSA44(tx *externalapi.DomainTransaction, idx int, hashType
 	return NewScriptBuilder().AddFullData(sig).AddFullData(publicKey.Bytes()).Script()
 }
 
-// SignatureScript creates an input signature script for tx to spend GDAG sent
+// SignatureScript creates an input signature script for tx to spend QDAG sent
 // from a previous output to the owner of a Schnorr private key. tx must include all
 // transaction inputs and outputs, however txin scripts are allowed to be filled
 // or empty. The returned script is calculated to be used as the idx'th txin
@@ -108,7 +108,7 @@ func SignatureScript(tx *externalapi.DomainTransaction, idx int, hashType consen
 	return NewScriptBuilder().AddData(sig).Script()
 }
 
-// SignatureScriptPubKeyHash creates an input signature script for tx to spend GDAG sent
+// SignatureScriptPubKeyHash creates an input signature script for tx to spend QDAG sent
 // to a Schnorr pay-to-pubkey-hash (P2PKH) output.
 // The returned script pushes: <sig> <pubkey>.
 func SignatureScriptPubKeyHash(tx *externalapi.DomainTransaction, idx int, hashType consensushashing.SigHashType,
@@ -131,7 +131,7 @@ func SignatureScriptPubKeyHash(tx *externalapi.DomainTransaction, idx int, hashT
 	return NewScriptBuilder().AddData(sig).AddData(publicKeySerialized[:]).Script()
 }
 
-// SignatureScriptECDSA creates an input signature script for tx to spend GDAG sent
+// SignatureScriptECDSA creates an input signature script for tx to spend QDAG sent
 // from a previous output to the owner of an ECDSA private key. tx must include all
 // transaction inputs and outputs, however txin scripts are allowed to be filled
 // or empty. The returned script is calculated to be used as the idx'th txin

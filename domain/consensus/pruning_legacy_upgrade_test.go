@@ -3,7 +3,7 @@
 package consensus_test
 
 import (
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"os"
 	"os/exec"
 	"strings"
@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 )
 
 func upgradedLegacyFixture(t *testing.T) (*pruningMoveNode, *pp42ViewDB, func()) {
@@ -35,8 +35,8 @@ func upgradedLegacyFixture(t *testing.T) (*pruningMoveNode, *pp42ViewDB, func())
 	if !bytesContainFixturePass(data) {
 		t.Fatalf("legacy fixture did not execute: %s", data)
 	}
-	t.Setenv("GDAG_TEST_MODE", "0")
-	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("QDAG_TEST_MODE", "0")
+	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
 	raw, err := pebble.OpenPebbleDB(dir, 8)
 	if err != nil {
 		t.Fatal(err)
