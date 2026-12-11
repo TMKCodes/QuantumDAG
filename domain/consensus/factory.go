@@ -16,8 +16,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/blockparentbuilder"
 	parentssanager "github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/parentsmanager"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/pruningproofmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/pow"
 	"github.com/HoosatNetwork/HTND/v2/util/staging"
 	"github.com/pkg/errors"
 
@@ -135,9 +133,6 @@ type Config struct {
 	// Zero means prune at every pruning point update as normal.
 	PruningInterval time.Duration
 
-	// UseHoohashCLibrary indicates whether to use the hoohash C library for block versions >= 5
-	UseHoohashCLibrary bool
-
 	// PastMedianTimeValidationTolerance is the tolerance in milliseconds for past median time validation
 	PastMedianTimeValidationTolerance int
 
@@ -193,12 +188,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	consensusEventsChan chan externalapi.ConsensusEvent) (
 	consensusInstance externalapi.Consensus, shouldMigrate bool, err error,
 ) {
-	// Set the global flag for using hoohash C library
-	pow.SetUseHoohashCLibrary(config.UseHoohashCLibrary)
-
-	// Each consensus owns a copy of the gates, shared by every process that reads one, so a
-	// consensus built for this network cannot have its rules changed through the caller's Config.
-	hardForkGates := config.HardForkGates
 	dbManager := consensusdatabase.New(db)
 	prefixBucket := consensusdatabase.MakeBucket(dbPrefix.Serialize())
 
@@ -323,8 +312,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		config.DisableDifficultyAdjustment,
 		config.TargetTimePerBlock,
 		config.GenesisHash,
-		config.GenesisBlock.Header.Bits(),
-		config.POWScores)
+		config.GenesisBlock.Header.Bits())
 	coinbaseManager := coinbasemanager.New(
 		dbManager,
 		config.SubsidyGenesisReward,
@@ -342,9 +330,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		daaBlocksStore,
 		blockStore,
 		pruningStore,
-		blockHeaderStore,
-		config.POWScores,
-		&hardForkGates)
+		blockHeaderStore)
 	headerTipsManager := headersselectedtipmanager.New(dbManager, dagTopologyManager, dagTraversalManager,
 		ghostdagManager, headersSelectedTipStore, headersSelectedChainStore)
 	genesisHash := config.GenesisHash
@@ -358,8 +344,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		headersSelectedTipStore,
 		daaBlocksStore,
 		genesisHash,
-		config.POWScores,
-		config.FinalityDepthForBlockVersion)
+		config.FinalityDepth())
 	mergeDepthManager := mergedepthmanager.New(
 		dbManager,
 		dagTopologyManager,
@@ -367,7 +352,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		finalityManager,
 		genesisHash,
 		config.MergeDepth,
-		config.POWScores,
 		ghostdagDataStore,
 		mergeDepthRootStore,
 		daaBlocksStore,
@@ -407,10 +391,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		windowHeapSliceStore,
 		5000,
 		config.EnableSanityCheckPruningUTXOSet,
-		config.POWScores,
-		&hardForkGates,
-		config.OnDisqualification,
-		config.UnpricedTransactionFeeAllowance)
+		config.OnDisqualification)
 	if err != nil {
 		return nil, false, err
 	}
@@ -450,11 +431,9 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 
 		config.IsArchival,
 		genesisHash,
-		config.POWScores,
-		&hardForkGates,
 		config.PruningPointCheckpoint,
-		config.FinalityDepthForBlockVersion,
-		config.PruningDepthForBlockVersion,
+		config.FinalityDepth(),
+		config.PruningDepth(),
 		config.DeletionDepth,
 		config.DataRetentionDuration,
 		config.PruningInterval,
@@ -490,8 +469,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		config.MaxBlockParents,
 		config.TimestampDeviationTolerance,
 		config.TargetTimePerBlock,
-		config.POWScores,
-		&hardForkGates,
 		config.MaxBlockLevel,
 		config.PastMedianTimeValidationTolerance,
 
@@ -541,7 +518,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	blockBuilder := blockbuilder.New(
 		dbManager,
 		genesisHash,
-		config.POWScores,
 
 		difficultyManager,
 		pastMedianTimeManager,
@@ -562,8 +538,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 
 	blockProcessor := blockprocessor.New(
 		genesisHash,
-		config.POWScores,
-		&hardForkGates,
 		config.TargetTimePerBlock,
 		config.MaxBlockLevel,
 		dbManager,
@@ -617,7 +591,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		config.K,
 		config.PruningProofM,
 		config.MaxBlockLevel,
-		config.POWScores,
 	)
 
 	c = &consensus{
@@ -626,14 +599,8 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		genesisBlock:    config.GenesisBlock,
 		genesisHash:     config.GenesisHash,
 
-		// Kept as the raw per-version tables. Do NOT precompute a single window here: the active block
-		// version is not yet known at construction time (constants.GetBlockVersion() is still 1 for a
-		// consensus built at startup, and already 6 for a staging consensus built mid-IBD), and nothing
-		// would ever recompute it. See consensus.expectedDAAWindowDurationInMilliseconds.
 		targetTimePerBlock:             config.TargetTimePerBlock,
 		difficultyAdjustmentWindowSize: config.DifficultyAdjustmentWindowSize,
-		powScores:                      config.POWScores,
-		hardForkGates:                  &hardForkGates,
 
 		blockProcessor:        blockProcessor,
 		blockBuilder:          blockBuilder,
@@ -918,12 +885,10 @@ func (f *factory) NewTestConsensus(config *Config, testName string) (
 	}
 
 	testConsensusDBPrefix := &prefix.Prefix{}
-	constants.ForceSetBlockVersion(1)
 	consensusAsInterface, shouldMigrate, err := f.NewConsensus(config, db, testConsensusDBPrefix, nil)
 	if err != nil {
 		return nil, nil, err
 	}
-	constants.ForceSetBlockVersion(1)
 
 	if shouldMigrate {
 		return nil, nil, errors.Errorf("A fresh consensus should never return shouldMigrate=true")
@@ -990,7 +955,7 @@ func dagStores(config *Config,
 	reachabilityDataStores := make([]model.ReachabilityDataStore, config.MaxBlockLevel+1)
 	ghostdagDataStores := make([]model.GHOSTDAGDataStore, config.MaxBlockLevel+1)
 
-	ghostdagDataCacheSize := max(pruningWindowSizeForCaches*2, config.DifficultyAdjustmentWindowSizeForCurrentVersion())
+	ghostdagDataCacheSize := max(pruningWindowSizeForCaches*2, config.DifficultyAdjustmentWindowSize)
 
 	for i := 0; i <= config.MaxBlockLevel; i++ {
 		prefixBucket := prefixBucket.Bucket([]byte{byte(i)})
@@ -1057,9 +1022,7 @@ func (f *factory) dagProcesses(config *Config,
 			blockHeaderStore,
 			consensusStateStore,
 			config.K,
-			config.GenesisHash,
-			daaBlocksStore,
-			config.POWScores)
+			config.GenesisHash)
 
 		dagTraversalManagers[i] = dagtraversalmanager.New(
 			dbManager,
@@ -1070,9 +1033,7 @@ func (f *factory) dagProcesses(config *Config,
 			daaWindowStore,
 			windowHeapSliceStore,
 			config.GenesisHash,
-			config.DifficultyAdjustmentWindowSize,
-			daaBlocksStore,
-			config.POWScores)
+			config.DifficultyAdjustmentWindowSize)
 		// Set the DAG traversal manager in the ghostdag manager to resolve circular dependency
 		ghostdagManagers[i].SetDAGTraversalManager(dagTraversalManagers[i])
 	}

@@ -13,7 +13,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 )
 
 // DifficultyManager provides a method to resolve the
@@ -28,12 +27,10 @@ type difficultyManager struct {
 	dagTraversalManager            model.DAGTraversalManager
 	genesisHash                    *externalapi.DomainHash
 	powMax                         *big.Int
-	difficultyAdjustmentWindowSize []int
+	difficultyAdjustmentWindowSize int
 	disableDifficultyAdjustment    bool
-	targetTimePerBlock             []time.Duration
+	targetTimePerBlock             time.Duration
 	genesisBits                    uint32
-	// powScores derives the version whose window size and target time apply to a block (see blockVersion).
-	powScores []uint64
 }
 
 // New instantiates a new DifficultyManager
@@ -46,12 +43,11 @@ func New(databaseContext model.DBReader,
 	dagTraversalManager model.DAGTraversalManager,
 
 	powMax *big.Int,
-	difficultyAdjustmentWindowSize []int,
+	difficultyAdjustmentWindowSize int,
 	disableDifficultyAdjustment bool,
-	targetTimePerBlock []time.Duration,
+	targetTimePerBlock time.Duration,
 	genesisHash *externalapi.DomainHash,
 	genesisBits uint32,
-	powScores []uint64,
 ) model.DifficultyManager {
 	return &difficultyManager{
 		databaseContext:                databaseContext,
@@ -67,7 +63,6 @@ func New(databaseContext model.DBReader,
 		targetTimePerBlock:             targetTimePerBlock,
 		genesisHash:                    genesisHash,
 		genesisBits:                    genesisBits,
-		powScores:                      powScores,
 	}
 }
 
@@ -86,11 +81,7 @@ func (dm *difficultyManager) StageDAADataAndReturnRequiredDifficulty(
 	onEnd := logger.LogAndMeasureExecutionTime(log, "StageDAADataAndReturnRequiredDifficulty")
 	defer onEnd()
 
-	blockVersion, err := dm.blockVersion(stagingArea, blockHash)
-	if err != nil {
-		return 0, err
-	}
-	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.windowSize(blockVersion))
+	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize)
 	defer targetsWindow.free()
 	if err != nil {
 		return 0, err
@@ -101,7 +92,7 @@ func (dm *difficultyManager) StageDAADataAndReturnRequiredDifficulty(
 		return 0, err
 	}
 
-	return dm.requiredDifficultyFromTargetsWindow(targetsWindow, blockVersion)
+	return dm.requiredDifficultyFromTargetsWindow(targetsWindow)
 }
 
 func (dm *difficultyManager) StageDAAData(
@@ -112,11 +103,7 @@ func (dm *difficultyManager) StageDAAData(
 	onEnd := logger.LogAndMeasureExecutionTime(log, "StageDAADataAndReturnRequiredDifficulty")
 	defer onEnd()
 
-	blockVersion, err := dm.blockVersion(stagingArea, blockHash)
-	if err != nil {
-		return err
-	}
-	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.windowSize(blockVersion))
+	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize)
 	defer targetsWindow.free()
 	if err != nil {
 		return err
@@ -132,20 +119,16 @@ func (dm *difficultyManager) StageDAAData(
 
 // RequiredDifficulty returns the difficulty required for some block
 func (dm *difficultyManager) RequiredDifficulty(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (uint32, error) {
-	blockVersion, err := dm.blockVersion(stagingArea, blockHash)
-	if err != nil {
-		return 0, err
-	}
-	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.windowSize(blockVersion))
+	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize)
 	defer targetsWindow.free()
 	if err != nil {
 		return 0, err
 	}
 
-	return dm.requiredDifficultyFromTargetsWindow(targetsWindow, blockVersion)
+	return dm.requiredDifficultyFromTargetsWindow(targetsWindow)
 }
 
-func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow blockWindow, blockVersion uint16) (uint32, error) {
+func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow blockWindow) (uint32, error) {
 	if dm.disableDifficultyAdjustment {
 		return dm.genesisBits, nil
 	}
@@ -157,7 +140,7 @@ func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow b
 	// We could instead clamp the timestamp difference to `targetTimePerBlock`,
 	// but then everything will cancel out and we'll get the target from the last block, which will be the same as genesis.
 	// We add 64 as a safety margin
-	if targetsWindow.len() < 2 || targetsWindow.len() < dm.windowSize(blockVersion) {
+	if targetsWindow.len() < 2 || targetsWindow.len() < dm.difficultyAdjustmentWindowSize {
 		return dm.genesisBits, nil
 	}
 
@@ -165,7 +148,7 @@ func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow b
 	// Remove the last block from the window so to calculate the average target of dag.difficultyAdjustmentWindowSize blocks
 	targetsWindow.remove(windowMinIndex)
 
-	targetTimePerBlockMs := dm.targetTimePerBlock[versionIndex(blockVersion, len(dm.targetTimePerBlock))].Milliseconds()
+	targetTimePerBlockMs := dm.targetTimePerBlock.Milliseconds()
 
 	// We need to clamp the timestamp difference to 1 so that we'll never get a 0 target.
 	actualTimeSpan := math.MaxInt64(windowMaxTimeStamp-windowMinTimestamp, 1)
@@ -222,14 +205,6 @@ func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow b
 	if newTarget.Cmp(dm.powMax) > 0 {
 		return difficulty.BigToCompact(dm.powMax), nil
 	}
-	// difficulty bombs
-	// if constants.GetBlockVersion() >= 5 {
-	// 	stagingArea := model.NewStagingArea()
-	// 	daaScore, _ := dm.daaBlocksStore.DAAScore(dm.databaseContext, stagingArea, blockHash)
-	// 	if daaScore >= 43334187 && daaScore <= 43335187 {
-	// 		newTarget = difficulty.CompactToBig(dm.genesisBits)
-	// 	}
-	// }
 	newTargetBits := difficulty.BigToCompact(newTarget)
 
 	return newTargetBits, nil
@@ -312,49 +287,4 @@ func (dm *difficultyManager) calculateDaaScoreAndAddedBlocks(stagingArea *model.
 	}
 
 	return daaScore, daaAddedBlocks, nil
-}
-
-// blockVersion returns the block version whose difficulty window size and target time apply to blockHash.
-//
-// It is derived from the selected parent's DAA score as this node computed it: the block's own DAA score is computed
-// from this very window, so it cannot choose it. Activation scores are far apart, so the selected parent's version
-// equals the block's own except at an activation boundary, and it is the same on every node - unlike the
-// process-global version this used to read, which depends on the node's uptime and IBD. The global remains only for
-// managers built without an activation table and while nothing is known (genesis, trusted-data bootstrap).
-func (dm *difficultyManager) blockVersion(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (uint16, error) {
-	if len(dm.powScores) == 0 {
-		return constants.GetBlockVersion(), nil
-	}
-	ghostdagData, err := dm.ghostdagStore.Get(dm.databaseContext, stagingArea, blockHash, false)
-	if database.IsNotFoundError(err) {
-		return constants.GetBlockVersion(), nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	selectedParent := ghostdagData.SelectedParent()
-	if selectedParent == nil {
-		return 1, nil
-	}
-	daaScore, err := dm.daaBlocksStore.DAAScore(dm.databaseContext, stagingArea, selectedParent)
-	if database.IsNotFoundError(err) {
-		return constants.GetBlockVersion(), nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return constants.BlockVersionForDAAScore(dm.powScores, daaScore), nil
-}
-
-func (dm *difficultyManager) windowSize(blockVersion uint16) int {
-	return dm.difficultyAdjustmentWindowSize[versionIndex(blockVersion, len(dm.difficultyAdjustmentWindowSize))]
-}
-
-// versionIndex returns the per-version table index for blockVersion, using the last entry for a shorter table.
-func versionIndex(blockVersion uint16, length int) int {
-	index := max(int(blockVersion)-1, 0)
-	if index >= length {
-		index = length - 1
-	}
-	return index
 }

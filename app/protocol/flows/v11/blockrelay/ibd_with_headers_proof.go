@@ -16,7 +16,6 @@ import (
 func (flow *handleIBDFlow) ibdWithHeadersProof(
 	syncerHeaderSelectedTipHash, relayBlockHash *externalapi.DomainHash, highBlockDAAScore uint64,
 ) error {
-	flow.updateBlockVersionFromDAAScore(highBlockDAAScore)
 	err := flow.Domain().InitStagingConsensusWithoutGenesis()
 	if err != nil {
 		// If a staging consensus already exists (due to interrupted IBD), clean it up and retry
@@ -153,9 +152,6 @@ func (flow *handleIBDFlow) checkIfHighHashHasMoreBlueWorkThanSelectedTipAndPruni
 	if err != nil {
 		return false, err
 	}
-	// Use the relay block's DAA score (not the header version) when
-	// updating block version determination logic.
-	flow.updateBlockVersionFromDAAScore(relayBlock.Header.DAAScore())
 	if relayBlock.Header.BlueScore() < virtualSelectedTipInfo.BlueScore+flow.Config().NetParams().PruningDepth() {
 		return false, nil
 	}

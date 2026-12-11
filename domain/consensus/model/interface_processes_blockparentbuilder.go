@@ -7,6 +7,5 @@ import "github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 type BlockParentBuilder interface {
 	BuildParents(stagingArea *StagingArea,
 		daaScore uint64,
-		directParentHashes []*externalapi.DomainHash,
-		newBlockParents bool) ([]externalapi.BlockLevelParents, error)
+		directParentHashes []*externalapi.DomainHash) ([]externalapi.BlockLevelParents, error)
 }

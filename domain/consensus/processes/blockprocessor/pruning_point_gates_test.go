@@ -7,31 +7,16 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 
-// setImportGates moves ValidateIBDPruningPointVersion and ValidateIBDPruningListVersion for tc and returns a
-// function that restores both.
-func setImportGates(tc testapi.TestConsensus, pruningPointVersion, pruningListVersion uint16) (restore func()) {
-	gates := tc.HardForkGates()
-	previousPoint, previousList := gates.ValidateIBDPruningPointVersion, gates.ValidateIBDPruningListVersion
-	gates.ValidateIBDPruningPointVersion, gates.ValidateIBDPruningListVersion = pruningPointVersion, pruningListVersion
-	return func() {
-		gates.ValidateIBDPruningPointVersion, gates.ValidateIBDPruningListVersion = previousPoint, previousList
-	}
-}
-
-// TestImportedPruningPointGatesAreSeparate pins that IsValidPruningPoint and ArePruningPointsInValidChain each run
-// behind their own gate. Each syncee holds a headers proof and the headers above the syncer's pruning point, and is
-// asked to import its own headers selected tip as the pruning point - a block with no depth below the tip.
-//
-// With only ValidateIBDPruningPointVersion active, that import is refused with ErrUnexpectedPruningPoint, and the
-// real pruning point then imports. With only ValidateIBDPruningListVersion active, IsValidPruningPoint does not run,
-// so whatever stops the import, it is not ErrUnexpectedPruningPoint.
-func TestImportedPruningPointGatesAreSeparate(t *testing.T) {
+// TestImportedPruningPointIsValidated pins that IsValidPruningPoint runs on every imported pruning point. The syncee
+// holds a headers proof and the headers above the syncer's pruning point, and is asked to import its own headers
+// selected tip as the pruning point - a block with no depth below the tip. That import is refused with
+// ErrUnexpectedPruningPoint, and the real pruning point then imports.
+func TestImportedPruningPointIsValidated(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
 		if cfg.Name != dagconfig.MainnetParams.Name {
 			return
@@ -43,8 +28,7 @@ func TestImportedPruningPointGatesAreSeparate(t *testing.T) {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
 		defer teardownSyncer(false)
-		constants.ForceSetBlockVersion(10)
-		buildWideDAG(t, syncer, cfg.GenesisHash, 2, 5, nil)
+		buildWideDAG(t, syncer, cfg.GenesisHash, 2, 5)
 
 		pruningPoint, err := syncer.PruningPoint()
 		if err != nil {
@@ -68,28 +52,15 @@ func TestImportedPruningPointGatesAreSeparate(t *testing.T) {
 			return tip
 		}
 
-		pointOnly, teardownPointOnly := syncThroughHeadersProof(t, factory, cfg, syncer,
-			"TestImportedPruningPointGatesPointOnly")
-		defer teardownPointOnly(false)
-		restore := setImportGates(pointOnly, 1, ^uint16(0))
-		err = importAt(pointOnly, headersSelectedTip(pointOnly))
+		syncee, teardownSyncee := syncThroughHeadersProof(t, factory, cfg, syncer,
+			"TestImportedPruningPointIsValidatedSyncee")
+		defer teardownSyncee(false)
+		err = importAt(syncee, headersSelectedTip(syncee))
 		if !errors.Is(err, ruleerrors.ErrUnexpectedPruningPoint) {
-			t.Fatalf("importing the headers selected tip with only the pruning point gate active: want "+
-				"ErrUnexpectedPruningPoint, got %+v", err)
+			t.Fatalf("importing the headers selected tip: want ErrUnexpectedPruningPoint, got %+v", err)
 		}
-		if err := importAt(pointOnly, pruningPoint); err != nil {
-			t.Fatalf("importing the real pruning point with only the pruning point gate active: %+v", err)
-		}
-		restore()
-
-		listOnly, teardownListOnly := syncThroughHeadersProof(t, factory, cfg, syncer,
-			"TestImportedPruningPointGatesListOnly")
-		defer teardownListOnly(false)
-		restore = setImportGates(listOnly, ^uint16(0), 1)
-		defer restore()
-		err = importAt(listOnly, headersSelectedTip(listOnly))
-		if errors.Is(err, ruleerrors.ErrUnexpectedPruningPoint) {
-			t.Fatalf("IsValidPruningPoint ran with only the pruning point list gate active: %+v", err)
+		if err := importAt(syncee, pruningPoint); err != nil {
+			t.Fatalf("importing the real pruning point: %+v", err)
 		}
 	})
 }

@@ -34,7 +34,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `app/rpc/` | `rpc.go` has the `handlers` map from command to `rpchandlers.HandleX`. Handlers take `(*rpccontext.Context, *router.Router, appmessage.Message)`. |
 | `domain/domain.go` | Wraps consensus, the staging consensus used for pruning-point IBD (swapped in atomically by `CommitStagingConsensus`), and the mining manager. |
 | `domain/consensus/` | The consensus engine. See the next section. |
-| `domain/dagconfig/` | Network `Params` (mainnet `hoosat-mainnet` P2P 42421 / RPC 42420; testnets use 42423 / 42422) and genesis blocks. Several params are slices indexed by block version. |
+| `domain/dagconfig/` | Network `Params` (mainnet `hoosat-mainnet` P2P 42421 / RPC 42420; testnets use 42423 / 42422) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
 | `domain/miningmanager/` | Mempool, including Hoosat additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
 | `domain/utxoindex/` | Optional (`--utxoindex`) address→UTXO index. It's secondary state; RPC filters its results against virtual's UTXO set. |
 | `domain/exodus/` | Exodus pruning-point bundles (create/verify/diff/import). See `docs/exodus-pruning-point.md`. |
@@ -59,11 +59,14 @@ Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs w
 - **`factory.go`** builds every store and process and wires them into `consensus.go`, which serializes public calls under one lock.
 - **Writes** go through a `model.StagingArea`. Stores `Stage*` changes into per-store shards, and `staging.CommitAllChanges` commits all shards in one DB transaction. Reads pass the same `stagingArea` so they see the staged data.
 - **`ruleerrors/`** holds typed consensus rule violations. Compare them with `errors.Is`.
-- **`utils/`** contains `txscript` (script VM), `utxo` (UTXO collections and diffs), `multiset` (MuHash UTXO commitment), `consensushashing`, `pow` (Hoohash; optional C library via `--use-hoohash-c-library`, default on linux/arm64 with cgo), `constants`, `testutils`, and `utxosurvey`.
+- **`utils/`** contains `txscript` (script VM), `utxo` (UTXO collections and diffs), `multiset` (MuHash UTXO commitment), `consensushashing`, `pow` (HoohashV2, the only proof of work, from genesis; pure Go, with `float64()` around every product that feeds an add so no platform fuses it into an FMA, checked by `TestHoohashV2NoFMA`; vectors in `testdata/` come from the C reference), `constants`, `testutils`, and `utxosurvey`.
 
-### Hoosat-specific gotcha: the block-version global
+### One block version, every rule from genesis
 
-`constants.GetBlockVersion()` is a **process-global** that starts at 1 and only increases as blocks arrive (`SetBlockVersion`). Many `dagconfig.Params` methods read it, including `FinalityDepth`, `PruningDepth`, `TargetTimePerBlockForCurrentVersion`, K and the DAA window. A value copied out of params when an object is **constructed** depends on when construction happened: at startup through `domain.New`, or mid-run through a staging consensus during IBD. It doesn't depend on the DAG. Version 5+ changed the finality and pruning depths, and version 6 is the "Zenith" hard fork. When touching these params, decide whether you need the value per call or frozen, and check both construction sites.
+Every non-genesis block has version `constants.BlockVersion` (1) and genesis has version 0. There are no activation scores and no hard-fork gates: the strict UTXO and coinbase checks, the computed header field checks, the IBD pruning-point checks and ML-DSA-44 signatures all apply from genesis. Two things still differ from upstream kaspad:
+
+- **GHOSTDAG K:** every non-genesis block is colored with DAGKnight's dynamic K (`CalculateRank`), anticone bound k+1. The configured `K` only colors genesis and feeds the `FinalityDepth`/`PruningDepth` formulas.
+- **Genesis coinbase:** genesis coinbases predate the 8-byte entropy field, so their payload is parsed with the shorter legacy prefix (`genesisPrefixLength` in `coinbasemanager/payload.go`) and the coinbase blue-score check skips genesis.
 
 ## Testing conventions
 

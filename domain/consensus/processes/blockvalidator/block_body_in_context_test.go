@@ -1,10 +1,8 @@
 package blockvalidator_test
 
 import (
-	"math"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 
@@ -28,14 +26,14 @@ func checkedUint64FromInt64(value int64) uint64 {
 func TestCheckBlockIsNotPruned(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// This is done to reduce the pruning depth to 6 blocks
-		consensusConfig.FinalityDuration = []time.Duration{2 * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
-		consensusConfig.K[constants.GetBlockVersion()-1] = 0
+		consensusConfig.FinalityDuration = 2 * consensusConfig.TargetTimePerBlock
+		consensusConfig.K = 0
 
 		// When pruning, blocks in the DAA window of the pruning point and its
 		// anticone are kept for the sake of IBD. Setting this value to zero
 		// forces all DAA windows to be empty, and as such, no blocks are kept
 		// below the pruning point
-		consensusConfig.DifficultyAdjustmentWindowSize = []int{0}
+		consensusConfig.DifficultyAdjustmentWindowSize = 0
 
 		factory := consensus.NewFactory()
 
@@ -95,13 +93,10 @@ func TestCheckParentBlockBodiesExist(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// The overrides below are version 1 values, and the pruning depth follows the chain's own version: testnet
 		// reaches version 5 at DAA score 200, whose pruning depth is 28902 blocks. Keep every block at version 1.
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
 		// Copy the per-version table changed below: it is shared with the network's params.
-		consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-
 		// This is done to reduce the pruning depth to 6 blocks
-		consensusConfig.FinalityDuration = []time.Duration{2 * consensusConfig.TargetTimePerBlock[0]}
-		consensusConfig.K[0] = 0
+		consensusConfig.FinalityDuration = 2 * consensusConfig.TargetTimePerBlock
+		consensusConfig.K = 0
 
 		factory := consensus.NewFactory()
 
@@ -172,9 +167,7 @@ func TestIsFinalizedTransaction(t *testing.T) {
 		stagingArea := model.NewStagingArea()
 
 		consensusConfig.BlockCoinbaseMaturity = 0
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 1
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 1
 		factory := consensus.NewFactory()
 
 		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestIsFinalizedTransaction")

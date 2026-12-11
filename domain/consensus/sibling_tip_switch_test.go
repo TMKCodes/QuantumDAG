@@ -31,8 +31,6 @@ import (
 // (with the same T) and R3, and a sibling holding P1..P2 extends them with P3 and P4. The receiver
 // takes R1..R3, switching its tip to the rival's branch, and then P3..P4, which win back.
 func TestReceiverAcceptsBlocksBuiltOnATipItReorganisedAway(t *testing.T) {
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	for attempt := 0; attempt < 20; attempt++ {
 		if siblingTipSwitchScenario(t, attempt) {
@@ -47,7 +45,6 @@ func TestReceiverAcceptsBlocksBuiltOnATipItReorganisedAway(t *testing.T) {
 // two stamps at a switch, and the attempt says nothing about the bug.
 func siblingTipSwitchScenario(t *testing.T, attempt int) bool {
 	params := dagconfig.MainnetParams
-	params.POWScores = []uint64{1, 1, 1, 1, 1}
 	params.BlockCoinbaseMaturity = 0
 	factory := consensus.NewFactory()
 	newNode := func(name string) testapi.TestConsensus {
@@ -62,7 +59,6 @@ func siblingTipSwitchScenario(t *testing.T, attempt int) bool {
 	}
 	receiver, rival, sibling := newNode("SiblingSwitchReceiver"), newNode("SiblingSwitchRival"), newNode("SiblingSwitchSibling")
 	// NewTestConsensus resets the process-wide block version; pin it after the last node exists.
-	constants.ForceSetBlockVersion(6)
 
 	scriptPublicKey, redeemScript := testutils.OpTrueScript()
 	signatureScript, err := txscript.PayToScriptHashSignatureScript(redeemScript, nil)

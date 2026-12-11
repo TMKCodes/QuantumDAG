@@ -234,15 +234,9 @@ func (v *transactionValidator) checkTransactionSequenceLock(stagingArea *model.S
 }
 
 // scriptFlagsForDAAScore returns the script flags that apply to a transaction validated at
-// povDAAScore. The block version is derived from povDAAScore and POWScores, never from the
-// process-global version or a header's version field, which a miner chooses.
+// povDAAScore. ML-DSA-44 signatures are enabled from genesis.
 func (v *transactionValidator) scriptFlagsForDAAScore(povDAAScore uint64) txscript.ScriptFlags {
-	flags := txscript.ScriptNoFlags
-	blockVersion := constants.BlockVersionForDAAScore(v.dagParams.POWScores, povDAAScore)
-	if v.dagParams.MLDSA44SignaturesActive(blockVersion) {
-		flags |= txscript.ScriptEnableMLDSA44
-	}
-	return flags
+	return txscript.ScriptEnableMLDSA44
 }
 
 func (v *transactionValidator) validateTransactionScripts(tx *externalapi.DomainTransaction, flags txscript.ScriptFlags) error {

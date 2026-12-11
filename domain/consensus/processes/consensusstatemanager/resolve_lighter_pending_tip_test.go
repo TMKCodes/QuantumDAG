@@ -9,7 +9,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/merkle"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
@@ -23,8 +22,6 @@ import (
 // of it, so no block of that chain wins the selected parent. ResolveVirtual used to resolve the whole lighter chain and
 // make its tip virtual's only parent, so virtual left the heavier valid chain for the lighter one.
 func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip(t *testing.T) {
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	for attempt := 0; attempt < 20; attempt++ {
 		// maxBlocksToResolve=2 forces the lighter chain (3 blocks) through the chunking branch.
@@ -43,8 +40,6 @@ func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip(t *testing.
 // check used to live only inside the chunking branch, so this exact shape - the one every ordinary
 // catch-up round hits, not just a long backlog - swapped virtual onto the lighter chain unconditionally.
 func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain(t *testing.T) {
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	for attempt := 0; attempt < 20; attempt++ {
 		if lighterPendingTipScenario(t, attempt, 0) {
@@ -61,7 +56,6 @@ func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain(t
 // the lighter chain is resolved in chunks or in one pass.
 func lighterPendingTipScenario(t *testing.T, attempt int, maxBlocksToResolve uint64) bool {
 	params := dagconfig.MainnetParams
-	params.POWScores = []uint64{1, 1, 1, 1, 1} // every block past genesis is version 6
 	factory := consensus.NewFactory()
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true
@@ -78,7 +72,6 @@ func lighterPendingTipScenario(t *testing.T, attempt int, maxBlocksToResolve uin
 	}
 	defer teardownBuilder(false)
 	// NewTestConsensus resets the process-wide block version; pin it after the last node exists.
-	constants.ForceSetBlockVersion(6)
 
 	genesisHash := params.GenesisHash
 	scriptPublicKey := &externalapi.ScriptPublicKey{Script: nil, Version: 0}

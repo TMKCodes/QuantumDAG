@@ -8,7 +8,6 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
@@ -16,14 +15,14 @@ import (
 
 func TestGetHashrateString(t *testing.T) {
 	results := map[string]string{
-		dagconfig.MainnetParams.Name: "131.07 KH/s",
-		dagconfig.TestnetParams.Name: "20.00 KH/s",
+		dagconfig.MainnetParams.Name: "1.31 MH/s",
+		dagconfig.TestnetParams.Name: "200.00 KH/s",
 		dagconfig.DevnetParams.Name:  "830 H/s",
 		dagconfig.SimnetParams.Name:  "2.00 KH/s",
 	}
 	testutils.ForAllNets(t, false, func(t *testing.T, consensusConfig *consensus.Config) {
 		targetGenesis := difficulty.CompactToBig(consensusConfig.GenesisBlock.Header.Bits())
-		hashrate := difficulty.GetHashrateString(targetGenesis, consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1])
+		hashrate := difficulty.GetHashrateString(targetGenesis, consensusConfig.TargetTimePerBlock)
 		if hashrate != results[consensusConfig.Name] {
 			t.Errorf("Expected %s, found %s", results[consensusConfig.Name], hashrate)
 		}

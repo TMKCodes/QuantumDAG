@@ -61,7 +61,7 @@ func testPrivateViewEquivalence(t *testing.T, recorded string) {
 	reach := reachabilitydatastore.New(p, 128, false)
 	rm := reachabilitymanager.New(db, ghost, reach)
 	topology := dagtopologymanager.New(db, rm, blockrelationstore.New(p.Bucket([]byte{0}), 128, false), ghost)
-	pm.dagTraversalManager = dagtraversalmanager.New(db, topology, ghost, rm, nil, nil, nil, pm.genesisHash, nil, nil, nil)
+	pm.dagTraversalManager = dagtraversalmanager.New(db, topology, ghost, rm, nil, nil, nil, pm.genesisHash, 0)
 	pm.blockHeaderStore, pm.multiSetStore = header, msStore
 	commit := func(stage *model.StagingArea) {
 		t.Helper()

@@ -6,10 +6,7 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockversion"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 )
 
 // gateVerdict is what one of the gated checks would make of this datadir: PASS and FAIL are the
@@ -42,15 +39,11 @@ func gateError(format string, args ...any) gateVerdict {
 // than that, so a FAIL or ERROR here means the gate would also refuse on a syncee, while a PASS here does not prove
 // a syncee would pass. To check a syncee itself, point -prefix at the staging consensus an IBD is still building.
 //
-// anchorBlockVersion is the version below which ArePruningPointsInValidChain does not follow the current pruning
-// point's header commitment. The node passes the version its header pruning point gate activates at.
-//
 // A third walk follows each stored pruning point's own header commitment back through the list one index at a time,
-// all the way to genesis, with no anchor and no tolerance for skipped indices. It is not what the gate runs; it shows
+// all the way to genesis, with no tolerance for skipped indices. It is not what the gate runs; it shows
 // how far the list lines up with the headers when nothing is tolerated.
-func pruningListCheck(s *stores, sa *model.StagingArea, params *dagconfig.Params, anchorBlockVersion uint16,
-) (pruningListVerdicts, error) {
-	fmt.Printf("\n=== pruning point list check (HTN-006, gated at ValidateIBDPruningListVersion)\n")
+func pruningListCheck(s *stores, sa *model.StagingArea, params *dagconfig.Params) (pruningListVerdicts, error) {
+	fmt.Printf("\n=== pruning point list check (HTN-006)\n")
 
 	pruningPoint, err := s.pruning.PruningPoint(s.db, sa)
 	if err != nil {
@@ -64,15 +57,11 @@ func pruningListCheck(s *stores, sa *model.StagingArea, params *dagconfig.Params
 	if err != nil {
 		return pruningListVerdicts{}, fmt.Errorf("headers selected tip: %w", err)
 	}
-	blockVersion, err := blockversion.Current(s.db, sa, s.gd, s.headersTip, s.daa, params.POWScores)
-	if err != nil {
-		return pruningListVerdicts{}, fmt.Errorf("current block version: %w", err)
-	}
-	pruningDepth := params.PruningDepthForBlockVersion(blockVersion)
+	pruningDepth := params.PruningDepth()
 
 	fmt.Printf("  pruning point       [%d] %s\n", currentIndex, pruningPoint)
 	fmt.Printf("  headers selected tip     %s\n", headersTip)
-	fmt.Printf("  block version %d => pruningDepth %d (%s parameters)\n", blockVersion, pruningDepth, params.Name)
+	fmt.Printf("  pruningDepth %d (%s parameters)\n", pruningDepth, params.Name)
 
 	_, dagTopology, err := newDAGTopology(s, sa)
 	if err != nil {
@@ -85,10 +74,8 @@ func pruningListCheck(s *stores, sa *model.StagingArea, params *dagconfig.Params
 		pruningDepth)
 	fmt.Printf("     => %s: %s\n", v.validPruningPoint.outcome, v.validPruningPoint.detail)
 
-	fmt.Printf("\n  -- ArePruningPointsInValidChain (the pruning point, and the one its header commits to when it is "+
-		"at or above block version %d)\n", anchorBlockVersion)
-	v.validChain = checkPruningPointsInValidChain(s, sa, params, pruningPoint, headersTip, currentIndex,
-		anchorBlockVersion)
+	fmt.Printf("\n  -- ArePruningPointsInValidChain (the pruning point, and the one its header commits to)\n")
+	v.validChain = checkPruningPointsInValidChain(s, sa, params, pruningPoint, headersTip, currentIndex)
 	fmt.Printf("     => %s: %s\n", v.validChain.outcome, v.validChain.detail)
 
 	fmt.Printf("\n  -- pruning point header walk (not gated; each stored pruning point's own header commitment)\n")
@@ -160,10 +147,9 @@ func checkIsValidPruningPoint(s *stores, sa *model.StagingArea, dagTopology mode
 }
 
 // checkPruningPointsInValidChain mirrors pruningManager.ArePruningPointsInValidChain: the headers above the pruning
-// point must commit to it, and, when the pruning point is at or above anchorBlockVersion, the pruning point its own
-// header commits to must be stored within the window below it with a lower header blue score. Nothing older is checked.
+// point must commit to it, and the pruning point its own header commits to must be stored within the window below it with a lower header blue score. Nothing older is checked.
 func checkPruningPointsInValidChain(s *stores, sa *model.StagingArea, params *dagconfig.Params,
-	pruningPoint, headersTip *externalapi.DomainHash, currentIndex uint64, anchorBlockVersion uint16,
+	pruningPoint, headersTip *externalapi.DomainHash, currentIndex uint64,
 ) gateVerdict {
 	genesis := params.GenesisHash
 	if currentIndex == 0 {
@@ -220,21 +206,9 @@ func checkPruningPointsInValidChain(s *stores, sa *model.StagingArea, params *da
 	if err != nil {
 		return gateError("header of the pruning point: %v", err)
 	}
-	daaScore, err := s.daa.DAAScore(s.db, sa, pruningPoint)
-	if database.IsNotFoundError(err) {
-		daaScore = header.DAAScore()
-	} else if err != nil {
-		return gateError("DAA score of the pruning point: %v", err)
-	}
-	version := constants.BlockVersionForDAAScore(params.POWScores, daaScore)
-	if version < anchorBlockVersion {
-		return gatePass("the headers above commit to the pruning point; it is at block version %d, below the "+
-			"anchor %d, so its own commitment is not followed", version, anchorBlockVersion)
-	}
-
 	previous := header.PruningPoint()
-	finalityDepth := max(params.FinalityDepthForBlockVersion(version), 1)
-	pruningDepth := params.PruningDepthForBlockVersion(version)
+	finalityDepth := max(params.FinalityDepth(), 1)
+	pruningDepth := params.PruningDepth()
 	window := 2 * ((pruningDepth + finalityDepth - 1) / finalityDepth)
 	lowest := uint64(0)
 	if currentIndex > window {

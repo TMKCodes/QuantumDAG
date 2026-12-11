@@ -2,7 +2,6 @@ package libhtnwallet_test
 
 import (
 	"encoding/hex"
-	"strings"
 	"testing"
 
 	"github.com/HoosatNetwork/HTND/v2/cmd/htnwallet/libhtnwallet"
@@ -154,7 +153,6 @@ func TestMLDSA44WalletSpendEndToEnd(t *testing.T) {
 			return
 		}
 		consensusConfig.BlockCoinbaseMaturity = 0
-		consensusConfig.HardForkGates.MLDSA44SignaturesBlockVersion = 1
 		tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "TestMLDSA44WalletSpendEndToEnd")
 		if err != nil {
 			t.Fatalf("Error setting up tc: %+v", err)
@@ -183,33 +181,6 @@ func TestMLDSA44WalletSpendEndToEnd(t *testing.T) {
 		added := &externalapi.DomainOutpoint{TransactionID: *consensushashing.TransactionID(tx), Index: 0}
 		if !virtualChangeSet.VirtualUTXODiff.ToAdd().Contains(added) {
 			t.Fatalf("the ML-DSA-44 spend wasn't accepted in the DAG")
-		}
-	})
-}
-
-// TestMLDSA44WalletSpendRejectedBeforeActivation is the same spend on a network still below
-// MLDSA44SignaturesBlockVersion: the node must refuse it, whatever the wallet does.
-func TestMLDSA44WalletSpendRejectedBeforeActivation(t *testing.T) {
-	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		if consensusConfig.Name != dagconfig.MainnetParams.Name {
-			return
-		}
-		consensusConfig.BlockCoinbaseMaturity = 0
-		tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "TestMLDSA44WalletSpendRejectedBeforeActivation")
-		if err != nil {
-			t.Fatalf("Error setting up tc: %+v", err)
-		}
-		defer teardown(false)
-
-		tx, _ := mldsa44WalletSpend(t, tc, consensusConfig, mldsa44TestMnemonic)
-		_, err = newMLDSA44TestMempool(tc).ValidateAndInsertTransaction(tx, false, false, true)
-		if err == nil {
-			t.Fatalf("the mempool accepted an ML-DSA-44 spend below MLDSA44SignaturesBlockVersion")
-		}
-		// Before activation 0xa6 counts as 0 sigops, so the SigOpCount of 1 the wallet declares is
-		// refused first; the oversized pushes would be refused next.
-		if !strings.Contains(err.Error(), "ErrWrongSigOpCount") && !strings.Contains(err.Error(), "exceeds max allowed size") {
-			t.Fatalf("expected a pre-activation ML-DSA-44 rejection, got: %+v", err)
 		}
 	})
 }

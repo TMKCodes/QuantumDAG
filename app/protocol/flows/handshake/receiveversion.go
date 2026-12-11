@@ -7,7 +7,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
 	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
 	"github.com/HoosatNetwork/HTND/v2/app/protocol/protocolerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
@@ -26,8 +25,6 @@ var (
 
 	maxAcceptableProtocolVersion = uint32(config.MaxProtocolVersion)
 )
-
-const protocolVersionHardFork11BlockVersion = uint16(11)
 
 type receiveVersionFlow struct {
 	HandleHandshakeContext
@@ -84,15 +81,8 @@ func (flow *receiveVersionFlow) start() (*appmessage.NetAddress, error) {
 	// NOTE: If minAcceptableProtocolVersion is raised to be higher than
 	// appmessage.RejectVersion, this should send a reject packet before
 	// disconnecting.
-	minVersion := minAcceptableProtocolVersion
-	virtualDAAScore, err := flow.Domain().Consensus().GetVirtualDAAScore()
-	if err != nil {
-		return nil, err
-	}
-	if constants.BlockVersionForDAAScore(flow.Config().ActiveNetParams.POWScores, virtualDAAScore) >=
-		protocolVersionHardFork11BlockVersion {
-		minVersion = maxAcceptableProtocolVersion
-	}
+	// Every peer must speak the current protocol version.
+	minVersion := maxAcceptableProtocolVersion
 	if msgVersion.ProtocolVersion < minVersion {
 		return nil, protocolerrors.Errorf(false, "protocol version must be %d or greater", minVersion)
 	}

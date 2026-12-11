@@ -1,14 +1,11 @@
 package consensus_test
 
 import (
-	"math"
 	"sync/atomic"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
@@ -104,7 +101,6 @@ func TestDeferredPruningPointUpdateSurvivesAStop(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-				defer constants.ForceSetBlockVersion(1)
 				testDeferredPruningPointUpdateSurvivesAStop(t, consensusConfig, stopBefore)
 			})
 		})
@@ -112,16 +108,10 @@ func TestDeferredPruningPointUpdateSurvivesAStop(t *testing.T) {
 }
 
 func testDeferredPruningPointUpdateSurvivesAStop(t *testing.T, consensusConfig *consensus.Config, stopBefore bool) {
-	consensusConfig.POWScores = []uint64{math.MaxUint64}
-	consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-	consensusConfig.K[0] = 0
-	consensusConfig.FinalityDuration = []time.Duration{30 * consensusConfig.TargetTimePerBlock[0]}
+	consensusConfig.K = 0
+	consensusConfig.FinalityDuration = 30 * consensusConfig.TargetTimePerBlock
 	consensusConfig.PruningProofM = 1
-	window := make([]int, len(consensusConfig.DifficultyAdjustmentWindowSize))
-	for i := range window {
-		window[i] = 10
-	}
-	consensusConfig.DifficultyAdjustmentWindowSize = window
+	consensusConfig.DifficultyAdjustmentWindowSize = 10
 
 	factory := consensus.NewFactory()
 	source, teardown, err := factory.NewTestConsensus(consensusConfig, "TestDeferredPruningPointUpdateSurvivesAStop")

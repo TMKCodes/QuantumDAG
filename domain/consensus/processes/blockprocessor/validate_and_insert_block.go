@@ -10,7 +10,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
@@ -192,11 +191,7 @@ func (bp *blockProcessor) validateAndInsertBlock(stagingArea *model.StagingArea,
 	// to leave it to the caller, which announces this block first (Config.DeferPruningPointUTXOSetUpdate).
 
 	log.Debug(logger.NewLogClosure(func() string {
-		// Clamped rather than indexed straight with the process-global version: that global is a
-		// one-way ratchet with no relation to the length of this table, so the raw index panics at the
-		// first version past its end - inside a log line, which is no reason to take the node down.
-		targetTimePerBlockIndex := min(int(constants.GetBlockVersion())-1, len(bp.targetTimePerBlock)-1)
-		hashrate := difficulty.GetHashrateString(difficulty.CompactToBig(block.Header.Bits()), bp.targetTimePerBlock[max(targetTimePerBlockIndex, 0)])
+		hashrate := difficulty.GetHashrateString(difficulty.CompactToBig(block.Header.Bits()), bp.targetTimePerBlock)
 		return fmt.Sprintf("Block %s validated and inserted, network hashrate: %s", blockHash, hashrate)
 	}))
 

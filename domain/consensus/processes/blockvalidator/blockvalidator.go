@@ -1,7 +1,6 @@
 package blockvalidator
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"math/big"
 	"time"
 
@@ -20,13 +19,11 @@ type blockValidator struct {
 	genesisHash                       *externalapi.DomainHash
 	enableNonNativeSubnetworks        bool
 	powMaxBits                        uint32
-	maxBlockMass                      []uint64
+	maxBlockMass                      uint64
 	mergeSetSizeLimit                 uint64
-	maxBlockParents                   []externalapi.KType
+	maxBlockParents                   externalapi.KType
 	timestampDeviationTolerance       int
-	targetTimePerBlock                []time.Duration
-	POWScores                         []uint64
-	hardForkGates                     *dagconfig.HardForkGates
+	targetTimePerBlock                time.Duration
 	maxBlockLevel                     int
 	pastMedianTimeValidationTolerance int
 
@@ -62,13 +59,11 @@ func New(powMax *big.Int,
 	skipPoW bool,
 	genesisHash *externalapi.DomainHash,
 	enableNonNativeSubnetworks bool,
-	maxBlockMass []uint64,
+	maxBlockMass uint64,
 	mergeSetSizeLimit uint64,
-	maxBlockParents []externalapi.KType,
+	maxBlockParents externalapi.KType,
 	timestampDeviationTolerance int,
-	targetTimePerBlock []time.Duration,
-	powScores []uint64,
-	hardForkGates *dagconfig.HardForkGates,
+	targetTimePerBlock time.Duration,
 	maxBlockLevel int,
 	pastMedianTimeValidationTolerance int,
 
@@ -108,8 +103,6 @@ func New(powMax *big.Int,
 		maxBlockMass:               maxBlockMass,
 		mergeSetSizeLimit:          mergeSetSizeLimit,
 		maxBlockParents:            maxBlockParents,
-		POWScores:                  powScores,
-		hardForkGates:              hardForkGates,
 		maxBlockLevel:              maxBlockLevel,
 
 		timestampDeviationTolerance:       timestampDeviationTolerance,

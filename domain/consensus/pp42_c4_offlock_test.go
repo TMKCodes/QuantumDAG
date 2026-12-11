@@ -99,7 +99,6 @@ type c4OffLockView struct {
 }
 
 func testC4OffLockJob(t *testing.T, archival bool) {
-	defer constants.ForceSetBlockVersion(1)
 	cfg := pp42CrashConfig()
 	cfg.IsArchival = archival
 	var errorsSeen atomic.Int32

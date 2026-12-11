@@ -5,7 +5,6 @@ import (
 	"math"
 	"path/filepath"
 	"slices"
-	"strings"
 	"testing"
 
 	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
@@ -245,21 +244,12 @@ func TestMLDSA44AddressesWithImpossibleLastUsedIndex(t *testing.T) {
 
 	s.nextSyncStartIndex = numIndexesToQueryForRecentAddresses
 	s.firstSyncDone.Store(true)
-	activationVersion := s.params.HardForkGates.MLDSA44SignaturesBlockVersion
-	activationScore := s.params.POWScores[activationVersion-2]
-	node := &dagInfoRPCClient{score: activationScore - 1}
+	node := &dagInfoRPCClient{score: 1}
 	s.rpcClient = node
 	request := &pb.NewAddressRequest{AddressType: pb.AddressType_ADDRESS_TYPE_MLDSA44}
 	response, err := s.NewAddress(context.Background(), request)
-	if response != nil || err == nil || !strings.Contains(err.Error(), "ML-DSA-44 is not active") {
-		t.Errorf("NewAddress before activation returned %v, %v, want an activation error", response, err)
-	}
-	requireSavedAddressIndexes(t, s, recorded, 1)
-
-	node.score = activationScore
-	response, err = s.NewAddress(context.Background(), request)
 	if err != nil {
-		t.Fatalf("NewAddress at activation: %+v", err)
+		t.Fatalf("NewAddress: %+v", err)
 	}
 	want, err := s.mldsa44Address(&walletAddress{index: 1, keyChain: libhtnwallet.ExternalKeychain, mldsa44: true,
 		mldsa44Form: libhtnwallet.MLDSA44AddressFormP2PKH})

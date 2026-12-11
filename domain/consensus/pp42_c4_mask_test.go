@@ -360,15 +360,12 @@ func TestC4HistoryMaskWindows(t *testing.T) {
 	pruningmanager.HistoryDeletionBatchBlocks = 3
 	for _, archival := range []bool{false, true} {
 		t.Run(fmt.Sprintf("archival=%t", archival), func(t *testing.T) {
-			defer constants.ForceSetBlockVersion(1)
 			cfg := pp42CrashConfig()
 			cfg.IsArchival = archival
 			// One parent per block, the virtual included: a side tip then leaves the virtual's
 			// past, and the next move prunes it as a tip, so its job deletes it from a pruned tip.
 			cfg.MaxBlockParents = make([]externalapi.KType, len(cfg.MaxBlockParents))
-			for i := range cfg.MaxBlockParents {
-				cfg.MaxBlockParents[i] = 1
-			}
+			cfg.MaxBlockParents = 1
 			w := &pp42MaskWindows{t: t, archival: archival}
 			n, db, closeNode := newPP42PhaseNode(t, cfg, w.hook)
 			defer closeNode()

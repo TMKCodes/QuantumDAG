@@ -4,10 +4,7 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockversion"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
 	"github.com/pkg/errors"
@@ -47,18 +44,15 @@ func (v *blockValidator) ValidateHeaderInContext(stagingArea *model.StagingArea,
 		return err
 	}
 
-	// Off for every block version before HardForkGates.MergeSetSizeLimitVersion: it had been
-	// disabled with no gate long enough that the existing chain may violate it.
-	if !isBlockWithTrustedData {
-		active, err := v.hardForkActiveFor(stagingArea, blockHash, v.hardForkGates.MergeSetSizeLimitVersion)
+	// Blocks with trusted data are exempt from the checks below that recompute a header field or bound
+	// from the DAG: their GHOSTDAG and DAA data came with them rather than being computed here. Genesis
+	// is exempt because it is the root they are computed from.
+	checkComputedFields := !isBlockWithTrustedData && !blockHash.Equal(v.genesisHash)
+
+	if checkComputedFields {
+		err = v.checkMergeSizeLimit(stagingArea, ghostdagData)
 		if err != nil {
 			return err
-		}
-		if active {
-			err = v.checkMergeSizeLimit(stagingArea, ghostdagData)
-			if err != nil {
-				return err
-			}
 		}
 	}
 
@@ -77,19 +71,10 @@ func (v *blockValidator) ValidateHeaderInContext(stagingArea *model.StagingArea,
 		}
 	}
 
-	// Off before HardForkGates.IndirectParentsVersion. It was disabled over a performance concern
-	// ("think if there is a better way than the whole reachability") that was never measured, so
-	// the version it activates at is also where its cost first shows up.
-	if !isBlockWithTrustedData {
-		active, err := v.hardForkActiveFor(stagingArea, blockHash, v.hardForkGates.IndirectParentsVersion)
+	if checkComputedFields {
+		err = v.checkIndirectParents(stagingArea, blockHash, header)
 		if err != nil {
 			return err
-		}
-		if active {
-			err = v.checkIndirectParents(stagingArea, blockHash, header)
-			if err != nil {
-				return err
-			}
 		}
 	}
 
@@ -104,13 +89,10 @@ func (v *blockValidator) ValidateHeaderInContext(stagingArea *model.StagingArea,
 		return err
 	}
 
-	// The four header-field checks below are each off before their own gate. Before it, a header's
-	// DAA score, blue work, blue score and pruning point are adopted as the peer claims them
-	// (HTN-006, HTN-001), and HTN-006 measured a 62.5% blue-score mismatch on the existing mainnet
-	// chain, so enabling any of them for existing versions would reject history. Blocks with trusted
-	// data are exempt: their GHOSTDAG and DAA data came with them rather than being computed here.
-	if !isBlockWithTrustedData {
-		err = v.checkGatedHeaderFields(stagingArea, blockHash, header, ghostdagData)
+	// A header's DAA score, blue work, blue score and pruning point must equal the ones this node
+	// computes for it (HTN-006, HTN-001), rather than being adopted as the peer claims them.
+	if checkComputedFields {
+		err = v.checkComputedHeaderFields(stagingArea, blockHash, header, ghostdagData)
 		if err != nil {
 			return err
 		}
@@ -119,52 +101,23 @@ func (v *blockValidator) ValidateHeaderInContext(stagingArea *model.StagingArea,
 	return nil
 }
 
-// checkGatedHeaderFields runs each of the header-field checks whose HardForkGates version blockHash
-// has reached.
-func (v *blockValidator) checkGatedHeaderFields(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+// checkComputedHeaderFields checks that the header fields this node computes from the DAG match it.
+func (v *blockValidator) checkComputedHeaderFields(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
 	header externalapi.BlockHeader, ghostdagData *externalapi.BlockGHOSTDAGData,
 ) error {
-	checks := []struct {
-		activationVersion uint16
-		check             func() error
-	}{
-		{v.hardForkGates.HeaderDAAScoreVersion, func() error { return v.checkDAAScore(stagingArea, blockHash, header) }},
-		{v.hardForkGates.HeaderBlueWorkVersion, func() error { return v.checkBlueWork(ghostdagData, header) }},
-		{v.hardForkGates.HeaderBlueScoreVersion, func() error { return v.checkHeaderBlueScore(ghostdagData, header) }},
-		{v.hardForkGates.HeaderPruningPointVersion, func() error { return v.validateHeaderPruningPoint(stagingArea, blockHash, header) }},
-	}
-	for _, c := range checks {
-		active, err := v.hardForkActiveFor(stagingArea, blockHash, c.activationVersion)
-		if err != nil {
-			return err
-		}
-		if !active {
-			continue
-		}
-		err = c.check()
-		if err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
-// hardForkActiveFor reports whether the rule gated at activationVersion applies to blockHash. The
-// version is derived from blockHash's selected parent's DAA score as this node computed it, never from
-// the header's version field, for the reason given on checkHeaderBits. A gate no network schedules is
-// answered without reading the DAG.
-func (v *blockValidator) hardForkActiveFor(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
-	activationVersion uint16,
-) (bool, error) {
-	if activationVersion == ^uint16(0) || blockHash.Equal(v.genesisHash) {
-		return false, nil
-	}
-	blockVersion, err := blockversion.OfSelectedParent(v.databaseContext, stagingArea,
-		v.ghostdagDataStores[0], v.daaBlocksStore, v.POWScores, blockHash)
+	err := v.checkDAAScore(stagingArea, blockHash, header)
 	if err != nil {
-		return false, err
+		return err
 	}
-	return dagconfig.HardForkActive(activationVersion, blockVersion), nil
+	err = v.checkBlueWork(ghostdagData, header)
+	if err != nil {
+		return err
+	}
+	err = v.checkHeaderBlueScore(ghostdagData, header)
+	if err != nil {
+		return err
+	}
+	return v.validateHeaderPruningPoint(stagingArea, blockHash, header)
 }
 
 func (v *blockValidator) hasValidatedHeader(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error) {
@@ -297,8 +250,7 @@ func (v *blockValidator) checkIndirectParents(stagingArea *model.StagingArea, bl
 	if err != nil {
 		return err
 	}
-	newBlockParents := constants.BlockVersionForDAAScore(v.POWScores, daaScore) >= 7
-	expectedParents, err := v.blockParentBuilder.BuildParents(stagingArea, daaScore, header.DirectParents(), newBlockParents)
+	expectedParents, err := v.blockParentBuilder.BuildParents(stagingArea, daaScore, header.DirectParents())
 	if err != nil {
 		return err
 	}

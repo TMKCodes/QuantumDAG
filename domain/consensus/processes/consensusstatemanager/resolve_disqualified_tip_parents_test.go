@@ -368,3 +368,12 @@ func TestResolveVirtualMovesOntoValidBranchTipWithDiffChild(t *testing.T) {
 	h.check("valid block on B's tip")
 	h.expectSelectedParent("valid block on B's tip", bNext)
 }
+
+func blockStatus(t *testing.T, tc testapi.TestConsensus, blockHash *externalapi.DomainHash) externalapi.BlockStatus {
+	t.Helper()
+	status, err := tc.BlockStatusStore().Get(tc.DatabaseContext(), model.NewStagingArea(), blockHash)
+	if err != nil {
+		t.Fatalf("Error getting the status of %s: %+v", blockHash, err)
+	}
+	return status
+}

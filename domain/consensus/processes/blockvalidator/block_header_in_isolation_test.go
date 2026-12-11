@@ -39,8 +39,8 @@ func TestBlockValidator_ValidateHeaderInIsolation(t *testing.T) {
 }
 
 func CheckParentsLimit(t *testing.T, tc testapi.TestConsensus, consensusConfig *consensus.Config) {
-	parents := make([]*externalapi.DomainHash, 0, consensusConfig.MaxBlockParents[constants.GetBlockVersion()-1]+1)
-	for i := externalapi.KType(0); i < consensusConfig.MaxBlockParents[constants.GetBlockVersion()-1]+1; i++ {
+	parents := make([]*externalapi.DomainHash, 0, consensusConfig.MaxBlockParents+1)
+	for i := externalapi.KType(0); i < consensusConfig.MaxBlockParents+1; i++ {
 		blockHash, _, err := tc.AddBlock([]*externalapi.DomainHash{consensusConfig.GenesisHash}, nil, nil)
 		if err != nil {
 			t.Fatalf("AddBlock: %+v", err)
@@ -80,7 +80,7 @@ func CheckBlockVersion(t *testing.T, tc testapi.TestConsensus, consensusConfig *
 		t.Fatalf("BuildBlockWithParents: %+v", err)
 	}
 
-	expectedVersion := constants.GetBlockVersion()
+	expectedVersion := constants.BlockVersion
 	block.Header = blockheader.NewImmutableBlockHeader(
 		expectedVersion+1,
 		block.Header.Parents(),
@@ -110,7 +110,7 @@ func CheckBlockTimestampInIsolation(t *testing.T, tc testapi.TestConsensus, cfg 
 
 	// Give 10 seconds slack to take care of the test duration
 	timestamp := mstime.Now().UnixMilliseconds() +
-		int64(cfg.TimestampDeviationTolerance)*cfg.TargetTimePerBlock[constants.GetBlockVersion()-1].Milliseconds() + 10_000
+		int64(cfg.TimestampDeviationTolerance)*cfg.TargetTimePerBlock.Milliseconds() + 10_000
 
 	block.Header = blockheader.NewImmutableBlockHeader(
 		block.Header.Version(),

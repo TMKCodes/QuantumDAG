@@ -7,7 +7,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
@@ -38,13 +37,13 @@ func pruningPointUTXOs(t *testing.T, syncer testapi.TestConsensus, pruningPoint 
 	}
 }
 
-// TestImportedPruningPointListGateActive is HTN-006's activated path: a syncee that holds only a headers proof, the
-// pruning point headers and the headers above the pruning point imports the pruning point with
-// ValidateIBDPruningListVersion moved to version 1, so ArePruningPointsInValidChain runs (and, on a branch where that
-// gate also covers it, IsValidPruningPoint). The selected-chain walk ArePruningPointsInValidChain used to do failed the
-// import here with "Pruning point is not expected pruning point at index". The list is also checked with every pruning point's commitment followed (anchor at version 1),
-// which on the syncee reads the headers of pruning points it holds nothing else for.
-func TestImportedPruningPointListGateActive(t *testing.T) {
+// TestImportedPruningPointListIsValidated is HTN-006's path: a syncee that holds only a headers proof,
+// the pruning point headers and the headers above the pruning point imports the pruning point, and
+// ArePruningPointsInValidChain and IsValidPruningPoint run on it. The selected-chain walk
+// ArePruningPointsInValidChain used to do failed the import here with "Pruning point is not expected
+// pruning point at index". The list check follows every pruning point's commitment, which on the syncee
+// reads the headers of pruning points it holds nothing else for.
+func TestImportedPruningPointListIsValidated(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
 		if cfg.Name != dagconfig.MainnetParams.Name {
 			return
@@ -53,16 +52,15 @@ func TestImportedPruningPointListGateActive(t *testing.T) {
 		// This synthetic chain does not contain the release-pinned mainnet checkpoint.
 		cfg.PruningPointCheckpoint = nil
 		factory := consensus.NewFactory()
-		syncer, teardownSyncer, err := factory.NewTestConsensus(cfg, "TestImportedPruningPointListGateActiveSyncer")
+		syncer, teardownSyncer, err := factory.NewTestConsensus(cfg, "TestImportedPruningPointListIsValidatedSyncer")
 		if err != nil {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
 		defer teardownSyncer(false)
-		constants.ForceSetBlockVersion(10)
-		buildWideDAG(t, syncer, cfg.GenesisHash, 2, 5, nil)
+		buildWideDAG(t, syncer, cfg.GenesisHash, 2, 5)
 
 		syncee, teardownSyncee := syncThroughHeadersProof(t, factory, cfg, syncer,
-			"TestImportedPruningPointListGateActiveSyncee")
+			"TestImportedPruningPointListIsValidatedSyncee")
 		defer teardownSyncee(false)
 
 		pruningPoint, err := syncer.PruningPoint()
@@ -78,7 +76,7 @@ func TestImportedPruningPointListGateActive(t *testing.T) {
 				len(pruningPoints)-1)
 		}
 
-		valid, err := syncee.PruningManager().ArePruningPointsInValidChain(model.NewStagingArea(), 1)
+		valid, err := syncee.PruningManager().ArePruningPointsInValidChain(model.NewStagingArea())
 		if err != nil {
 			t.Fatalf("ArePruningPointsInValidChain, every commitment followed: %+v", err)
 		}
@@ -86,13 +84,11 @@ func TestImportedPruningPointListGateActive(t *testing.T) {
 			t.Fatal("ArePruningPointsInValidChain, every commitment followed: the syncer's own list is invalid")
 		}
 
-		restore := setPruningListGate(syncee, 1)
-		defer restore()
 		if err := syncee.AppendImportedPruningPointUTXOs(pruningPointUTXOs(t, syncer, pruningPoint)); err != nil {
 			t.Fatalf("AppendImportedPruningPointUTXOs: %+v", err)
 		}
 		if err := syncee.ValidateAndInsertImportedPruningPoint(pruningPoint); err != nil {
-			t.Fatalf("ValidateAndInsertImportedPruningPoint with the pruning point list gate active: %+v", err)
+			t.Fatalf("ValidateAndInsertImportedPruningPoint: %+v", err)
 		}
 	})
 }

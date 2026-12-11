@@ -2,7 +2,6 @@ package flowcontext
 
 import (
 	"bytes"
-	"math"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -10,7 +9,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
 	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
@@ -90,7 +88,6 @@ func TestAddBlockKeepsAFailedPruningPointUpdatePending(t *testing.T) {
 	for _, failure := range []string{"diff method record", "pruning point UTXO set write", "past block deletion commit"} {
 		t.Run(failure, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-				defer constants.ForceSetBlockVersion(1)
 				testAddBlockKeepsAFailedPruningPointUpdatePending(t, consensusConfig, failure)
 			})
 		})
@@ -98,16 +95,10 @@ func TestAddBlockKeepsAFailedPruningPointUpdatePending(t *testing.T) {
 }
 
 func testAddBlockKeepsAFailedPruningPointUpdatePending(t *testing.T, consensusConfig *consensus.Config, failure string) {
-	consensusConfig.POWScores = []uint64{math.MaxUint64}
-	consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-	consensusConfig.K[0] = 0
-	consensusConfig.FinalityDuration = []time.Duration{30 * consensusConfig.TargetTimePerBlock[0]}
+	consensusConfig.K = 0
+	consensusConfig.FinalityDuration = 30 * consensusConfig.TargetTimePerBlock
 	consensusConfig.PruningProofM = 1
-	window := make([]int, len(consensusConfig.DifficultyAdjustmentWindowSize))
-	for i := range window {
-		window[i] = 10
-	}
-	consensusConfig.DifficultyAdjustmentWindowSize = window
+	consensusConfig.DifficultyAdjustmentWindowSize = 10
 	consensusConfig.DeferPruningPointUTXOSetUpdate = true
 
 	db, err := ldb.NewLevelDB(t.TempDir(), 8)

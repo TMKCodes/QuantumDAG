@@ -3,13 +3,11 @@ package consensusstatemanager_test
 import (
 	"math/rand"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 )
 
@@ -32,7 +30,7 @@ import (
 func TestResolveVirtualRepeatedlySkipsAKnownFinalityViolatingTip(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Set finalityInterval to 20 blocks, so that test runs quickly
-		consensusConfig.FinalityDuration = []time.Duration{20 * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
+		consensusConfig.FinalityDuration = 20 * consensusConfig.TargetTimePerBlock
 
 		factory := consensus.NewFactory()
 		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestResolveVirtualRepeatedlySkipsAKnownFinalityViolatingTip")

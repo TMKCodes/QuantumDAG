@@ -2,11 +2,9 @@ package blocktemplatebuilder
 
 import (
 	"math"
-	"sort"
 
 	consensusexternalapi "github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
 	"github.com/HoosatNetwork/HTND/v2/util/random"
 )
@@ -157,13 +155,6 @@ func (btb *blockTemplateBuilder) selectTransactions(candidateTxs []*candidateTx)
 
 		markCandidateTxForDeletion(selectedTx)
 	}
-	if constants.GetBlockVersion() < 5 {
-		// in block version 4 and below, the transactions are sorted by their subnetwork ids, which is unnecessary in block version 5 and above
-		sort.Slice(selectedTxs, func(i, j int) bool {
-			return subnetworks.Less(selectedTxs[i].SubnetworkID, selectedTxs[j].SubnetworkID)
-		})
-	}
-
 	if len(selectedTxs) > 0 {
 		txsForBlockTemplate.selectedTxs = make([]*consensusexternalapi.DomainTransaction, len(selectedTxs))
 		txsForBlockTemplate.txMasses = make([]uint64, len(selectedTxs))

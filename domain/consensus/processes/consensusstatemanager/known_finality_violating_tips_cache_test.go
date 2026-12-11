@@ -6,7 +6,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashset"
 )
 
@@ -116,9 +115,6 @@ func buildKnownFinalityViolatingTipsCacheTestCSM(t *testing.T) (csm *consensusSt
 	// findNextPendingTip's DAGKnight-vs-GHOSTDAG ordering choice depends on the process-global block
 	// version. Force it to a DAGKnight-ordered version (>= 6, matching current mainnet) so the fixture
 	// doesn't depend on whatever another test left the global at, then restore it afterwards.
-	originalVersion := constants.GetBlockVersion()
-	constants.ForceSetBlockVersion(6)
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(originalVersion)) })
 
 	csm = &consensusStateManager{
 		genesisHash:                genesisHash,

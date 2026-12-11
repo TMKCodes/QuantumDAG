@@ -101,11 +101,7 @@ func (bb *testBlockBuilder) buildUTXOInvalidHeader(stagingArea *model.StagingAre
 		return nil, err
 	}
 
-	newBlockParents := false
-	if bb.blockVersionForDAAScore(daaScore) >= 7 {
-		newBlockParents = true
-	}
-	parents, err := bb.blockParentBuilder.BuildParents(stagingArea, daaScore, parentHashes, newBlockParents)
+	parents, err := bb.blockParentBuilder.BuildParents(stagingArea, daaScore, parentHashes)
 	if err != nil {
 		return nil, err
 	}
@@ -116,16 +112,9 @@ func (bb *testBlockBuilder) buildUTXOInvalidHeader(stagingArea *model.StagingAre
 		})
 	}
 
-	// Raise BlockVersion until daaScore is more than powScore
-	var version uint16 = 1
-	for _, powScore := range bb.powScores {
-		if daaScore >= powScore {
-			version++
-		}
-	}
 	bb.nonceCounter++
 	return blockheader.NewImmutableBlockHeader(
-		version,
+		constants.BlockVersion,
 		parents,
 		hashMerkleRoot,
 		&externalapi.DomainHash{},
@@ -150,10 +139,7 @@ func (bb *testBlockBuilder) buildHeaderWithParents(stagingArea *model.StagingAre
 	}
 
 	hashMerkleRoot := bb.newBlockHashMerkleRoot(transactions)
-	acceptedIDMerkleRoot, err := bb.calculateAcceptedIDMerkleRoot(acceptanceData, header.Version())
-	if err != nil {
-		return nil, err
-	}
+	acceptedIDMerkleRoot := bb.calculateAcceptedIDMerkleRoot(acceptanceData)
 	utxoCommitment := multiset.Hash()
 
 	return blockheader.NewImmutableBlockHeader(
@@ -212,7 +198,6 @@ func (bb *testBlockBuilder) buildBlockWithParents(stagingArea *model.StagingArea
 	if err != nil {
 		return nil, nil, err
 	}
-	constants.SetBlockVersion(bb.blockVersionForDAAScore(daaScore))
 
 	ghostdagData, err := bb.ghostdagDataStore.Get(bb.databaseContext, stagingArea, tempHash, false)
 	if database.IsNotFoundError(err) {
@@ -320,6 +305,13 @@ func (bb *testBlockBuilder) BuildUTXOInvalidBlock(parentHashes []*externalapi.Do
 	// We use the genesis coinbase so that we'll have something to build merkle root and a new coinbase with
 	genesisTransactions := bb.testConsensus.DAGParams().GenesisBlock.Transactions
 	genesisCoinbase := genesisTransactions[transactionhelper.CoinbaseTransactionIndex].Clone()
+	// Genesis coinbases predate the 8-byte entropy field that follows blue score and subsidy in every
+	// other block's coinbase payload, so splice zero entropy in to give this block a well-formed one.
+	const blueScoreAndSubsidyLength = 16
+	payload := make([]byte, 0, len(genesisCoinbase.Payload)+8)
+	payload = append(payload, genesisCoinbase.Payload[:blueScoreAndSubsidyLength]...)
+	payload = append(payload, make([]byte, 8)...)
+	genesisCoinbase.Payload = append(payload, genesisCoinbase.Payload[blueScoreAndSubsidyLength:]...)
 	binary.LittleEndian.PutUint64(genesisCoinbase.Payload[:8], ghostdagData.BlueScore())
 	transactions := []*externalapi.DomainTransaction{genesisCoinbase}
 

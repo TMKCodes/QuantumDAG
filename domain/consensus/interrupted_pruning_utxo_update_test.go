@@ -1,14 +1,11 @@
 package consensus_test
 
 import (
-	"math"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
@@ -22,12 +19,8 @@ import (
 // the same diff, so this guards the recovery path rather than reproducing that divergence.
 func TestInterruptedPruningPointUTXOSetUpdateResumes(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
-
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
-		consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-		consensusConfig.K[0] = 0
-		consensusConfig.FinalityDuration = []time.Duration{5 * consensusConfig.TargetTimePerBlock[0]}
+		consensusConfig.K = 0
+		consensusConfig.FinalityDuration = 5 * consensusConfig.TargetTimePerBlock
 		consensusConfig.PruningProofM = 1
 
 		tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "TestInterruptedPruningUTXOUpdate")

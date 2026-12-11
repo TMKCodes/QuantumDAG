@@ -48,11 +48,8 @@ type staleRootHarness struct {
 
 func newStaleRootHarness(t *testing.T, name string) *staleRootHarness {
 	t.Helper()
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	params := dagconfig.MainnetParams
-	params.POWScores = []uint64{1, 1, 1, 1, 1} // every block past genesis is version 6, as on the live networks
 	factory := consensus.NewFactory()
 	newConsensus := func(name string) testapi.TestConsensus {
 		config := &consensus.Config{Params: params}
@@ -73,7 +70,6 @@ func newStaleRootHarness(t *testing.T, name string) *staleRootHarness {
 		blocks:  make(map[externalapi.DomainHash]*externalapi.DomainBlock),
 	}
 	// NewTestConsensus resets the process-wide block version; pin it after the last consensus exists.
-	constants.ForceSetBlockVersion(6)
 	h.opTrue, h.redeem = testutils.OpTrueScript()
 	return h
 }

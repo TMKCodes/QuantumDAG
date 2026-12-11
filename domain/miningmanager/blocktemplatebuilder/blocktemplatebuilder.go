@@ -2,14 +2,11 @@ package blocktemplatebuilder
 
 import (
 	"math"
-	"sort"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/merkle"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
 
 	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
 
@@ -37,21 +34,18 @@ type blockTemplateBuilder struct {
 	consensusReference consensusreference.ConsensusReference
 	mempool            miningmanagerapi.Mempool
 	policy             policy
-	// powScores derives the version of the block a template is built for (see nextBlockMaxMass).
-	powScores []uint64
 
 	coinbasePayloadScriptPublicKeyMaxLength uint8
 }
 
 // New creates a new blockTemplateBuilder
 func New(consensusReference consensusreference.ConsensusReference, mempool miningmanagerapi.Mempool,
-	blockMaxMass []uint64, coinbasePayloadScriptPublicKeyMaxLength uint8, powScores []uint64,
+	blockMaxMass uint64, coinbasePayloadScriptPublicKeyMaxLength uint8,
 ) miningmanagerapi.BlockTemplateBuilder {
 	return &blockTemplateBuilder{
 		consensusReference: consensusReference,
 		mempool:            mempool,
 		policy:             policy{BlockMaxMass: blockMaxMass},
-		powScores:          powScores,
 
 		coinbasePayloadScriptPublicKeyMaxLength: coinbasePayloadScriptPublicKeyMaxLength,
 	}
@@ -149,12 +143,6 @@ func (btb *blockTemplateBuilder) BuildBlockTemplate(
 				gasLimit:          gasLimit,
 			}
 		}
-		if constants.GetBlockVersion() < 5 {
-			sort.Slice(candidateTxs, func(i, j int) bool {
-				return subnetworks.Less(candidateTxs[i].SubnetworkID, candidateTxs[j].SubnetworkID)
-			})
-		}
-
 		log.Debugf("Considering %d transactions for inclusion to new block",
 			len(candidateTxs))
 		blockTxs = btb.selectTransactions(candidateTxs)
@@ -192,41 +180,23 @@ func (btb *blockTemplateBuilder) ModifyBlockTemplate(newCoinbaseData *consensuse
 ) (*consensusexternalapi.DomainBlockTemplate, error) {
 	// The first transaction is always the coinbase transaction
 	coinbaseTx := blockTemplateToModify.Block.Transactions[transactionhelper.CoinbaseTransactionIndex]
-	blockVersion := blockTemplateToModify.Block.Header.Version()
-	newPayload, err := coinbasemanager.ModifyCoinbasePayload(coinbaseTx.Payload, newCoinbaseData, btb.coinbasePayloadScriptPublicKeyMaxLength, blockVersion)
+	newPayload, err := coinbasemanager.ModifyCoinbasePayload(coinbaseTx.Payload, newCoinbaseData, btb.coinbasePayloadScriptPublicKeyMaxLength)
 	if err != nil {
 		return nil, err
 	}
 	coinbaseTx.Payload = newPayload
-	// Version 1 puts every red block's reward in one trailing output paid to this block's miner,
-	// so a new pay address replaces that script. From version 2 each merge-set block is paid on
-	// its own, miner output then dev-fee output, and the trailing output is the dev fee of
-	// whichever block sorts last. Replacing that script pays the dev fee to the miner, and the
-	// block then fails its own coinbase check.
-	if blockTemplateToModify.CoinbaseHasRedReward && blockVersion < 2 {
-		coinbaseTx.Outputs[len(coinbaseTx.Outputs)-1].ScriptPublicKey = newCoinbaseData.ScriptPublicKey
-	}
+	// Every merge-set block is paid in its own output to its own miner, so no output script changes
+	// with the new pay address: only the payload does.
+
 	// Update the hash merkle root according to the modified transactions
 	mutableHeader := blockTemplateToModify.Block.Header.ToMutable()
 	// TODO: can be optimized to O(log(#transactions)) by caching the whole merkle tree in BlockTemplate and changing only the relevant path
 	mutableHeader.SetHashMerkleRoot(merkle.CalculateHashMerkleRoot(blockTemplateToModify.Block.Transactions))
 
-	// From CoinbaseTimestampEntropyActivationVersion onward, the coinbase's own entropy bytes are a
-	// function of this exact header timestamp (see coinbasemanager.coinbaseEntropy) and
-	// ModifyCoinbasePayload only rewrites the script/extra-data portion of the payload, not the
-	// entropy prefix - bumping the timestamp here without also recomputing entropy would desync the
-	// two and make this template fail its own validation. The original build-time timestamp already
-	// satisfies every timestamp rule that matters (it's still >= the past median time; there's no
-	// separate "too stale" rule - see block_header_in_context.go/block_header_in_isolation.go), so
-	// for these versions it's left untouched rather than bumped.
-	if blockVersion < coinbasemanager.CoinbaseTimestampEntropyActivationVersion {
-		newTimestamp := mstime.Now().UnixMilliseconds()
-		if newTimestamp >= mutableHeader.TimeInMilliseconds() {
-			// Only if new time stamp is later than current, update the header. Otherwise,
-			// we keep the previous time as built by internal consensus median time logic
-			mutableHeader.SetTimeInMilliseconds(newTimestamp)
-		}
-	}
+	// The timestamp is left as built. The coinbase's entropy bytes are a function of this exact header
+	// timestamp (see coinbasemanager.coinbaseEntropy), and ModifyCoinbasePayload rewrites only the
+	// script/extra-data portion of the payload, so bumping the timestamp here would make this template
+	// fail its own validation. The build-time timestamp already satisfies every timestamp rule.
 
 	blockTemplateToModify.Block.Header = mutableHeader.ToImmutable()
 	blockTemplateToModify.CoinbaseData = newCoinbaseData
@@ -237,12 +207,7 @@ func (btb *blockTemplateBuilder) ModifyBlockTemplate(newCoinbaseData *consensuse
 // calcTxValue calculates a value to be used in transaction selection.
 // The higher the number the more likely it is that the transaction will be
 // included in the block.
-// massLimit is the limit of the block being built, from nextBlockMaxMass, and is passed in because
-// the caller resolves it once for the whole mempool. It used to be read here as
-// BlockMaxMass[constants.GetBlockVersion()-1]: an unclamped index into a per-version table, using the
-// process-global version - a one-way ratchet that IBD or a relayed header can push ahead of the
-// chain. That skewed selection by the wrong limit, and would have panicked outright at the first
-// version past the end of the table.
+// massLimit is the limit of the block being built, from nextBlockMaxMass.
 func (btb *blockTemplateBuilder) calcTxValue(tx *consensusexternalapi.DomainTransaction, massLimit uint64) float64 {
 	mass := tx.LoadMass()
 	fee := tx.LoadFee()
@@ -254,21 +219,7 @@ func (btb *blockTemplateBuilder) calcTxValue(tx *consensusexternalapi.DomainTran
 	return float64(fee) / (float64(mass)/float64(massLimit) + float64(tx.Gas)/float64(gasLimit))
 }
 
-// nextBlockMaxMass returns the mass limit of the block a template is being built for. The template block's DAA score
-// is virtual's, so its version follows from that and the activation table - the version validation will check the
-// block's mass against. The process-global version this used to read can be ahead of the chain (raised by IBD or by a
-// relayed header), which filled templates past their real limit so the node rejected its own blocks. The global is
-// used only without an activation table or when the virtual DAA score is unavailable.
+// nextBlockMaxMass returns the mass limit of the block a template is being built for.
 func (btb *blockTemplateBuilder) nextBlockMaxMass() uint64 {
-	blockVersion := constants.GetBlockVersion()
-	if len(btb.powScores) > 0 {
-		if virtualDAAScore, err := btb.consensusReference.Consensus().GetVirtualDAAScore(); err == nil {
-			blockVersion = constants.BlockVersionForDAAScore(btb.powScores, virtualDAAScore)
-		}
-	}
-	index := max(int(blockVersion)-1, 0)
-	if index >= len(btb.policy.BlockMaxMass) {
-		index = len(btb.policy.BlockMaxMass) - 1
-	}
-	return btb.policy.BlockMaxMass[index]
+	return btb.policy.BlockMaxMass
 }

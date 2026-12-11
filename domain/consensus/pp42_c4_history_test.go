@@ -287,7 +287,6 @@ func TestC4HistoryEndStateEqualsLegacy(t *testing.T) {
 	for _, archival := range []bool{false, true} {
 		for _, overlap := range []bool{false, true} {
 			t.Run(fmt.Sprintf("archival=%t/overlap=%t", archival, overlap), func(t *testing.T) {
-				defer constants.ForceSetBlockVersion(1)
 				cfg := pp42CrashConfig()
 				cfg.IsArchival = archival
 				var owner atomic.Value
@@ -454,7 +453,6 @@ func TestC4HistoryBatchesArePastClosed(t *testing.T) {
 	pruningmanager.HistoryDeletionBatchBlocks = 3
 	for _, archival := range []bool{false, true} {
 		t.Run(fmt.Sprintf("archival=%t", archival), func(t *testing.T) {
-			defer constants.ForceSetBlockVersion(1)
 			cfg := pp42CrashConfig()
 			cfg.IsArchival = archival
 			var node atomic.Value
@@ -561,7 +559,6 @@ func TestC4HistoryBatchesArePastClosed(t *testing.T) {
 // archival=true is the archival kill matrix (A2) at the same points: a status-only mask.
 // The pruned node also takes the two D1 disk-fallback points (pp42FallbackCrashPoints).
 func TestC4CrashMatrix(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	points := append(append([]string(nil), pp42CrashPoints...), "history-recorded", "history-planned",
 		"history-mask-published", "history-before-batch-commit", "history-batch-commit", "history-batch-commit:2",
 		"history-batch:2", "history-last-batch-commit")
@@ -674,7 +671,6 @@ func TestC4HistoryBatchFailureRetries(t *testing.T) {
 	defer consensus.SetHistoryDeletionRetryForTest(50*time.Millisecond, 200*time.Millisecond)()
 	for _, archival := range []bool{false, true} {
 		t.Run(fmt.Sprintf("archival=%t", archival), func(t *testing.T) {
-			defer constants.ForceSetBlockVersion(1)
 			cfg := pp42CrashConfig()
 			cfg.IsArchival = archival
 			cfg.DeferPruningPointUTXOSetUpdate = false // the source finishes each move at once: the reference
@@ -785,7 +781,6 @@ func TestC4LockAccounting(t *testing.T) {
 	}
 	defer func(k int) { pruningmanager.HistoryDeletionBatchBlocks = k }(pruningmanager.HistoryDeletionBatchBlocks)
 	pruningmanager.HistoryDeletionBatchBlocks = 3
-	defer constants.ForceSetBlockVersion(1)
 	var jobs, batches atomic.Int32
 	n, _, closeNode := newPP42PhaseNode(t, pp42CrashConfig(), func(p string) {
 		switch p {
@@ -874,7 +869,6 @@ func TestC4HistoryDowngrade(t *testing.T) {
 	if executable == "" {
 		t.Skip("set PP42_BASE_TEST_BINARY to the separately built, pinned legacy-consensus probe")
 	}
-	defer constants.ForceSetBlockVersion(1)
 	for _, normalize := range []bool{true, false} {
 		for _, point := range []string{"history-recorded", "history-batch-commit:2"} {
 			t.Run(fmt.Sprintf("normalize=%t/%s", normalize, point), func(t *testing.T) {

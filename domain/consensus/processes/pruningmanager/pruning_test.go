@@ -16,7 +16,6 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
@@ -52,11 +51,9 @@ func TestPruning(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Improve the performance of the test a little
 		consensusConfig.DisableDifficultyAdjustment = true
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
 		// The test block builder derives the header version from DAA score vs POWScores.
 		// With POWScores=max, all blocks produced here are version 1; keep the forced version
 		// consistent so coinbase subsidy rules match the built headers.
-		constants.ForceSetBlockVersion(1)
 		err := filepath.Walk("./testdata", func(path string, info os.FileInfo, err error) error {
 			if err != nil {
 				return err
@@ -64,8 +61,6 @@ func TestPruning(t *testing.T) {
 			if info.IsDir() {
 				return nil
 			}
-
-			constants.ForceSetBlockVersion(1)
 
 			jsonFile, err := os.Open(path)
 			if err != nil {
@@ -81,7 +76,7 @@ func TestPruning(t *testing.T) {
 				t.Fatalf("TestPruning: failed decoding json: %v", err)
 			}
 
-			targetTimePerBlock := consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]
+			targetTimePerBlock := consensusConfig.TargetTimePerBlock
 			if targetTimePerBlock <= 0 {
 				t.Fatalf("TestPruning: invalid target time per block %s", targetTimePerBlock)
 			}
@@ -96,9 +91,9 @@ func TestPruning(t *testing.T) {
 			if finalityDepth > maxFinalityDepth {
 				t.Fatalf("TestPruning: finality depth %d overflows duration", test.FinalityDepth)
 			}
-			consensusConfig.FinalityDuration = []time.Duration{time.Duration(finalityDepth) * targetTimePerBlock}
+			consensusConfig.FinalityDuration = time.Duration(finalityDepth) * targetTimePerBlock
 			consensusConfig.MergeSetSizeLimit = test.MergeSetSizeLimit
-			consensusConfig.DifficultyAdjustmentWindowSize = []int{400, 400, 400, 400, 400, 400}
+			consensusConfig.DifficultyAdjustmentWindowSize = 400
 
 			factory := consensus.NewFactory()
 			factory.SetTestLevelDBCacheSize(128)
@@ -107,8 +102,6 @@ func TestPruning(t *testing.T) {
 				t.Fatalf("Error setting up consensus: %+v", err)
 			}
 			defer teardown(false)
-
-			constants.ForceSetBlockVersion(1)
 
 			blockIDToHash := map[string]*externalapi.DomainHash{
 				"0": consensusConfig.GenesisHash,
@@ -178,7 +171,7 @@ func TestPruning(t *testing.T) {
 			}
 			for _, blockHash := range pruningPointAndItsAnticone {
 				unprunedBlockHashesBelowPruningPoint[*blockHash] = struct{}{}
-				blockWindow, err := tc.DAGTraversalManager().BlockWindow(stagingArea, blockHash, consensusConfig.DifficultyAdjustmentWindowSize[constants.GetBlockVersion()-1])
+				blockWindow, err := tc.DAGTraversalManager().BlockWindow(stagingArea, blockHash, consensusConfig.DifficultyAdjustmentWindowSize)
 				if err != nil {
 					t.Fatalf("BlockWindow: %+v", err)
 				}

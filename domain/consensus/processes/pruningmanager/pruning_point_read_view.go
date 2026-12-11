@@ -110,7 +110,7 @@ func (pm *pruningManager) readViewWithContext(ctx context.Context, readSnapshot 
 	rm := reachabilitymanager.New(snapshot, ghost, reach)
 	topology := dagtopologymanager.New(snapshot, rm, blockrelationstore.New(level, 128, false), ghost)
 	genesis := *pm.genesisHash
-	traversal := dagtraversalmanager.New(snapshot, topology, ghost, rm, nil, nil, nil, &genesis, nil, nil, append([]uint64(nil), pm.powScores...))
+	traversal := dagtraversalmanager.New(snapshot, topology, ghost, rm, nil, nil, nil, &genesis, 0)
 	manager := &pruningManager{databaseContext: snapshot, genesisHash: &genesis,
 		pruningStore:     &indexedPruningStore{privatePruning, baseIndex + 1},
 		blockHeaderStore: header, ghostdagDataStore: ghost,

@@ -416,12 +416,12 @@ func (pm *pruningManager) historyReadView(ctx context.Context, readSnapshot *dat
 	daaBlocks := daablocksstore.New(p, 128, 128, false)
 	genesis := *pm.genesisHash
 	ghostdag := ghostdagmanager.New(snapshot, topology, nil, ghost, header, consensusstatestore.New(p, 128, false),
-		pm.k, &genesis, daaBlocks, pm.powScores)
+		pm.k, &genesis)
 	traversal := dagtraversalmanager.New(snapshot, topology, ghost, reachability, ghostdag,
 		daawindowstore.New(p, 128, false), blockwindowheapslicestore.New(128, false), &genesis,
-		pm.difficultyAdjustmentWindowSize, daaBlocks, pm.powScores)
+		pm.difficultyAdjustmentWindowSize)
 	ghostdag.SetDAGTraversalManager(traversal)
-	return &pruningManager{databaseContext: snapshot, genesisHash: &genesis, powScores: pm.powScores,
+	return &pruningManager{databaseContext: snapshot, genesisHash: &genesis,
 		difficultyAdjustmentWindowSize: pm.difficultyAdjustmentWindowSize,
 		ghostdagDataStore:              ghost, blockStatusStore: blockstatusstore.New(p, 128, false),
 		daaBlocksStore: daaBlocks, dagTopologyManager: topology, dagTraversalManager: traversal}, nil

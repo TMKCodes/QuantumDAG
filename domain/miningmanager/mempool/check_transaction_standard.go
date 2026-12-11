@@ -167,18 +167,9 @@ func (mp *mempool) IsTransactionOutputDust(output *externalapi.DomainTransaction
 }
 
 // scriptFlagsAtVirtual returns the script flags consensus applies to a transaction validated at the
-// current virtual DAA score.
+// current virtual DAA score. ML-DSA-44 signatures are enabled from genesis.
 func (mp *mempool) scriptFlagsAtVirtual() (txscript.ScriptFlags, error) {
-	virtualDAAScore, err := mp.consensusReference.Consensus().GetVirtualDAAScore()
-	if err != nil {
-		return txscript.ScriptNoFlags, err
-	}
-	flags := txscript.ScriptNoFlags
-	if mp.config.DAGParams.MLDSA44SignaturesActive(
-		constants.BlockVersionForDAAScore(mp.config.DAGParams.POWScores, virtualDAAScore)) {
-		flags |= txscript.ScriptEnableMLDSA44
-	}
-	return flags, nil
+	return txscript.ScriptEnableMLDSA44, nil
 }
 
 // checkTransactionStandardInContext performs a series of checks on a transaction's

@@ -5,19 +5,12 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockversion"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 )
 
-// DAABlockWindow returns highHash's DAA window, sized for highHash's own block version rather than the process-global
-// version: the window is served to IBD peers as trusted data, and must not depend on the serving node's uptime.
+// DAABlockWindow returns highHash's DAA window, which is served to IBD peers as trusted data.
 func (dtm *dagTraversalManager) DAABlockWindow(stagingArea *model.StagingArea, highHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
-	blockVersion, err := blockversion.OfSelectedParent(dtm.databaseContext, stagingArea, dtm.ghostdagDataStore,
-		dtm.daaBlocksStore, dtm.powScores, highHash)
-	if err != nil {
-		return nil, err
-	}
-	windowSize := dtm.difficultyAdjustmentWindowSize[blockversion.Index(blockVersion, len(dtm.difficultyAdjustmentWindowSize))]
+	windowSize := dtm.difficultyAdjustmentWindowSize
 
 	// HTN-204: serve the SAME window difficulty is computed from, trusted part included.
 	//

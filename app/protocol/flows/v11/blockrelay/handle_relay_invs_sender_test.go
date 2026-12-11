@@ -1,7 +1,6 @@
 package blockrelay
 
 import (
-	"math"
 	"testing"
 	"time"
 
@@ -12,7 +11,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
@@ -69,8 +67,6 @@ func (c *siblingConsensus) ValidateAndInsertBlock(block *externalapi.DomainBlock
 // announce the peer's block to every peer except that one, and the sibling to every peer.
 func TestRelayFlowDoesNotSendBlockBackToSender(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
 
 		ldbDB, err := ldb.NewLevelDB(t.TempDir(), 8)
 		if err != nil {

@@ -819,7 +819,7 @@ func TestModifyBlockTemplate(t *testing.T) {
 		sweepCompareModifiedTemplateToBuilt(t, consensusConfig, miningManager.GetBlockTemplateBuilder())
 
 		// Create some blue blocks
-		for i := externalapi.KType(0); i < consensusConfig.K[constants.GetBlockVersion()-1]-2; i++ {
+		for i := externalapi.KType(0); i < consensusConfig.K-2; i++ {
 			chainTip, _, err = tc.AddBlock([]*externalapi.DomainHash{chainTip}, coinbaseUsual, emptyTransactions)
 			if err != nil {
 				t.Fatalf("AddBlock: %v", err)
@@ -829,7 +829,7 @@ func TestModifyBlockTemplate(t *testing.T) {
 		sweepCompareModifiedTemplateToBuilt(t, consensusConfig, miningManager.GetBlockTemplateBuilder())
 
 		// Mine more blocks to potentially create merged reds
-		for i := externalapi.KType(0); i < consensusConfig.K[constants.GetBlockVersion()-1]; i++ {
+		for i := externalapi.KType(0); i < consensusConfig.K; i++ {
 			chainTip, _, err = tc.AddBlock([]*externalapi.DomainHash{chainTip}, coinbaseUsual, emptyTransactions)
 			if err != nil {
 				t.Fatalf("AddBlock: %v", err)
@@ -839,18 +839,12 @@ func TestModifyBlockTemplate(t *testing.T) {
 		if err != nil {
 			t.Fatalf("BuildBlockTemplate: %v", err)
 		}
-		// Network-specific check: due to different genesis blocks/initial conditions,
-		// testnet and mainnet have different red reward behavior after mining K blocks.
-		// Testnet: expect red reward, Mainnet: expect no red reward.
-		if consensusConfig.Name == "hoosat-testnet" {
-			if !blockTemplate.CoinbaseHasRedReward {
-				t.Fatalf("Expected block template to have red reward")
-			}
-		} else if blockTemplate.CoinbaseHasRedReward {
-			t.Fatalf("Expected block template to NOT have red reward")
+		// The fork sibling is in the anticone of every block above it, so after 2K-2 more chain
+		// blocks it is red and the template pays its reward to the merging block.
+		if !blockTemplate.CoinbaseHasRedReward {
+			t.Fatalf("Expected block template to have red reward")
 		}
-		// Includes the red-reward case on testnet: modifying the pay address must leave the
-		// dev-fee output in place, so the modified template still matches one built directly.
+		// Modifying the pay address of a template with a red reward must still match one built directly.
 		sweepCompareModifiedTemplateToBuilt(t, consensusConfig, miningManager.GetBlockTemplateBuilder())
 	})
 }

@@ -7,7 +7,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
 	"github.com/pkg/errors"
 )
@@ -70,31 +69,19 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 		}
 	}
 
-	// The block is colored by the GHOSTDAG rules of its own version (see blockVersion). Dynamic K and the
-	// enlarged anticone bound used to be selected by the process-global block version, which a restart resets to
-	// 1 and IBD raises to the tip version, so the same block could be colored differently on different nodes.
-	blockVersion, err := gm.blockVersion(stagingArea, selectedParent)
-	if err != nil {
-		return err
-	}
-
-	// Calculate rank using DAGKnight algorithm to determine dynamic K for the block
-	// DAGKnight TODO: modify blockversions before mainnet release.
-	var k externalapi.KType
-	if blockVersion >= 6 && !isGenesis {
+	// Every block but genesis is colored with DAGKnight's dynamic K; genesis has no parents to color.
+	k := gm.k
+	if !isGenesis {
 		k, err = gm.dynamicKForBlock(stagingArea, blockHash, blockParents)
 		if err != nil {
 			return err
 		}
-	} else {
-		// Genesis block uses default K
-		k = gm.kForBlockVersion(blockVersion)
 	}
 
 	// Record the K this coloring actually used, on EVERY path.
 	//
 	// This assignment used to live inside the CalculateRank branch alone, so the three other paths
-	// (cached K, static K below block version 6, and genesis) each colored the block with a perfectly
+	// (cached K and genesis) each colored the block with a perfectly
 	// good k and then wrote the zero value back to the store. For a real block that is merely lossy:
 	// its parents are fixed at creation, so nothing recolors it. For virtual it is fatal. Virtual is
 	// recolored on every update and always has stored data by then, so it took the cached-K path,
@@ -131,7 +118,7 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 
 	for _, blueCandidate := range mergeSetWithoutSelectedParent {
 		isBlue, candidateAnticoneSize, candidateBluesAnticoneSizes, err := gm.checkBlueCandidate(
-			stagingArea, newBlockData.toModel(), blueCandidate, k, blockVersion)
+			stagingArea, newBlockData.toModel(), blueCandidate, k)
 		if err != nil {
 			return err
 		}
@@ -224,7 +211,7 @@ type chainBlockData struct {
 }
 
 func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, newBlockData *externalapi.BlockGHOSTDAGData,
-	blueCandidate *externalapi.DomainHash, k externalapi.KType, blockVersion uint16) (isBlue bool, candidateAnticoneSize externalapi.KType,
+	blueCandidate *externalapi.DomainHash, k externalapi.KType) (isBlue bool, candidateAnticoneSize externalapi.KType,
 	candidateBluesAnticoneSizes map[externalapi.DomainHash]externalapi.KType, err error,
 ) {
 	// The maximum length of node.blues can be K+1 because
@@ -254,7 +241,7 @@ func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, ne
 	// returns either
 	for {
 		isBlue, isRed, err := gm.checkBlueCandidateWithChainBlock(stagingArea, newBlockData, chainBlock, blueCandidate,
-			candidateBluesAnticoneSizes, &candidateAnticoneSize, k, blockVersion)
+			candidateBluesAnticoneSizes, &candidateAnticoneSize, k)
 		if err != nil {
 			return false, 0, nil, err
 		}
@@ -284,7 +271,7 @@ func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, ne
 func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.StagingArea,
 	newBlockData *externalapi.BlockGHOSTDAGData, chainBlock chainBlockData, blueCandidate *externalapi.DomainHash,
 	candidateBluesAnticoneSizes map[externalapi.DomainHash]externalapi.KType,
-	candidateAnticoneSize *externalapi.KType, k externalapi.KType, blockVersion uint16,
+	candidateAnticoneSize *externalapi.KType, k externalapi.KType,
 ) (isBlue, isRed bool, err error) {
 	// If blueCandidate is in the future of chainBlock, it means
 	// that all remaining blues are in the past of chainBlock and thus
@@ -329,11 +316,8 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 		}
 		*candidateAnticoneSize++
 
-		// TODO: Increase allowed anticone size to be bigger than k, by adding offset. This will allow more blue blocks.
-		var maxAnticoneSize = k
-		if blockVersion >= 7 {
-			maxAnticoneSize += 1
-		}
+		// A blue's anticone may hold k+1 blues: one more than the classic GHOSTDAG bound.
+		maxAnticoneSize := k + 1
 
 		if *candidateAnticoneSize > maxAnticoneSize {
 			log.Debugf("Max Anticone size %d", maxAnticoneSize)
@@ -394,48 +378,4 @@ func (gm *ghostdagManager) blueAnticoneSize(stagingArea *model.StagingArea,
 	}
 	log.Debugf("blueAnticoneSize  took %v", time.Since(rotationStart))
 	return 0, errors.Errorf("block %s is not in blue set of the given context", block)
-}
-
-// blockVersion returns the block version whose GHOSTDAG rules color a block with the given selected parent.
-//
-// It is derived from the selected parent's DAA score as this node computed it. The block's own DAA score does not
-// exist yet - it is computed from this coloring - and its header's claim is not validated. Activation scores are far
-// apart, so the selected parent's version equals the block's own except at an activation boundary, and it is the same
-// on every node. The header's DAA score is used only where no DAA store is available, and the process-global version
-// only for managers built without an activation table (pruning proof levels, tests) and while nothing is known.
-func (gm *ghostdagManager) blockVersion(stagingArea *model.StagingArea, selectedParent *externalapi.DomainHash) (uint16, error) {
-	if len(gm.powScores) == 0 {
-		return constants.GetBlockVersion(), nil
-	}
-	if selectedParent == nil {
-		return 1, nil
-	}
-	if gm.daaBlocksStore != nil {
-		daaScore, err := gm.daaBlocksStore.DAAScore(gm.databaseContext, stagingArea, selectedParent)
-		if err == nil {
-			return constants.BlockVersionForDAAScore(gm.powScores, daaScore), nil
-		}
-		if !database.IsNotFoundError(err) {
-			return 0, err
-		}
-	}
-	if gm.headerStore != nil {
-		header, err := gm.headerStore.BlockHeader(gm.databaseContext, stagingArea, selectedParent)
-		if err == nil {
-			return constants.BlockVersionForDAAScore(gm.powScores, header.DAAScore()), nil
-		}
-		if !database.IsNotFoundError(err) {
-			return 0, err
-		}
-	}
-	return constants.GetBlockVersion(), nil
-}
-
-// kForBlockVersion returns the configured K for blockVersion, using the last entry when the table is shorter.
-func (gm *ghostdagManager) kForBlockVersion(blockVersion uint16) externalapi.KType {
-	index := max(int(blockVersion)-1, 0)
-	if index >= len(gm.k) {
-		index = len(gm.k) - 1
-	}
-	return gm.k[index]
 }

@@ -5,6 +5,7 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
 	"github.com/HoosatNetwork/HTND/v2/util/mstime"
 	"github.com/pkg/errors"
@@ -47,35 +48,17 @@ func (v *blockValidator) checkParentsLimit(header externalapi.BlockHeader) error
 		return errors.Wrapf(ruleerrors.ErrNoParents, "block has no parents")
 	}
 
-	expectedVersion := v.expectedBlockVersion(header.DAAScore())
-	maxParents := v.maxBlockParents[int(expectedVersion)-1]
-	if uint64(len(header.DirectParents())) > uint64(maxParents) {
+	if uint64(len(header.DirectParents())) > uint64(v.maxBlockParents) {
 		return errors.Wrapf(ruleerrors.ErrTooManyParents, "block header has %d parents, but the maximum allowed amount "+
-			"is %d for block version %d", len(header.DirectParents()), maxParents, expectedVersion)
+			"is %d", len(header.DirectParents()), v.maxBlockParents)
 	}
 	return nil
 }
 
-func (v *blockValidator) expectedBlockVersion(daaScore uint64) uint16 {
-	if daaScore == 0 {
-		return 1
-	}
-	version := uint16(1)
-	for _, powScore := range v.POWScores {
-		if daaScore >= powScore {
-			version++
-		}
-	}
-	return version
-}
-
 func (v *blockValidator) checkBlockVersion(header externalapi.BlockHeader) error {
-	expectedVersion := v.expectedBlockVersion(header.DAAScore())
-	// Keep track of the highest version encountered, but validate this header
-	// against the version implied by its own DAA score.
-	if header.Version() != expectedVersion {
+	if header.Version() != constants.BlockVersion {
 		return errors.Wrapf(
-			ruleerrors.ErrWrongBlockVersion, "The block version %d should be %d", header.Version(), expectedVersion)
+			ruleerrors.ErrWrongBlockVersion, "The block version %d should be %d", header.Version(), constants.BlockVersion)
 	}
 	return nil
 }
@@ -83,8 +66,7 @@ func (v *blockValidator) checkBlockVersion(header externalapi.BlockHeader) error
 func (v *blockValidator) checkBlockTimestampInIsolation(header externalapi.BlockHeader) error {
 	blockTimestamp := header.TimeInMilliseconds()
 	now := mstime.Now().UnixMilliseconds()
-	expectedVersion := v.expectedBlockVersion(header.DAAScore())
-	targetTime := v.targetTimePerBlock[int(expectedVersion)-1].Milliseconds()
+	targetTime := v.targetTimePerBlock.Milliseconds()
 	maxCurrentTime := now + int64(v.timestampDeviationTolerance)*targetTime
 	if blockTimestamp > maxCurrentTime {
 		return errors.Wrapf(ruleerrors.ErrTimeTooMuchInTheFuture, "block timestamp is in the future")

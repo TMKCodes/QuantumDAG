@@ -11,7 +11,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/pruningmanager"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 )
@@ -115,7 +114,6 @@ func (n *pruningMoveNode) requireNoMismatch() {
 // the update finishes.
 func TestPruningPointUTXOSetCheckLetsBlocksThrough(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		n, firstPruningPoint, teardown := newScanTestNode(t, consensusConfig, "TestPruningPointUTXOSetCheckLetsBlocksThrough")
 		defer teardown()
 
@@ -212,7 +210,6 @@ func (n *pruningMoveNode) waitForMismatch() error {
 // update stays pending. A restart checks the set again and stops again; once the set is right, it finishes.
 func TestPruningPointUTXOSetMismatchStopsTheNode(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		n, firstPruningPoint, teardown := newScanTestNode(t, consensusConfig, "TestPruningPointUTXOSetMismatchStopsTheNode")
 		defer teardown()
 
@@ -298,7 +295,6 @@ func TestPruningPointUTXOSetMismatchStopsTheNode(t *testing.T) {
 // deleted.
 func TestPruningPointUTXOSetMismatchWithoutDeferral(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		n, teardown := newPruningMoveNode(t, consensusConfig, "TestPruningPointUTXOSetMismatchWithoutDeferral", false)
 		defer teardown()
 		insert := func(block *externalapi.DomainBlock) error { return n.node.ValidateAndInsertBlock(block, true, true) }
@@ -324,7 +320,6 @@ func TestPruningPointUTXOSetMismatchWithoutDeferral(t *testing.T) {
 // The restart writes the set again and checks it, and then finishes.
 func TestStopDuringThePruningPointUTXOSetCheck(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		n, firstPruningPoint, teardown := newScanTestNode(t, consensusConfig, "TestStopDuringThePruningPointUTXOSetCheck")
 		defer teardown()
 
@@ -391,7 +386,6 @@ func TestPruningPointMoveDuringTheUTXOSetCheck(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-				defer constants.ForceSetBlockVersion(1)
 				testPruningPointMoveDuringTheUTXOSetCheck(t, consensusConfig, newSetWritten)
 			})
 		})

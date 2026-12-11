@@ -5,8 +5,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
@@ -190,7 +188,7 @@ func TestCheckMergeSizeLimit(t *testing.T) {
 
 func TestVirtualSelectionViolatingMergeSizeLimit(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		consensusConfig.MergeSetSizeLimit = 2 * uint64(consensusConfig.K[constants.GetBlockVersion()-1])
+		consensusConfig.MergeSetSizeLimit = 2 * uint64(consensusConfig.K)
 		factory := consensus.NewFactory()
 		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestVirtualSelectionViolatingMergeSizeLimit")
 		if err != nil {

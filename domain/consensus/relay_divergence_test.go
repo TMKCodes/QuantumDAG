@@ -50,9 +50,6 @@ func TestRelayedBlockVerdictsAgree(t *testing.T) {
 		logger.InitLogStdout(logger.LevelWarn)
 	}
 
-	previousVersion := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previousVersion)) })
-
 	var failures []string
 	for seed := seedStart; seed < seedStart+seeds; seed++ {
 		failures = append(failures, runRelaySimulation(t, int64(seed), rounds)...)
@@ -177,7 +174,6 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	rng := rand.New(rand.NewSource(seed))
 
 	params := dagconfig.MainnetParams
-	params.POWScores = []uint64{1, 1, 1, 1, 1} // every block past genesis is version 6
 	params.BlockCoinbaseMaturity = 10
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true
@@ -216,7 +212,6 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	}()
 	// NewTestConsensus forces the process-wide block version back to 1 on every call, so this has to
 	// come after the last node exists.
-	constants.ForceSetBlockVersion(6)
 
 	pool := &simCoinPool{index: map[externalapi.DomainOutpoint]int{}}
 	var produced []*simProduced

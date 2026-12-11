@@ -14,8 +14,7 @@ import (
 
 // DAA scores on either side of mainnet ML-DSA-44 activation.
 const (
-	scanGapBeforeActivation = uint64(1_000)
-	scanGapAfterActivation  = uint64(300_000_000)
+	scanGapAfterActivation = uint64(300_000_000)
 )
 
 type scanGapLogLines chan string
@@ -53,7 +52,6 @@ func TestMLDSA44ScanGapLogsStartupSeverityWithoutNode(t *testing.T) {
 		text  string
 	}{
 		{"active at startup", scanGapAfterActivation, "[WRN] HSWD:", missingCosignerNotice},
-		{"inactive at startup", scanGapBeforeActivation, "[INF] HSWD:", missingCosignerNotice},
 		{"later discovery", scanGapAfterActivation, "[INF] HSWD:", unscannedReceiveNotice},
 	} {
 		t.Run(scenario.name, func(t *testing.T) {

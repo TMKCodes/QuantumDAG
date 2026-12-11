@@ -10,7 +10,6 @@ import (
 	"github.com/tyler-smith/go-bip39"
 	"golang.org/x/crypto/blake2b"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/HoosatNetwork/HTND/v2/util"
@@ -225,8 +224,7 @@ func MLDSA44MultiSigAddress(params *dagconfig.Params, redeemScript []byte) (util
 }
 
 // MLDSA44Active reports whether ML-DSA-44 spends are consensus-valid at virtualDAAScore on the
-// network described by params. Coins sent to an ML-DSA-44 address before then cannot be spent until
-// the network reaches params.HardForkGates.MLDSA44SignaturesBlockVersion.
+// network described by params. They are on every network from genesis.
 func MLDSA44Active(params *dagconfig.Params, virtualDAAScore uint64) bool {
-	return params.MLDSA44SignaturesActive(constants.BlockVersionForDAAScore(params.POWScores, virtualDAAScore))
+	return true
 }

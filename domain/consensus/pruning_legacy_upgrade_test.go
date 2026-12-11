@@ -81,13 +81,11 @@ func bytesContainFixturePass(data []byte) bool {
 	return strings.Contains(string(data), "--- PASS: TestPP42CreateLegacyUpgradeFixture")
 }
 func TestPruningLegacyDatadirUpgrade(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	_, _, closeNode := upgradedLegacyFixture(t)
 	defer closeNode()
 }
 
 func TestPruningLegacyUpgradeRestartMidJournal(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	n, db, closeNode := upgradedLegacyFixture(t)
 	defer closeNode()
 	n.node.Close()

@@ -40,7 +40,6 @@ func pp42JournalRecords(t *testing.T, db database.Database, p *prefix.Prefix) in
 // journal keeps no redo record (the manifest alone stays).
 func TestC4SyncedJournalCommitsRunOffLock(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		var node atomic.Value
 		var mu sync.Mutex
 		seen := map[string]bool{}
@@ -89,7 +88,6 @@ func TestC4SyncedJournalCommitsRunOffLock(t *testing.T) {
 // job synchronously and waited on the held hook). Released, the owner finishes the job
 // with the old path's exact set and commitment, and the next move matches too.
 func TestC4StartupStartsOwnerWithoutRunningJob(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	dir, want := pp42CrashAt(t, "ready")
 	raw, e := pebble.OpenPebbleDB(dir, 8)
 	if e != nil {

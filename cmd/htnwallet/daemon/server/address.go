@@ -168,9 +168,7 @@ func (s *server) walletAddressRedeemScript(wAddr *walletAddress) ([]byte, error)
 // spends: coins sent to one earlier would sit unspendable until the activation block version.
 func (s *server) checkMLDSA44Activation(virtualDAAScore uint64) error {
 	if !libhtnwallet.MLDSA44Active(s.params, virtualDAAScore) {
-		return errors.Errorf("ML-DSA-44 is not active on %s yet: it activates at block version %d, "+
-			"and coins sent to an ML-DSA-44 address before then cannot be spent until it does",
-			s.params.Name, s.params.HardForkGates.MLDSA44SignaturesBlockVersion)
+		return errors.Errorf("ML-DSA-44 is not active on %s", s.params.Name)
 	}
 	return nil
 }

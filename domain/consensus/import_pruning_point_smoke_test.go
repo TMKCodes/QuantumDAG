@@ -12,13 +12,21 @@ import (
 // externalapi.Consensus calls `htnexodus import` uses to rebaseline a node onto a candidate
 // exodus bundle (ClearImportedPruningPointData -> AppendImportedPruningPointUTXOs ->
 // ValidateAndInsertImportedPruningPoint), confirming that:
-//   - it succeeds when applied to a block the consensus already fully knows (its own recent
-//     selected-parent-chain tip), using UTXO entries captured via IterateUTXOSetAtBlock (the
-//     same API `htnexodus create` uses to build a bundle);
+//   - it succeeds when applied to a block the consensus already fully knows (a selected-parent-chain
+//     block deep enough below the headers tip to be a valid pruning point, which the import checks),
+//     using UTXO entries captured via IterateUTXOSetAtBlock (the same API `htnexodus create` uses to
+//     build a bundle);
 //   - after import, virtual's selected parent is forced to that block and its UTXO set matches
 //     what was imported.
 func TestImportPruningPointUTXOSetSmoke(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
+		// A pruning depth of a few blocks, so a valid pruning point is cheap to reach.
+		consensusConfig.K = 1
+		consensusConfig.MergeSetSizeLimit = 2
+		consensusConfig.FinalityDuration = 2 * consensusConfig.TargetTimePerBlock
+		consensusConfig.PruningMultiplier = 1
+		pruningDepth := consensusConfig.PruningDepth()
+
 		factory := consensus.NewFactory()
 		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestImportPruningPointUTXOSetSmoke")
 		if err != nil {
@@ -26,10 +34,15 @@ func TestImportPruningPointUTXOSetSmoke(t *testing.T) {
 		}
 		defer teardown(false)
 
-		blockHash, _, err := tc.AddBlock([]*externalapi.DomainHash{consensusConfig.GenesisHash}, nil, nil)
-		if err != nil {
-			t.Fatalf("AddBlock: %+v", err)
+		chain := []*externalapi.DomainHash{consensusConfig.GenesisHash}
+		for range 5 {
+			tip, _, err := tc.AddBlock([]*externalapi.DomainHash{chain[len(chain)-1]}, nil, nil)
+			if err != nil {
+				t.Fatalf("AddBlock: %+v", err)
+			}
+			chain = append(chain, tip)
 		}
+		blockHash := chain[len(chain)-1]
 
 		// Capture the target block's UTXO set exactly like `htnexodus create` would.
 		var pairs []*externalapi.OutpointAndUTXOEntryPair
@@ -42,11 +55,14 @@ func TestImportPruningPointUTXOSetSmoke(t *testing.T) {
 		}
 		t.Logf("pairs at target block: %d", len(pairs))
 
-		// Mine further so that virtual's selected parent is no longer the target block, exactly
-		// like a real "rebaseline onto an older-than-tip block" scenario.
-		_, _, err = tc.AddBlock([]*externalapi.DomainHash{blockHash}, nil, nil)
-		if err != nil {
-			t.Fatalf("AddBlock: %+v", err)
+		// Mine further so that virtual's selected parent is no longer the target block and the target
+		// is pruning depth below the tip, like a real "rebaseline onto an older-than-tip block" scenario.
+		tip := blockHash
+		for range pruningDepth {
+			tip, _, err = tc.AddBlock([]*externalapi.DomainHash{tip}, nil, nil)
+			if err != nil {
+				t.Fatalf("AddBlock: %+v", err)
+			}
 		}
 
 		// Exercise the exact sequence `htnexodus import` performs.
@@ -71,7 +87,7 @@ func TestImportPruningPointUTXOSetSmoke(t *testing.T) {
 			t.Fatalf("expected virtual selected parent to be forced to %s, got %s", blockHash, newVirtualSelectedParent)
 		}
 
-		virtualUTXOs, err := tc.GetVirtualUTXOs([]*externalapi.DomainHash{newVirtualSelectedParent}, nil, 0)
+		virtualUTXOs, err := tc.GetVirtualUTXOs([]*externalapi.DomainHash{newVirtualSelectedParent}, nil, len(pairs)+1)
 		if err != nil {
 			t.Fatalf("GetVirtualUTXOs: %+v", err)
 		}

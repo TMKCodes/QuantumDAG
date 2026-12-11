@@ -118,13 +118,12 @@ func TestValidateAndInsertImportedPruningPoint(t *testing.T) {
 
 		// This is done to reduce the pruning depth to 6 blocks
 		finalityDepth := 5
-		consensusConfig.FinalityDuration = []time.Duration{time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
-		consensusConfig.K[constants.GetBlockVersion()-1] = 0
+		consensusConfig.FinalityDuration = time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock
+		consensusConfig.K = 0
 		consensusConfig.PruningProofM = 1
 		// The overrides above only shrink the version-1 parameters, and pruning depth follows the chain's current
 		// block version. Keep every block at version 1 (testnet would otherwise activate version 5 at DAA score 200,
 		// where K and the target time differ and the pruning depth is thousands of blocks).
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
 
 		syncConsensuses := func(tcSyncerRef, tcSynceeRef *testapi.TestConsensus, updatePruningPointJustAfterImportingPruningPoint bool) {
 			tcSyncer, tcSyncee := *tcSyncerRef, *tcSynceeRef
@@ -302,18 +301,11 @@ func TestValidateAndInsertImportedPruningPoint(t *testing.T) {
 				t.Fatalf("AppendImportedPruningPointUTXOs: %+v", err)
 			}
 
-			// Mismatched sets are always refused, including below the configured import
-			// gate: the release removed the permissive accept-and-repair path.
-			previousImportGate := synceeStaging.HardForkGates().RefuseMismatchedImportVersion
-			for _, gate := range []uint16{^uint16(0), 1} {
-				synceeStaging.HardForkGates().RefuseMismatchedImportVersion = gate
-				assertImportedPruningPointVerdict(t, synceeStaging, makeFakeUTXOs(), pruningPoint,
-					ruleerrors.ErrBadPruningPointUTXOSet)
-				// Even a single sompi of corruption must be refused.
-				assertImportedPruningPointVerdict(t, synceeStaging, withOneSompiRemoved(t, pruningPointUTXOs),
-					pruningPoint, ruleerrors.ErrBadPruningPointUTXOSet)
-			}
-			synceeStaging.HardForkGates().RefuseMismatchedImportVersion = previousImportGate
+			// Mismatched sets are refused, down to a single sompi of corruption.
+			assertImportedPruningPointVerdict(t, synceeStaging, makeFakeUTXOs(), pruningPoint,
+				ruleerrors.ErrBadPruningPointUTXOSet)
+			assertImportedPruningPointVerdict(t, synceeStaging, withOneSompiRemoved(t, pruningPointUTXOs),
+				pruningPoint, ruleerrors.ErrBadPruningPointUTXOSet)
 
 			err = synceeStaging.ClearImportedPruningPointData()
 			if err != nil {
@@ -550,14 +542,11 @@ func TestGetPruningPointUTXOs(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// The overrides below are version 1 values, and the pruning depth follows the chain's own version: testnet
 		// reaches version 5 at DAA score 200, whose pruning depth is about 29k blocks. Keep every block at version 1.
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
 		// Copy the per-version table changed below: it is shared with the network's params.
-		consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-
 		// This is done to reduce the pruning depth to 8 blocks
 		finalityDepth := 4
-		consensusConfig.FinalityDuration = []time.Duration{time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock[0]}
-		consensusConfig.K[0] = 0
+		consensusConfig.FinalityDuration = time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock
+		consensusConfig.K = 0
 
 		consensusConfig.BlockCoinbaseMaturity = 0
 
@@ -731,8 +720,8 @@ func BenchmarkGetPruningPointUTXOs(b *testing.B) {
 
 	// This is done to reduce the pruning depth to 200 blocks
 	finalityDepth := 100
-	consensusConfig.FinalityDuration = []time.Duration{time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
-	consensusConfig.K[constants.GetBlockVersion()-1] = 0
+	consensusConfig.FinalityDuration = time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock
+	consensusConfig.K = 0
 
 	consensusConfig.SkipProofOfWork = true
 	consensusConfig.BlockCoinbaseMaturity = 0

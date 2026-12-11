@@ -37,9 +37,7 @@ type transactionValidator struct {
 	txMassCalculator                        *txmass.Calculator
 	enginePool                              *sync.Pool
 
-	// dagParams supplies POWScores and the block versions of script-level forks, used to decide
-	// which script flags apply at a given DAA score without going through the process-global
-	// block version.
+	// dagParams is the network's parameters.
 	dagParams *dagconfig.Params
 }
 

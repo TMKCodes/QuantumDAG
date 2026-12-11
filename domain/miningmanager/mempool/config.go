@@ -103,7 +103,7 @@ func DefaultConfig(dagParams *dagconfig.Params) *Config {
 		MaximumOrphanTransactionMass:         defaultMaximumOrphanTransactionMass,
 		MaximumOrphanTransactionCount:        defaultMaximumOrphanTransactionCount,
 		AcceptNonStandard:                    dagParams.RelayNonStdTxs,
-		MaximumMassPerBlock:                  dagParams.MaxBlockMassForCurrentVersion(),
+		MaximumMassPerBlock:                  dagParams.MaxBlockMass,
 		MinimumRelayTransactionFee:           defaultMinimumRelayTransactionFee,
 		MinimumStandardTransactionVersion:    defaultMinimumStandardTransactionVersion,
 		MaximumStandardTransactionVersion:    defaultMaximumStandardTransactionVersion,
@@ -126,11 +126,9 @@ func DefaultConfig(dagParams *dagconfig.Params) *Config {
 	}
 }
 
-// blocksPerSecond is the rate the network is currently targeting. Read at the point of use, never
-// cached: the block version is a process-global that starts at 1 and is raised later as blocks
-// arrive, so a value computed during startup describes version 1 forever.
+// blocksPerSecond is the rate the network targets.
 func (c *Config) blocksPerSecond() float64 {
-	targetTimePerBlock := c.DAGParams.TargetTimePerBlockForCurrentVersion().Seconds()
+	targetTimePerBlock := c.DAGParams.TargetTimePerBlock.Seconds()
 	if targetTimePerBlock <= 0 {
 		return 1
 	}

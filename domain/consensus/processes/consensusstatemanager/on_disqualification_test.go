@@ -95,7 +95,7 @@ func TestOnDisqualificationReportsInheritedDisqualification(t *testing.T) {
 
 // TestOnDisqualificationReportsVerifyUTXOFailureDetails pins what the report handed to
 // Config.OnDisqualification carries for a block that fails verifyUTXO itself: every check with its
-// verdict, the toleration inputs, the miner, the selected parent, the pruning point and the merge set.
+// verdict, the offset baseline signal, the miner, the selected parent, the pruning point and the merge set.
 // It is what the node prints when it stops on a disqualification.
 func TestOnDisqualificationReportsVerifyUTXOFailureDetails(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
@@ -144,7 +144,7 @@ func TestOnDisqualificationReportsVerifyUTXOFailureDetails(t *testing.T) {
 			"check coinbase-transaction: FAIL",
 			"<- differs",
 			"check block-transactions-vs-past-utxo: pass",
-			"toleration: offset baseline signal false",
+			"offset baseline signal false",
 			"selected parent " + parent.String(),
 			"merge set: 1 blues, 0 reds",
 		} {

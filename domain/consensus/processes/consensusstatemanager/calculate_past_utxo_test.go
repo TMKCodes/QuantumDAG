@@ -14,9 +14,7 @@ import (
 func TestUTXOCommitment(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		consensusConfig.BlockCoinbaseMaturity = 0
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 1
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 1
 		factory := consensus.NewFactory()
 
 		consensus, teardown, err := factory.NewTestConsensus(consensusConfig, "TestUTXOCommitment")

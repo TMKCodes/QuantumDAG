@@ -2,19 +2,17 @@ package dagtraversalmanager_test
 
 import (
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 )
 
 func TestLowestChainBlockAboveOrEqualToBlueScore(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		consensusConfig.FinalityDuration = []time.Duration{10 * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
+		consensusConfig.FinalityDuration = 10 * consensusConfig.TargetTimePerBlock
 		factory := consensus.NewFactory()
 		tc, tearDown, err := factory.NewTestConsensus(consensusConfig,
 			"TestLowestChainBlockAboveOrEqualToBlueScore")
@@ -68,7 +66,9 @@ func TestLowestChainBlockAboveOrEqualToBlueScore(t *testing.T) {
 			chain = append(chain, tipHash)
 		}
 
-		sideChain1TipHash, _, err := tc.AddBlock([]*externalapi.DomainHash{consensusConfig.GenesisHash}, nil, nil)
+		// A sibling of the tip: its anticone is one block, so it is blue under any dynamic K and the
+		// merge below jumps the blue score by 2.
+		sideChain1TipHash, _, err := tc.AddBlock([]*externalapi.DomainHash{chain[len(chain)-2]}, nil, nil)
 		if err != nil {
 			t.Fatalf("AddBlock: %+v", err)
 		}
@@ -92,7 +92,9 @@ func TestLowestChainBlockAboveOrEqualToBlueScore(t *testing.T) {
 			chain = append(chain, tipHash)
 		}
 
-		sideChain2TipHash, _, err := tc.AddBlock([]*externalapi.DomainHash{consensusConfig.GenesisHash}, nil, nil)
+		// A sibling of the tip: its anticone is one block, so it is blue under any dynamic K and the
+		// merge below jumps the blue score by 2.
+		sideChain2TipHash, _, err := tc.AddBlock([]*externalapi.DomainHash{chain[len(chain)-2]}, nil, nil)
 		if err != nil {
 			t.Fatalf("AddBlock: %+v", err)
 		}

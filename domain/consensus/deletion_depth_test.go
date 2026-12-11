@@ -1,14 +1,11 @@
 package consensus_test
 
 import (
-	"math"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 )
 
@@ -17,22 +14,16 @@ import (
 // configured to keep the blocks of its last pruning points deleted exactly what a default node deletes.
 func TestDeletionDepthKeepsTheBlocksOfRecentPruningPoints(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 
 		// Every block is version 1, with a finality depth of 5 blocks and 10-block DAA windows, so on a chain the
 		// pruning point advances every 5 blocks and keeps only a short window below it.
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
-		consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-		consensusConfig.K[0] = 0
-		consensusConfig.FinalityDuration = []time.Duration{5 * consensusConfig.TargetTimePerBlock[0]}
+		consensusConfig.K = 0
+		consensusConfig.FinalityDuration = 5 * consensusConfig.TargetTimePerBlock
 		consensusConfig.PruningProofM = 1
 		// As TestPruning does: short DAA windows would otherwise raise the difficulty of these fast test blocks until
 		// the target underflows.
 		consensusConfig.DisableDifficultyAdjustment = true
-		consensusConfig.DifficultyAdjustmentWindowSize = append([]int(nil), consensusConfig.DifficultyAdjustmentWindowSize...)
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 10
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 10
 
 		factory := consensus.NewFactory()
 		tcDefault, teardownDefault, err := factory.NewTestConsensus(consensusConfig, "TestDeletionDepthDefault")

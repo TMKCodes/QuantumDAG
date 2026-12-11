@@ -9,7 +9,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 )
 
 // [PP-COMMITMENT] report: what this node knew when the pruning point UTXO set it is about to serve
@@ -102,10 +101,9 @@ func (pm *pruningManager) reportPruningPointCommitmentMismatch(stagingArea *mode
 		return
 	}
 
-	log.Warnf("[PP-COMMITMENT] pruning point %s (index %d, DAA score %d, blue score %d, block version %d, "+
+	log.Warnf("[PP-COMMITMENT] pruning point %s (index %d, DAA score %d, blue score %d, "+
 		"header version %d): header commits to %s, served bucket hashes to %s over %s",
-		pruningPoint, pruningPointIndex, header.DAAScore(), header.BlueScore(),
-		constants.BlockVersionForDAAScore(pm.powScores, header.DAAScore()), header.Version(),
+		pruningPoint, pruningPointIndex, header.DAAScore(), header.BlueScore(), header.Version(),
 		expected, bucketHash, bucketStats)
 
 	currentPerBlock := pm.perBlockMultisetHash(stagingArea, pruningPoint)
@@ -261,7 +259,7 @@ func (pm *pruningManager) walkChainCommitments(stagingArea *model.StagingArea,
 				log.Warnf("[PP-COMMITMENT] chain walk: block %s (DAA score %d, blue score %d, block version %d, "+
 					"status %s) %s its header commitment %s; its selected parent %s %s. Stored multiset: %s",
 					blockHash, header.DAAScore(), header.BlueScore(),
-					constants.BlockVersionForDAAScore(pm.powScores, header.DAAScore()), status, state,
+					header.Version(), status, state,
 					header.UTXOCommitment(), previousBlock, previousState, pm.perBlockMultisetHash(stagingArea, blockHash))
 			}
 			if state == chainCommitmentMismatches && previousState == chainCommitmentMatches && firstEntry == nil {

@@ -75,7 +75,7 @@ func HandleIBDBlockLocator(context HandleIBDBlockLocatorContext, incomingRoute *
 				continue
 			}
 
-			if block.PoWHash == "" && block.Header.Version() >= constants.PoWIntegrityMinVersion {
+			if block.PoWHash == "" && block.Header.Version() >= constants.BlockVersion {
 				continue
 			}
 

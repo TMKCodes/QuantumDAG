@@ -77,9 +77,8 @@ func (n *dagInfoNode) MessageStream(stream protowire.RPC_MessageStreamServer) er
 
 // TestShowAddressesAndMLDSA44 pins two things about ShowAddresses.
 //
-// It shows ML-DSA-44 addresses only once ML-DSA-44 is active, as NewAddress does. It used to list
-// them at any time, so an address could be copied and paid before the network accepts ML-DSA-44
-// spends, and such coins cannot be spent until it does.
+// It lists ML-DSA-44 addresses by their address type at any DAA score: ML-DSA-44 is active from
+// genesis.
 //
 // And includeAll answers with the three secp256k1 forms of each address - P2PK, P2PKH, P2SH - as its
 // description says and as it did before ML-DSA-44. It used to add the two ML-DSA-44 forms for every
@@ -92,9 +91,11 @@ func TestShowAddressesAndMLDSA44(t *testing.T) {
 	node := &dagInfoNode{}
 	prepareAddressListings(t, s, usedIndexes, node)
 
-	const beforeActivation, afterActivation = uint64(1_000), uint64(300_000_000)
-	if libhtnwallet.MLDSA44Active(w.params, beforeActivation) || !libhtnwallet.MLDSA44Active(w.params, afterActivation) {
-		t.Fatalf("the test's DAA scores are not on both sides of the ML-DSA-44 activation of %s", w.params.Name)
+	virtualDAAScores := []uint64{0, 300_000_000}
+	for _, virtualDAAScore := range virtualDAAScores {
+		if !libhtnwallet.MLDSA44Active(w.params, virtualDAAScore) {
+			t.Fatalf("ML-DSA-44 is not active at DAA score %d on %s", virtualDAAScore, w.params.Name)
+		}
 	}
 	show := func(request *pb.ShowAddressesRequest) ([]string, error) {
 		response, err := s.ShowAddresses(context.Background(), request)
@@ -121,18 +122,9 @@ func TestShowAddressesAndMLDSA44(t *testing.T) {
 		}
 	}
 
-	node.virtualDAAScore.Store(beforeActivation)
-	for _, addressType := range mldsa44Types {
-		addresses, err := show(&pb.ShowAddressesRequest{AddressType: addressType})
-		if err == nil || !strings.Contains(err.Error(), "not active") {
-			t.Fatalf("before activation, %s addresses were shown: %v (err %v)", addressType, addresses, err)
-		}
-	}
-
-	// includeAll and the secp256k1 address types answer as ever, before activation and after it, and
-	// without asking the node.
+	// includeAll and the secp256k1 address types answer at any DAA score, without asking the node.
 	askedBefore := node.dagInfoRequests.Load()
-	for _, virtualDAAScore := range []uint64{beforeActivation, afterActivation} {
+	for _, virtualDAAScore := range virtualDAAScores {
 		node.virtualDAAScore.Store(virtualDAAScore)
 		// includeAll overrides the address type, an ML-DSA-44 one too.
 		for _, addressType := range append([]pb.AddressType{pb.AddressType_ADDRESS_TYPE_UNSPECIFIED}, mldsa44Types...) {
@@ -181,15 +173,17 @@ func TestShowAddressesAndMLDSA44(t *testing.T) {
 		t.Fatalf("listing secp256k1 addresses asked the node for its DAG info %d times", asked)
 	}
 
-	// After activation the ML-DSA-44 addresses are listed by their address type, as before.
-	node.virtualDAAScore.Store(afterActivation)
-	for _, addressType := range mldsa44Types {
-		addresses, err := show(&pb.ShowAddressesRequest{AddressType: addressType})
-		if err != nil {
-			t.Fatalf("after activation, %s addresses were refused: %+v", addressType, err)
-		}
-		if strings.Join(addresses, " ") != strings.Join(mldsa44Addresses[addressType], " ") {
-			t.Fatalf("%s: got %v, want %v", addressType, addresses, mldsa44Addresses[addressType])
+	// The ML-DSA-44 addresses are listed by their address type.
+	for _, virtualDAAScore := range virtualDAAScores {
+		node.virtualDAAScore.Store(virtualDAAScore)
+		for _, addressType := range mldsa44Types {
+			addresses, err := show(&pb.ShowAddressesRequest{AddressType: addressType})
+			if err != nil {
+				t.Fatalf("at DAA score %d, %s addresses were refused: %+v", virtualDAAScore, addressType, err)
+			}
+			if strings.Join(addresses, " ") != strings.Join(mldsa44Addresses[addressType], " ") {
+				t.Fatalf("%s: got %v, want %v", addressType, addresses, mldsa44Addresses[addressType])
+			}
 		}
 	}
 }
@@ -277,11 +271,10 @@ func TestShowAddressesWithheldDAGInfoDoesNotBlockWallet(t *testing.T) {
 		t.Fatal("the canceled listing did not return")
 	}
 
-	// The withheld reply reports activation. The next request must check its own,
-	// pre-activation reply after the first caller has already left.
-	node.virtualDAAScore.Store(1_000)
+	// The next request must make its own query after the first caller has already left, and list
+	// the address from that reply.
 	close(node.releaseFirst)
-	if result, err := s.ShowAddresses(wait, mldsaRequest); err == nil || !strings.Contains(err.Error(), "not active") {
+	if result, err := s.ShowAddresses(wait, mldsaRequest); err != nil || len(result.GetAddress()) != 1 {
 		t.Fatalf("second activation query: %v, %v", result, err)
 	}
 	if node.dagInfoRequests.Load() != 2 {
@@ -374,14 +367,9 @@ func TestShowAddressesMultisigActivation(t *testing.T) {
 	want := w.address(t, &walletAddress{index: 1, keyChain: libhtnwallet.ExternalKeychain, mldsa44: true}).String()
 	for _, typ := range []pb.AddressType{pb.AddressType_ADDRESS_TYPE_MLDSA44, pb.AddressType_ADDRESS_TYPE_MLDSA44_P2SH} {
 		request := &pb.ShowAddressesRequest{IncludeAll: true, AddressType: typ}
-		node.virtualDAAScore.Store(1_000)
-		if result, err := s.ShowAddresses(t.Context(), request); err == nil || !strings.Contains(err.Error(), "not active") {
-			t.Fatalf("multisig listing for %s before activation: %v, %v", typ, result, err)
-		}
-		node.virtualDAAScore.Store(300_000_000)
 		result, err := s.ShowAddresses(t.Context(), request)
 		if err != nil || len(result.GetAddress()) != 1 || result.Address[0] != want {
-			t.Fatalf("multisig listing for %s after activation: %v, %v, want %s", typ, result, err, want)
+			t.Fatalf("multisig listing for %s: %v, %v, want %s", typ, result, err, want)
 		}
 	}
 }
@@ -411,21 +399,15 @@ func TestAddressActivationStatusOverWalletGRPC(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	defer cancel()
 	request := &pb.ShowAddressesRequest{AddressType: pb.AddressType_ADDRESS_TYPE_MLDSA44}
-	for _, tc := range []struct {
-		message   string
-		nodeError bool
-	}{
-		{"not active", false},
-		{"DAG info unavailable", true},
-	} {
-		node.reportError.Store(tc.nodeError)
-		_, err := client.NewAddress(ctx, &pb.NewAddressRequest{AddressType: request.AddressType})
-		if status.Code(err) != codes.Unknown || !strings.Contains(err.Error(), tc.message) {
-			t.Fatalf("NewAddress: got %v, want Unknown with %q", err, tc.message)
-		}
-		_, err = client.ShowAddresses(ctx, request)
-		if status.Code(err) != codes.Unknown || !strings.Contains(err.Error(), tc.message) {
-			t.Fatalf("ShowAddresses: got %v, want Unknown with %q", err, tc.message)
-		}
+	// A node that cannot answer its DAG info is reported to the gRPC caller as such.
+	node.reportError.Store(true)
+	const message = "DAG info unavailable"
+	_, err = client.NewAddress(ctx, &pb.NewAddressRequest{AddressType: request.AddressType})
+	if status.Code(err) != codes.Unknown || !strings.Contains(err.Error(), message) {
+		t.Fatalf("NewAddress: got %v, want Unknown with %q", err, message)
+	}
+	_, err = client.ShowAddresses(ctx, request)
+	if status.Code(err) != codes.Unknown || !strings.Contains(err.Error(), message) {
+		t.Fatalf("ShowAddresses: got %v, want Unknown with %q", err, message)
 	}
 }

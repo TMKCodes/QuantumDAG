@@ -22,8 +22,6 @@ import (
 // output carries a different DAA stamp on each) and its output is spent on both, which is the shape the diff-algebra
 // tolerances were written for. HTND_REORG_REPRO_ATTEMPTS scales the number of attempts (block hashes vary).
 func TestPastUTXOReconstructionDoesNotDependOnReorgHistory(t *testing.T) {
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	attempts := envInt("HTND_REORG_REPRO_ATTEMPTS", 6)
 	var failures []string
@@ -37,7 +35,6 @@ func TestPastUTXOReconstructionDoesNotDependOnReorgHistory(t *testing.T) {
 
 func reorgReconstructionScenario(t *testing.T, attempt int) []string {
 	params := dagconfig.MainnetParams
-	params.POWScores = []uint64{1, 1, 1, 1, 1}
 	params.BlockCoinbaseMaturity = 0
 	factory := consensus.NewFactory()
 	newNode := func(name string) testapi.TestConsensus {
@@ -56,7 +53,6 @@ func reorgReconstructionScenario(t *testing.T, attempt int) []string {
 		tc   testapi.TestConsensus
 	}
 	observers := []observer{{"flip-flop", newNode("FlipFlop")}, {"p-first", newNode("PFirst")}, {"r-first", newNode("RFirst")}}
-	constants.ForceSetBlockVersion(6)
 
 	scriptPublicKey, redeemScript := testutils.OpTrueScript()
 	signatureScript, err := txscript.PayToScriptHashSignatureScript(redeemScript, nil)

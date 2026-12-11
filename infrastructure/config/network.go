@@ -52,7 +52,6 @@ type overrideDAGParamsConfig struct {
 	DisableDifficultyAdjustment             *bool              `json:"disableDifficultyAdjustment"`
 	SkipProofOfWork                         *bool              `json:"skipProofOfWork"`
 	HardForkOmitGenesisFromParentsDAAScore  *uint64            `json:"hardForkOmitGenesisFromParentsDaaScore"`
-	MLDSA44SignaturesBlockVersion           *uint16            `json:"mldsa44SignaturesBlockVersion"`
 }
 
 // ResolveNetwork parses the network command line argument and sets NetParams accordingly.
@@ -130,11 +129,11 @@ func (networkFlags *NetworkFlags) overrideDAGParams() error {
 	}
 
 	if config.K != nil {
-		networkFlags.ActiveNetParams.K = []externalapi.KType{*config.K}
+		networkFlags.ActiveNetParams.K = *config.K
 	}
 
 	if config.MaxBlockParents != nil {
-		networkFlags.ActiveNetParams.MaxBlockParents = []externalapi.KType{*config.MaxBlockParents}
+		networkFlags.ActiveNetParams.MaxBlockParents = *config.MaxBlockParents
 	}
 
 	if config.MergeSetSizeLimit != nil {
@@ -142,7 +141,7 @@ func (networkFlags *NetworkFlags) overrideDAGParams() error {
 	}
 
 	if config.MaxBlockMass != nil {
-		networkFlags.ActiveNetParams.MaxBlockMass = []uint64{*config.MaxBlockMass}
+		networkFlags.ActiveNetParams.MaxBlockMass = *config.MaxBlockMass
 	}
 
 	if config.MaxCoinbasePayloadLength != nil {
@@ -188,11 +187,11 @@ func (networkFlags *NetworkFlags) overrideDAGParams() error {
 	}
 
 	if config.TargetTimePerBlockInMilliSeconds != nil {
-		networkFlags.ActiveNetParams.TargetTimePerBlock = []time.Duration{time.Duration(*config.TargetTimePerBlockInMilliSeconds) * time.Millisecond}
+		networkFlags.ActiveNetParams.TargetTimePerBlock = time.Duration(*config.TargetTimePerBlockInMilliSeconds) * time.Millisecond
 	}
 
 	if config.FinalityDuration != nil {
-		networkFlags.ActiveNetParams.FinalityDuration = []time.Duration{time.Duration(*config.FinalityDuration) * time.Millisecond}
+		networkFlags.ActiveNetParams.FinalityDuration = time.Duration(*config.FinalityDuration) * time.Millisecond
 	}
 
 	if config.TimestampDeviationTolerance != nil {
@@ -200,7 +199,7 @@ func (networkFlags *NetworkFlags) overrideDAGParams() error {
 	}
 
 	if config.DifficultyAdjustmentWindowSize != nil {
-		networkFlags.ActiveNetParams.DifficultyAdjustmentWindowSize = []int{*config.DifficultyAdjustmentWindowSize}
+		networkFlags.ActiveNetParams.DifficultyAdjustmentWindowSize = *config.DifficultyAdjustmentWindowSize
 	}
 
 	if config.TimestampDeviationTolerance != nil {
@@ -221,12 +220,6 @@ func (networkFlags *NetworkFlags) overrideDAGParams() error {
 
 	if config.SkipProofOfWork != nil {
 		networkFlags.ActiveNetParams.SkipProofOfWork = *config.SkipProofOfWork
-	}
-
-	// Lets a devnet activate ML-DSA-44 at a block version its POWScores already reach, for testing
-	// the full wallet-to-consensus path. The node and the wallet daemon must use the same file.
-	if config.MLDSA44SignaturesBlockVersion != nil {
-		networkFlags.ActiveNetParams.HardForkGates.MLDSA44SignaturesBlockVersion = *config.MLDSA44SignaturesBlockVersion
 	}
 
 	return nil

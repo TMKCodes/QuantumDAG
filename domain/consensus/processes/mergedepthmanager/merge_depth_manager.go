@@ -6,87 +6,9 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
-
-// blockVersionForBlock returns the block version that governs blockHash, derived from a DAA score
-// this node computed itself.
-//
-// Not from the header: checkDAAScore is currently disabled, so a peer could otherwise choose its own
-// merge depth by lying about its header. Not from constants.GetBlockVersion() either, except as a
-// last-resort bootstrap fallback - see mergeDepthForBlock.
-func (mdm *mergeDepthManager) blockVersionForBlock(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash, ghostdagData *externalapi.BlockGHOSTDAGData,
-) (uint16, error) {
-	daaScore, err := mdm.daaBlocksStore.DAAScore(mdm.databaseContext, stagingArea, blockHash)
-	if err == nil {
-		return constants.BlockVersionForDAAScore(mdm.powScores, daaScore), nil
-	}
-	if !database.IsNotFoundError(err) {
-		return 0, err
-	}
-
-	// Virtual gets colored and has its merge depth root taken inside boundedMergeBreakingParents,
-	// which runs during pickVirtualParents - before updateVirtualWithParents stages virtual's DAA
-	// data - so virtual's own DAA score is routinely not yet available here. Its selected parent is a
-	// real block whose DAA score is staged, and version boundaries (POWScores) sit millions of DAA
-	// scores apart, so the selected parent's version is the version that governs virtual.
-	if ghostdagData != nil && ghostdagData.SelectedParent() != nil {
-		daaScore, err = mdm.daaBlocksStore.DAAScore(mdm.databaseContext, stagingArea, ghostdagData.SelectedParent())
-		if err == nil {
-			return constants.BlockVersionForDAAScore(mdm.powScores, daaScore), nil
-		}
-		if !database.IsNotFoundError(err) {
-			return 0, err
-		}
-	}
-
-	// Bootstrap only: genesis, virtual genesis, and the pruning-point import, where neither the block
-	// nor its selected parent has a DAA score yet. Every one of those paths returns genesis or virtual
-	// genesis as the merge depth root regardless of the depth, so the ambient ratchet cannot do harm
-	// here the way it does on a live chain.
-	log.Debugf("no DAA score for %s or its selected parent - falling back to the ambient block version",
-		blockHash)
-	return constants.GetBlockVersion(), nil
-}
-
-// mergeDepthForBlock returns the merge depth that governs blockHash, derived from that block's own
-// version rather than from the ambient process state.
-//
-// It must NOT be indexed by constants.GetBlockVersion(). That is a process-global one-way ratchet
-// which starts at 1 on every restart and only rises as blocks arrive, so for the first seconds or
-// minutes of a node's life it reports version 1 and indexes the tables at 0 - mainnet's
-// MergeDepth[0] is 360 where MergeDepth[8] is 3600, a tenfold difference in a consensus bound. Two
-// nodes on the same binary and the same DAG therefore disagreed about the merge depth purely
-// according to how long each had been running, and calculateAndStageMergeDepthRoot PERSISTS the root
-// it computes while its walk only ever moves forward up the selected chain - so a root staged during
-// that startup window is a root that is ten times too shallow, is never revisited, and turns
-// ordinary reds into ErrViolatingBoundedMergeDepth for as long as it stays in the store.
-func (mdm *mergeDepthManager) mergeDepthForBlock(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash, ghostdagData *externalapi.BlockGHOSTDAGData,
-) (uint64, error) {
-	if len(mdm.mergeDepth) == 0 {
-		return 0, errors.New("merge depth configuration is empty")
-	}
-
-	blockVersion, err := mdm.blockVersionForBlock(stagingArea, blockHash, ghostdagData)
-	if err != nil {
-		return 0, err
-	}
-	if blockVersion == 0 {
-		return 0, errors.Errorf("invalid block version %d for block %s", blockVersion, blockHash)
-	}
-
-	index := int(blockVersion) - 1
-	if index >= len(mdm.mergeDepth) {
-		log.Warnf("merge depth config has %d entries but block %s is version %d; falling back to last entry",
-			len(mdm.mergeDepth), blockHash, blockVersion)
-		return mdm.mergeDepth[len(mdm.mergeDepth)-1], nil
-	}
-	return mdm.mergeDepth[index], nil
-}
 
 type mergeDepthManager struct {
 	databaseContext     model.DBReader
@@ -95,10 +17,7 @@ type mergeDepthManager struct {
 	finalityManager     model.FinalityManager
 
 	genesisHash *externalapi.DomainHash
-	mergeDepth  []uint64
-	// powScores is the per-version DAA score activation table, used to derive a block's own version
-	// from its DAA score - see mergeDepthForBlock.
-	powScores []uint64
+	mergeDepth  uint64
 
 	ghostdagDataStore   model.GHOSTDAGDataStore
 	mergeDepthRootStore model.MergeDepthRootStore
@@ -115,8 +34,7 @@ func New(
 	finalityManager model.FinalityManager,
 
 	genesisHash *externalapi.DomainHash,
-	mergeDepth []uint64,
-	powScores []uint64,
+	mergeDepth uint64,
 
 	ghostdagDataStore model.GHOSTDAGDataStore,
 	mergeDepthRootStore model.MergeDepthRootStore,
@@ -131,7 +49,6 @@ func New(
 		finalityManager:     finalityManager,
 		genesisHash:         genesisHash,
 		mergeDepth:          mergeDepth,
-		powScores:           powScores,
 		ghostdagDataStore:   ghostdagDataStore,
 		mergeDepthRootStore: mergeDepthRootStore,
 		daaBlocksStore:      daaBlocksStore,
@@ -226,8 +143,7 @@ func (mdm *mergeDepthManager) logBoundedMergeDepthViolation(stagingArea *model.S
 	}
 
 	selectedParent := ghostdagData.SelectedParent()
-	mergeDepth, mergeDepthErr := mdm.mergeDepthForBlock(stagingArea, blockHash, ghostdagData)
-	blockVersion, versionErr := mdm.blockVersionForBlock(stagingArea, blockHash, ghostdagData)
+	mergeDepth := mdm.mergeDepth
 
 	log.Warnf("[MERGE-DEPTH] block %s REJECTED with ErrViolatingBoundedMergeDepth", blockHash)
 	log.Warnf("[MERGE-DEPTH]   block:          headerVersion=%d headerDAAScore=%d blueScore=%d dynamicK=%d",
@@ -235,9 +151,8 @@ func (mdm *mergeDepthManager) logBoundedMergeDepthViolation(stagingArea *model.S
 	log.Warnf("[MERGE-DEPTH]   mergeSet:       %d blues, %d reds; directParents=%d",
 		len(ghostdagData.MergeSetBlues()), len(ghostdagData.MergeSetReds()), len(header.DirectParents()))
 	log.Warnf("[MERGE-DEPTH]   selectedParent: %s", describe(selectedParent))
-	log.Warnf("[MERGE-DEPTH]   derivedVersion=%v (err=%v) -> mergeDepth=%v (err=%v)",
-		blockVersion, versionErr, mergeDepth, mergeDepthErr)
-	if mergeDepthErr == nil && ghostdagData.BlueScore() >= mergeDepth {
+	log.Warnf("[MERGE-DEPTH]   mergeDepth=%d", mergeDepth)
+	if ghostdagData.BlueScore() >= mergeDepth {
 		log.Warnf("[MERGE-DEPTH]   requiredBlueScore (blueScore-mergeDepth) = %d",
 			ghostdagData.BlueScore()-mergeDepth)
 	}
@@ -396,10 +311,7 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 		return nil, err
 	}
 
-	mergeDepth, err := mdm.mergeDepthForBlock(stagingArea, blockHash, ghostdagData)
-	if err != nil {
-		return nil, err
-	}
+	mergeDepth := mdm.mergeDepth
 
 	if ghostdagData.BlueScore() < mergeDepth {
 		log.Debugf("%s blue score lower then merge depth - returning genesis as merge depth root", blockHash)
@@ -457,10 +369,8 @@ func (mdm *mergeDepthManager) calculateMergeDepthRoot(stagingArea *model.Staging
 	// depth root is exactly what turns ordinary reds into ErrViolatingBoundedMergeDepth, since fewer
 	// of them have it in their past.
 	//
-	// That is not hypothetical: roots staged while mergeDepthForBlock still read the process-global
-	// block version were computed against MergeDepth[0] (360 on mainnet) instead of the block's real
-	// MergeDepth[8] (3600), so they sit roughly ten times too shallow, and nothing ever revisits them.
-	// Restart from the pruning point when that is detected, which both repairs such an entry and costs
+	// A root staged by an older binary with a smaller merge depth sits too shallow, and nothing ever
+	// revisits it. Restart from the pruning point when that is detected, which both repairs such an entry and costs
 	// nothing in the normal case. The distance and chain conditions checked above guarantee the
 	// pruning point itself is at or below requiredBlueScore, so the walk is well-founded from there.
 	currentGHOSTDAGData, err := mdm.ghostdagDataStore.Get(mdm.databaseContext, stagingArea, current, false)

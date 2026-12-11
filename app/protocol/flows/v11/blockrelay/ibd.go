@@ -10,7 +10,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
@@ -87,16 +86,6 @@ func (flow *handleIBDFlow) start() error {
 	}
 }
 
-func (flow *handleIBDFlow) updateBlockVersionFromDAAScore(daaScore uint64) {
-	var blockVersion uint16 = 1
-	for _, powScore := range flow.IBDContext.Config().ActiveNetParams.POWScores {
-		if daaScore >= powScore {
-			blockVersion++
-		}
-	}
-	constants.SetBlockVersion(blockVersion)
-}
-
 func (flow *handleIBDFlow) runIBDIfNotRunning(block *externalapi.DomainBlock) error {
 	isNearlySynced, errNs := flow.Domain().Consensus().IsNearlySynced()
 	if errNs != nil {
@@ -117,7 +106,6 @@ func (flow *handleIBDFlow) runIBDIfNotRunning(block *externalapi.DomainBlock) er
 	flow.headersProcessedSinceLast = 0
 	flow.blocksProcessedSinceLast = 0
 
-	flow.updateBlockVersionFromDAAScore(block.Header.DAAScore())
 	isFinishedSuccessfully := false
 	var err error
 	defer func() {

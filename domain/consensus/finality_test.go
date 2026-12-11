@@ -6,7 +6,6 @@ import (
 	"math/rand"
 	"strconv"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
@@ -14,7 +13,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/pkg/errors"
 )
@@ -35,7 +33,7 @@ func checkedTestUint64FromInt64(value int64) uint64 {
 func TestFinality(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Set finalityInterval to 20 blocks, so that test runs quickly
-		consensusConfig.FinalityDuration = []time.Duration{20 * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
+		consensusConfig.FinalityDuration = 20 * consensusConfig.TargetTimePerBlock
 
 		factory := consensus.NewFactory()
 		consensus, teardown, err := factory.NewTestConsensus(consensusConfig, "TestFinality")
@@ -119,13 +117,16 @@ func TestFinality(t *testing.T) {
 		} else if !blockInfo.Exists {
 			t.Fatalf("TestFinality: Failed getting block info, doesn't exists")
 		}
-		if blockInfo.BlockStatus != externalapi.StatusUTXOPendingVerification {
+		if blockInfo.BlockStatus != externalapi.StatusUTXOValid {
 			t.Fatalf("TestFinality: Overtaking block in side-chain expected to have status '%s', but got '%s'",
-				externalapi.StatusUTXOPendingVerification, blockInfo.BlockStatus)
+				externalapi.StatusUTXOValid, blockInfo.BlockStatus)
 		}
-		_, err = consensus.GetVirtualSelectedParent()
+		overtakingTip, err := consensus.GetVirtualSelectedParent()
 		if err != nil {
 			t.Fatalf("TestFinality: Failed getting virtual selectedParent: %v", err)
+		}
+		if !overtakingTip.Equal(sideChainTipHash) {
+			t.Fatalf("Overtaking block in side-chain is not selectedTip")
 		}
 
 		// Add two more blocks to main chain, to move finality point to first non-genesis block in mainChain
@@ -194,17 +195,17 @@ func TestBoundedMergeDepth(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		rd := newConsensusTestRand()
 		// Set finalityInterval to 50 blocks, so that test runs quickly
-		consensusConfig.K[constants.GetBlockVersion()-1] = 5
-		consensusConfig.MergeDepth = []uint64{7}
-		consensusConfig.FinalityDuration = []time.Duration{20 * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
+		consensusConfig.K = 5
+		consensusConfig.MergeDepth = 7
+		consensusConfig.FinalityDuration = 20 * consensusConfig.TargetTimePerBlock
 
-		mergeDepth := consensusConfig.MergeDepth[len(consensusConfig.MergeDepth)-1]
+		mergeDepth := consensusConfig.MergeDepth
 
-		if uint64(consensusConfig.K[constants.GetBlockVersion()-1]) >= consensusConfig.FinalityDepth() {
+		if uint64(consensusConfig.K) >= consensusConfig.FinalityDepth() {
 			t.Fatal("K must be smaller than finality duration for this test to run")
 		}
 
-		if uint64(consensusConfig.K[constants.GetBlockVersion()-1]) >= mergeDepth {
+		if uint64(consensusConfig.K) >= mergeDepth {
 			t.Fatal("K must be smaller than merge depth for this test to run")
 		}
 
@@ -408,7 +409,7 @@ func TestBoundedMergeDepth(t *testing.T) {
 			// Now let's make the kosherizing block red and try to merge again
 			tip := consensushashing.BlockHash(selectedChain[len(selectedChain)-1])
 			// we use k-1 because `kosherizingBlock` points at tip-2, so 2+k-1 = k+1 anticone.
-			for i := 0; i < int(consensusConfig.K[constants.GetBlockVersion()-1])-1; i++ {
+			for i := 0; i < int(consensusConfig.K)-1; i++ {
 				block := buildAndInsertBlock(consensusReal, []*externalapi.DomainHash{tip})
 				tip = consensushashing.BlockHash(block)
 			}
@@ -505,7 +506,7 @@ func TestBoundedMergeDepth(t *testing.T) {
 func TestFinalityResolveVirtual(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Set finalityInterval to 20 blocks, so that test runs quickly
-		consensusConfig.FinalityDuration = []time.Duration{20 * consensusConfig.TargetTimePerBlock[constants.GetBlockVersion()-1]}
+		consensusConfig.FinalityDuration = 20 * consensusConfig.TargetTimePerBlock
 
 		factory := consensus.NewFactory()
 		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestFinalityResolveVirtual")

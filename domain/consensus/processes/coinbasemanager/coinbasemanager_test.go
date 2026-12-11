@@ -5,93 +5,36 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashset"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
 
 func TestCalcDeflationaryPeriodBlockSubsidy(t *testing.T) {
-	const secondsPerMonth = 2629800
-	const secondsPerHalving = secondsPerMonth * 12
-	const deflationaryPhaseDaaScore = secondsPerMonth * 6
-	const deflationaryPhaseBaseSubsidy = 100 * constants.SompiPerHoosat
-	deflationaryPhaseCurveFactor := dagconfig.MainnetParams.DeflationaryPhaseCurveFactor
-	coinbaseManagerInterface := New(
-		nil,
-		0,
-		0,
-		0,
-		&externalapi.DomainHash{},
-		deflationaryPhaseDaaScore,
-		deflationaryPhaseBaseSubsidy,
-		deflationaryPhaseCurveFactor,
-		dagconfig.MainnetParams.TargetTimePerBlock,
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		nil,
-		nil, nil, &dagconfig.HardForkGates{})
-	coinbaseManagerInstance := coinbaseManagerInterface.(*coinbaseManager)
+	const deflationaryPhaseDaaScore = 1000
+	targetTimePerBlock := dagconfig.MainnetParams.TargetTimePerBlock
+	blocksPerYear := uint64(secondsPerYear * time.Second / targetTimePerBlock)
 
 	tests := []struct {
 		name                 string
 		blockDaaScore        uint64
 		expectedBlockSubsidy uint64
-		blockVersion         uint16
 	}{
-		{
-			name:                 "start of deflationary phase",
-			blockDaaScore:        deflationaryPhaseDaaScore,
-			expectedBlockSubsidy: 8164965809,
-			blockVersion:         1,
-		},
-		{
-			name:                 "after one halving",
-			blockDaaScore:        deflationaryPhaseDaaScore + secondsPerHalving,
-			expectedBlockSubsidy: 6666666666,
-			blockVersion:         2,
-		},
-		{
-			name:                 "after two halvings",
-			blockDaaScore:        deflationaryPhaseDaaScore + secondsPerHalving*2,
-			expectedBlockSubsidy: 5443310539,
-			blockVersion:         2,
-		},
-		{
-			name:                 "after five halvings",
-			blockDaaScore:        deflationaryPhaseDaaScore + secondsPerHalving*5,
-			expectedBlockSubsidy: 2962962962,
-			blockVersion:         2,
-		},
-		{
-			name:                 "after 32 halvings",
-			blockDaaScore:        deflationaryPhaseDaaScore + secondsPerHalving*32,
-			expectedBlockSubsidy: 12430661,
-			blockVersion:         2,
-		},
-		{
-			name:                 "just before subsidy depleted",
-			blockDaaScore:        deflationaryPhaseDaaScore + secondsPerHalving*35,
-			expectedBlockSubsidy: 6766394,
-			blockVersion:         2,
-		},
-		{
-			name:                 "after subsidy depleted",
-			blockDaaScore:        deflationaryPhaseDaaScore + secondsPerHalving*36,
-			expectedBlockSubsidy: 5524738,
-			blockVersion:         2,
-		},
+		{"start of deflationary phase", deflationaryPhaseDaaScore, 1000000000},
+		{"last block of the first year", deflationaryPhaseDaaScore + blocksPerYear - 1, 1000000000},
+		{"after one year", deflationaryPhaseDaaScore + blocksPerYear, 816496580},
+		{"after two years", deflationaryPhaseDaaScore + blocksPerYear*2, 666666666},
+		{"after 36 years", deflationaryPhaseDaaScore + blocksPerYear*36, 676639},
+		{"past the end of the table", deflationaryPhaseDaaScore + blocksPerYear*1000, 0},
 	}
 
 	for _, test := range tests {
-		blockSubsidy := coinbaseManagerInstance.calcDeflationaryPeriodBlockSubsidy(test.blockDaaScore, test.blockVersion)
+		blockSubsidy := deflationaryPeriodBlockSubsidy(targetTimePerBlock, deflationaryPhaseDaaScore, test.blockDaaScore)
 		if blockSubsidy != test.expectedBlockSubsidy {
 			t.Errorf("TestCalcDeflationaryPeriodBlockSubsidy: test '%s' failed. Want: %d, got: %d",
 				test.name, test.expectedBlockSubsidy, blockSubsidy)
@@ -158,7 +101,7 @@ func TestBuildSubsidyTable(t *testing.T) {
 		nil,
 		nil,
 		nil,
-		nil, nil, &dagconfig.HardForkGates{})
+		nil)
 	coinbaseManagerInstance := coinbaseManagerInterface.(*coinbaseManager)
 
 	var subsidyTable []uint64
@@ -223,29 +166,23 @@ func (s *singleBlockStore) Block(_ model.DBReader, _ *model.StagingArea, blockHa
 	return s.block, nil
 }
 
-// TestCalcMergedBlockRewardPaysRegardlessOfDAAWindowFromActivation is HTN-216's regression test.
-//
-// mergingBlockDAAAddedBlocksSet is the subset of a merging block's own merge set that landed inside
-// the (size-bounded, blue-work-ranked) difficulty-adjustment window sample - a sampling artifact, not
-// a statement about whether a merge set block was legitimately merged. Before HTN-216,
-// calcMergedBlockReward silently paid a merge set block nothing whenever it fell outside that
-// sample, for every block version. This pins both sides of the fix: below
-// mergeSetRewardIgnoresDAAWindowVersion the historical (already-mined) behavior is preserved exactly,
-// and from it onward every merge set block with valid acceptance data is paid regardless.
-func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindowFromActivation(t *testing.T) {
+// TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow is HTN-216's regression test: every merge set block with
+// valid acceptance data is paid its own subsidy, whether or not it landed in the merging block's
+// difficulty-adjustment window sample.
+func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow(t *testing.T) {
 	const subsidy = uint64(1000000)
-	const blockVersion = mergeSetRewardIgnoresDAAWindowVersion
+	const blockVersion = constants.BlockVersion
 
 	coinbaseManagerInterface := New(
 		nil, 0, 0, 255, &externalapi.DomainHash{}, 0, 0, 1,
 		dagconfig.MainnetParams.TargetTimePerBlock,
-		nil, nil, nil, nil, nil, nil, nil, nil, &dagconfig.HardForkGates{})
+		nil, nil, nil, nil, nil, nil, nil)
 	cbm := coinbaseManagerInterface.(*coinbaseManager)
 
 	blockHash := *externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{1})
 	payload, err := cbm.serializeCoinbasePayload(1, &externalapi.DomainCoinbaseData{
 		ScriptPublicKey: &externalapi.ScriptPublicKey{Script: []byte{0xAB}, Version: 0},
-	}, subsidy, [lengthOfEntropy]byte{}, blockVersion)
+	}, subsidy, [lengthOfEntropy]byte{})
 	if err != nil {
 		t.Fatalf("serializeCoinbasePayload: %+v", err)
 	}
@@ -258,74 +195,12 @@ func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindowFromActivation(t *testing
 	cbm.blockStore = &singleBlockStore{hash: blockHash, block: block}
 
 	blockAcceptanceData := &externalapi.BlockAcceptanceData{BlockHash: &blockHash}
-	emptyDAAAddedBlocksSet := hashset.New()
 
-	reward, err := cbm.calcMergedBlockReward(model.NewStagingArea(), &blockHash, blockAcceptanceData,
-		emptyDAAAddedBlocksSet, false)
+	reward, err := cbm.calcMergedBlockReward(model.NewStagingArea(), &blockHash, blockAcceptanceData)
 	if err != nil {
-		t.Fatalf("calcMergedBlockReward (legacy path): %+v", err)
-	}
-	if reward != 0 {
-		t.Fatalf("calcMergedBlockReward with payRegardlessOfDAAWindow=false and an empty DAA added "+
-			"blocks set: want 0 (preserving already-mined-block behavior), got %d", reward)
-	}
-
-	reward, err = cbm.calcMergedBlockReward(model.NewStagingArea(), &blockHash, blockAcceptanceData,
-		emptyDAAAddedBlocksSet, true)
-	if err != nil {
-		t.Fatalf("calcMergedBlockReward (fixed path): %+v", err)
+		t.Fatalf("calcMergedBlockReward: %+v", err)
 	}
 	if reward != subsidy {
-		t.Fatalf("calcMergedBlockReward with payRegardlessOfDAAWindow=true and an empty DAA added "+
-			"blocks set: want the block's own subsidy %d paid despite being outside the DAA window, got %d",
-			subsidy, reward)
-	}
-}
-
-type fakeGHOSTDAGStore struct {
-	model.GHOSTDAGDataStore
-	selectedParent *externalapi.DomainHash
-}
-
-func (s *fakeGHOSTDAGStore) Get(model.DBReader, *model.StagingArea, *externalapi.DomainHash, bool) (*externalapi.BlockGHOSTDAGData, error) {
-	return externalapi.NewBlockGHOSTDAGData(0, big.NewInt(0), s.selectedParent, nil, nil, nil, 0), nil
-}
-
-type fakeDAAStore struct {
-	model.DAABlocksStore
-	score uint64
-}
-
-func (s *fakeDAAStore) DAAScore(model.DBReader, *model.StagingArea, *externalapi.DomainHash) (uint64, error) {
-	return s.score, nil
-}
-
-// TestDevFeeRemovedFollowsSelectedParentVersion pins the boundary where the prospective block's own DAA score
-// reaches the gate but its selected parent's does not: the validator still requires the dev fee there.
-func TestDevFeeRemovedFollowsSelectedParentVersion(t *testing.T) {
-	const gate = 3
-	powScores := []uint64{10, 20}
-	parent := &externalapi.DomainHash{}
-	block := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{7})
-
-	for _, test := range []struct {
-		name              string
-		selectedParentDAA uint64
-		want              bool
-	}{
-		{"parent below gate", 19, false},
-		{"parent at gate", 20, true},
-	} {
-		cbm := New(nil, 0, 0, 255, &externalapi.DomainHash{}, 0, 0, 1,
-			dagconfig.MainnetParams.TargetTimePerBlock,
-			nil, &fakeGHOSTDAGStore{selectedParent: parent}, nil, &fakeDAAStore{score: test.selectedParentDAA},
-			nil, nil, nil, powScores, &dagconfig.HardForkGates{DevFeeRemovalBlockVersion: gate}).(*coinbaseManager)
-		got, err := cbm.devFeeRemoved(model.NewStagingArea(), block)
-		if err != nil {
-			t.Fatalf("%s: %+v", test.name, err)
-		}
-		if got != test.want {
-			t.Errorf("%s: devFeeRemoved = %t, want %t", test.name, got, test.want)
-		}
+		t.Fatalf("calcMergedBlockReward: want the block's own subsidy %d, got %d", subsidy, reward)
 	}
 }

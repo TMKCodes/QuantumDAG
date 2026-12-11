@@ -2,7 +2,6 @@ package integration
 
 import (
 	"errors"
-	"math"
 	"math/rand"
 	"reflect"
 	"sync"
@@ -172,29 +171,20 @@ func TestIBDWithPruning(t *testing.T) {
 	const numBlocks = 100
 
 	overrideDAGParams := dagconfig.SimnetParams
-	// Copy the per-version tables changed below: the struct copy above shares their arrays with SimnetParams.
-	overrideDAGParams.TargetTimePerBlock = append([]time.Duration(nil), overrideDAGParams.TargetTimePerBlock...)
-	overrideDAGParams.K = append([]externalapi.KType(nil), overrideDAGParams.K...)
-	// The overrides below are version 1 values, and block rules and pruning depth follow each block's (and the
-	// chain's) own version. Simnet activates version 2 at DAA score 5, where the default target time makes these
-	// mock timestamps, spaced 10 seconds apart, too far in the future. Keep every block at version 1.
-	overrideDAGParams.POWScores = []uint64{math.MaxUint64}
-
 	// Increase the target time per block so that we could mine
 	// blocks with timestamps that are spaced far enough apart
 	// to avoid failing the timestamp threshold validation of
 	// ibd-with-headers-proof
-	// Index the version 1 entries directly: the chain is kept at version 1, while the process-global version may
-	// already have been raised by blocks an earlier test in this package mined.
-	overrideDAGParams.TargetTimePerBlock[0] = time.Minute
+	overrideDAGParams.TargetTimePerBlock = time.Minute
 
 	// This is done to make a pruning depth of 6 blocks
-	overrideDAGParams.FinalityDuration = []time.Duration{2 * overrideDAGParams.TargetTimePerBlock[0]}
-	overrideDAGParams.K[0] = 0
+	overrideDAGParams.FinalityDuration = 2 * overrideDAGParams.TargetTimePerBlock
+	overrideDAGParams.K = 0
+	overrideDAGParams.PruningMultiplier = 1
 	overrideDAGParams.PruningProofM = 20
 
 	expectedPruningDepth := uint64(6)
-	if pruningDepth := overrideDAGParams.PruningDepthForBlockVersion(1); pruningDepth != expectedPruningDepth {
+	if pruningDepth := overrideDAGParams.PruningDepth(); pruningDepth != expectedPruningDepth {
 		t.Fatalf("Unexpected pruning depth: expected %d but got %d", expectedPruningDepth, pruningDepth)
 	}
 
@@ -318,7 +308,7 @@ func TestBoundedMergeDepth(t *testing.T) {
 
 	overrideDAGParams := dagconfig.SimnetParams
 
-	overrideDAGParams.MergeDepth = []uint64{50}
+	overrideDAGParams.MergeDepth = 50
 
 	harnesses, teardown := setupHarnesses(t, []*harnessParams{
 		{
@@ -388,12 +378,12 @@ func TestBoundedMergeDepth(t *testing.T) {
 	}
 
 	t.Run("mergeDepth", func(_ *testing.T) {
-		mergeDepth := overrideDAGParams.MergeDepth[len(overrideDAGParams.MergeDepth)-1]
+		mergeDepth := overrideDAGParams.MergeDepth
 		test(harnesses[0], harnesses[1], mergeDepth, false)
 	})
 
 	t.Run("mergeDepth-1", func(_ *testing.T) {
-		mergeDepth := overrideDAGParams.MergeDepth[len(overrideDAGParams.MergeDepth)-1]
+		mergeDepth := overrideDAGParams.MergeDepth
 		test(harnesses[2], harnesses[3], mergeDepth-1, true)
 	})
 }

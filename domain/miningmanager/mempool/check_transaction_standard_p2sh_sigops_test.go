@@ -7,7 +7,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
 
 // p2shSpendWithSigOps returns a transaction spending a P2SH output whose redeem script holds
@@ -32,13 +31,9 @@ func p2shSpendWithSigOps(t *testing.T, opcode byte, sigOps int) *externalapi.Dom
 	return tx
 }
 
-// TestCheckTransactionStandardP2SHSigOpsMLDSA44 pins the 15/16 boundary of maxStandardP2SHSigOps
-// around ML-DSA-44 activation. OP_CHECKSIGMLDSA44 counts only from the virtual DAA score at which
-// consensus activates it (the same rule transaction admission applies); OP_CHECKSIG always counts.
+// TestCheckTransactionStandardP2SHSigOpsMLDSA44 pins the 15/16 boundary of maxStandardP2SHSigOps.
+// ML-DSA-44 is active from genesis, so OP_CHECKSIGMLDSA44 counts like OP_CHECKSIG does.
 func TestCheckTransactionStandardP2SHSigOpsMLDSA44(t *testing.T) {
-	params := &dagconfig.MainnetParams
-	activation := params.POWScores[params.HardForkGates.MLDSA44SignaturesBlockVersion-2]
-
 	tests := []struct {
 		name    string
 		virtual uint64
@@ -46,14 +41,11 @@ func TestCheckTransactionStandardP2SHSigOpsMLDSA44(t *testing.T) {
 		sigOps  int
 		wantErr bool
 	}{
-		{"checksig 15 before activation", activation - 1, txscript.OpCheckSig, 15, false},
-		{"checksig 16 before activation", activation - 1, txscript.OpCheckSig, 16, true},
-		{"checksig 15 after activation", activation, txscript.OpCheckSig, 15, false},
-		{"checksig 16 after activation", activation, txscript.OpCheckSig, 16, true},
-		{"mldsa 16 before activation is not counted", activation - 1, txscript.OpCheckSigMLDSA44, 16, false},
-		{"mldsa 15 after activation", activation, txscript.OpCheckSigMLDSA44, 15, false},
-		{"mldsa 16 after activation is counted", activation, txscript.OpCheckSigMLDSA44, 16, true},
-		{"mldsa 16 after activation, well past", activation + 1_000_000, txscript.OpCheckSigMLDSA44, 16, true},
+		{"checksig 15", 0, txscript.OpCheckSig, 15, false},
+		{"checksig 16", 0, txscript.OpCheckSig, 16, true},
+		{"mldsa 15", 0, txscript.OpCheckSigMLDSA44, 15, false},
+		{"mldsa 16 is counted", 0, txscript.OpCheckSigMLDSA44, 16, true},
+		{"mldsa 16 is counted, well past genesis", 1_000_000, txscript.OpCheckSigMLDSA44, 16, true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

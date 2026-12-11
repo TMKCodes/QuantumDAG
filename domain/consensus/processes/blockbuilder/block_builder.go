@@ -1,8 +1,6 @@
 package blockbuilder
 
 import (
-	"sort"
-
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
@@ -10,7 +8,6 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/merkle"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
@@ -20,7 +17,6 @@ import (
 type blockBuilder struct {
 	databaseContext model.DBManager
 	genesisHash     *externalapi.DomainHash
-	powScores       []uint64
 
 	difficultyManager     model.DifficultyManager
 	pastMedianTimeManager model.PastMedianTimeManager
@@ -43,7 +39,6 @@ type blockBuilder struct {
 func New(
 	databaseContext model.DBManager,
 	genesisHash *externalapi.DomainHash,
-	powScores []uint64,
 
 	difficultyManager model.DifficultyManager,
 	pastMedianTimeManager model.PastMedianTimeManager,
@@ -64,7 +59,6 @@ func New(
 	return &blockBuilder{
 		databaseContext: databaseContext,
 		genesisHash:     genesisHash,
-		powScores:       powScores,
 
 		difficultyManager:     difficultyManager,
 		pastMedianTimeManager: pastMedianTimeManager,
@@ -129,9 +123,6 @@ func (bb *blockBuilder) buildBlock(stagingArea *model.StagingArea, coinbaseData 
 	if err != nil {
 		return nil, false, err
 	}
-	blockVersion := bb.blockVersionForDAAScore(newBlockDAAScore)
-	constants.SetBlockVersion(blockVersion)
-
 	newBlockPruningPoint, err := bb.newBlockPruningPoint(stagingArea, prospectiveBlockHash)
 	if err != nil {
 		return nil, false, err
@@ -160,7 +151,7 @@ func (bb *blockBuilder) buildBlock(stagingArea *model.StagingArea, coinbaseData 
 	}
 	transactionsWithCoinbase := append([]*externalapi.DomainTransaction{coinbase}, transactions...)
 
-	header, err := bb.buildHeader(stagingArea, prospectiveBlockHash, parents, bits, newBlockDAAScore, blockVersion,
+	header, err := bb.buildHeader(stagingArea, prospectiveBlockHash, parents, bits, newBlockDAAScore,
 		transactionsWithCoinbase, acceptanceData, multiset, newBlockPruningPoint, newBlockTimeInMilliseconds)
 	if err != nil {
 		return nil, false, err
@@ -314,15 +305,12 @@ func (bb *blockBuilder) stageProspectiveBlock(stagingArea *model.StagingArea) (
 // acceptanceData and multiset are the ones the coinbase was built from, passed in rather than read
 // back, so the three cannot come from different replays.
 func (bb *blockBuilder) buildHeader(stagingArea *model.StagingArea, prospectiveBlockHash *externalapi.DomainHash,
-	parents []externalapi.BlockLevelParents, bits uint32, daaScore uint64, blockVersion uint16,
+	parents []externalapi.BlockLevelParents, bits uint32, daaScore uint64,
 	transactions []*externalapi.DomainTransaction, acceptanceData externalapi.AcceptanceData, multiset model.Multiset,
 	newBlockPruningPoint *externalapi.DomainHash, timeInMilliseconds int64,
 ) (externalapi.BlockHeader, error) {
 	hashMerkleRoot := bb.newBlockHashMerkleRoot(transactions)
-	acceptedIDMerkleRoot, err := bb.calculateAcceptedIDMerkleRoot(acceptanceData, blockVersion)
-	if err != nil {
-		return nil, err
-	}
+	acceptedIDMerkleRoot := bb.calculateAcceptedIDMerkleRoot(acceptanceData)
 	utxoCommitment := multiset.Hash()
 
 	ghostdagData, err := bb.ghostdagDataStore.Get(bb.databaseContext, stagingArea, prospectiveBlockHash, false)
@@ -332,10 +320,8 @@ func (bb *blockBuilder) buildHeader(stagingArea *model.StagingArea, prospectiveB
 	blueWork := ghostdagData.BlueWork()
 	blueScore := ghostdagData.BlueScore()
 
-	constants.SetBlockVersion(blockVersion)
-
 	return blockheader.NewImmutableBlockHeader(
-		blockVersion,
+		constants.BlockVersion,
 		parents,
 		hashMerkleRoot,
 		acceptedIDMerkleRoot,
@@ -350,26 +336,12 @@ func (bb *blockBuilder) buildHeader(stagingArea *model.StagingArea, prospectiveB
 	), nil
 }
 
-func (bb *blockBuilder) blockVersionForDAAScore(daaScore uint64) uint16 {
-	var blockVersion uint16 = 1
-	for _, powScore := range bb.powScores {
-		if daaScore >= powScore {
-			blockVersion++
-		}
-	}
-	return blockVersion
-}
-
 func (bb *blockBuilder) newBlockParents(stagingArea *model.StagingArea, daaScore uint64) ([]externalapi.BlockLevelParents, error) {
 	virtualBlockRelations, err := bb.blockRelationStore.BlockRelation(bb.databaseContext, stagingArea, model.VirtualBlockHash)
 	if err != nil {
 		return nil, err
 	}
-	newBlockParents := false
-	if bb.blockVersionForDAAScore(daaScore) >= 7 {
-		newBlockParents = true
-	}
-	return bb.blockParentBuilder.BuildParents(stagingArea, daaScore, virtualBlockRelations.Parents, newBlockParents)
+	return bb.blockParentBuilder.BuildParents(stagingArea, daaScore, virtualBlockRelations.Parents)
 }
 
 func (bb *blockBuilder) newBlockTime(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (int64, error) {
@@ -403,7 +375,8 @@ func (bb *blockBuilder) newBlockHashMerkleRoot(transactions []*externalapi.Domai
 	return merkle.CalculateHashMerkleRoot(transactions)
 }
 
-func (bb *blockBuilder) calculateAcceptedIDMerkleRoot(acceptanceData externalapi.AcceptanceData, blockVersion uint16) (*externalapi.DomainHash, error) {
+// calculateAcceptedIDMerkleRoot commits to the accepted transactions in acceptance order.
+func (bb *blockBuilder) calculateAcceptedIDMerkleRoot(acceptanceData externalapi.AcceptanceData) *externalapi.DomainHash {
 	var acceptedTransactions []*externalapi.DomainTransaction
 	for i := range acceptanceData {
 		for x := 0; x < len(acceptanceData[i].TransactionAcceptanceData); x++ {
@@ -413,16 +386,7 @@ func (bb *blockBuilder) calculateAcceptedIDMerkleRoot(acceptanceData externalapi
 			acceptedTransactions = append(acceptedTransactions, acceptanceData[i].TransactionAcceptanceData[x].Transaction)
 		}
 	}
-	// In block version 4 and below, the accepted transactions are sorted by their IDs, in Block Version 5 and above, the order is not important
-	if blockVersion < 5 {
-		sort.Slice(acceptedTransactions, func(i, j int) bool {
-			acceptedTransactionIID := consensushashing.TransactionID(acceptedTransactions[i])
-			acceptedTransactionJID := consensushashing.TransactionID(acceptedTransactions[j])
-			return acceptedTransactionIID.Less(acceptedTransactionJID)
-		})
-	}
-
-	return merkle.CalculateIDMerkleRoot(acceptedTransactions), nil
+	return merkle.CalculateIDMerkleRoot(acceptedTransactions)
 }
 
 func (bb *blockBuilder) newBlockDAAScore(stagingArea *model.StagingArea) (uint64, error) {

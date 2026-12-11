@@ -25,19 +25,14 @@ func TestPP42CreateLegacyUpgradeFixture(t *testing.T) {
 	}
 	t.Setenv("HTND_TEST_MODE", "0")
 	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
-	defer constants.ForceSetBlockVersion(1)
 	cfg := &consensus.Config{Params: dagconfig.TestnetParams, DeferPruningPointUTXOSetUpdate: true}
 	cfg.SkipProofOfWork = true
 	cfg.DisableDifficultyAdjustment = true
-	cfg.POWScores = []uint64{math.MaxUint64}
-	cfg.K = append([]externalapi.KType(nil), cfg.K...)
-	cfg.K[0] = 0
-	cfg.FinalityDuration = []time.Duration{30 * cfg.TargetTimePerBlock[0]}
+	cfg.K = 0
+	cfg.FinalityDuration = 30 * cfg.TargetTimePerBlock
 	cfg.PruningProofM = 1
 	cfg.DifficultyAdjustmentWindowSize = make([]int, len(cfg.DifficultyAdjustmentWindowSize))
-	for i := range cfg.DifficultyAdjustmentWindowSize {
-		cfg.DifficultyAdjustmentWindowSize[i] = 10
-	}
+	cfg.DifficultyAdjustmentWindowSize = 10
 	raw, err := pebble.OpenPebbleDB(dir, 8)
 	if err != nil {
 		t.Fatal(err)

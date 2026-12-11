@@ -3,7 +3,6 @@ package blockprocessor_test
 import (
 	"fmt"
 	"math"
-	"math/big"
 	"math/rand"
 	"testing"
 	"time"
@@ -12,9 +11,7 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
@@ -28,30 +25,17 @@ import (
 // missed the pruning point entirely ("only share virtual genesis"). On mainnet the same thing showed
 // up as a group of miners whose headers claimed blue scores exactly 5 higher than everyone else's.
 
-// headersProofTestConfig is mainnet with every block past genesis at version 10 - dynamic K and the
-// enlarged anticone bound, as mainnet runs today - and depths small enough to prune quickly.
+// headersProofTestConfig is mainnet with depths small enough to prune quickly.
 func headersProofTestConfig(cfg *consensus.Config) {
 	const finalityDepth = 15
-	n := len(cfg.TargetTimePerBlock)
-	cfg.FinalityDuration = make([]time.Duration, n)
-	cfg.K = make([]externalapi.KType, n)
-	for i := 0; i < n; i++ {
-		cfg.FinalityDuration[i] = time.Duration(finalityDepth) * cfg.TargetTimePerBlock[i]
-		cfg.K[i] = 6
-	}
+	cfg.FinalityDuration = time.Duration(finalityDepth) * cfg.TargetTimePerBlock
+	cfg.K = 6
 	cfg.MergeSetSizeLimit = 10
-	cfg.POWScores = make([]uint64, len(cfg.POWScores))
-	for i := range cfg.POWScores {
-		cfg.POWScores[i] = 1
-	}
 }
 
 // buildWideDAG mines rounds of up to width parallel blocks on random subsets of the tips until the
-// pruning point has moved for 40 rounds. rewriteHeader, when set, may replace each block's header
-// before it is inserted.
-func buildWideDAG(t *testing.T, tc testapi.TestConsensus, genesis *externalapi.DomainHash, seed int64, width int,
-	rewriteHeader func(round int, header externalapi.BlockHeader) externalapi.BlockHeader,
-) {
+// pruning point has moved for 40 rounds.
+func buildWideDAG(t *testing.T, tc testapi.TestConsensus, genesis *externalapi.DomainHash, seed int64, width int) {
 	rng := rand.New(rand.NewSource(seed))
 	movedRounds := 0
 	for round := 0; movedRounds < 40; round++ {
@@ -72,9 +56,6 @@ func buildWideDAG(t *testing.T, tc testapi.TestConsensus, genesis *externalapi.D
 			block, _, err := tc.BuildBlockWithParents(parents, nil, nil)
 			if err != nil {
 				t.Fatalf("BuildBlockWithParents: %+v", err)
-			}
-			if rewriteHeader != nil {
-				block.Header = rewriteHeader(round, block.Header)
 			}
 			err = tc.ValidateAndInsertBlock(block, true, true)
 			if err != nil {
@@ -143,7 +124,6 @@ func syncThroughHeadersProof(t *testing.T, factory consensus.Factory, cfg *conse
 	if err != nil {
 		t.Fatalf("NewTestConsensus: %+v", err)
 	}
-	constants.ForceSetBlockVersion(10)
 
 	err = syncee.ApplyPruningPointProof(proof)
 	if err != nil {
@@ -281,8 +261,7 @@ func TestHeadersProofSyncReproducesSyncerGHOSTDAG(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewTestConsensus: %+v", err)
 			}
-			constants.ForceSetBlockVersion(10)
-			buildWideDAG(t, syncer, cfg.GenesisHash, seed, 5, nil)
+			buildWideDAG(t, syncer, cfg.GenesisHash, seed, 5)
 			syncee, teardownSyncee := syncThroughHeadersProof(t, factory, cfg, syncer, fmt.Sprintf("HeadersProofExactSyncee%d", seed))
 			assertSynceeMatchesSyncer(t, seed, syncer, syncee)
 			teardownSyncee(false)
@@ -291,27 +270,16 @@ func TestHeadersProofSyncReproducesSyncerGHOSTDAG(t *testing.T) {
 	})
 }
 
-// TestPruningPointAnticoneIsServedInTopologicalOrder pins the second half: the syncer orders the
-// pruning point anticone by its own GHOSTDAG, not by the blue work written in each header. Here every
-// header claims less blue work than the headers mined before it, the way a miner with a shifted view
-// can claim anything on a network that does not validate the claim, so ordering by the claim puts
-// children before their parents. The syncee inserts the anticone in the served order and must still
-// end up with the syncer's coloring.
+// TestPruningPointAnticoneIsServedInTopologicalOrder pins the second half: the syncer serves the
+// pruning point anticone parents before children, and a syncee that inserts it in the served order ends
+// up with the syncer's coloring.
 func TestPruningPointAnticoneIsServedInTopologicalOrder(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
 		if cfg.Name != dagconfig.MainnetParams.Name {
 			return
 		}
 		headersProofTestConfig(cfg)
-		// Model legacy headers whose claimed blue work was not validated.
-		cfg.HardForkGates.HeaderBlueWorkVersion = ^uint16(0)
 		factory := consensus.NewFactory()
-		decreasingClaim := func(round int, header externalapi.BlockHeader) externalapi.BlockHeader {
-			claim := new(big.Int).Sub(new(big.Int).Lsh(big.NewInt(1), 64), big.NewInt(int64(round)))
-			return blockheader.NewImmutableBlockHeader(header.Version(), header.Parents(), header.HashMerkleRoot(),
-				header.AcceptedIDMerkleRoot(), header.UTXOCommitment(), header.TimeInMilliseconds(), header.Bits(),
-				header.Nonce(), header.DAAScore(), header.BlueScore(), claim, header.PruningPoint())
-		}
 
 		checkedPairs := 0
 		for _, seed := range []int64{2, 3, 4, 6, 8} {
@@ -319,8 +287,7 @@ func TestPruningPointAnticoneIsServedInTopologicalOrder(t *testing.T) {
 			if err != nil {
 				t.Fatalf("NewTestConsensus: %+v", err)
 			}
-			constants.ForceSetBlockVersion(10)
-			buildWideDAG(t, syncer, cfg.GenesisHash, seed, 5, decreasingClaim)
+			buildWideDAG(t, syncer, cfg.GenesisHash, seed, 5)
 
 			pruningPointAndItsAnticone, err := syncer.PruningPointAndItsAnticone()
 			if err != nil {

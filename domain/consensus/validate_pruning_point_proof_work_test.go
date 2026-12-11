@@ -1,7 +1,6 @@
 package consensus_test
 
 import (
-	"math"
 	"testing"
 	"time"
 
@@ -9,7 +8,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/pkg/errors"
@@ -25,10 +23,9 @@ func TestValidatePruningPointProofRequiresProofWork(t *testing.T) {
 			t.Skip("the proof-side blue-work check runs only on mainnet")
 		}
 		finalityDepth := 5
-		cfg.FinalityDuration = []time.Duration{time.Duration(finalityDepth) * cfg.TargetTimePerBlock[constants.GetBlockVersion()-1]}
-		cfg.K[constants.GetBlockVersion()-1] = 0
+		cfg.FinalityDuration = time.Duration(finalityDepth) * cfg.TargetTimePerBlock
+		cfg.K = 0
 		cfg.PruningProofM = 1
-		cfg.POWScores = []uint64{math.MaxUint64}
 
 		factory := consensus.NewFactory()
 		syncer, teardownSyncer, err := factory.NewTestConsensus(cfg, "TestValidatePruningPointProofRequiresProofWorkSyncer")

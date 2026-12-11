@@ -6,11 +6,9 @@ package dagconfig
 
 import (
 	"math/big"
-	"strconv"
 	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 
 	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
 	"github.com/HoosatNetwork/HTND/v2/util/network"
@@ -49,7 +47,7 @@ type KType uint8
 type Params struct {
 	// K defines the K parameter for GHOSTDAG consensus algorithm.
 	// See ghostdag.go for further details.
-	K []externalapi.KType
+	K externalapi.KType
 
 	// Name defines a human-readable identifier for the network.
 	Name string
@@ -95,12 +93,13 @@ type Params struct {
 
 	// TargetTimePerBlock is the desired amount of time to generate each
 	// block.
-	TargetTimePerBlock []time.Duration
+	TargetTimePerBlock time.Duration
 
 	// FinalityDuration is the duration of the finality window.
-	FinalityDuration []time.Duration
+	FinalityDuration time.Duration
 
-	PruningMultiplier []uint64
+	// PruningMultiplier multiplies the finality depth's share of the pruning depth (see PruningDepth).
+	PruningMultiplier uint64
 
 	// TimestampDeviationTolerance is the maximum offset a block timestamp
 	// is allowed to be in the future before it gets delayed
@@ -108,7 +107,7 @@ type Params struct {
 
 	// DifficultyAdjustmentWindowSize is the size of window that is inspected
 	// to calculate the required difficulty of each block.
-	DifficultyAdjustmentWindowSize []int
+	DifficultyAdjustmentWindowSize int
 
 	// These fields are related to voting on consensus rule changes as
 	// defined by BIP0009.
@@ -152,10 +151,10 @@ type Params struct {
 	MaxCoinbasePayloadLength uint64
 
 	// MaxBlockMass is the maximum mass a block is allowed
-	MaxBlockMass []uint64
+	MaxBlockMass uint64
 
 	// MaxBlockParents is the maximum number of blocks a block is allowed to point to
-	MaxBlockParents []externalapi.KType
+	MaxBlockParents externalapi.KType
 
 	// MassPerTxByte is the number of grams that any byte
 	// adds to a transaction.
@@ -187,172 +186,19 @@ type Params struct {
 	// MaxBlockLevel is the maximum possible block level.
 	MaxBlockLevel int
 
-	MergeDepth []uint64
-
-	POWScores []uint64
+	// MergeDepth is the maximum depth, in blue score, below a block's selected parent at which the block
+	// may still merge another block.
+	MergeDepth uint64
 
 	// PruningPointCheckpoint is a permanent, release-pinned stamp: a block, with its blue score, DAA score
 	// and UTXO commitment, that every pruning point imported by IBD must be at or descended from. nil
 	// disables the check. It is trusted, not derived; once shipped it must never be moved or removed.
 	// Foztor - validated as present on mainnet 5 October 27 and x referened to var|HTN
 	PruningPointCheckpoint *Checkpoint
-
-	// UnpricedTransactionFeeAllowance is how much, per merge-set transaction whose fee this node cannot
-	// compute (accepted with missing inputs, or not accepted here), a coinbase may exceed the expected
-	// coinbase on a node with an offset UTXO baseline, from the block version at which
-	// HardForkGates.OffsetModeValueChecksVersion activates the offset-mode value checks. It bounds the
-	// fee a miner with a more complete UTXO set may legitimately claim for transactions this node
-	// cannot fully price. Blocks below that version are unaffected by it.
-	UnpricedTransactionFeeAllowance uint64
-
-	// HardForkGates is the block version at which each version-gated consensus rule activates on
-	// this network.
-	HardForkGates HardForkGates
 }
 
-// MLDSA44SignaturesActive reports whether ML-DSA-44 signatures are valid in a block of blockVersion.
-func (p *Params) MLDSA44SignaturesActive(blockVersion uint16) bool {
-	gate := p.HardForkGates.MLDSA44SignaturesBlockVersion
-	return gate != 0 && blockVersion >= gate
-}
-
-// HardForkGates holds the block versions at which each version-gated consensus rule activates on a
-// network, and the parameters those rules take. Each network declares its own set (see
-// mainnetHardForkGates and testnetHardForkGates), so a rule can be scheduled on testnet without
-// touching mainnet. A block version only exists once the network's POWScores has an entry reaching
-// it, so a gate at a version POWScores does not define never fires.
-//
-// Each consensus copies the gates from its Config when it is built and shares that copy with every
-// process that reads one. Production code never assigns to the gates outside these declarations
-// (build_and_test.sh enforces that), except that a custom network's JSON config may set
-// MLDSA44SignaturesBlockVersion or DevFeeRemovalBlockVersion. Tests activate a rule at a version
-// their blocks reach through TestConsensus.HardForkGates.
-type HardForkGates struct {
-	// StrictUTXOCommitmentVersion activates HTN-002/HTN-004: from this block version,
-	// verifyAndBuildUTXO stops swallowing RuleErrors from the UTXO commitment, accepted-ID merkle
-	// root, coinbase and body-vs-past-UTXO checks on a node running an inherited-offset baseline.
-	StrictUTXOCommitmentVersion uint16
-
-	// StrictMinersViewFieldsVersion ends the miner's-view toleration: from this block version, a
-	// block whose only failures are its UTXO commitment or accepted-ID merkle root is disqualified.
-	// Those two fields report the miner's UTXO history and move no value, and mainnet mining nodes do
-	// not share one history, so a node enforcing them alone disqualifies the chain the network builds
-	// on. It is separate from StrictUTXOCommitmentVersion so the value-moving checks can be enforced
-	// without it, and can only activate once every mining node commits the same multiset.
-	StrictMinersViewFieldsVersion uint16
-
-	// StrictCoinbaseVersion ends the offset-baseline coinbase allowance: from this block version,
-	// the coinbase must exactly match the value this node computes, including when some merge-set
-	// transaction fees cannot be priced locally.
-	StrictCoinbaseVersion uint16
-
-	// RefuseMismatchedImportVersion activates HTN-005: from this block version, a local pruning-point
-	// advancement or imported pruning-point UTXO set whose MuHash disagrees with the commitment is
-	// refused rather than accepted-and-repaired, and this node refuses to serve such a set onward.
-	// This is separate from the operator flag --enable-sanity-check-pruning-utxo, which is unchanged.
-	RefuseMismatchedImportVersion uint16
-
-	// ValidateHeaderBitsVersion activates HTN-007: from this block version, a header's bits must
-	// equal the difficulty this node computes for it.
-	ValidateHeaderBitsVersion uint16
-
-	// ValidateIBDPruningPointVersion activates the first half of HTN-006: from this block version, an
-	// imported pruning point is checked with IsValidPruningPoint, which requires it to be on the
-	// selected chain of the headers selected tip, at least pruning depth below it.
-	ValidateIBDPruningPointVersion uint16
-
-	// ValidateIBDPruningListVersion activates the second half of HTN-006: from this block version,
-	// the newest end of the pruning point list stored with an imported pruning point is checked with
-	// ArePruningPointsInValidChain against the pruning point headers' commitments: the current pruning
-	// point and the one previous pruning point its header commits to, not the whole list. Those commitments
-	// are trusted only from HeaderPruningPointVersion on, so this must activate no earlier than that.
-	ValidateIBDPruningListVersion uint16
-
-	// OffsetModeValueChecksVersion activates the offset-mode value checks: from this block version,
-	// on a node whose UTXO baseline is offset, (1) a transaction accepted despite missing inputs must
-	// pass every check its found inputs can decide and its outputs may not exceed its found inputs,
-	// and (2) ErrBadCoinbaseTransaction is only tolerated for a coinbase of the expected shape
-	// exceeding the expected amounts by at most UnpricedTransactionFeeAllowance per transaction this
-	// node could not price. See consensusstatemanager/offset_value_checks.go.
-	OffsetModeValueChecksVersion uint16
-
-	// MLDSA44SignaturesBlockVersion is the block version from which post-quantum ML-DSA-44
-	// (FIPS 204) signatures are consensus-valid: opcode 0xa6 executes as OP_CHECKSIGMLDSA44
-	// instead of failing as an unknown opcode, counts as one signature operation, and the ML-DSA-44
-	// public key and signature pushes are exempted from MaxScriptElementSize.
-	//
-	// The version has to be derived from the DAA score of the block being validated (see
-	// constants.BlockVersionForDAAScore), never from the process-global version or a header field.
-	// It only takes effect once POWScores has an entry that reaches it; until then no block can have
-	// this version and the rule stays off.
-	MLDSA44SignaturesBlockVersion uint16
-
-	// DevFeeRemovalBlockVersion stops adding the on-chain dev-fee output to coinbases from this
-	// block version onward. The miner receives the full merge-set reward instead.
-	DevFeeRemovalBlockVersion uint16
-
-	// The gates below re-enable header and structural checks that were commented out with no
-	// version gate (see blockvalidator). Each was off long enough that the existing chain may
-	// violate it, so each applies only from its own block version onward. Like every other gate,
-	// the version is derived from the selected parent's DAA score as this node computed it, and
-	// blocks with trusted data are exempt, as they were upstream.
-
-	// ParentsIncestVersion activates checkParentsIncest: no direct parent may be an ancestor of
-	// another.
-	ParentsIncestVersion uint16
-
-	// MergeSetSizeLimitVersion activates checkMergeSizeLimit: a block's merge set may not exceed
-	// MergeSetSizeLimit.
-	MergeSetSizeLimitVersion uint16
-
-	// HeaderDAAScoreVersion activates checkDAAScore (HTN-006): a header's DAA score must equal the
-	// one this node computes for it.
-	HeaderDAAScoreVersion uint16
-
-	// HeaderBlueWorkVersion activates checkBlueWork (HTN-006): a header's blue work must equal the
-	// blue work GHOSTDAG computes for it.
-	HeaderBlueWorkVersion uint16
-
-	// HeaderBlueScoreVersion activates checkHeaderBlueScore (HTN-006): a header's blue score must
-	// equal the blue score GHOSTDAG computes for it.
-	HeaderBlueScoreVersion uint16
-
-	// HeaderPruningPointVersion activates validateHeaderPruningPoint (HTN-001): a header's pruning
-	// point must equal the one this node expects from its selected parent.
-	HeaderPruningPointVersion uint16
-
-	// IndirectParentsVersion activates checkIndirectParents: a header's parents at every level above
-	// 0 must equal the ones this node builds from its direct parents.
-	IndirectParentsVersion uint16
-}
-
-// unscheduledHardForkGate is a gate no block version can reach.
-const unscheduledHardForkGate = ^uint16(0)
-
-// mainnetHardForkGates schedules the gated rules on mainnet. A change here is a mainnet hard fork:
-// it needs a coordinated activation with enough lead time for every node operator and miner.
-var mainnetHardForkGates = HardForkGates{
-	StrictUTXOCommitmentVersion:    10, // Let's stop the rot now, and not wait for V11 HF
-	StrictMinersViewFieldsVersion:  11, // Foztor - Octover 8th, let's do this.
-	StrictCoinbaseVersion:          11, // Not seen in practice, activate and enforce at block version 11
-	RefuseMismatchedImportVersion:  10, // Similar, stop the rot at v10
-	ValidateHeaderBitsVersion:      10, // Stop the rot at v10
-	ValidateIBDPruningPointVersion: 10, // We start this today to do the checkpoints during IBD
-	ValidateIBDPruningListVersion:  10, // We start this today to do the checkpoints during IBD
-	OffsetModeValueChecksVersion:   10, // Already implemented
-	MLDSA44SignaturesBlockVersion:  12,
-	DevFeeRemovalBlockVersion:      12,
-	ParentsIncestVersion:           10,
-	MergeSetSizeLimitVersion:       10,
-	HeaderDAAScoreVersion:          10,
-	HeaderBlueWorkVersion:          10,
-	HeaderBlueScoreVersion:         10,
-	HeaderPruningPointVersion:      10,
-	IndirectParentsVersion:         10,
-}
-
-// Foztor October 2027.   Something to anchor onto in the absence of a sensible way to walk back to genesis
-// Checkpoint pins one block of a network's history.
+// Checkpoint pins one block of a network's history, as something to anchor onto in the absence of a
+// sensible way to walk the pruning point list back to genesis.
 type Checkpoint struct {
 	Hash           *externalapi.DomainHash
 	BlueScore      uint64
@@ -360,192 +206,42 @@ type Checkpoint struct {
 	UTXOCommitment *externalapi.DomainHash
 }
 
-func mustHash(hashString string) *externalapi.DomainHash {
-	hash, err := externalapi.NewDomainHashFromString(hashString)
-	if err != nil {
-		panic(err)
-	}
-	return hash
-}
-
-// mainnetPruningPointCheckpoint is the stamp agreed by the node operators: a block on the mainnet selected
-// chain that was a pruning point. It stands in for genesis, which the pruning point list cannot be walked back to.
-// Setting all historical blocks to ver 10 is not an appropraite way to fake a walk back to genesis
-
-var mainnetPruningPointCheckpoint = &Checkpoint{
-	Hash:           mustHash("27c1163f701f881ed90560e63031156c29d99100acc40ad019e0fadc61fb43b5"),
-	BlueScore:      221022005,
-	DAAScore:       233742961,
-	UTXOCommitment: mustHash("f5072e6ddf17067bb05a5a99ee095fac922d285c0d0318f42275989b55b9ffff"),
-}
-
-// testnetHardForkGates schedules the gated rules on testnet and the other test networks. It may run
-// ahead of mainnetHardForkGates to exercise a rule before it is scheduled on mainnet.
-//
-// ValidateIBDPruningListVersion is scheduled at version 10, together with HeaderPruningPointVersion
-// and as on mainnet. It must not activate earlier than HeaderPruningPointVersion: the old
-// ArePruningPointsInValidChain failed every headers-proof IBD, which is also why it did not ride
-// version 12 with ValidateIBDPruningPointVersion.
-var testnetHardForkGates = HardForkGates{
-	StrictUTXOCommitmentVersion:    10,
-	StrictMinersViewFieldsVersion:  10,
-	StrictCoinbaseVersion:          10,
-	RefuseMismatchedImportVersion:  12,
-	ValidateHeaderBitsVersion:      12,
-	ValidateIBDPruningPointVersion: 12,
-	ValidateIBDPruningListVersion:  10,
-	OffsetModeValueChecksVersion:   10,
-	MLDSA44SignaturesBlockVersion:  13,
-	DevFeeRemovalBlockVersion:      13,
-
-	ParentsIncestVersion:      10,
-	MergeSetSizeLimitVersion:  10,
-	HeaderDAAScoreVersion:     10,
-	HeaderBlueWorkVersion:     10,
-	HeaderBlueScoreVersion:    10,
-	HeaderPruningPointVersion: 10,
-	IndirectParentsVersion:    10,
-}
-
-// HardForkActive reports whether the rule gated at activationVersion applies to a block of
-// blockVersion.
-//
-// blockVersion must be a version this node derived itself from a DAA score it computed - via
-// constants.BlockVersionForDAAScore, blockversion.OfSelectedParent, or an equivalent - and never the
-// version field of a peer-supplied header. Every gated rule adds strictness, so keying one on an
-// attacker-chosen field would let any miner opt out of it by claiming an older version.
-func HardForkActive(activationVersion, blockVersion uint16) bool {
-	return blockVersion >= activationVersion
-}
-
-// defaultUnpricedTransactionFeeAllowance is 0.1 HTN per unpriced transaction - about ten times the fee
-// htnwallet pays for a full 88-input compound (10,000 sompi per input).
-const defaultUnpricedTransactionFeeAllowance = 10_000_000
-
 // NormalizeRPCServerAddress returns addr with the current network default
 // port appended if there is not already a port specified.
 func (p *Params) NormalizeRPCServerAddress(addr string) (string, error) {
 	return network.NormalizeAddress(addr, p.RPCPort)
 }
 
-func currentBlockVersionIndexForSlice(length int) int {
-	return blockVersionIndexForSlice(length, constants.GetBlockVersion())
-}
-
-func blockVersionIndexForSlice(length int, blockVersion uint16) int {
-	if length <= 0 {
-		panic("dagconfig: attempted to index empty per-version parameter slice")
-	}
-
-	index := max(int(blockVersion)-1, 0)
-	if index >= length {
-		index = length - 1
-	}
-	return index
-}
-
-func (p *Params) targetTimePerBlockForCurrentVersion() time.Duration {
-	return p.TargetTimePerBlock[currentBlockVersionIndexForSlice(len(p.TargetTimePerBlock))]
-}
-
-// TargetTimePerBlockForCurrentVersion is the exported form, for callers outside this package that
-// need the block rate the network is actually running at. Indexing TargetTimePerBlock directly with
-// constants.GetBlockVersion()-1 is not the same thing: the version is a process-global that starts
-// at 1 and is only raised as blocks arrive, so anything reading it during startup gets version 1's
-// parameters and keeps them. Callers should therefore call this at the point of use rather than
-// caching its result.
-func (p *Params) TargetTimePerBlockForCurrentVersion() time.Duration {
-	return p.targetTimePerBlockForCurrentVersion()
-}
-
-// DifficultyAdjustmentWindowSizeForCurrentVersion returns the difficulty-adjustment window size for
-// the process-global block version, safely clamped to the last entry if the table is shorter than
-// the current version (see blockVersionIndexForSlice). Callers must use this instead of indexing
-// DifficultyAdjustmentWindowSize directly with constants.GetBlockVersion()-1, which panics the
-// instant the version reaches one past the table's length - exactly what happens at every future
-// hard fork's activation unless every per-version table is extended in lockstep with POWScores.
-func (p *Params) DifficultyAdjustmentWindowSizeForCurrentVersion() int {
-	return p.DifficultyAdjustmentWindowSize[currentBlockVersionIndexForSlice(len(p.DifficultyAdjustmentWindowSize))]
-}
-
-// MaxBlockMassForCurrentVersion returns the max block mass for the process-global block version,
-// safely clamped the same way as DifficultyAdjustmentWindowSizeForCurrentVersion - see its comment.
-func (p *Params) MaxBlockMassForCurrentVersion() uint64 {
-	return p.MaxBlockMass[currentBlockVersionIndexForSlice(len(p.MaxBlockMass))]
-}
-
-// KForCurrentVersion returns GHOSTDAG's K for the process-global block version, clamped the same way
-// as DifficultyAdjustmentWindowSizeForCurrentVersion - see its comment.
-func (p *Params) KForCurrentVersion() externalapi.KType {
-	return p.K[currentBlockVersionIndexForSlice(len(p.K))]
-}
-
-/*
-	Block version index must be -1 because blockVersions start at 1 and index from 0.
-	blockVersion = index
-	1 = 0
-	2 = 1
-	3 = 2
-	4 = 3
-	5 = 4
-*/
-// FinalityDepth returns the finality duration represented in blocks, for the process-global block version. Consensus
-// code must use FinalityDepthForBlockVersion with the chain's current version instead (see blockversion.Current).
+// FinalityDepth returns the finality duration represented in blocks. Integer division of the two
+// durations keeps it exact: 10800s / 100ms is 108000, where a float64 division would give 107999.
 func (p *Params) FinalityDepth() uint64 {
-	return p.FinalityDepthForBlockVersion(constants.GetBlockVersion())
+	return uint64(p.FinalityDuration / p.TargetTimePerBlock)
 }
 
-// FinalityDepthForBlockVersion returns the finality duration represented in blocks for the given block version.
-func (p *Params) FinalityDepthForBlockVersion(blockVersion uint16) uint64 {
-	finalityDuration := p.FinalityDuration[blockVersionIndexForSlice(len(p.FinalityDuration), blockVersion)]
-	targetTimePerBlock := p.TargetTimePerBlock[blockVersionIndexForSlice(len(p.TargetTimePerBlock), blockVersion)]
-	if blockVersion < 5 {
-		val := finalityDuration / targetTimePerBlock
-		if val < 0 {
-			panic("finalityDuration / targetTimePerBlock is negative, cannot convert to uint64")
-		}
-		finalityDepth, err := strconv.ParseUint(strconv.FormatInt(int64(val), 10), 10, 64)
-		if err != nil {
-			panic(err)
-		}
-		return finalityDepth
-	}
-	return uint64(finalityDuration.Seconds() / targetTimePerBlock.Seconds())
-}
-
-// PruningDepth returns the pruning duration represented in blocks, for the process-global block version. Consensus
-// code must use PruningDepthForBlockVersion with the chain's current version instead (see blockversion.Current).
+// PruningDepth returns the pruning duration represented in blocks.
 func (p *Params) PruningDepth() uint64 {
-	return p.PruningDepthForBlockVersion(constants.GetBlockVersion())
+	k := uint64(p.K)
+	return 2*p.FinalityDepth()*p.PruningMultiplier + 4*p.MergeSetSizeLimit*k + 2*k + 2
 }
 
-// PruningDepthForBlockVersion returns the pruning duration represented in blocks for the given block version.
-func (p *Params) PruningDepthForBlockVersion(blockVersion uint16) uint64 {
-	k := uint64(p.K[blockVersionIndexForSlice(len(p.K), blockVersion)])
-	finalityDepth := p.FinalityDepthForBlockVersion(blockVersion)
-	if blockVersion < 5 {
-		return 2*finalityDepth + 4*p.MergeSetSizeLimit*k + 2*k + 2
-	}
-	pruningMultiplier := p.PruningMultiplier[blockVersionIndexForSlice(len(p.PruningMultiplier), blockVersion)]
-	return 2*finalityDepth*pruningMultiplier + 4*p.MergeSetSizeLimit*k + 2*k + 2
-}
+// The 10 BPS consensus parameters of mainnet, testnet and devnet. Every value that counts blocks is
+// sized so it spans the same wall-clock time as the 5 BPS parameters it replaced: K, the merge set
+// limit, the DAA window, merge depth and coinbase maturity are doubled; durations are unchanged.
+const (
+	tenBPSTargetTimePerBlock             = 100 * time.Millisecond
+	tenBPSGHOSTDAGK                      = 80
+	tenBPSMaxBlockParents                = 16
+	tenBPSMergeSetSizeLimit              = 10 * tenBPSGHOSTDAGK
+	tenBPSDifficultyAdjustmentWindowSize = 5280
+	tenBPSFinalityDuration               = 3 * time.Hour
+	tenBPSMergeDepth                     = 7200
+	tenBPSBlockCoinbaseMaturity          = 200
+	tenBPSMaxBlockMass                   = 1_000_000
+)
 
 // MainnetParams defines the network parameters for the main Hoosat network.
 var MainnetParams = Params{
-	K: []externalapi.KType{
-		defaultGHOSTDAGK,
-		defaultGHOSTDAGK,
-		defaultGHOSTDAGK,
-		defaultGHOSTDAGK,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-	},
+	K:           tenBPSGHOSTDAGK,
 	Name:        "hoosat-mainnet",
 	Net:         appmessage.Mainnet,
 	RPCPort:     "42420",
@@ -574,110 +270,17 @@ var MainnetParams = Params{
 	GenesisBlock:                    &genesisBlock,
 	GenesisHash:                     genesisHash,
 	PowMax:                          mainPowMax,
-	BlockCoinbaseMaturity:           100,
+	BlockCoinbaseMaturity:           tenBPSBlockCoinbaseMaturity,
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
 	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseCurveFactor:    defaultDeflationaryPhaseCurveFactor,
-	TargetTimePerBlock: []time.Duration{
-		defaultTargetTimePerBlock,
-		defaultTargetTimePerBlock,
-		defaultTargetTimePerBlock,
-		defaultTargetTimePerBlock,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-	},
-	FinalityDuration: []time.Duration{
-		defaultFinalityDuration,
-		defaultFinalityDuration,
-		defaultFinalityDuration,
-		defaultFinalityDuration,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-	},
-	DifficultyAdjustmentWindowSize: []int{
-		defaultDifficultyAdjustmentWindowSize,
-		defaultDifficultyAdjustmentWindowSize,
-		defaultDifficultyAdjustmentWindowSize,
-		defaultDifficultyAdjustmentWindowSize,
-		2640,
-		2640,
-		2640,
-		2640,
-		2640,
-		2640,
-		2640,
-		2640,
-	},
-	TimestampDeviationTolerance: defaultTimestampDeviationTolerance,
-	// DAGKnight HF todo: Add Hard Fork DAA score to increase block version.
-	// The 8th entry (block version 9) is the CoinbaseTimestampEntropyActivationVersion hard fork -
-	// see domain/consensus/processes/coinbasemanager/payload.go.
-	// The 9th entry (block version 10) activates the dev-fee integer-split formula
-	// (calcDevFeeQuantity) and HTN-216's merge-set-reward fix (calcMergedBlockReward paying every
-	// merge set block regardless of the difficulty-adjustment window sample) - both gated on
-	// mergeSetRewardIgnoresDAAWindowVersion in coinbasemanager.go. User-chosen activation DAA score,
-	// 2026-09-19. Briefly reverted the same day, then re-applied on the user's explicit instruction:
-	// see HTN-216/ISSUES.md for the incident. This node's tip reaching 227679830 does make it reject
-	// version-9 blocks relayed by peers that haven't upgraded (expected, uncoordinated-rollout
-	// behavior, not itself a bug) - the separate, actual bug that was blocking this node's own block
-	// template generation regardless of that (RepairBlockStatuses leaving a UTXO-valid virtual parent
-	// with no stored multiset) is fixed by RepairMissingMultisets, see consensus.go.
-	POWScores: []uint64{
-		17500000,
-		21821800,
-		29335426,
-		43334184,
-		192792190,
-		213340776,
-		217137983,
-		218735007,
-		227679830,
-		236878000,   // v11 activation - Foztor 6/Oct/26, retargeted for ~Mon 12 Oct 2026 18:00 GMT
-		258_000_000, // v12 activation: ML-DSA-44 signatures and dev-fee removal
-	},
-	PruningPointCheckpoint: mainnetPruningPointCheckpoint,
-
-	PruningMultiplier: []uint64{
-		0,
-		0,
-		0,
-		0,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-	},
-	MaxBlockMass: []uint64{
-		defaultMaxBlockMass,
-		defaultMaxBlockMass,
-		defaultMaxBlockMass,
-		defaultMaxBlockMass,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-	},
+	TargetTimePerBlock:              tenBPSTargetTimePerBlock,
+	FinalityDuration:                tenBPSFinalityDuration,
+	DifficultyAdjustmentWindowSize:  tenBPSDifficultyAdjustmentWindowSize,
+	TimestampDeviationTolerance:     defaultTimestampDeviationTolerance,
+	PruningMultiplier:               1,
+	MaxBlockMass:                    tenBPSMaxBlockMass,
 
 	// Consensus rule change deployments.
 	//
@@ -704,71 +307,26 @@ var MainnetParams = Params{
 
 	DisableDifficultyAdjustment: false,
 
-	MaxCoinbasePayloadLength: defaultMaxCoinbasePayloadLength,
-	MaxBlockParents: []externalapi.KType{
-		defaultMaxBlockParents,
-		defaultMaxBlockParents,
-		defaultMaxBlockParents,
-		defaultMaxBlockParents,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-	},
+	MaxCoinbasePayloadLength:                defaultMaxCoinbasePayloadLength,
+	MaxBlockParents:                         tenBPSMaxBlockParents,
 	MassPerTxByte:                           defaultMassPerTxByte,
 	MassPerScriptPubKeyByte:                 defaultMassPerScriptPubKeyByte,
 	MassPerSigOp:                            defaultMassPerSigOp,
-	MergeSetSizeLimit:                       defaultMergeSetSizeLimit,
+	MergeSetSizeLimit:                       tenBPSMergeSetSizeLimit,
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 	DisallowDirectBlocksOnTopOfGenesis:      true,
 
-	HardForkGates: mainnetHardForkGates,
-
-	UnpricedTransactionFeeAllowance: defaultUnpricedTransactionFeeAllowance,
-
 	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
 	// This means that any block that has a level lower or equal to genesis will be level 0.
 	MaxBlockLevel: 225,
-	MergeDepth: []uint64{
-		defaultMergeDepth,
-		defaultMergeDepth,
-		defaultMergeDepth,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-	},
+	MergeDepth:    tenBPSMergeDepth,
 }
 
 // TestnetParams defines the network parameters for the test Hoosat network.
 var TestnetParams = Params{
-	K: []externalapi.KType{
-		defaultGHOSTDAGK,
-		defaultGHOSTDAGK,
-		defaultGHOSTDAGK,
-		defaultGHOSTDAGK,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-		40,
-	},
+	K:           tenBPSGHOSTDAGK,
 	Name:        "hoosat-testnet",
 	Net:         appmessage.Testnet,
 	RPCPort:     "42422",
@@ -787,113 +345,17 @@ var TestnetParams = Params{
 	GenesisBlock:                    &testnetGenesisBlock,
 	GenesisHash:                     testnetGenesisHash,
 	PowMax:                          testnetPowMax,
-	BlockCoinbaseMaturity:           100,
+	BlockCoinbaseMaturity:           tenBPSBlockCoinbaseMaturity,
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
 	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseCurveFactor:    defaultDeflationaryPhaseCurveFactor,
-	TargetTimePerBlock: []time.Duration{
-		defaultTargetTimePerBlock,
-		defaultTargetTimePerBlock,
-		defaultTargetTimePerBlock,
-		defaultTargetTimePerBlock,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-		200 * time.Millisecond,
-	},
-	FinalityDuration: []time.Duration{
-		defaultFinalityDuration,
-		defaultFinalityDuration,
-		defaultFinalityDuration,
-		defaultFinalityDuration,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-		10800 * time.Second,
-	},
-	DifficultyAdjustmentWindowSize: []int{
-		defaultDifficultyAdjustmentWindowSize,
-		defaultDifficultyAdjustmentWindowSize,
-		defaultDifficultyAdjustmentWindowSize,
-		defaultDifficultyAdjustmentWindowSize,
-		2651,
-		2641,
-		2641,
-		2641,
-		2641,
-		2641,
-		2641,
-		2641,
-		2641,
-		2641,
-		2641,
-	},
-	TimestampDeviationTolerance: defaultTimestampDeviationTolerance,
-	// TODO: set the real activation DAA score for block version 8 (coinbase
-	// entropy hard fork) as the 7th entry. ^uint64(0) is a placeholder that
-	// never triggers, so version 8 stays inactive until this is set.
-	// The 8th entry (block version 9) is the CoinbaseTimestampEntropyActivationVersion hard fork -
-	// see domain/consensus/processes/coinbasemanager/payload.go. Testnet can use a real,
-	// soon-reachable value freely (low stakes); this just needs to stay comfortably above the
-	// 7th entry so the two hard forks exercise as distinct transitions during testing.
-	POWScores: []uint64{
-		1,
-		50,
-		100,
-		150,
-		200,
-		250,
-		300,
-		350,
-		400,
-		450,
-		1534673,
-		// Block version 13 activates ML-DSA-44 signatures and dev-fee removal.
-		10_000_000,
-	},
-	PruningMultiplier: []uint64{
-		0,
-		0,
-		0,
-		0,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-		1,
-	},
-	MaxBlockMass: []uint64{
-		defaultMaxBlockMass,
-		defaultMaxBlockMass,
-		defaultMaxBlockMass,
-		defaultMaxBlockMass,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-		1_000_000,
-	},
+	TargetTimePerBlock:              tenBPSTargetTimePerBlock,
+	FinalityDuration:                tenBPSFinalityDuration,
+	DifficultyAdjustmentWindowSize:  tenBPSDifficultyAdjustmentWindowSize,
+	TimestampDeviationTolerance:     defaultTimestampDeviationTolerance,
+	PruningMultiplier:               1,
+	MaxBlockMass:                    tenBPSMaxBlockMass,
 
 	// Consensus rule change deployments.
 	//
@@ -920,57 +382,26 @@ var TestnetParams = Params{
 
 	DisableDifficultyAdjustment: false,
 
-	MaxCoinbasePayloadLength: defaultMaxCoinbasePayloadLength,
-	MaxBlockParents: []externalapi.KType{
-		defaultMaxBlockParents,
-		defaultMaxBlockParents,
-		defaultMaxBlockParents,
-		defaultMaxBlockParents,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-		12,
-	},
+	MaxCoinbasePayloadLength:                defaultMaxCoinbasePayloadLength,
+	MaxBlockParents:                         tenBPSMaxBlockParents,
 	MassPerTxByte:                           defaultMassPerTxByte,
 	MassPerScriptPubKeyByte:                 defaultMassPerScriptPubKeyByte,
 	MassPerSigOp:                            defaultMassPerSigOp,
-	MergeSetSizeLimit:                       defaultMergeSetSizeLimit,
+	MergeSetSizeLimit:                       tenBPSMergeSetSizeLimit,
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 	DisallowDirectBlocksOnTopOfGenesis:      true,
 
-	HardForkGates: testnetHardForkGates,
-
-	UnpricedTransactionFeeAllowance: defaultUnpricedTransactionFeeAllowance,
-
 	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
 	// This means that any block that has a level lower or equal to genesis will be level 0.
 	MaxBlockLevel: 225,
-	MergeDepth: []uint64{
-		defaultMergeDepth,
-		defaultMergeDepth,
-		defaultMergeDepth,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-		3600,
-	},
+	MergeDepth:    tenBPSMergeDepth,
 }
 
+// TestnetParamsB5 is a testnet variant at 5 blocks per second.
 var TestnetParamsB5 = Params{
-	K:           []externalapi.KType{defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, 40, 40},
+	K:           40,
 	Name:        "hoosat-testnet-b5",
 	Net:         appmessage.Testnet,
 	RPCPort:     "42422",
@@ -993,13 +424,12 @@ var TestnetParamsB5 = Params{
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
 	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
-	TargetTimePerBlock:              []time.Duration{defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, 200 * time.Millisecond, 200 * time.Millisecond},
-	FinalityDuration:                []time.Duration{defaultFinalityDuration, defaultFinalityDuration, defaultFinalityDuration, defaultFinalityDuration, 10800 * time.Second, 10800 * time.Second},
-	DifficultyAdjustmentWindowSize:  []int{defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize},
+	TargetTimePerBlock:              200 * time.Millisecond,
+	FinalityDuration:                10800 * time.Second,
+	DifficultyAdjustmentWindowSize:  defaultDifficultyAdjustmentWindowSize,
 	TimestampDeviationTolerance:     defaultTimestampDeviationTolerance,
-	POWScores:                       []uint64{5, 15, 25, 30},
-	PruningMultiplier:               []uint64{0, 0, 0, 0, 1, 1},
-	MaxBlockMass:                    []uint64{defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, 1_000_000, 1_000_000},
+	PruningMultiplier:               1,
+	MaxBlockMass:                    1_000_000,
 
 	// Consensus rule change deployments.s
 	//
@@ -1027,7 +457,7 @@ var TestnetParamsB5 = Params{
 	DisableDifficultyAdjustment: false,
 
 	MaxCoinbasePayloadLength:                defaultMaxCoinbasePayloadLength,
-	MaxBlockParents:                         []externalapi.KType{defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, 12, 12},
+	MaxBlockParents:                         12,
 	MassPerTxByte:                           defaultMassPerTxByte,
 	MassPerScriptPubKeyByte:                 defaultMassPerScriptPubKeyByte,
 	MassPerSigOp:                            defaultMassPerSigOp,
@@ -1036,16 +466,13 @@ var TestnetParamsB5 = Params{
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 
-	HardForkGates: testnetHardForkGates,
-
-	UnpricedTransactionFeeAllowance: defaultUnpricedTransactionFeeAllowance,
-
 	MaxBlockLevel: 225,
-	MergeDepth:    []uint64{defaultMergeDepth, defaultMergeDepth, defaultMergeDepth, 3600, 3600, 3600},
+	MergeDepth:    3600,
 }
 
+// TestnetParamsB10 is a testnet variant at 10 blocks per second with a lower K than TestnetParams.
 var TestnetParamsB10 = Params{
-	K:           []externalapi.KType{defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, 40, 40},
+	K:           40,
 	Name:        "hoosat-testnet-b10",
 	Net:         appmessage.Testnet,
 	RPCPort:     "42422",
@@ -1068,13 +495,12 @@ var TestnetParamsB10 = Params{
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
 	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
-	TargetTimePerBlock:              []time.Duration{defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, 100 * time.Millisecond},
-	FinalityDuration:                []time.Duration{defaultFinalityDuration, defaultFinalityDuration, defaultFinalityDuration, defaultFinalityDuration, 28800 * time.Second},
-	DifficultyAdjustmentWindowSize:  []int{defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize},
+	TargetTimePerBlock:              100 * time.Millisecond,
+	FinalityDuration:                28800 * time.Second,
+	DifficultyAdjustmentWindowSize:  defaultDifficultyAdjustmentWindowSize,
 	TimestampDeviationTolerance:     defaultTimestampDeviationTolerance,
-	POWScores:                       []uint64{5, 15, 25, 30},
-	PruningMultiplier:               []uint64{0, 0, 0, 0, 3},
-	MaxBlockMass:                    []uint64{defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, 1_000_000, 1_000_000},
+	PruningMultiplier:               3,
+	MaxBlockMass:                    1_000_000,
 
 	// Consensus rule change deployments.
 	//
@@ -1102,7 +528,7 @@ var TestnetParamsB10 = Params{
 	DisableDifficultyAdjustment: false,
 
 	MaxCoinbasePayloadLength:                defaultMaxCoinbasePayloadLength,
-	MaxBlockParents:                         []externalapi.KType{defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, 16, 16},
+	MaxBlockParents:                         16,
 	MassPerTxByte:                           defaultMassPerTxByte,
 	MassPerScriptPubKeyByte:                 defaultMassPerScriptPubKeyByte,
 	MassPerSigOp:                            defaultMassPerSigOp,
@@ -1111,12 +537,8 @@ var TestnetParamsB10 = Params{
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 
-	HardForkGates: testnetHardForkGates,
-
-	UnpricedTransactionFeeAllowance: defaultUnpricedTransactionFeeAllowance,
-
 	MaxBlockLevel: 250,
-	MergeDepth:    []uint64{defaultMergeDepth, defaultMergeDepth, defaultMergeDepth, 3600, 3600, 3600},
+	MergeDepth:    3600,
 }
 
 // SimnetParams defines the network parameters for the simulation test Hoosat
@@ -1127,7 +549,7 @@ var TestnetParamsB10 = Params{
 // following normal discovery rules. This is important as otherwise it would
 // just turn into another public testnet.
 var SimnetParams = Params{
-	K:           []externalapi.KType{defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, 40},
+	K:           tenBPSGHOSTDAGK,
 	Name:        "hoosat-simnet",
 	Net:         appmessage.Simnet,
 	RPCPort:     "42424",
@@ -1138,19 +560,16 @@ var SimnetParams = Params{
 	GenesisBlock:                    &simnetGenesisBlock,
 	GenesisHash:                     simnetGenesisHash,
 	PowMax:                          simnetPowMax,
-	BlockCoinbaseMaturity:           100,
+	BlockCoinbaseMaturity:           tenBPSBlockCoinbaseMaturity,
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
 	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
-	TargetTimePerBlock:              []time.Duration{defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, 200 * time.Millisecond, 200 * time.Millisecond},
-	// Must have at least as many entries as the maximum block version reachable on this network.
-	// Simnet transitions to block version 2 after DAA score >= 5 (see POWScores below).
-	FinalityDuration:               []time.Duration{defaultFinalityDuration, defaultFinalityDuration},
-	DifficultyAdjustmentWindowSize: []int{defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, 264},
-	TimestampDeviationTolerance:    defaultTimestampDeviationTolerance,
-	POWScores:                      []uint64{5},
-	PruningMultiplier:              []uint64{0, 0, 0, 0, 48},
-	MaxBlockMass:                   []uint64{defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass},
+	TargetTimePerBlock:              tenBPSTargetTimePerBlock,
+	FinalityDuration:                tenBPSFinalityDuration,
+	DifficultyAdjustmentWindowSize:  tenBPSDifficultyAdjustmentWindowSize,
+	TimestampDeviationTolerance:     defaultTimestampDeviationTolerance,
+	PruningMultiplier:               1,
+	MaxBlockMass:                    tenBPSMaxBlockMass,
 
 	// Consensus rule change deployments.
 	//
@@ -1176,26 +595,22 @@ var SimnetParams = Params{
 	DisableDifficultyAdjustment: true,
 
 	MaxCoinbasePayloadLength:                defaultMaxCoinbasePayloadLength,
-	MaxBlockParents:                         []externalapi.KType{defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, 40},
+	MaxBlockParents:                         tenBPSMaxBlockParents,
 	MassPerTxByte:                           defaultMassPerTxByte,
 	MassPerScriptPubKeyByte:                 defaultMassPerScriptPubKeyByte,
 	MassPerSigOp:                            defaultMassPerSigOp,
-	MergeSetSizeLimit:                       defaultMergeSetSizeLimit,
+	MergeSetSizeLimit:                       tenBPSMergeSetSizeLimit,
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 
-	HardForkGates: testnetHardForkGates,
-
-	UnpricedTransactionFeeAllowance: defaultUnpricedTransactionFeeAllowance,
-
 	MaxBlockLevel: 250,
-	MergeDepth:    []uint64{defaultMergeDepth, defaultMergeDepth, defaultMergeDepth, defaultMergeDepth, defaultMergeDepth},
+	MergeDepth:    tenBPSMergeDepth,
 }
 
 // DevnetParams defines the network parameters for the development Hoosat network.
 var DevnetParams = Params{
-	K:           []externalapi.KType{defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, defaultGHOSTDAGK, 40, 40},
+	K:           tenBPSGHOSTDAGK,
 	Name:        "hoosat-devnet",
 	Net:         appmessage.Devnet,
 	RPCPort:     "42426",
@@ -1206,18 +621,17 @@ var DevnetParams = Params{
 	GenesisBlock:                    &devnetGenesisBlock,
 	GenesisHash:                     devnetGenesisHash,
 	PowMax:                          mainPowMax,
-	BlockCoinbaseMaturity:           100,
+	BlockCoinbaseMaturity:           tenBPSBlockCoinbaseMaturity,
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
 	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseCurveFactor:    defaultDeflationaryPhaseCurveFactor,
-	TargetTimePerBlock:              []time.Duration{defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, defaultTargetTimePerBlock, 200 * time.Millisecond, 200 * time.Millisecond},
-	FinalityDuration:                []time.Duration{defaultFinalityDuration, defaultFinalityDuration, defaultFinalityDuration, defaultFinalityDuration, 10800 * time.Second, 10800 * time.Second},
-	DifficultyAdjustmentWindowSize:  []int{defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, defaultDifficultyAdjustmentWindowSize, 2640, 2640},
+	TargetTimePerBlock:              tenBPSTargetTimePerBlock,
+	FinalityDuration:                tenBPSFinalityDuration,
+	DifficultyAdjustmentWindowSize:  tenBPSDifficultyAdjustmentWindowSize,
 	TimestampDeviationTolerance:     defaultTimestampDeviationTolerance,
-	POWScores:                       []uint64{1, 2, 3, 4},
-	PruningMultiplier:               []uint64{0, 0, 0, 0, 1, 1},
-	MaxBlockMass:                    []uint64{defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, defaultMaxBlockMass, 1_000_000, 1_000_000},
+	PruningMultiplier:               1,
+	MaxBlockMass:                    tenBPSMaxBlockMass,
 
 	// Consensus rule change deployments.
 	//
@@ -1245,24 +659,20 @@ var DevnetParams = Params{
 	DisableDifficultyAdjustment: false,
 
 	MaxCoinbasePayloadLength:                defaultMaxCoinbasePayloadLength,
-	MaxBlockParents:                         []externalapi.KType{defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, defaultMaxBlockParents, 12, 12},
+	MaxBlockParents:                         tenBPSMaxBlockParents,
 	MassPerTxByte:                           defaultMassPerTxByte,
 	MassPerScriptPubKeyByte:                 defaultMassPerScriptPubKeyByte,
 	MassPerSigOp:                            defaultMassPerSigOp,
-	MergeSetSizeLimit:                       defaultMergeSetSizeLimit,
+	MergeSetSizeLimit:                       tenBPSMergeSetSizeLimit,
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 	DisallowDirectBlocksOnTopOfGenesis:      true,
 
-	HardForkGates: testnetHardForkGates,
-
-	UnpricedTransactionFeeAllowance: defaultUnpricedTransactionFeeAllowance,
-
 	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
 	// This means that any block that has a level lower or equal to genesis will be level 0.
 	MaxBlockLevel: 225,
-	MergeDepth:    []uint64{defaultMergeDepth, defaultMergeDepth, defaultMergeDepth, 3600, 3600, 3600},
+	MergeDepth:    tenBPSMergeDepth,
 }
 
 // ErrDuplicateNet describes an error where the parameters for a Hoosat

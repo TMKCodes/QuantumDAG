@@ -32,11 +32,10 @@ const htn204WindowSize = 20
 
 func htn204Config(consensusConfig *consensus.Config) {
 	consensusConfig.DisableDifficultyAdjustment = false
-	consensusConfig.POWScores = []uint64{math.MaxUint64} // every block is version 1
-	consensusConfig.DifficultyAdjustmentWindowSize = []int{htn204WindowSize}
+	consensusConfig.DifficultyAdjustmentWindowSize = htn204WindowSize
 	finalityDepth := 5
-	consensusConfig.FinalityDuration = []time.Duration{time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock[0]}
-	consensusConfig.K[0] = 0
+	consensusConfig.FinalityDuration = time.Duration(finalityDepth) * consensusConfig.TargetTimePerBlock
+	consensusConfig.K = 0
 	consensusConfig.PruningProofM = 1
 }
 

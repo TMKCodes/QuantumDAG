@@ -241,7 +241,6 @@ func TestPP42DerivationPhasesAllowForeground(t *testing.T) {
 	for mode, phase := range []string{"derive-acceptance", "derive-diff-chain", "derive-bucket"} {
 		t.Run(phase, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-				defer constants.ForceSetBlockVersion(1)
 				h := &scanHold{reached: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{})}
 				var armed atomic.Bool
 				n, db, closeNode := newPP42PhaseNode(t, cfg, func(p string) {
@@ -292,7 +291,6 @@ func TestPP42ShutdownRecovery(t *testing.T) {
 	for _, phase := range []string{"derive-acceptance", "journal-chunk", "ready", "data-commit", "complete", "scan"} {
 		t.Run(phase, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-				defer constants.ForceSetBlockVersion(1)
 				h := &scanHold{reached: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{})}
 				var armed atomic.Bool
 				n, db, closeNode := newPP42PhaseNode(t, cfg, func(p string) {
@@ -364,7 +362,6 @@ func TestPP42ShutdownRecovery(t *testing.T) {
 // the live set untouched, keeps foreground work going, and the next request retries.
 func TestPP42DerivationErrorReleasesSnapshot(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		derived := make(chan struct{}, 16)
 		n, db, closeNode := newPP42PhaseNode(t, cfg, func(p string) {
 			if p == "derive" {
@@ -417,7 +414,6 @@ func TestPP42DerivationErrorReleasesSnapshot(t *testing.T) {
 // path, which keeps moving the pruning point; enough space re-enables the journal.
 func TestPP42DiskReserveRefusal(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		var fallbacks atomic.Int32
 		hold := pp42NewScanHold()
 		n, db, closeNode := newPP42PhaseNode(t, cfg, func(p string) {
@@ -621,7 +617,6 @@ func (n *pruningMoveNode) pp42RequireHistoryAsSource(from, to *externalapi.Domai
 // disk. Below the sealed floor it waits resumably and resumes when space returns.
 func TestPP42SealedJobDiskFloor(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		const floor = 1 << 30
 		var atReady atomic.Uint64 // free bytes to report once the next job is sealed
 		var db *pp42ViewDB
@@ -702,7 +697,6 @@ func TestPP42SealedJobDiskFloor(t *testing.T) {
 
 func TestPP42CleanDowngradeAndReupgrade(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		n, db, closeNode := newPP42PhaseNode(t, cfg, nil)
 		defer closeNode()
 		n.insertUntilThePruningPointMoves(n.insertAndUpdate, nil)
@@ -745,7 +739,6 @@ func TestPP42ActualOldBinaryDowngrade(t *testing.T) {
 	if executable == "" {
 		t.Skip("set PP42_BASE_TEST_BINARY to the separately built, pinned legacy-consensus probe")
 	}
-	defer constants.ForceSetBlockVersion(1)
 	dir := t.TempDir()
 	t.Setenv("PP42_NODE_CRASH_DIR", dir)
 	cfg := pp42CrashConfig()
@@ -802,7 +795,6 @@ func TestPP42UnnormalizedOldBinaryReupgrade(t *testing.T) {
 	if executable == "" {
 		t.Skip("set PP42_BASE_TEST_BINARY to the separately built, pinned legacy-consensus probe")
 	}
-	defer constants.ForceSetBlockVersion(1)
 	for _, variant := range pp42UnnormalizedVariants {
 		t.Run(variant, func(t *testing.T) {
 			if variant == "own-backlog" {
@@ -1248,7 +1240,6 @@ func TestPP42ActualOldBinaryAfterUnfinishedJob(t *testing.T) {
 	if executable == "" {
 		t.Skip("set PP42_BASE_TEST_BINARY to the separately built, pinned legacy-consensus probe")
 	}
-	defer constants.ForceSetBlockVersion(1)
 	for _, point := range []string{"preparing", "ready", "data-commit:2", "scan", "before-finish"} {
 		t.Run(point, func(t *testing.T) {
 			dir, want := pp42CrashAt(t, point)
@@ -1295,7 +1286,6 @@ func TestPP42PrepareDowngradeEntryPoint(t *testing.T) {
 	if executable == "" {
 		t.Skip("set PP42_BASE_TEST_BINARY to the separately built, pinned legacy-consensus probe")
 	}
-	defer constants.ForceSetBlockVersion(1)
 	for _, point := range []string{"preparing", "ready", "data-commit:2", "before-finish"} {
 		t.Run(point, func(t *testing.T) {
 			dir, _ := pp42CrashAt(t, point)
@@ -1336,7 +1326,6 @@ func TestPP42PrepareDowngradeEntryPoint(t *testing.T) {
 func TestPP42CurrentMismatchRemainsPending(t *testing.T) {
 	cfg := pp42CrashConfig()
 	cfg.DeferPruningPointUTXOSetUpdate = false
-	defer constants.ForceSetBlockVersion(1)
 	h := &scanHold{reached: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{})}
 	var armed atomic.Bool
 	n, db, closeNode := newPP42PhaseNode(t, cfg, func(p string) {
@@ -1397,7 +1386,6 @@ func TestPP42CurrentMismatchRemainsPending(t *testing.T) {
 }
 
 func TestPP42PreparingRestartAfterReorg(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	cfg := pp42CrashConfig()
 	cfg.DeferPruningPointUTXOSetUpdate = false
 	h := &scanHold{reached: make(chan struct{}), release: make(chan struct{}), closed: make(chan struct{})}

@@ -19,9 +19,7 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/HoosatNetwork/HTND/v2/domain/exodus"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
 	"github.com/HoosatNetwork/HTND/v2/util/staging"
@@ -38,18 +36,10 @@ type consensus struct {
 	genesisBlock *externalapi.DomainBlock
 	genesisHash  *externalapi.DomainHash
 
-	// targetTimePerBlock and difficultyAdjustmentWindowSize are kept as the raw per-block-version
-	// tables rather than a single precomputed window, because the active block version is not known
-	// when the consensus is constructed - see expectedDAAWindowDurationInMilliseconds.
-	targetTimePerBlock             []time.Duration
-	difficultyAdjustmentWindowSize []int
-
-	// powScores is the network's activation table, kept so that a block version can be derived from
-	// a DAA score without going through the process-global (see dagconfig.HardForkActive).
-	powScores []uint64
-	// hardForkGates is the activation version of each gated rule, copied from Config when this
-	// consensus was built and shared with every process that reads one.
-	hardForkGates *dagconfig.HardForkGates
+	// targetTimePerBlock and difficultyAdjustmentWindowSize give the nearly-synced window: see
+	// expectedDAAWindowDurationInMilliseconds.
+	targetTimePerBlock             time.Duration
+	difficultyAdjustmentWindowSize int
 
 	blockProcessor        model.BlockProcessor
 	blockBuilder          model.BlockBuilder
@@ -965,8 +955,7 @@ func (s *consensus) GetPruningPointUTXOs(expectedPruningPointHash *externalapi.D
 			"being updated", pruningPointHash)
 	}
 
-	// HTN-005's serve half, gated at HardForkGates.RefuseMismatchedImportVersion: once the pruning
-	// point's commitment is treated as law, a node whose own set does not hash to it must not hand
+	// HTN-005's serve half: the pruning point's commitment is law, so a node whose own set does not hash to it must not hand
 	// that set to anyone else.
 	//
 	// This is the loop that makes the condition spread. MuHash is homomorphic, so an offset imported
@@ -987,9 +976,8 @@ func (s *consensus) GetPruningPointUTXOs(expectedPruningPointHash *externalapi.D
 	return pruningPointUTXOs, nil
 }
 
-// refuseToServeUnverifiableUTXOSet returns a rule error when HardForkGates.RefuseMismatchedImportVersion
-// has activated for pruningPointHash and this node's own UTXO baseline does not hash to that point's
-// header commitment.
+// refuseToServeUnverifiableUTXOSet returns a rule error when this node's own UTXO baseline does not
+// hash to pruningPointHash's header commitment.
 //
 // Caller must hold s.lock: it reads through consensusStateManager.UTXOSetHealth, the same unlocked
 // form the exported UTXOSetHealth wraps.
@@ -1957,41 +1945,9 @@ func (s *consensus) UTXOSetHealth() (*externalapi.UTXOSetHealth, error) {
 }
 
 // expectedDAAWindowDurationInMilliseconds returns how far behind the wall clock this node's selected
-// tip may fall before it stops considering itself nearly synced.
-//
-// This is computed per call, from the block version that is active NOW. It used to be computed once
-// in the factory, from constants.GetBlockVersion() at construction time - but blockVersion is a
-// process-global atomic that starts at 1 and is only raised later, at runtime, as blocks arrive
-// (blockrelay's ibd.go and handle_relay_invs.go). Nothing ever recomputed it.
-//
-// The result was that the window depended on when the consensus object happened to be built. A
-// consensus constructed at startup (domain.New) saw version 1 and got the v1 table's
-// 1s x 2641 = ~44 minutes; a staging consensus constructed mid-run during a pruning-point IBD
-// (domain.InitStagingConsensus) saw version 6 and got 200ms x 2640 = ~8.8 minutes. Two nodes on the
-// same binary and the same chain therefore used different thresholds, and since transaction relay is
-// switched off entirely while a node is not nearly synced, the node with the shorter window silently
-// stopped relaying transactions whenever its virtual lagged by more than that - while its peers
-// carried on. Same input, different answer per node, which is the worst property this predicate can
-// have.
+// tip may fall before it stops considering itself nearly synced: the duration of one DAA window.
 func (s *consensus) expectedDAAWindowDurationInMilliseconds() int64 {
-	index := int(constants.GetBlockVersion()) - 1
-	if index < 0 {
-		index = 0
-	}
-	// Clamp rather than panic: SetBlockVersion is a one-way ratchet driven by relayed blocks, so a
-	// version beyond the tables is reachable from the network, and an index panic here would take
-	// down a node over a peer-supplied value.
-	if index >= len(s.targetTimePerBlock) {
-		index = len(s.targetTimePerBlock) - 1
-	}
-	windowIndex := index
-	if windowIndex >= len(s.difficultyAdjustmentWindowSize) {
-		windowIndex = len(s.difficultyAdjustmentWindowSize) - 1
-	}
-	if index < 0 || windowIndex < 0 {
-		return 0
-	}
-	return s.targetTimePerBlock[index].Milliseconds() * int64(s.difficultyAdjustmentWindowSize[windowIndex])
+	return s.targetTimePerBlock.Milliseconds() * int64(s.difficultyAdjustmentWindowSize)
 }
 
 // isNearlySynced reads the database alone and needs no lock. Virtual's GHOSTDAG data is one key, so

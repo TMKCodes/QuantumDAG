@@ -225,7 +225,6 @@ func newConsensusConfig(cfg *config.Config) (*consensus.Config, error) {
 		DeferPruningPointUTXOSetUpdate:    true,
 		EnableAutoExodusExportOnPruning:   cfg.EnableAutoExodusExportOnPruning,
 		AutoExodusExportDir:               cfg.AutoExodusExportDir,
-		UseHoohashCLibrary:                cfg.UseHoohashCLibrary,
 		PastMedianTimeValidationTolerance: cfg.PastMedianTimeValidationTolerance,
 		MaxConsecutiveDisqualifiedBlocks:  maxConsecutiveDisqualifiedBlocks,
 		OnDisqualifiedBlockStreak:         recoverFromDisqualifiedBlockStreak,

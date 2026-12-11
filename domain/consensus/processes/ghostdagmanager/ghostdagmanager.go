@@ -15,12 +15,9 @@ type ghostdagManager struct {
 	headerStore         model.BlockHeaderStore
 	consensusStateStore model.ConsensusStateStore
 
-	k           []externalapi.KType
+	// k colors genesis only: every other block is colored with DAGKnight's dynamic K (see dynamicKForBlock).
+	k           externalapi.KType
 	genesisHash *externalapi.DomainHash
-	// daaBlocksStore and powScores derive the version whose GHOSTDAG rules color a block (see blockVersion).
-	// powScores is empty for managers built outside a full consensus, which keep the process-global version.
-	daaBlocksStore model.DAABlocksStore
-	powScores      []uint64
 
 	// Cache only UMCVoting results (DAGKnight)
 	umcVotingCache *lrucache.LRUCache[int]
@@ -34,10 +31,8 @@ func New(
 	ghostdagDataStore model.GHOSTDAGDataStore,
 	headerStore model.BlockHeaderStore,
 	consensusStateStore model.ConsensusStateStore,
-	k []externalapi.KType,
+	k externalapi.KType,
 	genesisHash *externalapi.DomainHash,
-	daaBlocksStore model.DAABlocksStore,
-	powScores []uint64,
 ) model.GHOSTDAGManager {
 	return &ghostdagManager{
 		databaseContext:     databaseContext,
@@ -48,8 +43,6 @@ func New(
 		consensusStateStore: consensusStateStore,
 		k:                   k,
 		genesisHash:         genesisHash,
-		daaBlocksStore:      daaBlocksStore,
-		powScores:           powScores,
 		umcVotingCache:      lrucache.New[int](500, true),
 	}
 }

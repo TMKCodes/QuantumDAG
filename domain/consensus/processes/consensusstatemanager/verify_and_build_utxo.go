@@ -2,7 +2,6 @@ package consensusstatemanager
 
 import (
 	"bytes"
-	"sort"
 	"sync"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
@@ -14,7 +13,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 
@@ -30,120 +28,15 @@ func (csm *consensusStateManager) verifyUTXO(stagingArea *model.StagingArea, blo
 	log.Tracef("verifyUTXO start for block %s", blockHash)
 	defer log.Tracef("verifyUTXO end for block %s", blockHash)
 
-	// When the chain is built on an incomplete imported pruning-point UTXO set
-	// (blockInheritsKnownUTXOCommitmentOffset), the per-step UTXO-consistency checks below can fail
-	// through no fault of the block - this node's UTXO data is simply missing pieces, so the
-	// multiset is offset, acceptance can differ, inputs go missing. There is nothing to "harden"
-	// against: the chain data itself is broken and every node has the same gap. In that regime any
-	// RuleError from these checks is downgraded to a logged issue so virtual resolution can advance.
-	// The block is then NOT fully UTXO-validated - the node is trusting the network's acceptance of
-	// it - and this only ever engages on a chain already known to be offset from the true UTXO set.
-	tolerate := csm.blockInheritsKnownUTXOCommitmentOffset(stagingArea, blockHash)
-
-	// HTN-002/HTN-004, gated at HardForkGates.StrictUTXOCommitmentVersion: from that block version
-	// onward the toleration above - and the miner's-view toleration below - stop applying, and these
-	// four checks fail closed as they were always meant to.
-	//
-	// The gate is block version 11, so this is inert for every block version any network can produce
-	// today - see dagconfig/params.go. It must stay that way until a coordinated rebaseline:
-	// essentially every mainnet node currently runs on an offset baseline, so a node that stopped
-	// tolerating would disqualify the live chain and fall off the network alone.
-	//
-	// utxoCommitmentIsStrictFor derives the version from the selected parent's DAA score, never from
-	// the block's own header version field, which is peer-supplied: this gate adds strictness, so
-	// keying it on a field the miner chooses would let any miner opt out by claiming an older
-	// version.
-	strict, err := csm.utxoCommitmentIsStrictFor(stagingArea, blockHash)
-	if err != nil {
-		return err
-	}
-	if strict {
-		tolerate = false
-	}
-	// The miner's-view toleration below has its own gate. Ending it together with the baseline
-	// toleration disqualified the live chain: at block version 10, 93b08180 (templated by a mining
-	// node on another UTXO history) failed only its commitment - its transactions, coinbase and
-	// accepted-ID merkle root all passed - and the network built on it while this node disqualified
-	// it and every block above it.
-	minersViewStrict, err := csm.minersViewFieldsAreStrictFor(stagingArea, blockHash)
-	if err != nil {
-		return err
-	}
-
-	// The UTXO commitment and the accepted-ID merkle root are tolerated on every node until the strict
-	// gate, not only on one whose baseline is offset. Mainnet mining nodes do not share one UTXO
-	// history: each commits the multiset of its own, and every node accepts that because the offset
-	// toleration above is on. Measured on a 93k-block retained chain, every block templated by some
-	// mining nodes carries a commitment that differs from what the rest compute, while the very next
-	// block, templated elsewhere, reproduces its header from the rest's value - so the network builds
-	// on one history and simply ignores these two fields.
-	//
-	// Keying their enforcement on the baseline check made it depend on which node happened to mine the
-	// pruning point: that check compares the pruning point's stored multiset against the pruning
-	// point's own header. When a pruning point templated by a node of this node's history came
-	// around, the baseline read as verified, enforcement switched on, and the next block from any
-	// other history was disqualified - a split on this node's side, triggered by nothing it did.
-	//
-	// These two fields only report the miner's view. This node's UTXO set comes from its own
-	// acceptance data either way, so tolerating them moves no value. The coinbase amount and the
-	// block's transactions do move value; they stay on the baseline toleration above, as does the
-	// missing-input acceptance in calculatePastUTXOAndAcceptanceData, which would change this node's
-	// own history if widened.
-	isMinersViewField := func(step string) bool {
-		return step == "utxo-commitment" || step == "accepted-id-merkle-root"
-	}
-
-	// firstError is what the caller sees: the first failure that was not tolerated, exactly as
-	// before. stop reports whether verification should abandon the remaining checks - it does unless
-	// the survey is on, in which case the rest are run purely to fill in the record.
-	// Tolerating the inherited offset must not mean tolerating everything. A block whose own
-	// acceptance data and UTXO diff disagree has created or destroyed something its own record does
-	// not account for, and no baseline offset can explain that - waving it through lets new corruption
-	// arrive on top of the old under the same log line.
-	//
-	// Answered on the first failure and then remembered, which is what "only when something has
-	// actually failed and toleration is on the table" was always meant to mean. It used to be
-	// computed as soon as tolerate was true - so on a node with an offset baseline, which is the only
-	// kind this engages on, every block that passed every check still paid for a full walk of its
-	// merge set's acceptance data to answer a question no failure had asked. stop() below runs
-	// sequentially, so this needs no synchronisation of its own.
-	offsetVerdictKnown, carriesOffsetOnly := false, true
-	blockCarriesOffsetOnly := func() bool {
-		if offsetVerdictKnown {
-			return carriesOffsetOnly
-		}
-		offsetVerdictKnown = true
-		var arithmeticProblem string
-		carriesOffsetOnly, arithmeticProblem = blockOnlyCarriesTheInheritedOffset(
-			acceptanceData, pastUTXODiff, block.Header.DAAScore(),
-			func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool) {
-				return csm.virtualUTXOEntry(stagingArea, outpoint)
-			})
-		if !carriesOffsetOnly {
-			log.Warnf("Block %s: NOT tolerating its failures - %s. An incomplete pruning-point UTXO set, "+
-				"or a miner on a different UTXO history, explains a commitment that cannot be reproduced; "+
-				"it does not explain a block whose own acceptance data and UTXO diff disagree.",
-				blockHash, arithmeticProblem)
-		}
-		return carriesOffsetOnly
-	}
-
+	// Every check fails closed. firstError is what the caller sees: the first failure. stop reports
+	// whether verification should abandon the remaining checks - it does unless the survey is on, in
+	// which case the rest are run purely to fill in the record.
 	var firstError error
 	stop := func(step string, err error) bool {
 		if err == nil {
 			return false
 		}
 		survey.noteFailure(step, err)
-		if errors.As(err, &ruleerrors.RuleError{}) && !isNotTolerable(err) {
-			if tolerate && blockCarriesOffsetOnly() {
-				csm.logToleratedIssue(step, blockHash, err)
-				return false
-			}
-			if !minersViewStrict && isMinersViewField(step) && blockCarriesOffsetOnly() {
-				csm.logMinersViewTolerated(step, blockHash, err)
-				return false
-			}
-		}
 		if firstError == nil {
 			// Named after the check, because the underlying errors don't all say which one they
 			// came from, and this is what the disqualification warning prints as the reason.
@@ -169,22 +62,6 @@ func (csm *consensusStateManager) verifyUTXO(stagingArea *model.StagingArea, blo
 
 	coinbaseTransaction := block.Transactions[0]
 	coinbaseErr := csm.validateCoinbaseTransaction(stagingArea, block, blockHash, coinbaseTransaction, acceptanceData)
-	strictCoinbase, err := csm.hardForkActiveFor(stagingArea, blockHash, csm.hardForkGates.StrictCoinbaseVersion)
-	if err != nil {
-		return err
-	}
-	// No tolerantion allowed
-	if coinbaseErr != nil && errors.Is(coinbaseErr, ruleerrors.ErrBadCoinbaseTransaction) {
-		if strictCoinbase {
-			coinbaseErr = notTolerable{coinbaseErr} // exact match, never excused
-		} else if tolerate && csm.offsetModeValueChecksActive(block.Header.DAAScore()) {
-			if boundedErr := csm.checkCoinbaseOnOffsetBaseline(stagingArea, block, blockHash, coinbaseTransaction,
-				acceptanceData, strictCoinbase); boundedErr != nil {
-				coinbaseErr = boundedErr
-			}
-		}
-	}
-
 	if stop("coinbase-transaction", coinbaseErr) {
 		return firstError
 	}
@@ -215,21 +92,6 @@ func (csm *consensusStateManager) logToleratedIssue(step string, blockHash *exte
 		"fully validated. Step is %s ", blockHash, step, err, step)
 }
 
-// logMinersViewTolerated is logToleratedIssue for a UTXO commitment or accepted-ID merkle root
-// tolerated on a node whose baseline is not offset: the header reports the miner's UTXO history,
-// which differs from this node's. It shares logToleratedIssue's once-per-step warn, under its own
-// keys, so the two reasons are each reported once.
-func (csm *consensusStateManager) logMinersViewTolerated(step string, blockHash *externalapi.DomainHash, err error) {
-	// if _, alreadyLogged := csm.toleratedIssuesLogged.LoadOrStore("miners-view:"+step, struct{}{}); alreadyLogged {
-	// log.Debugf("Block %s: tolerated %s mismatch from a miner on a different UTXO history: %s", blockHash, step, err)
-	// return
-	// }
-	log.Warnf("Block %s: %s check failed and is being TOLERATED (%s). The header reports its miner's UTXO "+
-		"history, which differs from this node's; mainnet mining nodes do not share one, so this field is "+
-		"not enforced until the strict UTXO commitment fork. Step is %s "+
-		"", blockHash, step, err, step)
-}
-
 // validateBlockTransactionsAgainstPastUTXO validates every non-coinbase transaction in the block
 // against the block's past UTXO set. survey may be nil; when it is not, every transaction is
 // checked even after one of them has already failed, and every missing outpoint is recorded. That
@@ -251,82 +113,15 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 	}
 	log.Tracef("The past median time of %s is %d", blockHash, selectedParentMedianTime)
 
-	// When the chain is built on an incomplete imported pruning-point UTXO set (see
-	// blockInheritsKnownUTXOCommitmentOffset), some real, spendable outputs are simply absent from
-	// this node's UTXO set, and any block-body transaction that spends one of them fails here with
-	// ErrMissingTxOut through no fault of its own. In that regime the missing-input transaction is
-	// skipped (its inputs are not verified and are left in place) so virtual resolution can advance.
-	// This means the block body is NOT being fully validated - the node is trusting the network's
-	// acceptance of it - and only ever happens on a chain already known to be offset from the true
-	// UTXO set.
-	//
-	// It deliberately does NOT consult ErrMissingTxOut.HasDoubleSpend here, though it used to.
-	//
-	// That flag means an earlier transaction in the same acceptance pass already spent the outpoint.
-	// This function validates each of the block's own transactions against the past diff on its own
-	// and passes no such set. A hit in toRemove is reported as a plain missing coin: on this diff
-	// toRemove means virtual holds the coin and the block's past does not, which covers coins created
-	// after the block as much as coins spent before it.
-	//
-	// The cost was not theoretical. A node syncing mainnet refused 150 blocks this way, started block
-	// body sync eight times, and accepted zero blocks - IBD reached 99% of headers and then made no
-	// further progress at all, because every attempt met a block it refused on this evidence.
-	//
-	// A block whose own records genuinely disagree with each other is still refused: that is what
-	// blockOnlyCarriesTheInheritedOffset above decides, by comparing the block's acceptance data
-	// against its own UTXO diff, and it needs no guess about what a toRemove entry means.
-	//
-	//
-	// From StrictUTXOCommitmentVersion on, this tolerance ends as verifyUTXO's does. It was computed
-	// without the gate, so a block whose body spends a missing input stayed valid on a node where the
-	// predicate holds - including on a clean node for a child of its pruning point.
-	tolerateMissingTxOut := csm.blockInheritsKnownUTXOCommitmentOffset(stagingArea, blockHash)
-	if tolerateMissingTxOut {
-		strict, err := csm.utxoCommitmentIsStrictFor(stagingArea, blockHash)
-		if err != nil {
-			return err
-		}
-		tolerateMissingTxOut = !strict
-	}
-
+	// A transaction that spends an input missing from the block's past UTXO set fails the block. It
+	// deliberately does NOT consult ErrMissingTxOut.HasDoubleSpend: this function validates each of the
+	// block's own transactions against the past diff on its own and passes no spent set, so a hit in
+	// toRemove is reported as a plain missing coin.
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var stagingMu sync.Mutex
 	var firstErr error
 	done := make(chan struct{}) // Signal to stop other goroutines on first error
-
-	// Same verdict as verifyUTXO's: a block whose own arithmetic is broken gets no leniency from a
-	// baseline that only explains commitments it cannot reproduce.
-	//
-	// Reached only once a transaction has actually failed with a missing input, and computed once
-	// per block when it is. Running it up front meant every clean block on an offset node walked its
-	// whole merge set here as well as in verifyUTXO - two full scans per block, neither of which any
-	// failure had asked for.
-	var offsetVerdictOnce sync.Once
-	carriesOffsetOnly := true
-	tolerable := func(err error) bool {
-		if !tolerateMissingTxOut {
-			return false
-		}
-		var missingTxOut ruleerrors.ErrMissingTxOut
-		if !errors.As(err, &missingTxOut) {
-			return false
-		}
-		offsetVerdictOnce.Do(func() {
-			// Unlike verifyUTXO's, this can be reached from any of the per-transaction goroutines
-			// below, and the virtual lookup it passes reads the consensus state store - so it takes
-			// the same lock those goroutines use for store access. Callers reach here having released
-			// it, so there is nothing to deadlock against.
-			stagingMu.Lock()
-			defer stagingMu.Unlock()
-			carriesOffsetOnly, _ = blockOnlyCarriesTheInheritedOffset(
-				acceptanceData, pastUTXODiff, block.Header.DAAScore(),
-				func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool) {
-					return csm.virtualUTXOEntry(stagingArea, outpoint)
-				})
-		})
-		return carriesOffsetOnly
-	}
 
 	for i, transaction := range block.Transactions {
 		if i == transactionhelper.CoinbaseTransactionIndex {
@@ -361,11 +156,6 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 					survey.noteFailure("block-transactions-vs-past-utxo", err)
 					survey.noteMissingOutpointsFromError(transactionID.String(), err)
 				}
-				if isMissingTxOut && tolerable(err) {
-					csm.logToleratedIssue("block-transaction-missing-input", blockHash,
-						errors.Wrapf(err, "transaction %s skipped", transactionID))
-					return
-				}
 				// Every other failure is recorded, not only missing inputs. A database error here used to
 				// return without setting firstErr: the transaction's inputs went unvalidated, the block was
 				// stored as UTXO-valid, and a transient local fault became a durable status difference.
@@ -386,11 +176,6 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 				if isMissingTxOut {
 					survey.noteFailure("block-transactions-vs-past-utxo", err)
 					survey.noteMissingOutpointsFromError(transactionID.String(), err)
-				}
-				if isMissingTxOut && tolerable(err) {
-					csm.logToleratedIssue("block-transaction-missing-input", blockHash,
-						errors.Wrapf(err, "transaction %s skipped", transactionID))
-					return
 				}
 				mu.Lock()
 				if firstErr == nil {
@@ -415,7 +200,7 @@ func (csm *consensusStateManager) validateAcceptedIDMerkleRoot(block *externalap
 	log.Tracef("validateAcceptedIDMerkleRoot start for block %s", blockHash)
 	defer log.Tracef("validateAcceptedIDMerkleRoot end for block %s", blockHash)
 
-	calculatedAcceptedIDMerkleRoot := calculateAcceptedIDMerkleRoot(acceptanceData, block.Header.Version())
+	calculatedAcceptedIDMerkleRoot := calculateAcceptedIDMerkleRoot(acceptanceData)
 	if !block.Header.AcceptedIDMerkleRoot().Equal(calculatedAcceptedIDMerkleRoot) {
 		return errors.Wrapf(ruleerrors.ErrBadMerkleRoot, "block %s accepted ID merkle root is invalid - block "+
 			"header indicates %s, but calculated value is %s",
@@ -521,47 +306,6 @@ func (csm *consensusStateManager) validateUTXOCommitment(stagingArea *model.Stag
 //     is current.
 //
 // Needs no persisted marker; works on an already-synced database.
-// utxoCommitmentIsStrictFor reports whether blockHash is at or past
-// HardForkGates.StrictUTXOCommitmentVersion, and so may not have its UTXO checks tolerated.
-//
-// The version comes from the block's selected parent's DAA score, as this node computed it - the
-// same anchoring HTN-001/003 established for every other version-dependent rule. A block's own
-// header version is not used: it is peer-supplied, and every rule gated in dagconfig/params.go
-// adds strictness, so a miner could otherwise opt out of this one by claiming an older version.
-//
-// A block whose selected parent has no DAA score yet (genesis, trusted-data bootstrap) falls back
-// to the process-global version, exactly as versionOfChildOf does. While no network can reach block
-// version 11 that fallback cannot matter, because no version it yields satisfies the gate.
-func (csm *consensusStateManager) utxoCommitmentIsStrictFor(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash,
-) (bool, error) {
-	return csm.hardForkActiveFor(stagingArea, blockHash, csm.hardForkGates.StrictUTXOCommitmentVersion)
-}
-
-// minersViewFieldsAreStrictFor reports whether blockHash is at or past
-// HardForkGates.StrictMinersViewFieldsVersion, and so may not have a failing UTXO commitment or
-// accepted-ID merkle root tolerated as the miner's view. The version is derived as in
-// utxoCommitmentIsStrictFor.
-func (csm *consensusStateManager) minersViewFieldsAreStrictFor(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash,
-) (bool, error) {
-	return csm.hardForkActiveFor(stagingArea, blockHash, csm.hardForkGates.StrictMinersViewFieldsVersion)
-}
-
-func (csm *consensusStateManager) hardForkActiveFor(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash, activationVersion uint16,
-) (bool, error) {
-	ghostdagData, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, blockHash, false)
-	if err != nil {
-		return false, err
-	}
-	blockVersion, err := csm.versionOfChildOf(stagingArea, ghostdagData.SelectedParent())
-	if err != nil {
-		return false, err
-	}
-	return dagconfig.HardForkActive(activationVersion, blockVersion), nil
-}
-
 func (csm *consensusStateManager) blockInheritsKnownUTXOCommitmentOffset(stagingArea *model.StagingArea,
 	blockHash *externalapi.DomainHash,
 ) bool {
@@ -715,9 +459,9 @@ func (csm *consensusStateManager) UTXOSetHealth(stagingArea *model.StagingArea) 
 	}
 }
 
-// calculateAcceptedIDMerkleRoot computes the accepted-ID merkle root of a block of the given version. The sort order
-// follows the block's own version, not the process-global one, which depends on the node's uptime and IBD.
-func calculateAcceptedIDMerkleRoot(multiblockAcceptanceData externalapi.AcceptanceData, blockVersion uint16) *externalapi.DomainHash {
+// calculateAcceptedIDMerkleRoot computes the accepted-ID merkle root of the accepted transactions, in
+// acceptance order.
+func calculateAcceptedIDMerkleRoot(multiblockAcceptanceData externalapi.AcceptanceData) *externalapi.DomainHash {
 	log.Tracef("calculateAcceptedIDMerkleRoot start")
 	defer log.Tracef("calculateAcceptedIDMerkleRoot end")
 
@@ -731,14 +475,6 @@ func calculateAcceptedIDMerkleRoot(multiblockAcceptanceData externalapi.Acceptan
 			acceptedTransactions = append(acceptedTransactions, transactionAcceptance.Transaction)
 		}
 	}
-	// In block version 4 and below, the accepted transactions are sorted by their IDs, in Block Version 5 and above, the order is not important
-	if blockVersion < 5 {
-		sort.Slice(acceptedTransactions, func(i, j int) bool {
-			return consensushashing.TransactionID(acceptedTransactions[i]).Less(
-				consensushashing.TransactionID(acceptedTransactions[j]))
-		})
-	}
-
 	return merkle.CalculateIDMerkleRoot(acceptedTransactions)
 }
 
@@ -750,7 +486,7 @@ func (csm *consensusStateManager) expectedCoinbaseTransaction(stagingArea *model
 ) (*externalapi.DomainTransaction, error) {
 	log.Tracef("Extracting coinbase data for coinbase transaction %s in block %s",
 		consensushashing.TransactionID(coinbaseTransaction), blockHash)
-	_, coinbaseData, _, err := csm.coinbaseManager.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(coinbaseTransaction, block.Header.Version())
+	_, coinbaseData, _, err := csm.coinbaseManager.ExtractCoinbaseDataBlueScoreAndSubsidy(coinbaseTransaction)
 	if err != nil {
 		return nil, err
 	}

@@ -1,16 +1,13 @@
 package consensus_test
 
 import (
-	"math"
 	"math/rand"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/internal/ci"
 	"github.com/pkg/errors"
@@ -22,18 +19,11 @@ import (
 func TestNoBlockIsDisqualifiedAfterPruningPointMoves(t *testing.T) {
 	ci.SkipLongTest(t, "Grows 8 random 300-block DAGs per network")
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
-
-		consensusConfig.POWScores = []uint64{math.MaxUint64}
-		consensusConfig.K = append([]externalapi.KType(nil), consensusConfig.K...)
-		consensusConfig.K[0] = 0
-		consensusConfig.FinalityDuration = []time.Duration{5 * consensusConfig.TargetTimePerBlock[0]}
+		consensusConfig.K = 0
+		consensusConfig.FinalityDuration = 5 * consensusConfig.TargetTimePerBlock
 		consensusConfig.PruningProofM = 1
 		consensusConfig.DisableDifficultyAdjustment = true
-		consensusConfig.DifficultyAdjustmentWindowSize = append([]int(nil), consensusConfig.DifficultyAdjustmentWindowSize...)
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 10
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 10
 
 		for seed := int64(1); seed <= 8; seed++ {
 			rng := rand.New(rand.NewSource(seed))
@@ -108,7 +98,7 @@ func TestNoBlockIsDisqualifiedAfterPruningPointMoves(t *testing.T) {
 				}
 			}
 			vd, _ := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), model.NewStagingArea(), model.VirtualBlockHash, false)
-			t.Logf("seed %d: pruning point moved %d times, %d insertions rejected, virtual blue score %d, pruningDepth %d", seed, moves, rejected, vd.BlueScore(), consensusConfig.PruningDepthForBlockVersion(1))
+			t.Logf("seed %d: pruning point moved %d times, %d insertions rejected, virtual blue score %d, pruningDepth %d", seed, moves, rejected, vd.BlueScore(), consensusConfig.PruningDepth())
 			teardown(false)
 			if moves == 0 {
 				t.Logf("seed %d: pruning point never moved", seed)

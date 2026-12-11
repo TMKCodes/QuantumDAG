@@ -22,18 +22,15 @@ import (
 // multiset gets corrupted; the rest are the ones that must all end up in the survey.
 const chainLength = 5
 
-// TestUTXOSurveyRecordsEveryToleratedFailure covers the regime a node on an incomplete
-// pruning-point UTXO set actually runs in: the offset propagates to every block, verifyUTXO
-// tolerates each one so virtual resolution can advance, and logToleratedIssue warns once for the
-// whole process and debug-logs everything after it. Every one of those blocks failed its commitment
-// check, and the survey has to hold a record for every one of them.
-//
-// Before the survey existed there was no per-block trace of any of this at all - a run of thousands
-// of tolerated failures left one warn line behind.
-func TestUTXOSurveyRecordsEveryToleratedFailure(t *testing.T) {
+// TestUTXOSurveyRecordsEveryFailureOfAnOffsetChain covers the regime a node on an incomplete
+// pruning-point UTXO set runs in: the offset propagates to every block. Verification is strict, so the
+// first block above the offset fails its commitment check and is disqualified, and every block after it
+// is disqualified by inheritance. Every one of those blocks fails its commitment check, and the survey
+// has to hold a record for every one of them, not only for the block whose error is reported.
+func TestUTXOSurveyRecordsEveryFailureOfAnOffsetChain(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		tc, chain, surveyPath, teardown := offsetChainFixture(t, consensusConfig,
-			"TestUTXOSurveyRecordsEveryToleratedFailure", false)
+			"TestUTXOSurveyRecordsEveryFailureOfAnOffsetChain", false)
 		defer teardown(false)
 
 		status, err := tc.ConsensusStateManager().ResolveBlockStatusTest(
@@ -41,10 +38,8 @@ func TestUTXOSurveyRecordsEveryToleratedFailure(t *testing.T) {
 		if err != nil {
 			t.Fatalf("ResolveBlockStatusTest: %+v", err)
 		}
-		// The offset is tolerated, so the blocks stay valid - which is exactly why nothing but this
-		// survey records that they failed.
-		if status != externalapi.StatusUTXOValid {
-			t.Fatalf("expected the inherited offset to be tolerated and the chain to resolve valid, got %s", status)
+		if status != externalapi.StatusDisqualifiedFromChain {
+			t.Fatalf("expected the offset chain to be disqualified, got %s", status)
 		}
 
 		assertEveryBlockSurveyed(t, surveyPath, chain[1:])
@@ -117,9 +112,7 @@ func offsetChainFixture(t *testing.T, consensusConfig *consensus.Config, name st
 	}
 
 	stagingArea := model.NewStagingArea()
-	offsetMultiset := multiset.New()
-	offsetMultiset.Add([]byte("a UTXO set this chain never committed to"))
-	tc.MultisetStore().Stage(stagingArea, chain[0], offsetMultiset)
+	tc.MultisetStore().Stage(stagingArea, chain[0], offsetMultiset())
 	if disqualifyRoot {
 		tc.BlockStatusStore().Stage(stagingArea, chain[0], externalapi.StatusDisqualifiedFromChain)
 	}
@@ -132,6 +125,14 @@ func offsetChainFixture(t *testing.T, consensusConfig *consensus.Config, name st
 	}
 
 	return tc, chain, surveyPath, teardown
+}
+
+// offsetMultiset is the multiset offsetChainFixture stores for the first chain block in place of the
+// one its header committed to.
+func offsetMultiset() model.Multiset {
+	m := multiset.New()
+	m.Add([]byte("a UTXO set this chain never committed to"))
+	return m
 }
 
 // assertEveryBlockSurveyed is the actual Phase 1 assertion: not "a failure was recorded" but "every
@@ -199,13 +200,11 @@ func assertEveryBlockSurveyed(t *testing.T, surveyPath string, expectedBlocks []
 	}
 
 	// The whole point of the exercise: the run has to be readable as a cluster, so the record for the
-	// first failing block must show the offset entering the chain from its parent, and every later
-	// record must show it being carried forward.
+	// first failing block must show the offset entering the chain from its parent.
 	first, ok := recordsByBlock[expectedBlocks[0].String()]
-	if ok && first.ParentStoredMultiset != first.CalculatedUTXOCommitment {
-		t.Errorf("the first failing block's calculated commitment (%s) should be exactly the offset "+
-			"multiset it inherited from its parent (%s) - it merges nothing that changes it",
-			first.CalculatedUTXOCommitment, first.ParentStoredMultiset)
+	if ok && first.ParentStoredMultiset != offsetMultiset().Hash().String() {
+		t.Errorf("the first failing block's parent multiset (%s) should be exactly the injected offset "+
+			"multiset (%s)", first.ParentStoredMultiset, offsetMultiset().Hash().String())
 	}
 }
 

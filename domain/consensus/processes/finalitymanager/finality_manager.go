@@ -6,7 +6,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockversion"
 )
 
 type finalityManager struct {
@@ -18,9 +17,7 @@ type finalityManager struct {
 	headersSelectedTipStore model.HeaderSelectedTipStore
 	daaBlocksStore          model.DAABlocksStore
 	genesisHash             *externalapi.DomainHash
-	powScores               []uint64
-	// finalityDepthForBlockVersion is evaluated with the chain's current block version on every use, never cached.
-	finalityDepthForBlockVersion func(blockVersion uint16) uint64
+	finalityDepth           uint64
 }
 
 // New instantiates a new FinalityManager
@@ -32,31 +29,19 @@ func New(databaseContext model.DBReader,
 	headersSelectedTipStore model.HeaderSelectedTipStore,
 	daaBlocksStore model.DAABlocksStore,
 	genesisHash *externalapi.DomainHash,
-	powScores []uint64,
-	finalityDepthForBlockVersion func(blockVersion uint16) uint64,
+	finalityDepth uint64,
 ) model.FinalityManager {
 	return &finalityManager{
-		databaseContext:              databaseContext,
-		genesisHash:                  genesisHash,
-		dagTopologyManager:           dagTopologyManager,
-		finalityStore:                finalityStore,
-		ghostdagDataStore:            ghostdagDataStore,
-		pruningStore:                 pruningStore,
-		headersSelectedTipStore:      headersSelectedTipStore,
-		daaBlocksStore:               daaBlocksStore,
-		powScores:                    powScores,
-		finalityDepthForBlockVersion: finalityDepthForBlockVersion,
+		databaseContext:         databaseContext,
+		genesisHash:             genesisHash,
+		dagTopologyManager:      dagTopologyManager,
+		finalityStore:           finalityStore,
+		ghostdagDataStore:       ghostdagDataStore,
+		pruningStore:            pruningStore,
+		headersSelectedTipStore: headersSelectedTipStore,
+		daaBlocksStore:          daaBlocksStore,
+		finalityDepth:           finalityDepth,
 	}
-}
-
-// finalityDepth returns the finality depth for the chain's current block version.
-func (fm *finalityManager) finalityDepth(stagingArea *model.StagingArea) (uint64, error) {
-	blockVersion, err := blockversion.Current(fm.databaseContext, stagingArea, fm.ghostdagDataStore,
-		fm.headersSelectedTipStore, fm.daaBlocksStore, fm.powScores)
-	if err != nil {
-		return 0, err
-	}
-	return fm.finalityDepthForBlockVersion(blockVersion), nil
 }
 
 func (fm *finalityManager) VirtualFinalityPoint(stagingArea *model.StagingArea) (*externalapi.DomainHash, error) {
@@ -119,10 +104,7 @@ func (fm *finalityManager) calculateFinalityPoint(stagingArea *model.StagingArea
 		return nil, err
 	}
 
-	finalityDepth, err := fm.finalityDepth(stagingArea)
-	if err != nil {
-		return nil, err
-	}
+	finalityDepth := fm.finalityDepth
 	if ghostdagData.BlueScore() < finalityDepth {
 		log.Debugf("%s blue score lower then finality depth - returning genesis as finality point", blockHash)
 		return fm.genesisHash, nil

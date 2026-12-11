@@ -74,7 +74,7 @@ func TestUpdateGHOSTDAGFixtures(t *testing.T) {
 			}
 
 			// Match TestGHOSTDAG: set K for the currently active block version.
-			consensusConfig.K[constants.GetBlockVersion()-1] = test.K
+			consensusConfig.K = test.K
 
 			genesisHash := *StringToDomainHash(test.GenesisID)
 
@@ -98,7 +98,7 @@ func TestUpdateGHOSTDAGFixtures(t *testing.T) {
 				ghostdagDataStore.dagMap[genesisHash] = blockGHOSTDAGDataGenesis
 				blockHeadersStore.dagMap[genesisHash] = genesisHeader
 
-				g := impl.function(nil, dagTopology, nil, ghostdagDataStore, blockHeadersStore, nil, []externalapi.KType{test.K}, &genesisHash, nil, nil)
+				g := impl.function(nil, dagTopology, nil, ghostdagDataStore, blockHeadersStore, nil, test.K, &genesisHash)
 
 				for i := range test.Blocks {
 					blk := &test.Blocks[i]
@@ -111,7 +111,7 @@ func TestUpdateGHOSTDAGFixtures(t *testing.T) {
 					}
 
 					blockHeadersStore.dagMap[*blockID] = blockheader.NewImmutableBlockHeader(
-						constants.GetBlockVersion(),
+						constants.BlockVersion,
 						[]externalapi.BlockLevelParents{StringToDomainHashSlice(blk.Parents)},
 						nil,
 						nil,

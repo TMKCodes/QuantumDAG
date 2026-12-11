@@ -1,7 +1,6 @@
 package blockprocessor
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
@@ -14,9 +13,7 @@ import (
 // and creating blocks from the current state
 type blockProcessor struct {
 	genesisHash        *externalapi.DomainHash
-	powScores          []uint64
-	hardForkGates      *dagconfig.HardForkGates
-	targetTimePerBlock []time.Duration
+	targetTimePerBlock time.Duration
 	maxBlockLevel      int
 	databaseContext    model.DBManager
 	blockLogger        *blocklogger.BlockLogger
@@ -55,9 +52,7 @@ type blockProcessor struct {
 // New instantiates a new BlockProcessor
 func New(
 	genesisHash *externalapi.DomainHash,
-	powScores []uint64,
-	hardForkGates *dagconfig.HardForkGates,
-	targetTimePerBlock []time.Duration,
+	targetTimePerBlock time.Duration,
 	maxBlockLevel int,
 	databaseContext model.DBManager,
 
@@ -91,8 +86,6 @@ func New(
 ) model.BlockProcessor {
 	return &blockProcessor{
 		genesisHash:           genesisHash,
-		powScores:             powScores,
-		hardForkGates:         hardForkGates,
 		targetTimePerBlock:    targetTimePerBlock,
 		maxBlockLevel:         maxBlockLevel,
 		databaseContext:       databaseContext,

@@ -34,8 +34,17 @@ func TestVirtualDiff(t *testing.T) {
 			t.Fatalf("Unexpected length %d for virtualUTXODiff.ToRemove()", virtualUTXODiff.ToRemove().Len())
 		}
 
-		// Because the genesis is not in block A's DAA window, block A's coinbase doesn't pay to it, so it has no outputs.
-		if virtualUTXODiff.ToAdd().Len() != 0 {
+		// Block A's coinbase pays its merge set, genesis, which is paid whether or not it is in A's DAA
+		// window, so A adds exactly its own coinbase outputs.
+		blockA, err := tc.BlockStore().Block(tc.DatabaseContext(), model.NewStagingArea(), blockAHash)
+		if err != nil {
+			t.Fatalf("Block: %+v", err)
+		}
+		if len(blockA.Transactions[0].Outputs) != 1 {
+			t.Fatalf("expected block A's coinbase to pay genesis with one output, got %d outputs",
+				len(blockA.Transactions[0].Outputs))
+		}
+		if virtualUTXODiff.ToAdd().Len() != len(blockA.Transactions[0].Outputs) {
 			t.Fatalf("Unexpected length %d for virtualUTXODiff.ToAdd()", virtualUTXODiff.ToAdd().Len())
 		}
 

@@ -42,15 +42,11 @@ func pp42CrashConfig() *consensus.Config {
 	c.IsArchival = os.Getenv("PP42_ARCHIVAL") == "1"
 	c.SkipProofOfWork = true
 	c.DisableDifficultyAdjustment = true
-	c.POWScores = []uint64{math.MaxUint64}
-	c.K = append([]externalapi.KType(nil), c.K...)
-	c.K[0] = 0
-	c.FinalityDuration = []time.Duration{30 * c.TargetTimePerBlock[0]}
+	c.K = 0
+	c.FinalityDuration = 30 * c.TargetTimePerBlock
 	c.PruningProofM = 1
 	c.DifficultyAdjustmentWindowSize = make([]int, len(c.DifficultyAdjustmentWindowSize))
-	for i := range c.DifficultyAdjustmentWindowSize {
-		c.DifficultyAdjustmentWindowSize[i] = 10
-	}
+	c.DifficultyAdjustmentWindowSize = 10
 	return c
 }
 func pp42SerializedSet(t *testing.T, node externalapi.Consensus, target *externalapi.DomainHash) [][]byte {
@@ -89,7 +85,6 @@ func TestPP42ConsensusCrash(t *testing.T) {
 		pp42CrashChild(t)
 		return
 	}
-	defer constants.ForceSetBlockVersion(1)
 	for _, point := range append(append([]string(nil), pp42CrashPoints...), pp42FallbackCrashPoints...) {
 		t.Run(point, func(t *testing.T) {
 			dir, want := pp42CrashAt(t, point)
@@ -111,7 +106,6 @@ func TestPP42ConsensusCrash(t *testing.T) {
 // header-only status and keeps its bodies. The non-archival control run shows the
 // body check discriminates. The disk estimate is covered by TestPP42JournalDiskPolicy.
 func TestPP42ArchivalJournal(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	for _, archival := range []bool{true, false} {
 		points := []string{"ready", "data-commit:2", "scan", "before-finish"}
 		if !archival {
@@ -194,7 +188,6 @@ var pp42CrashPoints = []string{"preparing", "derive-acceptance", "cleanup", "jou
 var pp42FallbackCrashPoints = []string{"fallback-write", "fallback"}
 
 func pp42CrashChild(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	dir := os.Getenv("PP42_NODE_CRASH_DIR")
 	pruningstore.JournalBatchEntries = 2
 	pruningmanager.HistoryDeletionBatchBlocks = 2

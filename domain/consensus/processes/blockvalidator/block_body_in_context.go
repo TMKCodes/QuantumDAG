@@ -1,16 +1,11 @@
 package blockvalidator
 
 import (
-	"encoding/json"
-
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/virtual"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
@@ -43,23 +38,9 @@ func (v *blockValidator) ValidateBodyInContext(stagingArea *model.StagingArea, b
 		if err != nil {
 			return err
 		}
-		reward, err := v.checkCoinbaseSubsidy(stagingArea, blockHash, block)
+		err = v.checkCoinbaseSubsidy(stagingArea, blockHash, block)
 		if err != nil {
 			return err
-		}
-
-		devFeeRemoved := false
-		if gate := v.hardForkGates.DevFeeRemovalBlockVersion; gate != 0 {
-			devFeeRemoved, err = v.hardForkActiveFor(stagingArea, blockHash, gate)
-			if err != nil {
-				return err
-			}
-		}
-		if !devFeeRemoved {
-			err = v.checkDevFee(stagingArea, block, reward)
-			if err != nil {
-				return err
-			}
 		}
 	}
 	return nil
@@ -167,77 +148,21 @@ func (v *blockValidator) checkBlockTransactions(
 	return nil
 }
 
-func (v *blockValidator) checkCoinbaseSubsidy(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash, block *externalapi.DomainBlock) (uint64, error) {
-	expectedSubsidy, err := v.coinbaseManager.CalcBlockSubsidy(stagingArea, blockHash, block.Header.Version())
+func (v *blockValidator) checkCoinbaseSubsidy(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash, block *externalapi.DomainBlock) error {
+	expectedSubsidy, err := v.coinbaseManager.CalcBlockSubsidy(stagingArea, blockHash)
 	if err != nil {
-		return 0, err
+		return err
 	}
 
-	_, _, subsidy, err := v.coinbaseManager.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(
-		block.Transactions[transactionhelper.CoinbaseTransactionIndex], block.Header.Version())
+	_, _, subsidy, err := v.coinbaseManager.ExtractCoinbaseDataBlueScoreAndSubsidy(
+		block.Transactions[transactionhelper.CoinbaseTransactionIndex])
 	if err != nil {
-		return 0, err
+		return err
 	}
 
-	if block.Header.DAAScore() <= 43334184 || 43334184+10000000 <= block.Header.DAAScore() {
-		if subsidy != expectedSubsidy {
-			return 0, errors.Wrapf(ruleerrors.ErrWrongCoinbaseSubsidy, "the subsidy specified on the coinbase of %s is "+
-				"wrong: expected %d but got %d, blocks version %d", blockHash, expectedSubsidy, subsidy, block.Header.Version())
-		}
-	} else {
-		minSubsidy := expectedSubsidy / 2
-		maxSubsidy := expectedSubsidy * 2
-		if minSubsidy > subsidy || subsidy > maxSubsidy {
-			return 0, errors.Wrapf(ruleerrors.ErrWrongCoinbaseSubsidy, "the subsidy specified on the coinbase of %s is "+
-				"out of range: expected between %d and %d but got %d, blocks version %d", blockHash, minSubsidy, maxSubsidy, subsidy, block.Header.Version())
-		}
-	}
-
-	return subsidy, nil
-}
-
-func IsDevFeeOutput(reward uint64, _ *externalapi.DomainBlock, output *externalapi.DomainTransactionOutput) bool {
-	_, address, err := txscript.ExtractScriptPubKeyAddress(output.ScriptPublicKey, &dagconfig.MainnetParams)
-	if err != nil {
-		return false
-	}
-	devFeeAddressInBlock := address.EncodeAddress()
-	isDevFeeAddressEqual := devFeeAddressInBlock == constants.DevFeeAddress
-	devFeeMinQuantity := uint64(float64(constants.DevFeeMin) / 100 * float64(reward))
-	isValueEqual := output.Value >= devFeeMinQuantity
-	return isDevFeeAddressEqual && isValueEqual
-}
-
-func (v *blockValidator) checkDevFee(_ *model.StagingArea, block *externalapi.DomainBlock, reward uint64) error {
-	if block.Header.Version() < 2 || block.Transactions[0].Version == 0 {
-		return nil
-	}
-	// Check for nodeFee in block outputs
-	if len(block.Transactions) < 1 {
-		jsonBytes, _ := json.MarshalIndent(block, "", "    ")
-		return errors.Wrapf(ruleerrors.ErrDevFeeNotIncluded, "transactions do not include dev fee transaction. \n%s", string(jsonBytes))
-	}
-	if len(block.Transactions[0].Outputs) < 1 {
-		jsonBytes, _ := json.MarshalIndent(block, "", "    ")
-		return errors.Wrapf(ruleerrors.ErrDevFeeNotIncluded, "transactions do not include dev fee transaction. \n%s", string(jsonBytes))
-	}
-
-	hasDevFee := false
-	for _, transaction := range block.Transactions {
-		for _, output := range transaction.Outputs {
-			if IsDevFeeOutput(reward, block, output) {
-				hasDevFee = true
-				break
-			}
-		}
-		if hasDevFee {
-			break
-		}
-	}
-
-	if !hasDevFee {
-		jsonBytes, _ := json.MarshalIndent(block, "", "    ")
-		return errors.Wrapf(ruleerrors.ErrDevFeeNotIncluded, "transactions do not include dev fee transaction. \n%s", string(jsonBytes))
+	if subsidy != expectedSubsidy {
+		return errors.Wrapf(ruleerrors.ErrWrongCoinbaseSubsidy, "the subsidy specified on the coinbase of %s is "+
+			"wrong: expected %d but got %d", blockHash, expectedSubsidy, subsidy)
 	}
 	return nil
 }

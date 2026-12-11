@@ -12,14 +12,12 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/util/staging"
 )
 
-// TestStrictGateEndsMissingInputTolerance: with the strict UTXO gates active, a block whose body spends
-// an input that does not exist is disqualified - also when its selected parent is this node\x27s pruning
-// point and the pruning-point UTXO baseline is verified. The missing-input tolerance in
-// validateBlockTransactionsAgainstPastUTXO did not consult the strict gate, and the offset predicate is
-// true for a child of the pruning point, so on that boundary such a block resolved as valid. No UTXO
-// or multiset corruption is injected; only the local pruning point differs between the two cases.
-// The gates are forced active and proof of work is skipped: this pins a validation rule, it does not
-// show how a remote party would get such a block to this point.
+// TestStrictGateEndsMissingInputTolerance: a block whose body spends an input that does not exist is
+// disqualified - also when its selected parent is this node's pruning point and the pruning-point UTXO
+// baseline is verified. A missing-input tolerance in validateBlockTransactionsAgainstPastUTXO used to
+// let such a block resolve as valid on that boundary. No UTXO or multiset corruption is injected; only
+// the local pruning point differs between the two cases. Proof of work is skipped: this pins a
+// validation rule, it does not show how a remote party would get such a block to this point.
 func TestStrictGateEndsMissingInputTolerance(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
 		for _, boundary := range []bool{false, true} {
@@ -56,10 +54,6 @@ func TestStrictGateEndsMissingInputTolerance(t *testing.T) {
 				header.SetHashMerkleRoot(merkle.CalculateHashMerkleRoot(block.Transactions))
 				block.Header = header.ToImmutable()
 
-				tc.HardForkGates().StrictUTXOCommitmentVersion = 1
-				tc.HardForkGates().StrictMinersViewFieldsVersion = 1
-				tc.HardForkGates().StrictCoinbaseVersion = 1
-
 				// Insert the block without resolving virtual, then resolve it with only the local
 				// pruning point changed.
 				if err := tc.ValidateAndInsertBlock(block, false, true); err != nil {
@@ -88,7 +82,7 @@ func TestStrictGateEndsMissingInputTolerance(t *testing.T) {
 					t.Fatal(err)
 				}
 				if status != externalapi.StatusDisqualifiedFromChain {
-					t.Fatalf("a block spending a missing input resolved %s under the strict gates; want %s",
+					t.Fatalf("a block spending a missing input resolved %s; want %s",
 						status, externalapi.StatusDisqualifiedFromChain)
 				}
 			})

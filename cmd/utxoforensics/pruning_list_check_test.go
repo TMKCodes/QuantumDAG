@@ -1,10 +1,7 @@
 package main
 
 import (
-	"fmt"
-	"math"
 	"testing"
-	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
@@ -24,13 +21,12 @@ func TestPruningListCheck(t *testing.T) {
 	config.PruningPointCheckpoint = nil
 	config.SkipProofOfWork = true
 	config.DisableDifficultyAdjustment = true
-	config.POWScores = []uint64{math.MaxUint64}
-	targetTime := config.TargetTimePerBlock[0]
-	config.TargetTimePerBlock = []time.Duration{targetTime}
-	config.FinalityDuration = []time.Duration{10 * targetTime}
-	config.K = []externalapi.KType{2}
+	targetTime := config.TargetTimePerBlock
+	config.TargetTimePerBlock = targetTime
+	config.FinalityDuration = 10 * targetTime
+	config.K = 2
 	config.MergeSetSizeLimit = 2
-	config.PruningMultiplier = []uint64{1}
+	config.PruningMultiplier = 1
 
 	tc, teardown, err := consensus.NewFactory().NewTestConsensus(config, "TestPruningListCheck")
 	if err != nil {
@@ -69,9 +65,8 @@ func TestPruningListCheck(t *testing.T) {
 			return "FAIL"
 		}
 	}
-	checkWithAnchor := func(scenario string, stagingArea *model.StagingArea, anchor uint16, want string) {
-		scenario = fmt.Sprintf("%s, anchor %d", scenario, anchor)
-		verdicts, err := pruningListCheck(s, stagingArea, &config.Params, anchor)
+	check := func(scenario string, stagingArea *model.StagingArea, want string) {
+		verdicts, err := pruningListCheck(s, stagingArea, &config.Params)
 		if err != nil {
 			t.Fatalf("%s: pruningListCheck: %+v", scenario, err)
 		}
@@ -85,7 +80,7 @@ func TestPruningListCheck(t *testing.T) {
 			t.Errorf("%s: IsValidPruningPoint: the node says %s, the tool %s: %s", scenario, node,
 				verdicts.validPruningPoint.outcome, verdicts.validPruningPoint.detail)
 		}
-		node = nodeVerdict(tc.PruningManager().ArePruningPointsInValidChain(stagingArea, anchor))
+		node = nodeVerdict(tc.PruningManager().ArePruningPointsInValidChain(stagingArea))
 		if node != want {
 			t.Errorf("%s: ArePruningPointsInValidChain: want %s, the node says %s", scenario, want, node)
 		}
@@ -96,11 +91,6 @@ func TestPruningListCheck(t *testing.T) {
 		if verdicts.headerWalk.outcome != want {
 			t.Errorf("%s: header walk: want %s, got %s: %s", scenario, want,
 				verdicts.headerWalk.outcome, verdicts.headerWalk.detail)
-		}
-	}
-	check := func(scenario string, stagingArea *model.StagingArea, want string) {
-		for _, anchor := range []uint16{1, ^uint16(0)} {
-			checkWithAnchor(scenario, stagingArea, anchor, want)
 		}
 	}
 

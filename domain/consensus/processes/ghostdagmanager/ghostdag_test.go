@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
+	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 
@@ -47,10 +48,8 @@ type implManager struct {
 		ghostdagDataStore model.GHOSTDAGDataStore,
 		headerStore model.BlockHeaderStore,
 		consensusStateStore model.ConsensusStateStore,
-		k []externalapi.KType,
-		genesisHash *externalapi.DomainHash,
-		daaBlocksStore model.DAABlocksStore,
-		powScores []uint64) model.GHOSTDAGManager
+		k externalapi.KType,
+		genesisHash *externalapi.DomainHash) model.GHOSTDAGManager
 	implName string
 }
 
@@ -101,7 +100,7 @@ func TestGHOSTDAG(t *testing.T) {
 			if err != nil {
 				t.Fatalf("TestGHOSTDAG:failed decoding json: %v", err)
 			}
-			consensusConfig.K[constants.GetBlockVersion()-1] = test.K
+			consensusConfig.K = test.K
 
 			genesisHash := *StringToDomainHash(test.GenesisID)
 
@@ -111,7 +110,7 @@ func TestGHOSTDAG(t *testing.T) {
 			blockHeadersStore.dagMap[genesisHash] = genesisHeader
 
 			for _, factory := range implementationFactories {
-				g := factory.function(nil, dagTopology, nil, ghostdagDataStore, blockHeadersStore, nil, []externalapi.KType{test.K}, &genesisHash, nil, nil)
+				g := factory.function(nil, dagTopology, nil, ghostdagDataStore, blockHeadersStore, nil, test.K, &genesisHash)
 
 				for _, testBlockData := range test.Blocks {
 					blockID := StringToDomainHash(testBlockData.ID)
@@ -121,7 +120,7 @@ func TestGHOSTDAG(t *testing.T) {
 						dagTopology.childrenMap[*parentHash] = append(dagTopology.childrenMap[*parentHash], blockID)
 					}
 					blockHeadersStore.dagMap[*blockID] = blockheader.NewImmutableBlockHeader(
-						constants.GetBlockVersion(),
+						constants.BlockVersion,
 						[]externalapi.BlockLevelParents{StringToDomainHashSlice(testBlockData.Parents)},
 						nil,
 						nil,
@@ -280,7 +279,7 @@ func TestBlueWork(t *testing.T) {
 	dagTopology.childrenMap[*longestChainBlock3Hash] = append(dagTopology.childrenMap[*longestChainBlock3Hash], tipHash)
 	blockHeadersStore.dagMap[*tipHash] = lowDifficultyHeader
 
-	manager := ghostdagmanager.New(nil, dagTopology, nil, ghostdagDataStore, blockHeadersStore, nil, []externalapi.KType{18}, fakeGenesisHash, nil, nil)
+	manager := ghostdagmanager.New(nil, dagTopology, nil, ghostdagDataStore, blockHeadersStore, nil, 18, fakeGenesisHash)
 	blocksForGHOSTDAG := []*externalapi.DomainHash{
 		longestChainBlock1Hash,
 		longestChainBlock2Hash,
@@ -356,7 +355,8 @@ func (ds *GHOSTDAGDataStoreImpl) Get(_ model.DBReader, _ *model.StagingArea, blo
 	if ok {
 		return v, nil
 	}
-	return nil, nil
+	// Like the real store: callers tell a missing block from a read failure by this error.
+	return nil, errors.Wrapf(database.ErrNotFound, "no GHOSTDAG data for %s", blockHash)
 }
 
 func (ds *GHOSTDAGDataStoreImpl) UnstageAll(_ *model.StagingArea) {

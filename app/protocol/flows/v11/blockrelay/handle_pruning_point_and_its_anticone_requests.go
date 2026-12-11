@@ -70,7 +70,7 @@ func HandlePruningPointAndItsAnticoneRequests(context PruningPointAndItsAnticone
 				return err
 			}
 
-			windowSize := context.Config().NetParams().DifficultyAdjustmentWindowSizeForCurrentVersion()
+			windowSize := context.Config().NetParams().DifficultyAdjustmentWindowSize
 			daaWindowBlocks := make([]*externalapi.TrustedDataDataDAAHeader, 0, windowSize)
 			daaWindowHashesToIndex := make(map[externalapi.DomainHash]int, windowSize)
 			trustedDataDAABlockIndexes := make(map[externalapi.DomainHash][]uint64)
@@ -117,7 +117,7 @@ func HandlePruningPointAndItsAnticoneRequests(context PruningPointAndItsAnticone
 					return err
 				}
 
-				trustedDataGHOSTDAGDataIndexes[*pointAndItsAnticone[i]] = make([]uint64, 0, context.Config().NetParams().KForCurrentVersion())
+				trustedDataGHOSTDAGDataIndexes[*pointAndItsAnticone[i]] = make([]uint64, 0, context.Config().NetParams().K)
 				for y := range ghostdagDataBlockHashes {
 					index, exists := ghostdagDataHashToIndex[*ghostdagDataBlockHashes[y]]
 					if !exists {

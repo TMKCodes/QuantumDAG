@@ -33,8 +33,8 @@ func TestRequiredDifficultyClampsAnAnomalousTimeSpan(t *testing.T) {
 
 	dm := &difficultyManager{
 		powMax:                         dagconfig.MainnetParams.PowMax,
-		difficultyAdjustmentWindowSize: []int{windowSize},
-		targetTimePerBlock:             []time.Duration{targetTimePerBlockMs * time.Millisecond},
+		difficultyAdjustmentWindowSize: windowSize,
+		targetTimePerBlock:             targetTimePerBlockMs * time.Millisecond,
 		genesisBits:                    genesisBits,
 	}
 
@@ -57,7 +57,7 @@ func TestRequiredDifficultyClampsAnAnomalousTimeSpan(t *testing.T) {
 	// mainnet, so the ratio here - 50,000,000x - overwhelms that headroom many times over).
 	const anomalousSpanMs = 100_000_000_000
 
-	bits, err := dm.requiredDifficultyFromTargetsWindow(newWindow(anomalousSpanMs), 1)
+	bits, err := dm.requiredDifficultyFromTargetsWindow(newWindow(anomalousSpanMs))
 	if err != nil {
 		t.Fatalf("requiredDifficultyFromTargetsWindow: %+v", err)
 	}

@@ -28,7 +28,6 @@ import (
 // stored blocks once. The crash and the old-binary cases are in TestC4CrashMatrix and
 // TestC4HistoryDowngrade.
 func TestC4BlockCountReconciliation(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	n, db, closeNode := newPP42PhaseNode(t, pp42CrashConfig(), nil)
 	defer closeNode()
 	reopen := func() {
@@ -84,7 +83,6 @@ func TestC4BlockCountReconciliation(t *testing.T) {
 // and block count.
 func TestC4StopDuringHistoryPlan(t *testing.T) {
 	const pp42StopBound = time.Second
-	defer constants.ForceSetBlockVersion(1)
 	dir, want := pp42CrashAt(t, "history-recorded")
 	raw, e := pebble.OpenPebbleDB(dir, 8)
 	if e != nil {
@@ -171,7 +169,6 @@ func (h *pp42Hold) await(t *testing.T) {
 // returns the prefix is empty and stays empty, and no owner runs again (no write after
 // Close).
 func TestC4StagingConsensusWithOwnersBusy(t *testing.T) {
-	defer constants.ForceSetBlockVersion(1)
 	for _, name := range []string{"commit/journal-released-first", "commit/history-released-first", "discard"} {
 		commit := name != "discard"
 		t.Run(name, func(t *testing.T) {

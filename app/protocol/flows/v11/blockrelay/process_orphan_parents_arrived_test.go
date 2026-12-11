@@ -67,9 +67,6 @@ func TestProcessOrphanRetriesWhenParentsArrived(t *testing.T) {
 		PoWHash: "pow",
 	}
 	cfg := config.DefaultConfig()
-	if v := blockVersionForDAAScore(cfg.ActiveNetParams.POWScores, 0); v != 1 {
-		t.Skipf("test block is version 1, the default network expects %d at DAA score 0", v)
-	}
 
 	for _, accept := range []bool{false, true} {
 		ctx := &orphanTestContext{cfg: cfg, dom: parentKnownDomain{consensus: parentKnownConsensus{known: parentHash}}, accept: accept}

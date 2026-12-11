@@ -56,12 +56,9 @@ type pruningProofManager struct {
 	reachabilityDataStore model.ReachabilityDataStore
 
 	genesisHash   *externalapi.DomainHash
-	k             []externalapi.KType
+	k             externalapi.KType
 	pruningProofM uint64
 	maxBlockLevel int
-	// powScores lets the proof GHOSTDAG managers color each proof header by the rules of its own version rather
-	// than the process-global version, which is the tip version during IBD.
-	powScores []uint64
 
 	cachedPruningPoint *externalapi.DomainHash
 	cachedProof        *externalapi.PruningPointProof
@@ -88,10 +85,9 @@ func New(
 	reachabilityDataStore model.ReachabilityDataStore,
 
 	genesisHash *externalapi.DomainHash,
-	k []externalapi.KType,
+	k externalapi.KType,
 	pruningProofM uint64,
 	maxBlockLevel int,
-	powScores []uint64,
 ) model.PruningProofManager {
 	return &pruningProofManager{
 		databaseContext:      databaseContext,
@@ -115,7 +111,6 @@ func New(
 		k:             k,
 		pruningProofM: pruningProofM,
 		maxBlockLevel: maxBlockLevel,
-		powScores:     powScores,
 	}
 }
 
@@ -814,9 +809,7 @@ func (ppm *pruningProofManager) dagProcesses(
 			blockHeaderStore,
 			nil,
 			ppm.k,
-			ppm.genesisHash,
-			nil,
-			ppm.powScores)
+			ppm.genesisHash)
 
 		dagTraversalManagers[i] = dagtraversalmanager.New(
 			ppm.databaseContext,
@@ -827,9 +820,7 @@ func (ppm *pruningProofManager) dagProcesses(
 			nil,
 			nil,
 			nil,
-			[]int{0},
-			nil,
-			nil)
+			0)
 		ghostdagManagers[i].SetDAGTraversalManager(dagTraversalManagers[i])
 	}
 
@@ -875,8 +866,8 @@ func (ppm *pruningProofManager) populateProofReachabilityAndHeaders(pruningPoint
 	}
 	blockRelationStoreForTargetReachabilityManager := blockrelationstore.New(bucket, 0, false)
 	dagTopologyManagerForTargetReachabilityManager := dagtopologymanager.New(ppm.databaseContext, targetReachabilityManager, blockRelationStoreForTargetReachabilityManager, nil)
-	ghostdagManagerForTargetReachabilityManager := ghostdagmanager.New(ppm.databaseContext, dagTopologyManagerForTargetReachabilityManager, nil, ghostdagDataStoreForTargetReachabilityManager, ppm.blockHeaderStore, nil, ppm.k, nil, nil, ppm.powScores)
-	dagTraversalManagerForTargetReachabilityManager := dagtraversalmanager.New(ppm.databaseContext, dagTopologyManagerForTargetReachabilityManager, ghostdagDataStoreForTargetReachabilityManager, targetReachabilityManager, ghostdagManagerForTargetReachabilityManager, nil, nil, nil, []int{0}, nil, nil)
+	ghostdagManagerForTargetReachabilityManager := ghostdagmanager.New(ppm.databaseContext, dagTopologyManagerForTargetReachabilityManager, nil, ghostdagDataStoreForTargetReachabilityManager, ppm.blockHeaderStore, nil, ppm.k, nil)
+	dagTraversalManagerForTargetReachabilityManager := dagtraversalmanager.New(ppm.databaseContext, dagTopologyManagerForTargetReachabilityManager, ghostdagDataStoreForTargetReachabilityManager, targetReachabilityManager, ghostdagManagerForTargetReachabilityManager, nil, nil, nil, 0)
 	ghostdagManagerForTargetReachabilityManager.SetDAGTraversalManager(dagTraversalManagerForTargetReachabilityManager)
 	err = dagTopologyManagerForTargetReachabilityManager.SetParents(stagingArea, model.VirtualGenesisBlockHash, nil)
 	if err != nil {
@@ -887,8 +878,8 @@ func (ppm *pruningProofManager) populateProofReachabilityAndHeaders(pruningPoint
 	ghostdagDataStore := ghostdagdatastore.New(bucket, 0, false)
 	// Stage VirtualGenesisBlockHash in the temporary store as well for reachability validation
 	ghostdagDataStore.Stage(tmpStagingArea, model.VirtualGenesisBlockHash, gd0, false)
-	tmpGHOSTDAGManager := ghostdagmanager.New(ppm.databaseContext, nil, nil, ghostdagDataStore, nil, nil, []externalapi.KType{0}, nil, nil, nil)
-	dagTraversalManager := dagtraversalmanager.New(ppm.databaseContext, nil, ghostdagDataStore, nil, tmpGHOSTDAGManager, nil, nil, nil, []int{0}, nil, nil)
+	tmpGHOSTDAGManager := ghostdagmanager.New(ppm.databaseContext, nil, nil, ghostdagDataStore, nil, nil, 0, nil)
+	dagTraversalManager := dagtraversalmanager.New(ppm.databaseContext, nil, ghostdagDataStore, nil, tmpGHOSTDAGManager, nil, nil, nil, 0)
 	type proofBlock struct {
 		header         externalapi.BlockHeader
 		proofParents   []*externalapi.DomainHash

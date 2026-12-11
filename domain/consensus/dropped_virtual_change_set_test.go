@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
 
@@ -16,8 +15,6 @@ import (
 // Both ways of losing it are covered: the change set itself not fitting, and the BlockAdded event
 // sent just before it not fitting, which returns before the change set is attempted.
 func TestDroppedVirtualChangeSetIsReported(t *testing.T) {
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	for _, test := range []struct {
 		name    string

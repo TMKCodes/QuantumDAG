@@ -204,16 +204,11 @@ var (
 		"point's header commitment, and - if it matches - use it as a network-sourced base to discriminate the "+
 		"two DAA-stamp rules on the next selected-chain blocks")
 
-	ppListCheck = flag.Bool("pplistcheck", false, "run, read-only, the two checks ValidateIBDPruningListVersion "+
-		"turns on for an imported pruning point (HTN-006) - IsValidPruningPoint on the current pruning point and "+
+	ppListCheck = flag.Bool("pplistcheck", false, "run, read-only, the two checks IBD "+
+		"runs on an imported pruning point (HTN-006) - IsValidPruningPoint on the current pruning point and "+
 		"ArePruningPointsInValidChain on the newest end of the stored list - step for step against this datadir, and report the "+
 		"verdict and where each one stops. Also walks the list through each pruning point's own header, which "+
 		"a pruned node can do. Mainnet parameters")
-
-	ppListAnchor = flag.Uint("pplistanchor", uint(^uint16(0)), "the anchor block version -pplistcheck passes to "+
-		"ArePruningPointsInValidChain: the version header pruning points are enforced from. The current pruning "+
-		"point's own commitment is followed only when it is at or above it. The default, 65535, is never "+
-		"reached, so only the current pruning point is checked against the headers above it")
 
 	depthAudit = flag.Int("depthaudit", 0, "chain blocks back from the headers-selected tip to use when "+
 		"bracketing the pruning depth the network actually selected with. Every mined header commits the "+
@@ -279,10 +274,6 @@ func main() {
 
 	if *dbPath == "" {
 		fmt.Fprintln(os.Stderr, "-db is required")
-		os.Exit(2)
-	}
-	if *ppListAnchor > uint(^uint16(0)) {
-		fmt.Fprintf(os.Stderr, "-pplistanchor %d is not a block version\n", *ppListAnchor)
 		os.Exit(2)
 	}
 
@@ -396,7 +387,7 @@ func main() {
 	}
 
 	if *ppListCheck {
-		if _, err := pruningListCheck(s, sa, &dagconfig.MainnetParams, uint16(*ppListAnchor)); err != nil {
+		if _, err := pruningListCheck(s, sa, &dagconfig.MainnetParams); err != nil {
 			fmt.Printf("  %v\n", err)
 		}
 	}
@@ -2095,8 +2086,7 @@ func reportExpectedEmission(s *stores, sa *model.StagingArea, referenceTotal, cu
 	currentDAAScore := tipHeader.DAAScore()
 	blockVersion := tipHeader.Version()
 	params := &dagconfig.MainnetParams
-	targetSecondsPerBlock := params.TargetTimePerBlock[currentBlockVersionIndex(len(params.TargetTimePerBlock),
-		blockVersion)].Seconds()
+	targetSecondsPerBlock := params.TargetTimePerBlock.Seconds()
 
 	estimated := false
 	referenceScore := *referenceDAAScore
@@ -2119,7 +2109,7 @@ func reportExpectedEmission(s *stores, sa *model.StagingArea, referenceTotal, cu
 
 	var expected uint64
 	for score := referenceScore + 1; score <= currentDAAScore; score++ {
-		expected += coinbasemanager.BlockSubsidy(params, score, blockVersion)
+		expected += coinbasemanager.BlockSubsidy(params, score)
 	}
 
 	fmt.Printf("\n  reference DAA score : %d%s\n", referenceScore,
@@ -2177,19 +2167,6 @@ func reportExpectedEmission(s *stores, sa *model.StagingArea, referenceTotal, cu
 		fmt.Printf("  The reference DAA score was ESTIMATED, so treat a small difference either way as\n")
 		fmt.Printf("  noise in that estimate rather than as a finding.\n")
 	}
-}
-
-// currentBlockVersionIndex bounds a block version to a per-version parameter slice, the way
-// dagconfig does internally.
-func currentBlockVersionIndex(length int, blockVersion uint16) int {
-	index := int(blockVersion) - 1
-	if index < 0 {
-		index = 0
-	}
-	if index >= length {
-		index = length - 1
-	}
-	return index
 }
 
 // listAddressUTXOs breaks one address's balance down into the individual coins behind it.
@@ -2946,15 +2923,9 @@ func dumpBlockAcceptance(s *stores, sa *model.StagingArea, blockHashString, tran
 // pruningDepthAudit determines, from stored data alone, which pruning depth and finality interval the
 // chain's pruning points were actually selected with.
 //
-// This exists because those two numbers are not reliably the same on every node. pruningDepth and
-// finalityInterval are read once, when a consensus object is constructed, from version-gated functions
-// (dagconfig's PruningDepth/FinalityDepth) that consult the constants.GetBlockVersion() process-global.
-// That global starts at 1 and is only raised at runtime as blocks arrive, so a consensus built at
-// startup freezes version 1's numbers while one built mid-run - a staging consensus during a
-// pruning-point IBD, which CommitStagingConsensus then promotes to be the live consensus - freezes the
-// current version's. finalityInterval is the divisor in the pruning manager's finalityScore, which is
-// what decides when the point advances, so nodes holding different values pick different pruning
-// points from identical chain data.
+// A datadir written by an older binary may have selected them with different parameters than this
+// binary's, and finalityInterval is the divisor in the pruning manager's finalityScore, which is what
+// decides when the point advances.
 //
 // Two independent readings are reported, because neither depends on trusting this node's own
 // parameters:
@@ -2979,25 +2950,11 @@ func pruningDepthAudit(s *stores, sa *model.StagingArea, depth int) {
 		interval uint64
 	}
 
-	// Enumerate the distinct (depth, interval) pairs the version table can produce. Mainnet and
-	// testnet yield the same numbers, so no network selection is needed here.
-	originalVersion := constants.GetBlockVersion()
-	var candidates []candidate
-	seen := make(map[[2]uint64]bool)
-	for _, version := range []uint{1, 5} {
-		constants.ForceSetBlockVersion(version)
-		c := candidate{
-			version:  version,
-			depth:    dagconfig.MainnetParams.PruningDepth(),
-			interval: dagconfig.MainnetParams.FinalityDepth(),
-		}
-		key := [2]uint64{c.depth, c.interval}
-		if !seen[key] {
-			seen[key] = true
-			candidates = append(candidates, c)
-		}
-	}
-	constants.ForceSetBlockVersion(uint(originalVersion))
+	candidates := []candidate{{
+		version:  uint(constants.BlockVersion),
+		depth:    dagconfig.MainnetParams.PruningDepth(),
+		interval: dagconfig.MainnetParams.FinalityDepth(),
+	}}
 
 	for _, c := range candidates {
 		fmt.Printf("  candidate: block version %d => pruningDepth=%d finalityInterval=%d\n",
@@ -3289,15 +3246,15 @@ func newDifficultyManager(s *stores, sa *model.StagingArea) (model.DifficultyMan
 		return nil, err
 	}
 	ghostdagManager := ghostdagmanager.New(s.db, dagTopologyManager, nil, s.gd, s.headers, s.state, params.K,
-		params.GenesisHash, s.daa, params.POWScores)
+		params.GenesisHash)
 	dagTraversalManager := dagtraversalmanager.New(s.db, dagTopologyManager, s.gd, reachabilityManager, ghostdagManager,
 		daawindowstore.New(s.prefix, 1_000, false), blockwindowheapslicestore.New(1_000, false), params.GenesisHash,
-		params.DifficultyAdjustmentWindowSize, s.daa, params.POWScores)
+		params.DifficultyAdjustmentWindowSize)
 	ghostdagManager.SetDAGTraversalManager(dagTraversalManager)
 
 	return difficultymanager.New(s.db, ghostdagManager, s.gd, s.headers, s.daa, dagTopologyManager, dagTraversalManager,
 		params.PowMax, params.DifficultyAdjustmentWindowSize, params.DisableDifficultyAdjustment, params.TargetTimePerBlock,
-		params.GenesisHash, params.GenesisBlock.Header.Bits(), params.POWScores), nil
+		params.GenesisHash, params.GenesisBlock.Header.Bits()), nil
 }
 
 // scanDifficultyAgreement walks the selected chain back from the headers selected tip and compares each block's
@@ -3357,7 +3314,7 @@ func scanDifficultyAgreement(s *stores, sa *model.StagingArea, depth int) {
 			continue
 		}
 		scanned++
-		version := constants.BlockVersionForDAAScore(dagconfig.MainnetParams.POWScores, header.DAAScore())
+		version := header.Version()
 		if header.Bits() == required {
 			agreeing++
 			agreeingByVersion[version]++

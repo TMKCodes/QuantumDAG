@@ -13,9 +13,7 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockversion"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/virtual"
@@ -51,24 +49,20 @@ type pruningManager struct {
 	daaBlocksStore                      model.DAABlocksStore
 	reachabilityDataStore               model.ReachabilityDataStore
 
-	isArchivalNode         bool
-	genesisHash            *externalapi.DomainHash
-	powScores              []uint64
-	hardForkGates          *dagconfig.HardForkGates
-	pruningPointCheckpoint *dagconfig.Checkpoint
-	// finalityDepthForBlockVersion and pruningDepthForBlockVersion are evaluated with the chain's current block
-	// version on every use (see currentDepths), never cached.
-	finalityDepthForBlockVersion    func(blockVersion uint16) uint64
-	pruningDepthForBlockVersion     func(blockVersion uint16) uint64
+	isArchivalNode                  bool
+	genesisHash                     *externalapi.DomainHash
+	pruningPointCheckpoint          *dagconfig.Checkpoint
+	finalityDepth                   uint64
+	pruningDepth                    uint64
 	deletionDepth                   uint64
 	dataRetentionDuration           time.Duration
 	pruningInterval                 time.Duration
 	shouldSanityCheckPruningUTXOSet bool
 	autoExodusExport                func(*externalapi.DomainHash)
-	k                               []externalapi.KType
-	difficultyAdjustmentWindowSize  []int
+	k                               externalapi.KType
+	difficultyAdjustmentWindowSize  int
 
-	targetTimePerBlock []time.Duration
+	targetTimePerBlock time.Duration
 
 	lastPruningTime            time.Time
 	cachedPruningPoint         *externalapi.DomainHash
@@ -123,20 +117,18 @@ func New(
 
 	isArchivalNode bool,
 	genesisHash *externalapi.DomainHash,
-	powScores []uint64,
-	hardForkGates *dagconfig.HardForkGates,
 	pruningPointCheckpoint *dagconfig.Checkpoint,
-	finalityDepthForBlockVersion func(blockVersion uint16) uint64,
-	pruningDepthForBlockVersion func(blockVersion uint16) uint64,
+	finalityDepth uint64,
+	pruningDepth uint64,
 	deletionDepth uint64,
 	dataRetentionDuration time.Duration,
 	pruningInterval time.Duration,
 	shouldSanityCheckPruningUTXOSet bool,
 	autoExodusExport func(*externalapi.DomainHash),
 	requestUTXOSetScan func(),
-	k []externalapi.KType,
-	difficultyAdjustmentWindowSize []int,
-	targetTimePerBlock []time.Duration,
+	k externalapi.KType,
+	difficultyAdjustmentWindowSize int,
+	targetTimePerBlock time.Duration,
 ) model.PruningManager {
 	pm := &pruningManager{
 		databaseContext:       databaseContext,
@@ -161,11 +153,9 @@ func New(
 
 		isArchivalNode:                  isArchivalNode,
 		genesisHash:                     genesisHash,
-		powScores:                       powScores,
-		hardForkGates:                   hardForkGates,
 		pruningPointCheckpoint:          pruningPointCheckpoint,
-		finalityDepthForBlockVersion:    finalityDepthForBlockVersion,
-		pruningDepthForBlockVersion:     pruningDepthForBlockVersion,
+		finalityDepth:                   finalityDepth,
+		pruningDepth:                    pruningDepth,
 		deletionDepth:                   deletionDepth,
 		dataRetentionDuration:           dataRetentionDuration,
 		pruningInterval:                 pruningInterval,
@@ -265,30 +255,8 @@ func (pm *pruningManager) UpdatePruningPointByVirtual(stagingArea *model.Staging
 	}
 
 	if !newPruningPoint.Equal(currentPruningPoint) {
-		blockVersion, finalityInterval, pruningDepth, err := pm.currentDepths(stagingArea)
-		if err != nil {
-			return err
-		}
-		if blockVersion < 5 {
-			currentPruningPointGHOSTDAGData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, currentPruningPoint, false)
-			if err != nil {
-				return err
-			}
-
-			newPruningPointGHOSTDAGData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, newPruningPoint, false)
-			if err != nil {
-				return err
-			}
-			if pm.finalityScore(newPruningPointGHOSTDAGData.BlueScore(), finalityInterval) > pm.finalityScore(currentPruningPointGHOSTDAGData.BlueScore(), finalityInterval)+1 {
-				return errors.Errorf("cannot advance pruning point by more than one finality interval at once")
-			}
-		}
-
-		// Both depths follow the chain's current block version (see currentDepths). They used to be captured when
-		// this consensus object was built, so a node that had just started and one that built its consensus during
-		// IBD selected with different values and picked different pruning points from identical blocks.
-		log.Infof("Pruning point selection parameters: pruningDepth=%d finalityInterval=%d blockVersion=%d",
-			pruningDepth, finalityInterval, blockVersion)
+		log.Infof("Pruning point selection parameters: pruningDepth=%d finalityInterval=%d",
+			pm.pruningDepth, pm.finalityDepth)
 		log.Infof("Moving pruning point from %s to %s", currentPruningPoint, newPruningPoint)
 		err = pm.savePruningPoint(stagingArea, newPruningPoint)
 		if err != nil {
@@ -394,10 +362,7 @@ func (pm *pruningManager) nextPruningPointAndCandidateByBlockHash(stagingArea *m
 		return nil, nil, err
 	}
 
-	_, finalityInterval, pruningDepth, err := pm.currentDepths(stagingArea)
-	if err != nil {
-		return nil, nil, err
-	}
+	finalityInterval, pruningDepth := pm.finalityDepth, pm.pruningDepth
 
 	// We iterate until the selected parent of the given block, in order to allow a situation where the given block hash
 	// belongs to the virtual. This shouldn't change anything since the max blue score difference between a block and its
@@ -553,14 +518,7 @@ func (pm *pruningManager) calculateBlocksToKeep(stagingArea *model.StagingArea,
 	blocksToKeep := make(map[externalapi.DomainHash]struct{})
 	for _, blockHash := range pruningPointAndItsAnticone {
 		blocksToKeep[*blockHash] = struct{}{}
-		// Keep the window of the block's own version - the window DAABlockWindow serves for it - not one sized by the
-		// process-global version, which could delete blocks a later trusted-data request needs.
-		blockVersion, err := blockversion.OfSelectedParent(pm.databaseContext, stagingArea, pm.ghostdagDataStore,
-			pm.daaBlocksStore, pm.powScores, blockHash)
-		if err != nil {
-			return nil, err
-		}
-		windowSize := pm.difficultyAdjustmentWindowSize[blockversion.Index(blockVersion, len(pm.difficultyAdjustmentWindowSize))]
+		windowSize := pm.difficultyAdjustmentWindowSize
 		blockWindow, err := pm.dagTraversalManager.BlockWindow(stagingArea, blockHash, windowSize)
 		if err != nil {
 			return nil, err
@@ -759,10 +717,7 @@ func (pm *pruningManager) IsValidPruningPoint(stagingArea *model.StagingArea, bl
 		return false, err
 	}
 
-	_, _, pruningDepth, err := pm.currentDepths(stagingArea)
-	if err != nil {
-		return false, err
-	}
+	pruningDepth := pm.pruningDepth
 	// A pruning point scored above the tip is at no depth below it. Subtracting would wrap around and pass.
 	if ghostdagData.BlueScore() > headersSelectedTipGHOSTDAGData.BlueScore() {
 		return false, nil
@@ -819,8 +774,7 @@ func (pm *pruningManager) ArePruningPointsViolatingFinality(stagingArea *model.S
 
 // ArePruningPointsInValidChain checks the newest end of the stored pruning point list against what block headers commit
 // We have a checkedpointed pruning point.  We check that it is in the hisotirical list of pruning points.  Simples
-func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.StagingArea, anchorBlockVersion uint16,
-) (bool, error) {
+func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.StagingArea) (bool, error) {
 	pruningPoint, err := pm.pruningStore.PruningPoint(pm.databaseContext, stagingArea)
 	if err != nil {
 		return false, err
@@ -855,16 +809,8 @@ func (pm *pruningManager) ArePruningPointsInValidChain(stagingArea *model.Stagin
 	if ok, err := pm.pruningPointMeetsCheckpoint(stagingArea, pruningPoint, pruningPointHeader); err != nil || !ok {
 		return false, err
 	}
-	pruningPointVersion, err := pm.pruningPointBlockVersion(stagingArea, pruningPoint, pruningPointHeader)
-	if err != nil {
-		return false, err
-	}
-	if pruningPointVersion < anchorBlockVersion {
-		return true, nil
-	}
-
 	previous := pruningPointHeader.PruningPoint()
-	window := pm.pruningPointCommitmentWindow(pruningPointVersion)
+	window := pm.pruningPointCommitmentWindow()
 	lowest := uint64(0)
 	if currentIndex > window {
 		lowest = currentIndex - window
@@ -1208,28 +1154,12 @@ func (pm *pruningManager) headerCommitmentsAbovePruningPoint(stagingArea *model.
 	return adopted, true, nil
 }
 
-// pruningPointBlockVersion returns the block version of a stored pruning point, derived from its DAA score as this node
-// computed it. A node synced from a headers proof holds no DAA score for the pruning points below the one it imported,
-// only their headers, so for those the header's DAA score is used. ArePruningPointsInValidChain asks only for pruning
-// points a followed header committed to, so that header's hash is pinned; the header's version field is never used.
-func (pm *pruningManager) pruningPointBlockVersion(stagingArea *model.StagingArea,
-	pruningPoint *externalapi.DomainHash, header externalapi.BlockHeader,
-) (uint16, error) {
-	daaScore, err := pm.daaBlocksStore.DAAScore(pm.databaseContext, stagingArea, pruningPoint)
-	if database.IsNotFoundError(err) {
-		daaScore = header.DAAScore()
-	} else if err != nil {
-		return 0, err
-	}
-	return constants.BlockVersionForDAAScore(pm.powScores, daaScore), nil
-}
-
-// pruningPointCommitmentWindow returns how many stored indices below a pruning point of blockVersion its header's
-// commitment may name: twice ceil(pruningDepth/finalityDepth), the usual distance between a pruning point and the one
+// pruningPointCommitmentWindow returns how many stored indices below a pruning point its header's commitment may
+// name: twice ceil(pruningDepth/finalityDepth), the usual distance between a pruning point and the one
 // its header commits to.
-func (pm *pruningManager) pruningPointCommitmentWindow(blockVersion uint16) uint64 {
-	finalityDepth := max(pm.finalityDepthForBlockVersion(blockVersion), 1)
-	pruningDepth := pm.pruningDepthForBlockVersion(blockVersion)
+func (pm *pruningManager) pruningPointCommitmentWindow() uint64 {
+	finalityDepth := max(pm.finalityDepth, 1)
+	pruningDepth := pm.pruningDepth
 	return 2 * ((pruningDepth + finalityDepth - 1) / finalityDepth)
 }
 
@@ -1544,20 +1474,6 @@ func (pm *pruningManager) finalityScore(blueScore, finalityInterval uint64) uint
 		return 0
 	}
 	return blueScore / finalityInterval
-}
-
-// currentDepths returns the chain's current block version together with the finality interval and pruning depth
-// for it. They are read at every use rather than captured when this consensus object is built: captured values
-// depended on the process-global block version at construction, which made the pruning point depend on uptime.
-func (pm *pruningManager) currentDepths(stagingArea *model.StagingArea) (
-	blockVersion uint16, finalityInterval uint64, pruningDepth uint64, err error,
-) {
-	blockVersion, err = blockversion.Current(pm.databaseContext, stagingArea, pm.ghostdagDataStore,
-		pm.headerSelectedTipStore, pm.daaBlocksStore, pm.powScores)
-	if err != nil {
-		return 0, 0, 0, err
-	}
-	return blockVersion, pm.finalityDepthForBlockVersion(blockVersion), pm.pruningDepthForBlockVersion(blockVersion), nil
 }
 
 // FindAndReproduceRootDisqualification walks back from a current DAG tip via SelectedParent looking
@@ -2309,10 +2225,7 @@ func (pm *pruningManager) CheckIfShouldDeletePastBlocks(stagingArea *model.Stagi
 	if err != nil {
 		return false, nil
 	}
-	_, _, pruningDepth, err := pm.currentDepths(stagingArea)
-	if err != nil {
-		return false, nil
-	}
+	pruningDepth := pm.pruningDepth
 	if currentPruningPointHeader.BlueScore()-previousDeletionPointHeader.BlueScore() < pruningDepth {
 		return false, nil
 	}
@@ -2934,10 +2847,7 @@ func (pm *pruningManager) ExpectedHeaderPruningPoint(stagingArea *model.StagingA
 	// its finality score is greater than the previous pruning point. This is why the diff between finalityScore(selectedParent.blueScore + 1) * finalityInterval
 	// and the current block blue score is less than the pruning depth we can know for sure that this block didn't trigger a pruning point change.
 
-	_, finalityInterval, pruningDepth, err := pm.currentDepths(stagingArea)
-	if err != nil {
-		return nil, err
-	}
+	finalityInterval, pruningDepth := pm.finalityDepth, pm.pruningDepth
 	minRequiredBlueScoreForNextPruningPoint := (pm.finalityScore(selectedParentPruningPointHeader.BlueScore(), finalityInterval) + 1) * finalityInterval
 
 	if hasPruningPointInItsSelectedChain &&
@@ -3018,10 +2928,7 @@ func (pm *pruningManager) isPruningPointInPruningDepth(stagingArea *model.Stagin
 		return false, err
 	}
 
-	_, _, pruningDepth, err := pm.currentDepths(stagingArea)
-	if err != nil {
-		return false, err
-	}
+	pruningDepth := pm.pruningDepth
 	return blockGHOSTDAGData.BlueScore() >= pruningPointHeader.BlueScore()+pruningDepth, nil
 }
 
@@ -3068,16 +2975,10 @@ func (pm *pruningManager) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(stagingA
 }
 
 // coloringK returns the K blockHash was colored with, which bounds the selected parent chain a peer needs GHOSTDAG
-// data for to color it again: the stored DAGKnight dynamic K when there is one (from version 6 it is not capped by
-// the configured table), otherwise the configured K of the block's own version. It used to be the configured K of the
-// process-global version, which depends on the serving node's uptime and can be smaller than the K actually used.
+// data for to color it again: the stored DAGKnight dynamic K when it exceeds the configured K, otherwise the
+// configured K.
 func (pm *pruningManager) coloringK(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (externalapi.KType, error) {
-	blockVersion, err := blockversion.OfSelectedParent(pm.databaseContext, stagingArea, pm.ghostdagDataStore,
-		pm.daaBlocksStore, pm.powScores, blockHash)
-	if err != nil {
-		return 0, err
-	}
-	k := pm.k[blockversion.Index(blockVersion, len(pm.k))]
+	k := pm.k
 
 	ghostdagData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, blockHash, false)
 	if database.IsNotFoundError(err) {

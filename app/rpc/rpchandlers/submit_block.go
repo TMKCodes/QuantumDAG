@@ -61,28 +61,13 @@ func HandleSubmitBlock(context *rpccontext.Context, _ *router.Router, request ap
 	return appmessage.NewSubmitBlockResponseMessage(), nil
 }
 
-// validateBlockVersion checks if the block version is correct based on DAA score
+// validateBlockVersion checks that the block carries the only block version there is
 func validateBlockVersion(context *rpccontext.Context, req *appmessage.SubmitBlockRequestMessage) error {
-	expectedVersion := expectedBlockVersionForDAAScore(req.Block.Header.DAAScore, context.Config.ActiveNetParams.POWScores)
-	if req.Block.Header.Version != expectedVersion {
+	if req.Block.Header.Version != uint32(constants.BlockVersion) {
 		submitBlockRequestJSON, _ := json.MarshalIndent(req.Block, "", "    ")
 		return fmt.Errorf("wrong block version: %s", string(submitBlockRequestJSON))
 	}
 	return nil
-}
-
-func expectedBlockVersionForDAAScore(daaScore uint64, powScores []uint64) uint32 {
-	// Keep behavior consistent with consensus validation/building: DAA score 0 stays at version 1.
-	if daaScore == 0 {
-		return 1
-	}
-	version := uint32(1)
-	for _, powScore := range powScores {
-		if daaScore >= powScore {
-			version++
-		}
-	}
-	return version
 }
 
 func checkedUint64FromInt(value int) (uint64, error) {
@@ -95,10 +80,6 @@ func checkedUint64FromInt(value int) (uint64, error) {
 
 // validatePoW checks if the Proof of Work is valid for the block
 func validatePoW(_ *rpccontext.Context, req *appmessage.SubmitBlockRequestMessage) error {
-	if constants.GetBlockVersion() < constants.PoWIntegrityMinVersion {
-		return nil
-	}
-
 	powHash := stripHexPrefix(req.PowHash)
 	if powHash == "" {
 		submitBlockRequestJSON, _ := json.MarshalIndent(req.Block, "", "    ")
@@ -156,7 +137,7 @@ func validateDAAScore(context *rpccontext.Context, block *externalapi.DomainBloc
 		return fmt.Errorf("failed to get virtual DAA score: %w", err)
 	}
 
-	daaWindowSize, err := checkedUint64FromInt(context.Config.NetParams().DifficultyAdjustmentWindowSize[int(constants.GetBlockVersion())-1])
+	daaWindowSize, err := checkedUint64FromInt(context.Config.NetParams().DifficultyAdjustmentWindowSize)
 	if err != nil {
 		return err
 	}

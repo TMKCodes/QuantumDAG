@@ -37,13 +37,9 @@ func TestConsensusStateManager_pickVirtualParents(t *testing.T) {
 			if err != nil {
 				t.Fatalf("Consensus failed building a block: %v", err)
 			}
-			blockVersion := int(block.Header.Version())
-			if blockVersion <= 0 || blockVersion > len(consensusConfig.MaxBlockParents) {
-				t.Fatalf("Unexpected block version %d (MaxBlockParents has %d entries)", blockVersion, len(consensusConfig.MaxBlockParents))
-			}
-			maxParents := int(consensusConfig.MaxBlockParents[blockVersion-1])
+			maxParents := int(consensusConfig.MaxBlockParents)
 			if maxParents <= 0 {
-				t.Fatalf("Unexpected MaxBlockParents[%d]=%d", blockVersion-1, maxParents)
+				t.Fatalf("Unexpected MaxBlockParents=%d", maxParents)
 			}
 			blockParents := block.Header.DirectParents()
 			sort.Sort(testutils.NewTestGhostDAGSorter(stagingArea, virtualRelations.Parents, tc, t))

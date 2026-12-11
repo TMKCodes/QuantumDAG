@@ -36,13 +36,7 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 	}
 	log.Debugf("The selected parent of the virtual is: %s", virtualSelectedParent)
 
-	// The parents limit of the block these parents will be mined into, not of the process-global version: header
-	// validation applies the block's own version's limit, so a larger global limit built templates nobody accepts.
-	nextBlockVersion, err := csm.versionOfChildOf(stagingArea, virtualSelectedParent)
-	if err != nil {
-		return nil, err
-	}
-	maxBlockParents := csm.maxBlockParentsForVersion(nextBlockVersion)
+	maxBlockParents := csm.maxBlockParents
 
 	// Limit to maxBlockParents*3 candidates, that way we don't go over thousands of tips when the network isn't healthy.
 	// There's no specific reason for a factor of 3, and its not a consensus rule, just an estimation saying we probably

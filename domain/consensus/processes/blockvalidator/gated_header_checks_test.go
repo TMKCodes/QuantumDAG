@@ -12,43 +12,11 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
 
-// gatedChecks lists every gate that re-enables a previously disabled header or structural check.
-var gatedChecks = map[string]func(*dagconfig.HardForkGates) *uint16{
-	"ParentsIncestVersion":      func(g *dagconfig.HardForkGates) *uint16 { return &g.ParentsIncestVersion },
-	"MergeSetSizeLimitVersion":  func(g *dagconfig.HardForkGates) *uint16 { return &g.MergeSetSizeLimitVersion },
-	"HeaderDAAScoreVersion":     func(g *dagconfig.HardForkGates) *uint16 { return &g.HeaderDAAScoreVersion },
-	"HeaderBlueWorkVersion":     func(g *dagconfig.HardForkGates) *uint16 { return &g.HeaderBlueWorkVersion },
-	"HeaderBlueScoreVersion":    func(g *dagconfig.HardForkGates) *uint16 { return &g.HeaderBlueScoreVersion },
-	"HeaderPruningPointVersion": func(g *dagconfig.HardForkGates) *uint16 { return &g.HeaderPruningPointVersion },
-	"IndirectParentsVersion":    func(g *dagconfig.HardForkGates) *uint16 { return &g.IndirectParentsVersion },
-}
-
-func setGatedChecks(tc testapi.TestConsensus, version uint16) {
-	for _, gate := range gatedChecks {
-		*gate(tc.HardForkGates()) = version
-	}
-}
-
-// TestGatedChecksPreservePreActivationHistory guards historical mainnet blocks
-// before the deliberate v10 activation. Scheduling a check must not apply it
-// retroactively to versions whose header fields were not validated.
-func TestGatedChecksPreservePreActivationHistory(t *testing.T) {
-	gates := dagconfig.MainnetParams.HardForkGates
-	for name, gate := range gatedChecks {
-		for version := uint16(1); version < 10; version++ {
-			if dagconfig.HardForkActive(*gate(&gates), version) {
-				t.Errorf("%s activates in pre-fork history at version %d", name, version)
-			}
-		}
-	}
-}
-
-// TestGatedChecksAcceptBuiltBlocks is the check that matters most before activation: with every gate
-// active from version 1, a DAG of blocks this node builds itself - chains, siblings and merges - must
-// still be valid. A check that rejects honest blocks would split the network at activation.
+// TestGatedChecksAcceptBuiltBlocks pins that, with every header and structural check active from
+// genesis, a DAG of blocks this node builds itself - chains, siblings and merges - is valid. A check that
+// rejected honest blocks would stall the network.
 func TestGatedChecksAcceptBuiltBlocks(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "TestGatedChecksAcceptBuiltBlocks")
@@ -56,7 +24,6 @@ func TestGatedChecksAcceptBuiltBlocks(t *testing.T) {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
 		defer teardown(false)
-		setGatedChecks(tc, 1)
 
 		tip := consensusConfig.GenesisHash
 		for i := 0; i < 60; i++ {
@@ -73,15 +40,14 @@ func TestGatedChecksAcceptBuiltBlocks(t *testing.T) {
 				t.Fatalf("AddBlock merge #%d: %+v", i, err)
 			}
 			if status := blockStatusOf(t, tc, tip); status != externalapi.StatusUTXOValid {
-				t.Fatalf("merge block #%d has status %s with every gated check active", i, status)
+				t.Fatalf("merge block #%d has status %s with every header check active", i, status)
 			}
 		}
 	})
 }
 
-// TestGatedHeaderChecksRejectTamperedHeaders pins, for each gated header field, that a header
-// misstating it is rejected with the field's rule error once the gate is active, and is not rejected
-// for that reason before. The blocks are inserted header-only, as headers-first IBD inserts them: with
+// TestGatedHeaderChecksRejectTamperedHeaders pins, for each computed header field, that a header
+// misstating it is rejected with the field's rule error. The blocks are inserted header-only, as headers-first IBD inserts them: with
 // a body, the coinbase blue score check would reject a misstated blue score first.
 func TestGatedHeaderChecksRejectTamperedHeaders(t *testing.T) {
 	type tamperFunc func(h externalapi.BlockHeader, delta uint64, other *externalapi.DomainHash) externalapi.BlockHeader
@@ -142,28 +108,14 @@ func TestGatedHeaderChecksRejectTamperedHeaders(t *testing.T) {
 					chain = append(chain, hash)
 				}
 				tip := chain[len(chain)-1]
-				gate := gatedChecks[c.gate](tc.HardForkGates())
-
-				for _, active := range []bool{true, false} {
-					header, err := tc.BuildHeaderWithParents([]*externalapi.DomainHash{tip})
-					if err != nil {
-						t.Fatalf("BuildHeaderWithParents: %+v", err)
-					}
-					// A different tamper per pass, so the second block is not the one already rejected.
-					if active {
-						*gate = 1
-						header = c.tamper(header, 1, chain[1])
-					} else {
-						*gate = ^uint16(0)
-						header = c.tamper(header, 2, chain[2])
-					}
-					err = tc.ValidateAndInsertBlock(&externalapi.DomainBlock{Header: header}, false, true)
-					if active && !errors.Is(err, c.expectedErr) {
-						t.Fatalf("with %s active, expected %v, got %+v", c.gate, c.expectedErr, err)
-					}
-					if !active && errors.Is(err, c.expectedErr) {
-						t.Fatalf("with %s inactive, the block was still rejected for it: %+v", c.gate, err)
-					}
+				header, err := tc.BuildHeaderWithParents([]*externalapi.DomainHash{tip})
+				if err != nil {
+					t.Fatalf("BuildHeaderWithParents: %+v", err)
+				}
+				header = c.tamper(header, 1, chain[1])
+				err = tc.ValidateAndInsertBlock(&externalapi.DomainBlock{Header: header}, false, true)
+				if !errors.Is(err, c.expectedErr) {
+					t.Fatalf("expected %v, got %+v", c.expectedErr, err)
 				}
 			})
 		}
@@ -171,7 +123,7 @@ func TestGatedHeaderChecksRejectTamperedHeaders(t *testing.T) {
 }
 
 // TestGatedParentsIncest pins that a block one of whose direct parents is an ancestor of another is
-// rejected from HardForkGates.ParentsIncestVersion and not before.
+// rejected.
 func TestGatedParentsIncest(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "TestGatedParentsIncest")
@@ -189,27 +141,16 @@ func TestGatedParentsIncest(t *testing.T) {
 			t.Fatalf("AddBlock: %+v", err)
 		}
 
-		tc.HardForkGates().ParentsIncestVersion = 1
 		_, _, err = tc.AddBlock([]*externalapi.DomainHash{ancestor, descendant}, nil, nil)
 		if !errors.Is(err, ruleerrors.ErrInvalidParentsRelation) {
-			t.Fatalf("with the gate active, expected ErrInvalidParentsRelation, got %+v", err)
+			t.Fatalf("expected ErrInvalidParentsRelation, got %+v", err)
 		}
 
-		tc.HardForkGates().ParentsIncestVersion = ^uint16(0)
-		// A different coinbase gives a different block than the one already rejected.
-		coinbaseData := &externalapi.DomainCoinbaseData{
-			ScriptPublicKey: &externalapi.ScriptPublicKey{Script: []byte{1}},
-			ExtraData:       []byte{1},
-		}
-		_, _, err = tc.AddBlock([]*externalapi.DomainHash{ancestor, descendant}, coinbaseData, nil)
-		if errors.Is(err, ruleerrors.ErrInvalidParentsRelation) {
-			t.Fatalf("with the gate inactive, the block was still rejected for parent incest: %+v", err)
-		}
 	})
 }
 
 // TestGatedMergeSetSizeLimit pins that a block merging more blocks than MergeSetSizeLimit is rejected
-// from HardForkGates.MergeSetSizeLimitVersion and not before.
+// rejected.
 func TestGatedMergeSetSizeLimit(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		consensusConfig.MergeSetSizeLimit = 2
@@ -235,20 +176,11 @@ func TestGatedMergeSetSizeLimit(t *testing.T) {
 			siblings = append(siblings, sibling)
 		}
 
-		tc.HardForkGates().MergeSetSizeLimitVersion = 1
 		_, _, err = tc.AddBlock(siblings, nil, nil)
 		if !errors.Is(err, ruleerrors.ErrViolatingMergeLimit) {
-			t.Fatalf("with the gate active, expected ErrViolatingMergeLimit, got %+v", err)
+			t.Fatalf("expected ErrViolatingMergeLimit, got %+v", err)
 		}
 
-		tc.HardForkGates().MergeSetSizeLimitVersion = ^uint16(0)
-		coinbaseData := &externalapi.DomainCoinbaseData{
-			ScriptPublicKey: &externalapi.ScriptPublicKey{Script: []byte{9}},
-		}
-		_, _, err = tc.AddBlock(siblings, coinbaseData, nil)
-		if errors.Is(err, ruleerrors.ErrViolatingMergeLimit) {
-			t.Fatalf("with the gate inactive, the block was still rejected for its merge set: %+v", err)
-		}
 	})
 }
 

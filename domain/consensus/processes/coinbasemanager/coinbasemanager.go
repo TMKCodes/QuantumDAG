@@ -11,14 +11,10 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockversion"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashset"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/util"
 	"github.com/pkg/errors"
 )
 
@@ -30,7 +26,7 @@ type coinbaseManager struct {
 	deflationaryPhaseDaaScore               uint64
 	deflationaryPhaseBaseSubsidy            uint64
 	deflationaryPhaseCurveFactor            float64
-	targetTimePerBlock                      []time.Duration
+	targetTimePerBlock                      time.Duration
 
 	databaseContext     model.DBReader
 	dagTraversalManager model.DAGTraversalManager
@@ -40,21 +36,7 @@ type coinbaseManager struct {
 	blockStore          model.BlockStore
 	pruningStore        model.PruningStore
 	blockHeaderStore    model.BlockHeaderStore
-
-	// powScores derives the version of a block that has no stored header yet - the block being built - from its
-	// staged DAA score (see blockVersion).
-	powScores     []uint64
-	hardForkGates *dagconfig.HardForkGates
 }
-
-// mergeSetRewardIgnoresDAAWindowVersion is the block version, activated by a hard fork, from which a
-// merge set block's coinbase reward no longer depends on whether that block happened to land inside
-// the difficulty-adjustment window (see calcMergedBlockReward). Below this version the historical,
-// already-mined-and-accepted behavior is preserved exactly. Shares its activation point with the
-// blockVersion >= 10 dev-fee formula change already in ExpectedCoinbaseTransactionInternal - both are
-// the same hard fork bucket, activated on mainnet at DAA score 227679830 (see the 9th entry of
-// mainnet's POWScores in domain/dagconfig/params.go, added 2026-09-19 - see HTN-216).
-const mergeSetRewardIgnoresDAAWindowVersion = 10
 
 // ExpectedCoinbaseTransactionWithAcceptanceData implements model.CoinbaseManager. blockHash always
 // names an already-mined block being validated here (never a block still under construction), so
@@ -115,212 +97,95 @@ func (c *coinbaseManager) ExpectedCoinbaseTransactionInternal(stagingArea *model
 	}
 	log.Tracef("Filtered acceptance data from %d blocks to %d blocks (merge set only)", len(acceptanceData), len(filteredAcceptanceData))
 
-	daaAddedBlocksSet, err := c.daaAddedBlocksSet(stagingArea, blockHash)
-	if err != nil {
-		return nil, false, err
-	}
-
-	// blockHash's own version, not the ambient constants.GetBlockVersion(): this function is used to
-	// reconstruct/verify a historical block's expected coinbase, potentially long after the node's
-	// ambient version has advanced past blockHash's own version (e.g. during a later IBD pass such as
-	// ResolveVirtual re-walking history already processed once before). Using the ambient version
-	// here doesn't just affect subsidy/entropy - it picks the wrong output-structure model entirely
-	// (v1's single bucketed output per blue block vs v2's per-block output with a separate dev-fee
-	// output), producing a coinbase with a different output count and no dev fee at all when the
-	// block was actually mined under the other model. That's a structural mismatch, not just a value
-	// mismatch, and was the confirmed root cause of every UTXO commitment disagreement traced back to
-	// this function this session - see ExpectedCoinbaseTransactionInternal's git history.
-	ownBlockVersion, err := c.blockVersion(stagingArea, blockHash)
-	if err != nil {
-		return nil, false, err
-	}
-	devFeeRemoved, err := c.devFeeRemoved(stagingArea, blockHash)
-	if err != nil {
-		return nil, false, err
-	}
-
-	txOuts := make([]*externalapi.DomainTransactionOutput, 0, len(ghostdagData.MergeSetBlues()))
+	// Each merge set block, blue or red, is paid to its own miner in its own output, in hash order so
+	// that every node builds the same coinbase.
+	//
+	// MergeSetBlues()/MergeSetReds() return the GHOSTDAGData's own slices, not copies (and that data is
+	// a cached/staged pointer shared with the rest of this block's processing pipeline, and later
+	// persisted to disk and the LRU cache as-is). Appending directly onto MergeSetBlues() here would,
+	// whenever it has spare capacity, write MergeSetReds() into its backing array in place, and the sort
+	// below would then reorder that shared array - corrupting the block's persisted merge set for every
+	// future reader. Build a fresh slice instead so this function never mutates GHOSTDAGData's own
+	// storage.
+	blues := ghostdagData.MergeSetBlues()
+	reds := ghostdagData.MergeSetReds()
+	allMergeBlocks := make([]*externalapi.DomainHash, 0, len(blues)+len(reds))
+	allMergeBlocks = append(allMergeBlocks, blues...)
+	allMergeBlocks = append(allMergeBlocks, reds...)
+	sort.Slice(allMergeBlocks, func(i, j int) bool {
+		return allMergeBlocks[i].Less(allMergeBlocks[j])
+	})
 	acceptanceDataMap := acceptanceDataFromArrayToMap(filteredAcceptanceData)
-	if ownBlockVersion == 1 {
-		for _, blue := range ghostdagData.MergeSetBlues() {
-			txOut, hasReward, err := c.coinbaseOutputForBlueBlockV1(stagingArea, blue, acceptanceDataMap[*blue], daaAddedBlocksSet)
-			if err != nil {
-				return nil, false, err
-			}
+	txOuts := make([]*externalapi.DomainTransactionOutput, 0, len(allMergeBlocks))
 
-			if hasReward {
-				txOuts = append(txOuts, txOut)
-			}
+	// Which merge set blocks the coinbase pays is consensus, and the two sides answer it about
+	// different blocks: the builder asks it of virtual, the validator asks it of the block in front of
+	// it. A merge set block that drops out on one side and not the other is exactly an "Output count
+	// differs" rejection, and every path below that drops one is silent or traced, so the block and the
+	// reason that dropped it are collected and reported together.
+	var droppedMergeSetBlocks []string
+	for i, mergeSetBlockHash := range allMergeBlocks {
+		blockAcc := acceptanceDataMap[*mergeSetBlockHash]
+		if blockAcc == nil {
+			log.Warnf("No acceptance data found for merge set block %d: %s", i, mergeSetBlockHash)
+			droppedMergeSetBlocks = append(droppedMergeSetBlocks,
+				fmt.Sprintf("%s (no acceptance data)", mergeSetBlockHash))
+			continue
 		}
 
-		txOut, hasRedReward, err := c.coinbaseOutputForRewardFromRedBlocksV1(
-			stagingArea, ghostdagData, acceptanceData, daaAddedBlocksSet, coinbaseData)
+		blockReward, err := c.calcMergedBlockReward(stagingArea, mergeSetBlockHash, blockAcc)
+		if err != nil {
+			return nil, false, err
+		}
+		if blockReward <= 0 {
+			droppedMergeSetBlocks = append(droppedMergeSetBlocks, fmt.Sprintf("%s (no reward)", mergeSetBlockHash))
+			continue
+		}
+
+		// The reward goes to the merge set block's own miner, read from that block's coinbase.
+		if len(blockAcc.TransactionAcceptanceData) == 0 || blockAcc.TransactionAcceptanceData[0].Transaction == nil {
+			log.Warnf("No coinbase transaction found for merge set block %d: %s", i, mergeSetBlockHash)
+			droppedMergeSetBlocks = append(droppedMergeSetBlocks,
+				fmt.Sprintf("%s (no coinbase transaction in its acceptance data)", mergeSetBlockHash))
+			continue
+		}
+		_, blockCoinbaseData, _, err := c.extractCoinbaseOf(mergeSetBlockHash, blockAcc.TransactionAcceptanceData[0].Transaction)
 		if err != nil {
 			return nil, false, err
 		}
 
-		if hasRedReward {
-			txOuts = append(txOuts, txOut)
-		}
-	} else if ownBlockVersion >= 2 {
-		log.Tracef("Processing %d blue blocks in merge set", len(ghostdagData.MergeSetBlues()))
-		// For v2, process both blue and red blocks individually to avoid bucketing
-		// Process all merge set blocks in sorted order for determinism
-		//
-		// MergeSetBlues()/MergeSetReds() return the GHOSTDAGData's own slices, not copies (and
-		// that data is a cached/staged pointer shared with the rest of this block's processing
-		// pipeline, and later persisted to disk and the LRU cache as-is). Appending directly onto
-		// MergeSetBlues() here would, whenever it has spare capacity, write MergeSetReds() into its
-		// backing array in place, and the sort below would then reorder that shared array -
-		// corrupting the block's persisted merge set for every future reader. Build a fresh slice
-		// instead so this function never mutates GHOSTDAGData's own storage.
-		blues := ghostdagData.MergeSetBlues()
-		reds := ghostdagData.MergeSetReds()
-		allMergeBlocks := make([]*externalapi.DomainHash, 0, len(blues)+len(reds))
-		allMergeBlocks = append(allMergeBlocks, blues...)
-		allMergeBlocks = append(allMergeBlocks, reds...)
-		// Sort merge set blocks by hash to ensure consistent ordering
-		sort.Slice(allMergeBlocks, func(i, j int) bool {
-			return allMergeBlocks[i].Less(allMergeBlocks[j])
+		txOuts = append(txOuts, &externalapi.DomainTransactionOutput{
+			Value:           blockReward,
+			ScriptPublicKey: blockCoinbaseData.ScriptPublicKey,
 		})
-		log.Tracef("Processing %d total merge set blocks (blues + reds)", len(allMergeBlocks))
-
-		var devFeeScriptPublicKey *externalapi.ScriptPublicKey
-		if !devFeeRemoved {
-			devFeeDecodedAddress, err := util.DecodeAddress(constants.DevFeeAddress, util.Bech32PrefixHoosat)
-			if err != nil {
-				return nil, false, err
-			}
-			devFeeScriptPublicKey, err = txscript.PayToAddrScript(devFeeDecodedAddress)
-			if err != nil {
-				return nil, false, err
-			}
-		}
-
-		// Which merge set blocks the coinbase pays is consensus, and the two sides answer it about
-		// different blocks: the builder asks it of virtual, the validator asks it of the block in
-		// front of it. A merge set block that drops out on one side and not the other is exactly an
-		// "Output count differs" rejection, and every path below that drops one is silent or traced,
-		// so the block and the reason that dropped it are collected and reported together.
-		var droppedMergeSetBlocks []string
-		for i, blockHash := range allMergeBlocks {
-			blockAcc := acceptanceDataMap[*blockHash]
-			if blockAcc == nil {
-				log.Warnf("No acceptance data found for merge set block %d: %s", i, blockHash)
-				droppedMergeSetBlocks = append(droppedMergeSetBlocks,
-					fmt.Sprintf("%s (no acceptance data)", blockHash))
-				continue
-			}
-			log.Tracef("Processing merge set block %d: %s", i, blockHash)
-
-			// Check if this is a blue block (in MergeSetBlues)
-			isBlue := false
-			for _, b := range ghostdagData.MergeSetBlues() {
-				if b.Equal(blockHash) {
-					isBlue = true
-					break
-				}
-			}
-
-			// Get reward and miner script
-			mergeSetBlockVersion, err := c.blockVersion(stagingArea, blockHash)
-			if err != nil {
-				return nil, false, err
-			}
-			blockReward, err := c.calcMergedBlockReward(stagingArea, blockHash, blockAcc, daaAddedBlocksSet,
-				mergeSetBlockVersion >= mergeSetRewardIgnoresDAAWindowVersion)
-			if err != nil {
-				return nil, false, err
-			}
-			if blockReward <= 0 {
-				log.Tracef("Merge set block %s has no reward", blockHash)
-				droppedMergeSetBlocks = append(droppedMergeSetBlocks,
-					fmt.Sprintf("%s (no reward; in the DAA added blocks set: %t)", blockHash,
-						daaAddedBlocksSet.Contains(blockHash)))
-				continue
-			}
-
-			// Extract miner's script public key from the block's coinbase transaction
-			if len(blockAcc.TransactionAcceptanceData) == 0 || blockAcc.TransactionAcceptanceData[0].Transaction == nil {
-				log.Warnf("No coinbase transaction found for merge set block %d: %s", i, blockHash)
-				droppedMergeSetBlocks = append(droppedMergeSetBlocks,
-					fmt.Sprintf("%s (no coinbase transaction in its acceptance data)", blockHash))
-				continue
-			}
-			_, blockCoinbaseData, _, err := c.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(
-				blockAcc.TransactionAcceptanceData[0].Transaction, mergeSetBlockVersion)
-			if err != nil {
-				return nil, false, err
-			}
-
-			log.Tracef("Block %s: reward=%d, miner=%s, isBlue=%v", blockHash, blockReward, blockCoinbaseData.ScriptPublicKey.String(), isBlue)
-
-			// For both blue and red blocks, use the block's own miner address to stop bucketing
-			var minerScript *externalapi.ScriptPublicKey
-			minerScript = blockCoinbaseData.ScriptPublicKey
-
-			var devFee uint64
-			if !devFeeRemoved {
-				if mergeSetBlockVersion >= 10 {
-					devFee = calcDevFeeQuantity(blockReward)
-				} else {
-					devFee = uint64(float64(constants.DevFee) / 100 * float64(blockReward))
-				}
-				blockReward -= devFee
-			}
-			if blockReward <= 0 {
-				droppedMergeSetBlocks = append(droppedMergeSetBlocks,
-					fmt.Sprintf("%s (whole reward consumed by the dev fee %d)", blockHash, devFee))
-				continue
-			}
-
-			// Create reward output
-			txOut := &externalapi.DomainTransactionOutput{
-				Value:           blockReward,
-				ScriptPublicKey: minerScript,
-			}
-			txOuts = append(txOuts, txOut)
-			if !devFeeRemoved {
-				devTx := &externalapi.DomainTransactionOutput{
-					Value:           devFee,
-					ScriptPublicKey: devFeeScriptPublicKey,
-				}
-				txOuts = append(txOuts, devTx)
-			}
-		}
-
-		if len(droppedMergeSetBlocks) > 0 {
-			log.Infof("Coinbase being built for %s pays nothing to %d of its %d merge set blocks: %s",
-				blockHash, len(droppedMergeSetBlocks), len(allMergeBlocks),
-				strings.Join(droppedMergeSetBlocks, ", "))
-		}
-
-		hasRedReward = len(ghostdagData.MergeSetReds()) > 0
 	}
 
-	subsidy, err := c.CalcBlockSubsidy(stagingArea, blockHash, ownBlockVersion)
+	if len(droppedMergeSetBlocks) > 0 {
+		log.Infof("Coinbase being built for %s pays nothing to %d of its %d merge set blocks: %s",
+			blockHash, len(droppedMergeSetBlocks), len(allMergeBlocks),
+			strings.Join(droppedMergeSetBlocks, ", "))
+	}
+
+	hasRedReward = len(reds) > 0
+
+	subsidy, err := c.CalcBlockSubsidy(stagingArea, blockHash)
 	if err != nil {
 		return nil, false, err
 	}
 
-	var entropy [lengthOfEntropy]byte
-	if ownBlockVersion >= coinbaseEntropyActivationVersion {
-		daaScore, err := c.daaBlocksStore.DAAScore(c.databaseContext, stagingArea, blockHash)
-		if err != nil {
-			return nil, false, err
-		}
-		timestamp, err := c.blockTimestamp(stagingArea, blockHash, candidateTimestamp)
-		if err != nil {
-			return nil, false, err
-		}
-		entropy = coinbaseEntropy(ghostdagData, daaScore, ownBlockVersion, timestamp)
-		log.Tracef("coinbaseEntropy computed for block %s: ownBlockVersion=%d "+
-			"(timestampEntropyActive=%t) daaScore=%d candidateTimestamp=%d resolvedTimestamp=%d "+
-			"entropy=%x", blockHash, ownBlockVersion, ownBlockVersion >= CoinbaseTimestampEntropyActivationVersion,
-			daaScore, candidateTimestamp, timestamp, entropy)
+	daaScore, err := c.daaBlocksStore.DAAScore(c.databaseContext, stagingArea, blockHash)
+	if err != nil {
+		return nil, false, err
 	}
+	timestamp, err := c.blockTimestamp(stagingArea, blockHash, candidateTimestamp)
+	if err != nil {
+		return nil, false, err
+	}
+	entropy := coinbaseEntropy(ghostdagData, daaScore, timestamp)
+	log.Tracef("coinbaseEntropy computed for block %s: daaScore=%d candidateTimestamp=%d resolvedTimestamp=%d "+
+		"entropy=%x", blockHash, daaScore, candidateTimestamp, timestamp, entropy)
 
-	payload, err := c.serializeCoinbasePayload(ghostdagData.BlueScore(), coinbaseData, subsidy, entropy, ownBlockVersion)
+	payload, err := c.serializeCoinbasePayload(ghostdagData.BlueScore(), coinbaseData, subsidy, entropy)
 	if err != nil {
 		return nil, false, err
 	}
@@ -342,61 +207,11 @@ func (c *coinbaseManager) ExpectedCoinbaseTransactionInternal(stagingArea *model
 	return domainTransaction, hasRedReward, nil
 }
 
-// devFeeRemoved follows the validator's activation decision (blockvalidator.hardForkActiveFor): the version of
-// the selected parent's DAA score, not the block's own version, which differs at an activation boundary.
-func (c *coinbaseManager) devFeeRemoved(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error) {
-	gate := c.hardForkGates.DevFeeRemovalBlockVersion
-	if gate == 0 || gate == ^uint16(0) || blockHash.Equal(c.genesisHash) {
-		return false, nil
-	}
-	selectedParentVersion, err := blockversion.OfSelectedParent(c.databaseContext, stagingArea,
-		c.ghostdagDataStore, c.daaBlocksStore, c.powScores, blockHash)
-	if err != nil {
-		return false, err
-	}
-	return dagconfig.HardForkActive(gate, selectedParentVersion), nil
-}
-
-// blockVersion returns blockHash's own header version. Used when parsing a coinbase
-// transaction that doesn't belong to the block currently being built/validated (e.g.
-// a merge-set block's coinbase, while computing another block's reward split), since
-// the ambient constants.GetBlockVersion() reflects that other, currently-processed
-// block instead.
-//
-// blockHash may have no stored header at all: model.VirtualBlockHash/VirtualGenesisBlockHash are
-// markers rather than real mined blocks, and a block still under construction (including a test
-// harness's temporary placeholder hash) hasn't had its header staged yet either. In every such
-// case blockHash necessarily *is* the block currently being built, so the ambient version is the
-// correct answer there - it's only wrong when blockHash names a real, already-mined block.
-func (c *coinbaseManager) blockVersion(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (uint16, error) {
-	header, err := c.blockHeaderStore.BlockHeader(c.databaseContext, stagingArea, blockHash)
-	if database.IsNotFoundError(err) {
-		// The block being built: its version is the one its DAA score gives, which is what the block builder writes
-		// into its header and what validation will check. The process-global version this used to return can be
-		// ahead of the chain (after IBD, or raised by a relayed header) and made the node build coinbases it rejects.
-		if len(c.powScores) > 0 {
-			daaScore, daaErr := c.daaBlocksStore.DAAScore(c.databaseContext, stagingArea, blockHash)
-			if daaErr == nil {
-				return constants.BlockVersionForDAAScore(c.powScores, daaScore), nil
-			}
-			if !database.IsNotFoundError(daaErr) {
-				return 0, daaErr
-			}
-		}
-		return constants.GetBlockVersion(), nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return header.Version(), nil
-}
-
-// blockTimestamp returns blockHash's own header timestamp (milliseconds), for folding into
-// coinbase entropy from CoinbaseTimestampEntropyActivationVersion onward. Mirrors blockVersion's
-// handling of a not-yet-built block: blockHash may have no stored header yet (model.VirtualBlockHash
-// during block building, or a test harness's temporary placeholder), in which case blockHash
-// necessarily *is* the block currently being built, and candidateTimestamp - the timestamp the
-// builder is about to commit to that block's own header - is the correct answer instead.
+// blockTimestamp returns blockHash's own header timestamp (milliseconds), for folding into coinbase
+// entropy. blockHash may have no stored header yet (model.VirtualBlockHash during block building, or
+// a test harness's temporary placeholder), in which case blockHash necessarily *is* the block
+// currently being built, and candidateTimestamp - the timestamp the builder is about to commit to
+// that block's own header - is the correct answer instead.
 func (c *coinbaseManager) blockTimestamp(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash, candidateTimestamp int64) (int64, error) {
 	header, err := c.blockHeaderStore.BlockHeader(c.databaseContext, stagingArea, blockHash)
 	if database.IsNotFoundError(err) {
@@ -406,193 +221,6 @@ func (c *coinbaseManager) blockTimestamp(stagingArea *model.StagingArea, blockHa
 		return 0, err
 	}
 	return header.TimeInMilliseconds(), nil
-}
-
-func (c *coinbaseManager) daaAddedBlocksSet(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (
-	hashset.HashSet, error,
-) {
-	daaAddedBlocks, err := c.daaBlocksStore.DAAAddedBlocks(c.databaseContext, stagingArea, blockHash)
-	if err != nil {
-		return nil, err
-	}
-
-	return hashset.NewFromSlice(daaAddedBlocks...), nil
-}
-
-// calcDevFeeQuantity returns floor(reward * DevFee / 100) in sompi.
-// Multiply-then-divide is exact and platform-independent. The overflow-safe
-// form is used so reward * DevFee cannot wrap uint64.
-func calcDevFeeQuantity(reward uint64) uint64 {
-	fee := uint64(constants.DevFee)
-	return (reward/100)*fee + (reward%100)*fee/100
-}
-
-// coinbaseOutputForBlueBlock calculates the output that should go into the coinbase transaction of blueBlock
-// If blueBlock gets no fee - returns nil for txOut
-func (c *coinbaseManager) coinbaseOutputForBlueBlockV2(stagingArea *model.StagingArea,
-	blueBlock *externalapi.DomainHash, blockAcceptanceData *externalapi.BlockAcceptanceData,
-	mergingBlockDAAAddedBlocksSet hashset.HashSet,
-) (*externalapi.DomainTransactionOutput, *externalapi.DomainTransactionOutput, bool, error) {
-	blockReward, err := c.calcMergedBlockReward(stagingArea, blueBlock, blockAcceptanceData, mergingBlockDAAAddedBlocksSet, false)
-	if err != nil {
-		return nil, nil, false, err
-	}
-
-	devFeeDecodedAddress, err := util.DecodeAddress(constants.DevFeeAddress, util.Bech32PrefixHoosat)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	devFeeScriptPublicKey, err := txscript.PayToAddrScript(devFeeDecodedAddress)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	blueBlockVersion, err := c.blockVersion(stagingArea, blueBlock)
-	if err != nil {
-		return nil, nil, false, err
-	}
-
-	// Integer-only split so every node computes the same sompi amounts.
-	// floor(blockReward * DevFee / 100); leftover sompi stay with the miner.
-	var devFeeQuantity uint64
-	if blueBlockVersion >= 10 {
-		devFeeQuantity = calcDevFeeQuantity(blockReward)
-	} else {
-		devFeeQuantity = uint64(float64(constants.DevFee) / 100 * float64(blockReward))
-	}
-	blockReward -= devFeeQuantity
-	if blockReward <= 0 {
-		return nil, nil, false, nil
-	}
-
-	// the ScriptPublicKey for the coinbase is parsed from the coinbase payload
-	// For each blue block, extract the miner's address from that block's coinbase transaction
-	if len(blockAcceptanceData.TransactionAcceptanceData) == 0 || blockAcceptanceData.TransactionAcceptanceData[0].Transaction == nil {
-		log.Warnf("coinbaseOutputForBlueBlockV2: no coinbase transaction found in acceptance data for block %s", blueBlock)
-		return nil, nil, false, nil
-	}
-	_, coinbaseData, _, err := c.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(
-		blockAcceptanceData.TransactionAcceptanceData[0].Transaction, blueBlockVersion)
-	if err != nil {
-		return nil, nil, false, err
-	}
-
-	log.Tracef("coinbaseOutputForBlueBlockV2: blue block %s, reward=%d, miner script=%s", blueBlock, blockReward, coinbaseData.ScriptPublicKey.String())
-
-	txOut := &externalapi.DomainTransactionOutput{
-		Value:           blockReward,
-		ScriptPublicKey: coinbaseData.ScriptPublicKey,
-	}
-
-	devTx := &externalapi.DomainTransactionOutput{
-		Value:           devFeeQuantity,
-		ScriptPublicKey: devFeeScriptPublicKey,
-	}
-
-	return txOut, devTx, true, nil
-}
-
-func (c *coinbaseManager) coinbaseOutputForBlueBlockV1(stagingArea *model.StagingArea,
-	blueBlock *externalapi.DomainHash, blockAcceptanceData *externalapi.BlockAcceptanceData,
-	mergingBlockDAAAddedBlocksSet hashset.HashSet,
-) (*externalapi.DomainTransactionOutput, bool, error) {
-	blockReward, err := c.calcMergedBlockReward(stagingArea, blueBlock, blockAcceptanceData, mergingBlockDAAAddedBlocksSet, false)
-	if err != nil {
-		return nil, false, err
-	}
-
-	if blockReward <= 0 {
-		return nil, false, nil
-	}
-
-	// the ScriptPublicKey for the coinbase is parsed from the coinbase payload
-	blueBlockVersion, err := c.blockVersion(stagingArea, blueBlock)
-	if err != nil {
-		return nil, false, err
-	}
-	_, coinbaseData, _, err := c.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(
-		blockAcceptanceData.TransactionAcceptanceData[0].Transaction, blueBlockVersion)
-	if err != nil {
-		return nil, false, err
-	}
-
-	txOut := &externalapi.DomainTransactionOutput{
-		Value:           blockReward,
-		ScriptPublicKey: coinbaseData.ScriptPublicKey,
-	}
-
-	return txOut, true, nil
-}
-
-func (c *coinbaseManager) coinbaseOutputForRewardFromRedBlocksV2(stagingArea *model.StagingArea,
-	ghostdagData *externalapi.BlockGHOSTDAGData, acceptanceData externalapi.AcceptanceData, daaAddedBlocksSet hashset.HashSet,
-	coinbaseData *externalapi.DomainCoinbaseData,
-) (*externalapi.DomainTransactionOutput, *externalapi.DomainTransactionOutput, bool, error) {
-	acceptanceDataMap := acceptanceDataFromArrayToMap(acceptanceData)
-	totalReward := uint64(0)
-	for _, red := range ghostdagData.MergeSetReds() {
-		if acceptanceDataMap[*red] == nil {
-			continue
-		}
-		reward, err := c.calcMergedBlockReward(stagingArea, red, acceptanceDataMap[*red], daaAddedBlocksSet, false)
-		if err != nil {
-			return nil, nil, false, err
-		}
-		totalReward += reward
-	}
-
-	devFeeDecodedAddress, err := util.DecodeAddress(constants.DevFeeAddress, util.Bech32PrefixHoosat)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	devFeeScriptPublicKey, err := txscript.PayToAddrScript(devFeeDecodedAddress)
-	if err != nil {
-		return nil, nil, false, err
-	}
-	devFeeQuantity := uint64(float64(constants.DevFee) / 100 * float64(totalReward))
-	totalReward -= devFeeQuantity
-	if totalReward <= 0 {
-		return nil, nil, false, nil
-	}
-
-	txOut := &externalapi.DomainTransactionOutput{
-		Value:           totalReward,
-		ScriptPublicKey: coinbaseData.ScriptPublicKey,
-	}
-
-	devTx := &externalapi.DomainTransactionOutput{
-		Value:           devFeeQuantity,
-		ScriptPublicKey: devFeeScriptPublicKey,
-	}
-
-	return txOut, devTx, true, nil
-}
-
-func (c *coinbaseManager) coinbaseOutputForRewardFromRedBlocksV1(stagingArea *model.StagingArea,
-	ghostdagData *externalapi.BlockGHOSTDAGData, acceptanceData externalapi.AcceptanceData, daaAddedBlocksSet hashset.HashSet,
-	coinbaseData *externalapi.DomainCoinbaseData,
-) (*externalapi.DomainTransactionOutput, bool, error) {
-	acceptanceDataMap := acceptanceDataFromArrayToMap(acceptanceData)
-	totalReward := uint64(0)
-	for _, red := range ghostdagData.MergeSetReds() {
-		if acceptanceDataMap[*red] == nil {
-			continue
-		}
-		reward, err := c.calcMergedBlockReward(stagingArea, red, acceptanceDataMap[*red], daaAddedBlocksSet, false)
-		if err != nil {
-			return nil, false, err
-		}
-		totalReward += reward
-	}
-	if totalReward <= 0 {
-		return nil, false, nil
-	}
-
-	txOut := &externalapi.DomainTransactionOutput{
-		Value:           totalReward,
-		ScriptPublicKey: coinbaseData.ScriptPublicKey,
-	}
-
-	return txOut, true, nil
 }
 
 func acceptanceDataFromArrayToMap(acceptanceData externalapi.AcceptanceData) map[externalapi.DomainHash]*externalapi.BlockAcceptanceData {
@@ -607,7 +235,7 @@ func acceptanceDataFromArrayToMap(acceptanceData externalapi.AcceptanceData) map
 // should have. This is mainly used for determining how much the coinbase for
 // newly generated blocks awards as well as validating the coinbase for blocks
 // has the expected value.
-func (c *coinbaseManager) CalcBlockSubsidy(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash, blockVersion uint16) (uint64, error) {
+func (c *coinbaseManager) CalcBlockSubsidy(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (uint64, error) {
 	if blockHash.Equal(c.genesisHash) {
 		return c.subsidyGenesisReward, nil
 	}
@@ -618,76 +246,40 @@ func (c *coinbaseManager) CalcBlockSubsidy(stagingArea *model.StagingArea, block
 	if blockDaaScore < c.deflationaryPhaseDaaScore {
 		return c.preDeflationaryPhaseBaseSubsidy, nil
 	}
-
-	blockSubsidy := c.calcDeflationaryPeriodBlockSubsidy(blockDaaScore, blockVersion)
-	return blockSubsidy, nil
+	return deflationaryPeriodBlockSubsidy(c.targetTimePerBlock, c.deflationaryPhaseDaaScore, blockDaaScore), nil
 }
 
 // BlockSubsidy is the coinbase subsidy a block at the given DAA score pays, as a pure function of
 // the network parameters. It is the same calculation CalcBlockSubsidy performs, without needing a
 // consensus instance or a database, so tools can compute expected emission over a range of DAA
 // scores rather than reimplementing the schedule and drifting from it.
-//
-// blockVersion matters: the per-year figures in subsidyByDeflationaryYearTable are per SECOND, and
-// are scaled by that version's target time per block. A version targeting 200ms therefore pays a
-// fifth of what a version targeting one second pays, for the same emission rate.
-func BlockSubsidy(params *dagconfig.Params, blockDAAScore uint64, blockVersion uint16) uint64 {
+func BlockSubsidy(params *dagconfig.Params, blockDAAScore uint64) uint64 {
 	if blockDAAScore < params.DeflationaryPhaseDaaScore {
 		return params.PreDeflationaryPhaseBaseSubsidy
 	}
-	return deflationaryPeriodBlockSubsidy(params.TargetTimePerBlock, params.DeflationaryPhaseDaaScore,
-		blockDAAScore, blockVersion)
+	return deflationaryPeriodBlockSubsidy(params.TargetTimePerBlock, params.DeflationaryPhaseDaaScore, blockDAAScore)
 }
 
-func (c *coinbaseManager) calcDeflationaryPeriodBlockSubsidy(blockDaaScore uint64, blockVersion uint16) uint64 {
-	return deflationaryPeriodBlockSubsidy(c.targetTimePerBlock, c.deflationaryPhaseDaaScore,
-		blockDaaScore, blockVersion)
-}
+// secondsPerYear is a year of 365.25 days.
+const secondsPerYear = 31_557_600
 
-func deflationaryPeriodBlockSubsidy(targetTimePerBlock []time.Duration, deflationaryPhaseDaaScore uint64,
-	blockDaaScore uint64, blockVersion uint16,
+// deflationaryPeriodBlockSubsidy returns the subsidy of a block in the deflationary phase. The year
+// is counted in blocks from the start of the phase, and subsidyByDeflationaryYearTable gives the
+// emission per second, scaled here to one block's share. Integer arithmetic only, so every platform
+// pays the same amount.
+func deflationaryPeriodBlockSubsidy(targetTimePerBlock time.Duration, deflationaryPhaseDaaScore uint64,
+	blockDaaScore uint64,
 ) uint64 {
-	// We define a year as 365.25 days and a month as 365.25 / 12 = 30.4375
-	// secondsPerMonth = 30.4375 * 24 * 60 * 60 = 2629800
-	// blocksPerYear = 2629800 * 12 / 0.20s (5BPS) = 157788000
-	blocksPerYear := uint64(31557600 / targetTimePerBlock[blockVersion-1].Seconds())
-	// var blocksPerYear = uint64(31557600)
-	// Note that this calculation implicitly assumes that block per second = 1 (by assuming daa score diff is in second units).
-	var yearsSinceDeflationStarted uint64
-	// First year on 1 BPS
-	if blockDaaScore >= 31557600 {
-		yearsSinceDeflationStarted = 1
-		blockDaaScore -= 31557600
-	}
-	// Second year partly on 1 BPS, lets bloat the blockDaaScore calculation for those blocks to 5 BPS
-	nocturneHfScore := uint64(43334184 - 31557600)
-	if blockDaaScore >= nocturneHfScore {
-		blockDaaScore += nocturneHfScore * 4
-	}
-
-	yearsSinceDeflationStarted += (blockDaaScore - deflationaryPhaseDaaScore) / blocksPerYear
-
-	// Return the pre-calculated value from subsidy-per-month table
-	return deflationaryPeriodBlockSubsidyFromTable(yearsSinceDeflationStarted, targetTimePerBlock, blockVersion)
+	blocksPerYear := uint64(secondsPerYear * time.Second / targetTimePerBlock)
+	year := (blockDaaScore - deflationaryPhaseDaaScore) / blocksPerYear
+	return deflationaryPeriodBlockSubsidyFromTable(year, targetTimePerBlock)
 }
 
-func (c *coinbaseManager) getDeflationaryPeriodBlockSubsidyFromTable(year uint64, blockVersion uint16) uint64 {
-	return deflationaryPeriodBlockSubsidyFromTable(year, c.targetTimePerBlock, blockVersion)
-}
-
-func deflationaryPeriodBlockSubsidyFromTable(year uint64, targetTimePerBlock []time.Duration,
-	blockVersion uint16,
-) uint64 {
+func deflationaryPeriodBlockSubsidyFromTable(year uint64, targetTimePerBlock time.Duration) uint64 {
 	if year >= uint64(len(subsidyByDeflationaryYearTable)) {
-		maxIdx := len(subsidyByDeflationaryYearTable) - 1
-		if maxIdx < 0 {
-			panic("subsidyByDeflationaryYearTable is empty")
-		}
-		// maxIdx is always >= 0, and len() returns int, which is always representable as uint64 on 64-bit platforms
-		// Defensive: check only for negative (already checked), so this branch is unreachable
-		year = uint64(maxIdx)
+		year = uint64(len(subsidyByDeflationaryYearTable) - 1)
 	}
-	return uint64(float64(subsidyByDeflationaryYearTable[year]) * targetTimePerBlock[blockVersion-1].Seconds())
+	return subsidyByDeflationaryYearTable[year] * uint64(targetTimePerBlock) / uint64(time.Second)
 }
 
 /*
@@ -740,32 +332,15 @@ func acceptedFee(txAcceptance *externalapi.TransactionAcceptanceData) uint64 {
 	return totalIn - totalOut
 }
 
-// calcMergedBlockReward computes the subsidy+fees a merge set block earns for being merged.
-//
-// payRegardlessOfDAAWindow=false reproduces the historical behavior exactly (needed to validate
-// already-mined blocks under the rules they were mined with): reward is 0 unless blockHash is also
-// in mergingBlockDAAAddedBlocksSet - the subset of the merging block's own merge set that happened to
-// land inside the (size-bounded, blue-work-ranked) difficulty-adjustment window sample. That window
-// exists to pick a representative sample for difficulty adjustment, not to track which merge set
-// blocks are "real" - a fully valid, accepted merge set member (blue or red) can lose that sampling
-// cutoff for having lower blue work than whatever already filled the window, and before HTN-216 it
-// then received no reward at all, silently, for no reason connected to whether it was legitimately
-// merged. Measured on a live mainnet node: 27,982 of 27,985 coinbases built over 12 hours dropped at
-// least one merge set block this way, one instance dropping 140 of 163.
-//
-// payRegardlessOfDAAWindow=true (only from mergeSetRewardIgnoresDAAWindowVersion onward) removes that
-// condition: every merge set block with valid acceptance data earns its reward, unconditionally.
+// calcMergedBlockReward computes the subsidy+fees a merge set block earns for being merged. Every
+// merge set block with acceptance data earns it, whether or not it landed in the merging block's
+// difficulty-adjustment window (HTN-216).
 func (c *coinbaseManager) calcMergedBlockReward(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
-	blockAcceptanceData *externalapi.BlockAcceptanceData, mergingBlockDAAAddedBlocksSet hashset.HashSet,
-	payRegardlessOfDAAWindow bool,
+	blockAcceptanceData *externalapi.BlockAcceptanceData,
 ) (uint64, error) {
 	if !blockHash.Equal(blockAcceptanceData.BlockHash) {
 		return 0, errors.Errorf("blockAcceptanceData.BlockHash is expected to be %s but got %s",
 			blockHash, blockAcceptanceData.BlockHash)
-	}
-
-	if !payRegardlessOfDAAWindow && !mergingBlockDAAAddedBlocksSet.Contains(blockHash) {
-		return 0, nil
 	}
 
 	totalFees := uint64(0)
@@ -778,8 +353,7 @@ func (c *coinbaseManager) calcMergedBlockReward(stagingArea *model.StagingArea, 
 		return 0, err
 	}
 
-	_, _, subsidy, err := c.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(
-		block.Transactions[transactionhelper.CoinbaseTransactionIndex], block.Header.Version())
+	_, _, subsidy, err := c.extractCoinbaseOf(blockHash, block.Transactions[transactionhelper.CoinbaseTransactionIndex])
 	if err != nil {
 		return 0, err
 	}
@@ -798,7 +372,7 @@ func New(
 	deflationaryPhaseDaaScore uint64,
 	deflationaryPhaseBaseSubsidy uint64,
 	defaultdeflationaryPhaseCurveFactor float64,
-	targetTimePerBlock []time.Duration,
+	targetTimePerBlock time.Duration,
 	dagTraversalManager model.DAGTraversalManager,
 	ghostdagDataStore model.GHOSTDAGDataStore,
 	acceptanceDataStore model.AcceptanceDataStore,
@@ -806,8 +380,6 @@ func New(
 	blockStore model.BlockStore,
 	pruningStore model.PruningStore,
 	blockHeaderStore model.BlockHeaderStore,
-	powScores []uint64,
-	hardForkGates *dagconfig.HardForkGates,
 ) model.CoinbaseManager {
 	return &coinbaseManager{
 		databaseContext: databaseContext,
@@ -828,7 +400,5 @@ func New(
 		blockStore:          blockStore,
 		pruningStore:        pruningStore,
 		blockHeaderStore:    blockHeaderStore,
-		powScores:           powScores,
-		hardForkGates:       hardForkGates,
 	}
 }

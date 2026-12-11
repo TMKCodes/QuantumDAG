@@ -215,7 +215,9 @@ type Flags struct {
 	MinHeadersPerSecond    int           `long:"min-headers-per-second" description:"Minimum headers per second required from IBD peer before disconnecting"`
 	MinBlocksPerSecond     int           `long:"min-blocks-per-second" description:"Minimum blocks per second required from IBD peer before disconnecting"`
 
-	UseHoohashCLibrary bool `long:"use-hoohash-c-library" description:"Use the hoohash C library for calculating ProofOfWorkValue for block versions >= 5"`
+	// UseHoohashCLibrary is ignored. It selected a C implementation of HoohashV1.1.0, which is no
+	// longer a proof-of-work algorithm; it is still accepted so that config files setting it parse.
+	UseHoohashCLibrary bool `long:"use-hoohash-c-library" hidden:"true" description:"Ignored: HoohashV2 is computed in Go on every platform"`
 
 	PastMedianTimeValidationTolerance int `long:"past-median-time-validation-tolerance" description:"Tolerance in milliseconds for past median time validation" default:"2000"`
 
@@ -315,7 +317,6 @@ func defaultFlags() *Flags {
 		MinBlocksPerSecond:                defaultMinBlocksPerSecond,
 		UTXODefaultMaxLimit:               defaultUTXODefaultMaxLimit,
 		DisallowLoopbackP2PConnections:    false,
-		UseHoohashCLibrary:                runtime.GOOS == "linux" && runtime.GOARCH == "arm64",
 		PastMedianTimeValidationTolerance: 2000,
 		AutoUpdateEnabled:                 false,
 		AutoUpdateCheckInterval:           24 * time.Hour,
@@ -879,6 +880,9 @@ func LoadConfig() (*Config, error) {
 	// options. Note this should go directly before the return.
 	if configFileError != nil {
 		log.Warnf("%s", configFileError)
+	}
+	if cfg.UseHoohashCLibrary {
+		log.Warnf("--use-hoohash-c-library is ignored: HoohashV2 is computed in Go on every platform")
 	}
 	return cfg, nil
 }

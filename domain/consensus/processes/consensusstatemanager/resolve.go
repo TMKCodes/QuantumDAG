@@ -42,28 +42,6 @@ func (csm *consensusStateManager) resolveCandidateTips(stagingArea *model.Stagin
 	return csm.dropTipsInPastOfOtherTips(stagingArea, candidates)
 }
 
-func (csm *consensusStateManager) tipsInDecreasingGHOSTDAGParentSelectionOrder(stagingArea *model.StagingArea) ([]*externalapi.DomainHash, error) {
-	tips, err := csm.resolveCandidateTips(stagingArea)
-	if err != nil {
-		return nil, err
-	}
-
-	var sortErr error
-	sort.Slice(tips, func(i, j int) bool {
-		selectedParent, err := csm.ghostdagManager.ChooseSelectedParent(stagingArea, tips[i], tips[j])
-		if err != nil {
-			sortErr = err
-			return false
-		}
-
-		return selectedParent.Equal(tips[i])
-	})
-	if sortErr != nil {
-		return nil, sortErr
-	}
-	return tips, nil
-}
-
 func (csm *consensusStateManager) tipsInDecreasingDAGKnightOrder(stagingArea *model.StagingArea) ([]*externalapi.DomainHash, error) {
 	tips, err := csm.resolveCandidateTips(stagingArea)
 	if err != nil {
@@ -401,30 +379,14 @@ func (csm *consensusStateManager) orderedCandidateTips(stagingArea *model.Stagin
 	return tips, nil
 }
 
-// candidateTipsForResolve returns the candidate tips ResolveVirtual walks. From block version 6 they are returned
-// unordered with needsDAGKnightOrder set: they are ordered by DAGKnight's OrderDAG over the sub-DAG between them and
-// their latest common chain ancestor, which is expensive, so ResolveVirtual orders them only when the order can change
-// its choice. Below version 6 they are returned in GHOSTDAG parent-selection order.
+// candidateTipsForResolve returns the candidate tips ResolveVirtual walks. They are returned unordered with
+// needsDAGKnightOrder set: they are ordered by DAGKnight's OrderDAG over the sub-DAG between them and their latest
+// common chain ancestor, which is expensive, so ResolveVirtual orders them only when the order can change its choice.
 func (csm *consensusStateManager) candidateTipsForResolve(stagingArea *model.StagingArea) (
 	tips []*externalapi.DomainHash, needsDAGKnightOrder bool, err error,
 ) {
-	virtualVersion := constants.GetBlockVersion()
-	virtualGHOSTDAGData, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, model.VirtualBlockHash, false)
-	if err != nil && !database.IsNotFoundError(err) {
-		return nil, false, err
-	}
-	if err == nil {
-		virtualVersion, err = csm.versionOfChildOf(stagingArea, virtualGHOSTDAGData.SelectedParent())
-		if err != nil {
-			return nil, false, err
-		}
-	}
-	if virtualVersion >= 6 {
-		tips, err = csm.resolveCandidateTips(stagingArea)
-		return tips, true, err
-	}
-	tips, err = csm.tipsInDecreasingGHOSTDAGParentSelectionOrder(stagingArea)
-	return tips, false, err
+	tips, err = csm.resolveCandidateTips(stagingArea)
+	return tips, true, err
 }
 
 // tipStatusIfUsable checks finality (using knownFinalityViolatingTips) and returns the tip's

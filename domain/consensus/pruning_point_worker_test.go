@@ -8,7 +8,6 @@ import (
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
 	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
@@ -65,7 +64,6 @@ func (tx *pp42WriteTx) Delete(k *database.Key) error { tx.db.pause(k); return tx
 
 func TestPP42DestinationWriteAllowsForeground(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		defer constants.ForceSetBlockVersion(1)
 		cfg.DisableDifficultyAdjustment = true
 		t.Setenv("HTND_TEST_MODE", "0")
 		t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")

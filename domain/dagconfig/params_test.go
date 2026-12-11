@@ -6,12 +6,10 @@ package dagconfig
 
 import (
 	"math"
-	"strconv"
 	"testing"
 	"time"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 )
 
 func TestNewHashFromStr(t *testing.T) {
@@ -183,161 +181,22 @@ func TestCalculateK(t *testing.T) {
 	}
 }
 
-func TestFinalityDepth(t *testing.T) {
-	blockVersion := 5
-	finalityDuration := 14400 * time.Second
-	targetTimePerBlock := 250 * time.Millisecond
-	var finalityDepth uint64
-	if blockVersion < 5 {
-		parsedFinalityDepth, err := strconv.ParseUint(strconv.FormatInt(int64(finalityDuration/targetTimePerBlock), 10), 10, 64)
-		if err != nil {
-			t.Fatalf("failed converting finality depth: %v", err)
-		}
-		finalityDepth = parsedFinalityDepth
-	} else {
-		finalityDepth = uint64(finalityDuration.Seconds() / targetTimePerBlock.Seconds())
+// TestTenBPSDepths pins mainnet's 10 BPS parameters: finality is a fixed 3 hours of blocks, and the
+// pruning depth follows from it, K and the merge set size limit.
+func TestTenBPSDepths(t *testing.T) {
+	params := &MainnetParams
+	if params.TargetTimePerBlock != 100*time.Millisecond {
+		t.Fatalf("TargetTimePerBlock = %s, want 100ms", params.TargetTimePerBlock)
 	}
-	t.Logf("FinalityDepth %d", finalityDepth)
-}
-
-// PruningDepth returns the pruning duration represented in blocks
-func TestPruningDepth(t *testing.T) {
-	blockVersion := 5
-	var finalityDepth uint64 = 57600
-	var PruningMultiplier uint64 = 3
-	var K uint64 = 40
-	MergeSetSizeLimit := 10 * K
-	var pruningDepth uint64
-	if blockVersion < 5 {
-		pruningDepth = 2*finalityDepth + 4*MergeSetSizeLimit*uint64(K) + 2*uint64(K) + 2
-	} else {
-		pruningDepth = 2*finalityDepth*PruningMultiplier + 4*MergeSetSizeLimit*uint64(K) + 2*uint64(K) + 2
+	if got, want := params.FinalityDepth(), uint64(3*60*60*10); got != want {
+		t.Fatalf("FinalityDepth = %d, want %d", got, want)
 	}
-	t.Logf("PruningDepth %d", pruningDepth)
-}
-
-// TestPerVersionTablesAreClampedPastTheirEnd pins the HTN-217/HTN-226 hazard: the block version is a
-// process-global one-way ratchet with no relation to the length of any of these tables, so reading
-// one with a raw [version-1] index panics the moment a hard fork takes the version past the table's
-// last entry. Every accessor here must clamp to the final entry instead, for any version, including
-// versions far beyond what any current network defines.
-func TestPerVersionTablesAreClampedPastTheirEnd(t *testing.T) {
-	for _, params := range []*Params{&MainnetParams, &TestnetParams, &SimnetParams, &DevnetParams} {
-		for _, blockVersion := range []uint16{0, 1, 5, 10, 11, 255, math.MaxUint16} {
-			index := blockVersionIndexForSlice(len(params.K), blockVersion)
-			if index < 0 || index >= len(params.K) {
-				t.Fatalf("%s: K index %d for block version %d is outside the table (len %d)",
-					params.Name, index, blockVersion, len(params.K))
-			}
-		}
-
-		// The exported accessors read the process-global version, which cannot be moved backwards
-		// from a test, so they are exercised at whatever it currently is - enough to catch an
-		// accessor that indexes without clamping at all.
-		if got := params.KForCurrentVersion(); got != params.K[blockVersionIndexForSlice(len(params.K), 1)] &&
-			len(params.K) == 1 {
-			t.Fatalf("%s: KForCurrentVersion returned %d for a single-entry table", params.Name, got)
-		}
-		_ = params.MaxBlockMassForCurrentVersion()
-		_ = params.DifficultyAdjustmentWindowSizeForCurrentVersion()
-		_ = params.TargetTimePerBlockForCurrentVersion()
+	k := uint64(params.K)
+	want := 2*params.FinalityDepth()*params.PruningMultiplier + 4*params.MergeSetSizeLimit*k + 2*k + 2
+	if got := params.PruningDepth(); got != want {
+		t.Fatalf("PruningDepth = %d, want %d", got, want)
 	}
-}
-
-// TestPerVersionTablesCoverEveryActivatedVersion pins the other half: POWScores defines one more
-// version than it has entries (version 1 is pre-activation), and every per-version table has to be
-// extended in lockstep, or a node reaching the new version silently reuses the previous version's
-// parameter instead of the one the fork intended.
-func TestPerVersionTablesCoverEveryActivatedVersion(t *testing.T) {
-	for _, params := range []*Params{&MainnetParams, &TestnetParams} {
-		highestVersion := len(params.POWScores) + 1
-		tables := map[string]int{
-			"K":                              len(params.K),
-			"TargetTimePerBlock":             len(params.TargetTimePerBlock),
-			"FinalityDuration":               len(params.FinalityDuration),
-			"DifficultyAdjustmentWindowSize": len(params.DifficultyAdjustmentWindowSize),
-			"PruningMultiplier":              len(params.PruningMultiplier),
-			"MaxBlockMass":                   len(params.MaxBlockMass),
-			"MaxBlockParents":                len(params.MaxBlockParents),
-			"MergeDepth":                     len(params.MergeDepth),
-		}
-		for name, length := range tables {
-			if length < highestVersion {
-				t.Errorf("%s: %s has %d entries but POWScores activates block versions up to %d - "+
-					"a node on version %d would reuse entry %d instead of its own",
-					params.Name, name, length, highestVersion, highestVersion, length-1)
-			}
-		}
-	}
-}
-
-// TestForceSetBlockVersionPastEveryTableClampsRatherThanPanics drives the process-global block
-// version past the end of every per-version table and then calls each accessor that reads it.
-//
-// This is the case HTN-217 was actually about. Two call sites (consensus factory.go's dagStores and
-// the mempool's DefaultConfig) used to index a per-version table with constants.GetBlockVersion()-1
-// and no bounds check at all, so the first node whose ambient version reached one past the table
-// end died with an index-out-of-range rather than reusing the last entry. HTN-216's table extension
-// only avoided that for one activation; without a clamp it recurs at every future fork.
-//
-// len(POWScores)+1 is the highest version a network can currently reach (version 1 is
-// pre-activation), so +2 is deliberately one beyond even that: a clamp has to hold for a version
-// that no activation table describes, which is exactly the state a node is in between shipping the
-// gate and shipping the activation score.
-//
-// TestPerVersionTablesAreClampedPastTheirEnd covers blockVersionIndexForSlice directly; this covers
-// the exported accessors at a global the other test cannot reach, since it deliberately never moves
-// the global itself.
-func TestForceSetBlockVersionPastEveryTableClampsRatherThanPanics(t *testing.T) {
-	previousVersion := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previousVersion)) })
-
-	for _, params := range []*Params{&MainnetParams, &TestnetParams, &SimnetParams, &DevnetParams} {
-		// One past the longest per-version table, and never below len(POWScores)+2. Both bounds are
-		// needed: on mainnet POWScores is the longest thing here, but on simnet the parameter
-		// tables are far longer than POWScores, so len(POWScores)+2 there is an ordinary in-range
-		// index and would assert nothing about clamping at all.
-		beyondEveryTable := len(params.POWScores) + 2
-		for _, length := range []int{
-			len(params.K), len(params.TargetTimePerBlock), len(params.FinalityDuration),
-			len(params.DifficultyAdjustmentWindowSize), len(params.PruningMultiplier),
-			len(params.MaxBlockMass), len(params.MaxBlockParents), len(params.MergeDepth),
-		} {
-			if length+1 > beyondEveryTable {
-				beyondEveryTable = length + 1
-			}
-		}
-		constants.ForceSetBlockVersion(uint(beyondEveryTable))
-
-		// A panic in any of these is the failure this test exists to catch, so they are simply
-		// called. FinalityDepth and PruningDepth are included because they read the global through
-		// their own path rather than through a *ForCurrentVersion helper.
-		_ = params.TargetTimePerBlockForCurrentVersion()
-		_ = params.DifficultyAdjustmentWindowSizeForCurrentVersion()
-		_ = params.MaxBlockMassForCurrentVersion()
-		_ = params.FinalityDepth()
-		_ = params.PruningDepth()
-
-		// Clamping specifically means "reuse the last entry", not "return some other entry" and not
-		// "return a zero value" - a silent zero here would be a consensus parameter of 0.
-		if got, want := params.KForCurrentVersion(), params.K[len(params.K)-1]; got != want {
-			t.Errorf("%s: KForCurrentVersion at block version %d returned %d, want the last table "+
-				"entry %d - the clamp did not reuse the final entry",
-				params.Name, beyondEveryTable, got, want)
-		}
-		if got, want := params.MaxBlockMassForCurrentVersion(), params.MaxBlockMass[len(params.MaxBlockMass)-1]; got != want {
-			t.Errorf("%s: MaxBlockMassForCurrentVersion at block version %d returned %d, want the "+
-				"last table entry %d", params.Name, beyondEveryTable, got, want)
-		}
-		if got, want := params.TargetTimePerBlockForCurrentVersion(),
-			params.TargetTimePerBlock[len(params.TargetTimePerBlock)-1]; got != want {
-			t.Errorf("%s: TargetTimePerBlockForCurrentVersion at block version %d returned %s, want "+
-				"the last table entry %s", params.Name, beyondEveryTable, got, want)
-		}
-		if got, want := params.DifficultyAdjustmentWindowSizeForCurrentVersion(),
-			params.DifficultyAdjustmentWindowSize[len(params.DifficultyAdjustmentWindowSize)-1]; got != want {
-			t.Errorf("%s: DifficultyAdjustmentWindowSizeForCurrentVersion at block version %d "+
-				"returned %d, want the last table entry %d", params.Name, beyondEveryTable, got, want)
-		}
+	if got := params.PruningDepth(); got != 472162 {
+		t.Fatalf("PruningDepth = %d, want 472162", got)
 	}
 }

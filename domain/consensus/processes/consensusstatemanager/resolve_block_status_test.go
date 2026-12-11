@@ -4,7 +4,6 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
 
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
@@ -23,9 +22,7 @@ func TestDoubleSpends(t *testing.T) {
 		stagingArea := model.NewStagingArea()
 
 		consensusConfig.BlockCoinbaseMaturity = 0
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 1
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 1
 
 		factory := consensus.NewFactory()
 
@@ -175,7 +172,7 @@ func TestDoubleSpends(t *testing.T) {
 
 // 		consensusConfig.BlockCoinbaseMaturity = 0
 // 		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-// 			consensusConfig.DifficultyAdjustmentWindowSize[i] = 1
+// 			consensusConfig.DifficultyAdjustmentWindowSize = 1
 // 		}
 
 // 		factory := consensus.NewFactory()
@@ -269,9 +266,7 @@ func TestTransactionAcceptance(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		stagingArea := model.NewStagingArea()
 		consensusConfig.BlockCoinbaseMaturity = 0
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 1
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 1
 		factory := consensus.NewFactory()
 		testConsensus, teardown, err := factory.NewTestConsensus(consensusConfig, "TestTransactionAcceptance")
 		if err != nil {
@@ -303,7 +298,7 @@ func TestTransactionAcceptance(t *testing.T) {
 		// Add a chain of K blocks above blockC so we'll
 		// be able to mine a red block on top of it.
 		chainTipHash := blockHashC
-		for i := externalapi.KType(0); i < consensusConfig.K[constants.GetBlockVersion()-1]; i++ {
+		for i := externalapi.KType(0); i < consensusConfig.K; i++ {
 			var err error
 			chainTipHash, _, err = testConsensus.AddBlock([]*externalapi.DomainHash{chainTipHash}, nil, nil)
 			if err != nil {
@@ -503,7 +498,7 @@ func TestResolveBlockStatusSanity(t *testing.T) {
 			t.Fatalf("genesis is unexpectedly non-valid. Its status is: %s", genesisStatus)
 		}
 
-		chainLength := int(consensusConfig.K[constants.GetBlockVersion()-1]) + 1
+		chainLength := int(consensusConfig.K) + 1
 
 		// Add a chain of blocks over the genesis and make sure all their
 		// statuses are valid

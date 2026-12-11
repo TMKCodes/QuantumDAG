@@ -105,7 +105,7 @@ func New(
 }
 
 func (bpb *blockParentBuilder) BuildParents(stagingArea *model.StagingArea,
-	daaScore uint64, directParentHashes []*externalapi.DomainHash, newBlockParents bool,
+	daaScore uint64, directParentHashes []*externalapi.DomainHash,
 ) ([]externalapi.BlockLevelParents, error) {
 	_ = daaScore
 

@@ -51,9 +51,7 @@ func TestBlockValidator_ValidateBodyInIsolation(t *testing.T) {
 func TestChainedTransactions(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		consensusConfig.BlockCoinbaseMaturity = 0
-		for i := range consensusConfig.DifficultyAdjustmentWindowSize {
-			consensusConfig.DifficultyAdjustmentWindowSize[i] = 1
-		}
+		consensusConfig.DifficultyAdjustmentWindowSize = 1
 
 		factory := consensus.NewFactory()
 
@@ -1326,7 +1324,7 @@ func initBlockWithFirstTransactionDifferentThanCoinbase(consensusConfig *consens
 
 	return &externalapi.DomainBlock{
 		Header: blockheader.NewImmutableBlockHeader(
-			constants.GetBlockVersion(),
+			constants.BlockVersion,
 			[]externalapi.BlockLevelParents{[]*externalapi.DomainHash{consensusConfig.GenesisHash}},
 			merkle.CalculateHashMerkleRoot([]*externalapi.DomainTransaction{tx}),
 			&externalapi.DomainHash{},
@@ -1349,5 +1347,26 @@ func initBlockWithFirstTransactionDifferentThanCoinbase(consensusConfig *consens
 				0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
 			})),
 		Transactions: []*externalapi.DomainTransaction{tx},
+	}
+}
+
+// The fixtures above were captured before coinbase payloads carried 8 bytes of entropy after the blue
+// score and subsidy. Splice zero entropy into each coinbase payload and, where the captured header's
+// merkle root matched its transactions, recompute it so it still does. A fixture whose root was wrong on
+// purpose keeps its wrong root.
+func init() {
+	for _, block := range []*externalapi.DomainBlock{&unOrderedParentsBlock, &exampleValidBlock, &blockWithWrongTxOrder} {
+		rootWasConsistent := block.Header.HashMerkleRoot().Equal(merkle.CalculateHashMerkleRoot(block.Transactions))
+		coinbase := block.Transactions[0]
+		const blueScoreAndSubsidyLength = 16
+		payload := make([]byte, 0, len(coinbase.Payload)+8)
+		payload = append(payload, coinbase.Payload[:blueScoreAndSubsidyLength]...)
+		payload = append(payload, make([]byte, 8)...)
+		coinbase.Payload = append(payload, coinbase.Payload[blueScoreAndSubsidyLength:]...)
+		if rootWasConsistent {
+			header := block.Header.ToMutable()
+			header.SetHashMerkleRoot(merkle.CalculateHashMerkleRoot(block.Transactions))
+			block.Header = header.ToImmutable()
+		}
 	}
 }

@@ -1,9 +1,6 @@
 package consensusstatemanager
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 	"sync"
 	"time"
 
@@ -23,7 +20,7 @@ type resolveBlockStatusCacheEntry struct {
 
 // consensusStateManager manages the node's consensus state
 type consensusStateManager struct {
-	maxBlockParents   []externalapi.KType
+	maxBlockParents   externalapi.KType
 	mergeSetSizeLimit uint64
 	genesisHash       *externalapi.DomainHash
 	databaseContext   model.DBManager
@@ -56,10 +53,6 @@ type consensusStateManager struct {
 	windowHeapSliceStore      model.WindowHeapSliceStore
 
 	stores []model.Store
-
-	// unpricedTransactionFeeAllowance is dagconfig.Params.UnpricedTransactionFeeAllowance, used from
-	// HardForkGates.OffsetModeValueChecksVersion onward: see offset_value_checks.go.
-	unpricedTransactionFeeAllowance uint64
 
 	// resolveBlockStatusCache caches the results of ResolveBlockStatus calls
 	resolveBlockStatusCache *lrucache.LRUCache[resolveBlockStatusCacheEntry]
@@ -139,13 +132,6 @@ type consensusStateManager struct {
 	// set, so refusing every one of them means never syncing at all.
 	refuseMismatchedImportedPruningPointUTXOSet bool
 
-	// powScores derives the version of the block that would be built on a selected parent (see
-	// versionOfChildOf), which governs virtual's parents limit and tip ordering.
-	powScores []uint64
-
-	// hardForkGates is the network's activation version for each gated rule.
-	hardForkGates *dagconfig.HardForkGates
-
 	// knownFinalityViolatingTips memoises which tips isViolatingFinality has already confirmed violate
 	// finality, so findNextPendingTip - called on every single ResolveVirtual chunk while backlog
 	// remains, and re-checking every current DAG tip each time - does not repeat the same expensive
@@ -160,7 +146,7 @@ type consensusStateManager struct {
 // New instantiates a new ConsensusStateManager
 func New(
 	databaseContext model.DBManager,
-	maxBlockParents []externalapi.KType,
+	maxBlockParents externalapi.KType,
 	mergeSetSizeLimit uint64,
 	genesisHash *externalapi.DomainHash,
 
@@ -192,19 +178,13 @@ func New(
 	windowHeapSliceStore model.WindowHeapSliceStore,
 	resolveBlockStatusCacheSize int,
 	refuseMismatchedImportedPruningPointUTXOSet bool,
-	powScores []uint64,
-	hardForkGates *dagconfig.HardForkGates,
 	onDisqualification func(blockHash *externalapi.DomainHash, reason string),
-	unpricedTransactionFeeAllowance uint64,
 ) (model.ConsensusStateManager, error) {
 	csm := &consensusStateManager{
-		unpricedTransactionFeeAllowance: unpricedTransactionFeeAllowance,
-		powScores:                       powScores,
-		hardForkGates:                   hardForkGates,
-		onDisqualification:              onDisqualification,
-		maxBlockParents:                 maxBlockParents,
-		mergeSetSizeLimit:               mergeSetSizeLimit,
-		genesisHash:                     genesisHash,
+		onDisqualification: onDisqualification,
+		maxBlockParents:    maxBlockParents,
+		mergeSetSizeLimit:  mergeSetSizeLimit,
+		genesisHash:        genesisHash,
 
 		databaseContext: databaseContext,
 
@@ -269,34 +249,4 @@ func New(
 	csm.multisetStore.Stage(stagingArea, csm.genesisHash, multiset.New())
 
 	return csm, nil
-}
-
-// versionOfChildOf returns the block version a block built on selectedParent has, derived from the selected parent's
-// DAA score as this node computed it. Activation scores are far apart, so this is the child's own version except at an
-// activation boundary, and it is the same on every node - unlike the process-global version, which depends on the
-// node's uptime and IBD. The global remains only without an activation table or while the parent's DAA score is
-// unknown (genesis, trusted-data bootstrap).
-func (csm *consensusStateManager) versionOfChildOf(stagingArea *model.StagingArea,
-	selectedParent *externalapi.DomainHash,
-) (uint16, error) {
-	if len(csm.powScores) == 0 || selectedParent == nil {
-		return constants.GetBlockVersion(), nil
-	}
-	daaScore, err := csm.daaBlocksStore.DAAScore(csm.databaseContext, stagingArea, selectedParent)
-	if database.IsNotFoundError(err) {
-		return constants.GetBlockVersion(), nil
-	}
-	if err != nil {
-		return 0, err
-	}
-	return constants.BlockVersionForDAAScore(csm.powScores, daaScore), nil
-}
-
-// maxBlockParentsForVersion returns the parents limit of blockVersion, using the last entry for a shorter table.
-func (csm *consensusStateManager) maxBlockParentsForVersion(blockVersion uint16) externalapi.KType {
-	index := max(int(blockVersion)-1, 0)
-	if index >= len(csm.maxBlockParents) {
-		index = len(csm.maxBlockParents) - 1
-	}
-	return csm.maxBlockParents[index]
 }

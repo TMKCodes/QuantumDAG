@@ -20,7 +20,8 @@ const maxReportedMergeSetBlocks = 32
 // What it is for: telling apart "this block is wrong" from "this node's UTXO history differs from the
 // block's miner's". So it names the miner of the block, of its selected parent, of every merge set
 // block and of the pruning point (the coinbase payload carries the node's version tag), reports every
-// check rather than only the first that failed, and states each input of the toleration decision.
+// check rather than only the first that failed, and whether the block inherits a known UTXO commitment
+// offset.
 func (csm *consensusStateManager) disqualificationReport(stagingArea *model.StagingArea,
 	block *externalapi.DomainBlock, blockHash, selectedParentHash *externalapi.DomainHash,
 	pastUTXOSet externalapi.UTXODiff, acceptanceData externalapi.AcceptanceData, multiset model.Multiset,
@@ -41,7 +42,7 @@ func (csm *consensusStateManager) disqualificationReport(stagingArea *model.Stag
 	computedCommitment := multiset.Hash()
 	line("check utxo-commitment: header %s, computed %s -> %s", header.UTXOCommitment(), computedCommitment,
 		passFail(computedCommitment.Equal(header.UTXOCommitment())))
-	computedAcceptedIDMerkleRoot := calculateAcceptedIDMerkleRoot(acceptanceData, header.Version())
+	computedAcceptedIDMerkleRoot := calculateAcceptedIDMerkleRoot(acceptanceData)
 	line("check accepted-id-merkle-root: header %s, computed %s -> %s", header.AcceptedIDMerkleRoot(),
 		computedAcceptedIDMerkleRoot, passFail(computedAcceptedIDMerkleRoot.Equal(header.AcceptedIDMerkleRoot())))
 	if len(block.Transactions) > 0 {
@@ -50,20 +51,7 @@ func (csm *consensusStateManager) disqualificationReport(stagingArea *model.Stag
 	line("check block-transactions-vs-past-utxo: %s", errorOrPass(csm.validateBlockTransactionsAgainstPastUTXO(
 		stagingArea, block, pastUTXOSet, acceptanceData, nil)))
 
-	// The toleration decision's inputs.
-	strict, strictErr := csm.utxoCommitmentIsStrictFor(stagingArea, blockHash)
-	minersViewStrict, minersViewStrictErr := csm.minersViewFieldsAreStrictFor(stagingArea, blockHash)
-	carriesOffsetOnly, arithmeticProblem := blockOnlyCarriesTheInheritedOffset(acceptanceData, pastUTXOSet,
-		header.DAAScore(), func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool) {
-			return csm.virtualUTXOEntry(stagingArea, outpoint)
-		})
-	if arithmeticProblem == "" {
-		arithmeticProblem = "none"
-	}
-	line("toleration: offset baseline signal %t, strict commitment gate %t (err %v), strict miner's-view gate "+
-		"%t (err %v), acceptance data agrees with UTXO diff %t (problem: %s)",
-		csm.blockInheritsKnownUTXOCommitmentOffset(stagingArea, blockHash), strict, strictErr, minersViewStrict,
-		minersViewStrictErr, carriesOffsetOnly, arithmeticProblem)
+	line("offset baseline signal %t", csm.blockInheritsKnownUTXOCommitmentOffset(stagingArea, blockHash))
 
 	line("selected parent %s", csm.describeChainBlock(stagingArea, selectedParentHash))
 
@@ -125,8 +113,7 @@ func (csm *consensusStateManager) reportCoinbase(stagingArea *model.StagingArea,
 	block *externalapi.DomainBlock, blockHash *externalapi.DomainHash, acceptanceData externalapi.AcceptanceData,
 ) {
 	coinbase := block.Transactions[0]
-	_, coinbaseData, _, err := csm.coinbaseManager.ExtractCoinbaseDataBlueScoreAndSubsidyForVersion(coinbase,
-		block.Header.Version())
+	_, coinbaseData, _, err := csm.coinbaseManager.ExtractCoinbaseDataBlueScoreAndSubsidy(coinbase)
 	if err != nil {
 		line("check coinbase-transaction: FAIL: coinbase data unreadable: %s", err)
 		return

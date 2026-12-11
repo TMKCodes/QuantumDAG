@@ -7,7 +7,6 @@ import (
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
 	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
 	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
 )
 
@@ -19,11 +18,8 @@ import (
 // over the sub-DAG between the tips and their common ancestor, H ranks ahead of L despite L's smaller hash, and
 // ResolveVirtual resolves H and moves virtual onto H.
 func TestResolveVirtualDoesNotStopAtLowerHashLighterTip(t *testing.T) {
-	previous := constants.GetBlockVersion()
-	t.Cleanup(func() { constants.ForceSetBlockVersion(uint(previous)) })
 
 	params := dagconfig.MainnetParams
-	params.POWScores = []uint64{1, 1, 1, 1, 1} // every block past genesis is version 6
 	factory := consensus.NewFactory()
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true
@@ -41,7 +37,6 @@ func TestResolveVirtualDoesNotStopAtLowerHashLighterTip(t *testing.T) {
 	}
 	defer teardownBuilder(false)
 	// NewTestConsensus resets the process-wide block version; pin it after the last consensus exists.
-	constants.ForceSetBlockVersion(6)
 
 	scriptPublicKey := &externalapi.ScriptPublicKey{Script: nil, Version: 0}
 	build := func(parent *externalapi.DomainHash, extraData string) (*externalapi.DomainHash, *externalapi.DomainBlock) {
