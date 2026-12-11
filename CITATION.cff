@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use QuantumDAG in your research, please cite it as below."
+title: "QuantumDAG (QDAG): post-quantum research on a proof-of-work BlockDAG"
+type: software
+authors:
+  - name: "QuantumDAG Oy"
+repository-code: "https://github.com/TMKCodes/QuantumDAG"
+license: ISC
+version: "2.19.3"
+keywords:
+  - post-quantum cryptography
+  - ML-DSA-44
+  - FIPS 204
+  - BlockDAG
+  - GHOSTDAG
+  - DAGKnight
+  - proof of work

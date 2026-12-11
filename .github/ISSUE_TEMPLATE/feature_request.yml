@@ -1,0 +1,29 @@
+name: 💡 Feature or research idea
+description: Suggest a feature, an improvement or a research question.
+title: "feat: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or question
+      description: What is missing, or what would you like to find out?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: How you would solve or study it.
+    validations:
+      required: true
+  - type: checkboxes
+    id: consensus
+    attributes:
+      label: Consensus impact
+      options:
+        - label: This would change consensus rules (blocks or transactions valid today could become invalid, or the other way round).
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

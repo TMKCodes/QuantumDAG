@@ -1,0 +1,19 @@
+changelog:
+  exclude:
+    labels: ["ignore-for-release"]
+    authors: ["dependabot[bot]"]
+  categories:
+    - title: ⚠️ Consensus changes
+      labels: ["consensus"]
+    - title: 🔐 Post-quantum
+      labels: ["post-quantum", "mldsa"]
+    - title: ✨ Features
+      labels: ["enhancement", "feature"]
+    - title: 🐛 Fixes
+      labels: ["bug", "fix"]
+    - title: ⚡ Performance
+      labels: ["performance"]
+    - title: 📚 Documentation
+      labels: ["documentation"]
+    - title: 🧰 Other changes
+      labels: ["*"]

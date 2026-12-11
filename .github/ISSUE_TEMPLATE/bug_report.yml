@@ -1,0 +1,73 @@
+name: 🐛 Bug report
+description: Something in gdag, gdagwallet, gdagminer or gdagctl doesn't work as it should.
+title: "bug: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report this. If this is a security problem,
+        **stop here** and follow [SECURITY.md](https://github.com/TMKCodes/QuantumDAG/blob/master/.github/SECURITY.md) instead.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What you saw, and what you expected to see instead.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: The exact commands you ran, including flags.
+      placeholder: |
+        1. gdag --testnet --utxoindex
+        2. ...
+    validations:
+      required: true
+  - type: dropdown
+    id: component
+    attributes:
+      label: Component
+      multiple: true
+      options:
+        - gdag (node)
+        - gdagwallet
+        - gdagminer
+        - gdagctl
+        - gdagexodus
+        - Other tool
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: Network
+      options:
+        - Mainnet
+        - Testnet
+        - Devnet / simnet
+        - Not network related
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Output of `gdag --version`.
+      placeholder: "2.19.3-abc123def"
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system and architecture
+      placeholder: "Ubuntu 24.04, amd64"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant log lines
+      description: From the `logs` folder of the node's data directory. Remove anything private.
+      render: shell

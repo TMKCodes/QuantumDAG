@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-labelledby="t d">
+  <title id="t">QuantumDAG</title>
+  <desc id="d">QuantumDAG: post-quantum research on a proof-of-work BlockDAG</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#070b1f"/>
+      <stop offset="0.55" stop-color="#10123a"/>
+      <stop offset="1" stop-color="#1a0b33"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7dd3fc"/>
+      <stop offset="0.5" stop-color="#a78bfa"/>
+      <stop offset="1" stop-color="#f0abfc"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#6366f1" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#6366f1" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.04"/>
+    </pattern>
+    <style>
+      .e { stroke: #8b9cf7; stroke-opacity: .35; stroke-width: 1.6; fill: none; }
+      .blue { fill: #38bdf8; }
+      .red { fill: #f472b6; }
+      .n { stroke: #e0e7ff; stroke-opacity: .5; stroke-width: 1.2; }
+      .p { animation: pulse 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+      .p2 { animation-delay: 1.1s; } .p3 { animation-delay: 2.2s; }
+      @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .45; } }
+      .flow { stroke-dasharray: 6 10; animation: flow 2.4s linear infinite; }
+      @keyframes flow { to { stroke-dashoffset: -32; } }
+    </style>
+  </defs>
+
+  <rect width="1280" height="320" fill="url(#bg)"/>
+  <rect width="1280" height="320" fill="url(#grid)"/>
+  <ellipse cx="300" cy="160" rx="360" ry="200" fill="url(#glow)"/>
+
+  <!-- BlockDAG: blue = GHOSTDAG blue set, pink = anticone (red) blocks -->
+  <g transform="translate(36 0)">
+    <path class="e" d="M40 160 L130 100 M40 160 L130 220 M130 100 L220 70 M130 100 L220 160 M130 220 L220 160 M130 220 L220 250 M220 70 L310 110 M220 160 L310 110 M220 160 L310 200 M220 250 L310 200 M220 70 L310 40 M310 40 L400 90 M310 110 L400 90 M310 110 L400 170 M310 200 L400 170 M310 200 L400 250 M400 90 L490 130 M400 170 L490 130 M400 250 L490 210 M400 170 L490 210"/>
+    <path class="e flow" stroke-opacity=".8" d="M40 160 L130 100 L220 160 L310 110 L400 170 L490 130"/>
+    <g class="n">
+      <rect class="blue" x="26" y="146" width="28" height="28" rx="6"/>
+      <rect class="blue" x="116" y="86" width="28" height="28" rx="6"/>
+      <rect class="blue" x="116" y="206" width="28" height="28" rx="6"/>
+      <rect class="blue" x="206" y="56" width="28" height="28" rx="6"/>
+      <rect class="blue p" x="206" y="146" width="28" height="28" rx="6"/>
+      <rect class="red" x="206" y="236" width="28" height="28" rx="6"/>
+      <rect class="red p p2" x="296" y="26" width="28" height="28" rx="6"/>
+      <rect class="blue" x="296" y="96" width="28" height="28" rx="6"/>
+      <rect class="blue" x="296" y="186" width="28" height="28" rx="6"/>
+      <rect class="blue" x="386" y="76" width="28" height="28" rx="6"/>
+      <rect class="blue p p3" x="386" y="156" width="28" height="28" rx="6"/>
+      <rect class="red" x="386" y="236" width="28" height="28" rx="6"/>
+      <rect class="blue p" x="476" y="116" width="28" height="28" rx="6"/>
+      <rect class="blue p p2" x="476" y="196" width="28" height="28" rx="6"/>
+    </g>
+  </g>
+
+  <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
+    <text x="640" y="150" font-size="76" font-weight="800" fill="url(#title)" letter-spacing="-1">QuantumDAG</text>
+    <text x="644" y="196" font-size="24" fill="#c7d2fe" fill-opacity=".9">Post-quantum research on a proof-of-work BlockDAG</text>
+    <text x="644" y="240" font-size="16" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, Menlo, monospace" letter-spacing="1">ML-DSA-44 · HoohashV2 · GHOSTDAG + DAGKnight · 10 BPS</text>
+  </g>
+</svg>

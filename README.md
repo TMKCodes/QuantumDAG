@@ -1,49 +1,122 @@
-# QuantumDAG (QDAG)
+<div align="center">
 
-[![ISC License](http://img.shields.io/badge/license-ISC-blue.svg)](https://choosealicense.com/licenses/isc/)
-[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/QuantumDAG/GDAG/v2)
+<img src=".github/assets/banner.svg" alt="QuantumDAG: post-quantum research on a proof-of-work BlockDAG" width="100%">
+
+<br>
+
+**A research full node for staying secure after large-scale quantum computers exist.**
+
+[![Tests](https://img.shields.io/github/actions/workflow/status/TMKCodes/QuantumDAG/tests.yaml?branch=master&label=tests&logo=github&style=flat-square)](https://github.com/TMKCodes/QuantumDAG/actions/workflows/tests.yaml)
+[![Race](https://img.shields.io/github/actions/workflow/status/TMKCodes/QuantumDAG/race.yaml?branch=master&label=race&logo=github&style=flat-square)](https://github.com/TMKCodes/QuantumDAG/actions/workflows/race.yaml)
+[![Release](https://img.shields.io/github/v/release/TMKCodes/QuantumDAG?include_prereleases&sort=semver&style=flat-square&logo=github)](https://github.com/TMKCodes/QuantumDAG/releases)
+[![Go](https://img.shields.io/github/go-mod/go-version/TMKCodes/QuantumDAG?style=flat-square&logo=go&logoColor=white)](go.mod)
+[![License: ISC](https://img.shields.io/badge/license-ISC-blue?style=flat-square)](LICENSE)
+<br>
+[![ML-DSA-44](https://img.shields.io/badge/signatures-ML--DSA--44%20(FIPS%20204)-8b5cf6?style=flat-square)](docs/script-engine.md)
+[![PoW](https://img.shields.io/badge/PoW-HoohashV2-0ea5e9?style=flat-square)](domain/consensus/utils/pow)
+[![Consensus](https://img.shields.io/badge/consensus-GHOSTDAG%20%2B%20DAGKnight-ec4899?style=flat-square)](https://eprint.iacr.org/2022/1494.pdf)
+[![Block rate](https://img.shields.io/badge/block%20rate-10%20BPS-22c55e?style=flat-square)](domain/dagconfig)
+[![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](#-contributing)
+[![Last commit](https://img.shields.io/github/last-commit/TMKCodes/QuantumDAG?style=flat-square)](https://github.com/TMKCodes/QuantumDAG/commits/master)
+
+[Research](#-research-areas) •
+[Quick start](#-quick-start) •
+[Testnet](#-taking-part-in-the-testnet) •
+[Architecture](#-architecture) •
+[Contributing](#-contributing) •
+[Docs](#-documentation)
+
+</div>
+
+---
 
 QuantumDAG (QDAG) is a research project on quantum safety in proof-of-work BlockDAG
 networks. It studies what a cryptocurrency needs to stay secure once large-scale quantum
 computers exist, and it tests the answers on a running full node and a public testnet.
 
-The code base is GDAG, a full node written in Go. It is a fork of Kaspa (kaspad)
-and, further back, btcd. The binaries are `gdag`, `gdagwallet`, `gdagminer` and
-`gdagctl`, and addresses use the `quantumdag:` prefix (`quantumdagtest:` on testnet).
+The code base is **GDAG**, a full node written in Go. It is a fork of
+[Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
+[btcd](https://github.com/btcsuite/btcd).
 
+> [!WARNING]
 > **Research software.** QDAG is experimental. Consensus rules, data formats and
 > network parameters can change without notice. Don't use it to hold value you can't
 > afford to lose.
 
-## Research areas
+## 🔬 Research areas
 
-- **Post-quantum signatures.** Shor's algorithm breaks the Schnorr and ECDSA signatures
-  that protect most coins today. QDAG implements ML-DSA-44 (FIPS 204) in the script
-  engine through `OP_CHECKSIGMLDSA44`, including ML-DSA-44 pay-to-public-key-hash and
-  multisig scripts. The wallet can generate ML-DSA-44 addresses and move funds from
-  classical addresses to them (`gdagwallet protect`). Open questions include
-  signature size, transaction mass and fee policy, and migration of funds whose
-  public keys are already exposed.
-- **Quantum-resistant proof of work.** Grover's algorithm gives a quadratic speedup
-  on nonce search. QDAG studies the HoohashV2 proof of work and countermeasures
-  against nonce-guessing attacks, and how they hold up against quantum adversaries.
-- **Consensus under fast block rates.** The node runs GHOSTDAG with DAGKnight tip
-  ordering ([DAGKnight paper](https://eprint.iacr.org/2022/1494.pdf)) at sub-second
-  block times. Research covers how post-quantum data sizes affect block propagation,
-  pruning and sync.
-- **Migration.** How a live network moves from classical to post-quantum
-  cryptography: activation, address migration, and what to do with coins that never
-  move.
+<table>
+<tr>
+<td width="50%" valign="top">
+
+### 🔐 Post-quantum signatures
+
+Shor's algorithm breaks the Schnorr and ECDSA signatures that protect most coins
+today. QDAG implements **ML-DSA-44 (FIPS 204)** in the script engine through
+`OP_CHECKSIGMLDSA44`, including ML-DSA-44 pay-to-public-key-hash and multisig
+scripts. The wallet can generate ML-DSA-44 addresses and move funds from classical
+addresses to them (`gdagwallet protect`).
+
+*Open questions:* signature size, transaction mass and fee policy, and migration of
+funds whose public keys are already exposed.
+
+</td>
+<td width="50%" valign="top">
+
+### ⛏️ Quantum-resistant proof of work
+
+Grover's algorithm gives a quadratic speedup on nonce search. QDAG studies the
+**HoohashV2** proof of work and countermeasures against nonce-guessing attacks, and
+how they hold up against quantum adversaries.
+
+</td>
+</tr>
+<tr>
+<td width="50%" valign="top">
+
+### ⚡ Consensus under fast block rates
+
+The node runs a GHOSTDAG–**DAGKnight** hybrid
+([paper](https://eprint.iacr.org/2022/1494.pdf)) at 10 blocks per second. Every block
+is colored with DAGKnight's dynamic K, and pending tips are resolved in DAGKnight
+order. The chain still follows GHOSTDAG's heaviest blue work. Research
+covers how post-quantum data sizes affect block propagation, pruning and sync.
+
+</td>
+<td width="50%" valign="top">
+
+### 🔄 Migration
+
+How a live network moves from classical to post-quantum cryptography: activation,
+address migration, and what to do with coins that never move.
+
+</td>
+</tr>
+</table>
 
 Design notes, investigations and runbooks are in [docs/](docs/).
 
-## Requirements
+## 🚀 Quick start
 
-Go 1.27.1 or later.
+> [!NOTE]
+> Requires **Go 1.27.1** or later.
 
-## Installation
+```bash
+git clone https://github.com/TMKCodes/QuantumDAG
+cd QuantumDAG
+go install -ldflags="-s -w" --tags="pebblegozstd" . ./cmd/...
+gdag
+```
 
-### Build from source (Linux)
+The node and the tools are installed in `$(go env GOPATH)/bin`. Add that directory to
+your `PATH` if you haven't already. Run `gdag --help` for the full list of options. A
+commented example configuration is in
+[infrastructure/config/sample-gdag.conf](infrastructure/config/sample-gdag.conf).
+
+<details>
+<summary><b>🐧 Build from source on Linux</b></summary>
+
+<br>
 
 1. Install Go by following the [official instructions](https://go.dev/doc/install).
 2. Check that Go is installed and is a supported version:
@@ -55,15 +128,19 @@ Go 1.27.1 or later.
 3. Clone the repository and install the node and its tools:
 
    ```bash
-   git clone https://github.com/QuantumDAG/GDAG
-   cd GDAG
+   git clone https://github.com/TMKCodes/QuantumDAG
+   cd QuantumDAG
    go install -ldflags="-s -w" --tags="pebblegozstd" . ./cmd/...
    ```
 
-The node and the tools are installed in `$(go env GOPATH)/bin`. Add that directory to
-your `PATH` if you haven't already.
+For a server setup, see [running a node on Ubuntu](docs/running-a-node-in-ubuntu.md).
 
-### Build from source (Windows)
+</details>
+
+<details>
+<summary><b>🪟 Build from source on Windows</b></summary>
+
+<br>
 
 1. Install Go from [go.dev/dl](https://go.dev/dl/).
 2. Install [TDM-GCC](https://jmeubank.github.io/tdm-gcc/download/).
@@ -76,27 +153,40 @@ your `PATH` if you haven't already.
 4. Clone the repository and install the node and its tools:
 
    ```bash
-   git clone https://github.com/QuantumDAG/GDAG
-   cd GDAG
+   git clone https://github.com/TMKCodes/QuantumDAG
+   cd QuantumDAG
    go install -ldflags="-s -w" --tags="deadlock pebblegozstd" . ./cmd/...
    ```
 
-The binaries are installed in `$(go env GOPATH)/bin`. Add that directory to your
-`PATH` if you haven't already.
+</details>
 
-## Getting started
+<details>
+<summary><b>🐳 Run with Docker</b></summary>
 
-The node has many configuration options, but the basic operations work with no
-configuration:
+<br>
 
 ```bash
-gdag
+docker build -t gdag .
+docker run -d --name gdag -p 42421:42421 -v gdag-data:/nonexistent/.gdag gdag
 ```
 
-Run `gdag --help` for the full list of options. A commented example configuration is
-in [infrastructure/config/sample-gdag.conf](infrastructure/config/sample-gdag.conf).
+The image runs the node with `--utxoindex --saferpc` and turns automatic updates and
+issue reports off.
 
-## Taking part in the testnet
+</details>
+
+<details>
+<summary><b>📦 Prebuilt binaries</b></summary>
+
+<br>
+
+Each [release](https://github.com/TMKCodes/QuantumDAG/releases) has zip archives for
+Linux (amd64 and arm64), Windows and macOS, each with a `.sha1sum` file to check the
+download against.
+
+</details>
+
+## 🧪 Taking part in the testnet
 
 The testnet is where QDAG research is tried out on a live network. Testnet coins have
 no value, so you can experiment freely: run a node, mine, and send post-quantum
@@ -104,11 +194,11 @@ transactions.
 
 | | Mainnet | Testnet |
 |---|---|---|
-| P2P port | 42421 | 42423 |
-| RPC port | 42420 | 42422 |
+| P2P port | `42421` | `42423` |
+| RPC port | `42420` | `42422` |
 | Address prefix | `quantumdag:` | `quantumdagtest:` |
 
-### 1. Run a testnet node
+### 1️⃣ Run a testnet node
 
 ```bash
 gdag --testnet --utxoindex
@@ -122,8 +212,9 @@ an issue, then add it:
 gdag --testnet --utxoindex --addpeer=<testnet-peer-host>:42423
 ```
 
-If you run the node on a public server, open TCP port 42423 so other participants can
-connect to you. Keep the RPC port (42422) on localhost: RPC has no authentication.
+> [!IMPORTANT]
+> If you run the node on a public server, open TCP port 42423 so other participants can
+> connect to you. Keep the RPC port (42422) on localhost: **RPC has no authentication.**
 
 Wait until the node has synced. You can check progress with:
 
@@ -131,7 +222,7 @@ Wait until the node has synced. You can check progress with:
 gdagctl --testnet GetBlockDagInfo
 ```
 
-### 2. Create a wallet with a post-quantum address
+### 2️⃣ Create a wallet with a post-quantum address
 
 ```bash
 gdagwallet create --testnet
@@ -148,7 +239,7 @@ gdagwallet new-address --testnet --address-type=mldsa44
 Other address types are `p2pkh`, `p2pk`, `p2sh` and `mldsa44-p2sh`. Run
 `gdagwallet <command> --help` for each command's options.
 
-### 3. Get testnet coins by mining
+### 3️⃣ Get testnet coins by mining
 
 There is no faucet. Mine testnet coins to your address with the CPU miner:
 
@@ -158,35 +249,85 @@ gdagminer --testnet --miningaddr=<your-quantumdagtest-address>
 
 Check your balance with `gdagwallet balance --testnet`.
 
-### 4. Experiment and report
+### 4️⃣ Experiment and report
 
 Things that help the research:
 
-- Send transactions between classical and ML-DSA-44 addresses, and move funds with
-  `gdagwallet protect --testnet`.
-- Try ML-DSA-44 multisig (`export-mldsa44-keys` and `import-mldsa44-keys`).
-- Keep a node running for a long time and watch its sync, pruning and memory use.
-- Restart nodes, resync from scratch, and try odd network conditions.
+- [ ] Send transactions between classical and ML-DSA-44 addresses, and move funds with
+      `gdagwallet protect --testnet`.
+- [ ] Try ML-DSA-44 multisig (`export-mldsa44-keys` and `import-mldsa44-keys`).
+- [ ] Keep a node running for a long time and watch its sync, pruning and memory use.
+- [ ] Restart nodes, resync from scratch, and try odd network conditions.
 
-Report anything unexpected as a [GitHub issue](https://github.com/QuantumDAG/GDAG/issues).
+Report anything unexpected with the
+[testnet report form](https://github.com/TMKCodes/QuantumDAG/issues/new?template=testnet_report.yml).
 Include the node version (`gdag --version`), the operating system, the command you ran,
-and the relevant log lines. Logs are in the `logs` folder of the node's data
-directory.
+and the relevant log lines. Logs are in the `logs` folder of the node's data directory.
 
-## Contributing
+## 🏗️ Architecture
 
-Contributions of code, tests, analysis and testnet reports are welcome. See also
-[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+```mermaid
+flowchart LR
+    subgraph clients["Clients"]
+        wallet["gdagwallet<br/><sub>ML-DSA-44 keys</sub>"]
+        miner["gdagminer<br/><sub>HoohashV2 CPU miner</sub>"]
+        ctl["gdagctl"]
+    end
 
-### Before you start
+    subgraph node["gdag full node"]
+        rpc["RPC server"]
+        p2p["P2P protocol<br/><sub>handshake · IBD · relay</sub>"]
+        subgraph domain["Domain"]
+            mining["Mining manager<br/><sub>mempool · templates</sub>"]
+            subgraph consensus["Consensus"]
+                ghostdag["GHOSTDAG<br/>+ DAGKnight K"]
+                pow["HoohashV2 PoW"]
+                script["txscript<br/><sub>OP_CHECKSIGMLDSA44</sub>"]
+                utxo["UTXO set<br/><sub>MuHash commitment</sub>"]
+                pruning["Pruning<br/><sub>proofs · Exodus bundles</sub>"]
+            end
+        end
+        utxoindex["UTXO index"]
+        db[("Pebble DB")]
+    end
 
-- Look for an existing [issue](https://github.com/QuantumDAG/GDAG/issues), or open
-  one. For larger changes, and for anything that touches consensus, describe the idea
-  in an issue first so it can be discussed before you write the code.
-- Consensus changes can split the network. Measure and log first, and explain the
-  reasoning in the pull request.
+    peers(("Peers"))
 
-### Making a change
+    wallet & miner & ctl -->|gRPC| rpc
+    peers <-->|gRPC streams| p2p
+    rpc --> mining & utxoindex
+    p2p --> consensus
+    mining --> consensus
+    consensus --> db
+    utxoindex --> db
+```
+
+| Path | What lives there |
+|---|---|
+| [`app/`](app/) | Node wiring, P2P flows ([`app/protocol`](app/protocol/)) and RPC handlers ([`app/rpc`](app/rpc/)) |
+| [`domain/consensus/`](domain/consensus/) | The consensus engine: GHOSTDAG with DAGKnight coloring and tip ordering, reachability, difficulty, pruning, UTXO validation, script VM |
+| [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
+| [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
+| [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([docs](docs/exodus-pruning-point.md)) |
+| [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
+| [`cmd/`](cmd/) | `gdagctl`, `gdagwallet`, `gdagminer`, `genkeypair`, `gdagexodus` and forensics tools |
+| [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
+
+## 🤝 Contributing
+
+Contributions of code, tests, analysis and testnet reports are welcome. Read
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md) first.
+
+> [!CAUTION]
+> Consensus changes can split the network. For larger changes, and for anything that
+> touches consensus, describe the idea in an
+> [issue](https://github.com/TMKCodes/QuantumDAG/issues) first. Measure and log before
+> changing behavior, and explain the reasoning in the pull request.
+
+<details>
+<summary><b>Making a change</b></summary>
+
+<br>
 
 1. Fork the repository and create a branch from `master` (or from the current
    development branch).
@@ -208,7 +349,12 @@ Contributions of code, tests, analysis and testnet reports are welcome. See also
 5. Add tests for the behavior you change. Long tests should call
    `ci.SkipLongTest(t, reason)` from `internal/ci`.
 
-### Commit messages
+</details>
+
+<details>
+<summary><b>Commit messages</b></summary>
+
+<br>
 
 Use the form `action(area): message`, in lower case and imperative mood, with no
 trailing period. For example:
@@ -224,21 +370,47 @@ fix(p2p): disconnect a silent outbound peer without waiting for it to send
 In the body, explain the cause of the problem, why you chose this fix, and what you
 deliberately left alone. Wrap lines at about 80 columns.
 
-### Reporting issues
+</details>
 
-If you find a problem but don't plan to fix it yourself, open a
-[GitHub issue](https://github.com/QuantumDAG/GDAG/issues) with steps to reproduce it.
-Report security vulnerabilities privately to the maintainers rather than in a public
-issue.
+### 🐛 Reporting issues
 
-## Documentation
+| You found… | Go to |
+|---|---|
+| A bug in the node or tools | [Bug report](https://github.com/TMKCodes/QuantumDAG/issues/new?template=bug_report.yml) |
+| Something odd on the testnet | [Testnet report](https://github.com/TMKCodes/QuantumDAG/issues/new?template=testnet_report.yml) |
+| An idea or research question | [Feature request](https://github.com/TMKCodes/QuantumDAG/issues/new?template=feature_request.yml) |
+| A security vulnerability | **Privately**, as described in [SECURITY.md](.github/SECURITY.md) |
+
+### ✨ Contributors
+
+<a href="https://github.com/TMKCodes/QuantumDAG/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=TMKCodes/QuantumDAG" alt="Contributors">
+</a>
+
+## 📚 Documentation
 
 - [docs/](docs/) holds design notes, investigations and runbooks, including the
-  [script engine](docs/script-engine.md) and
+  [script engine](docs/script-engine.md), [UTXO survey](docs/utxo-survey.md),
+  [Exodus pruning points](docs/exodus-pruning-point.md) and
   [running a node on Ubuntu](docs/running-a-node-in-ubuntu.md).
-- The [QuantumDAG documentation](https://github.com/QuantumDAG-Oy/docs) covers the upstream
-  network.
+- The [QuantumDAG documentation](https://github.com/QuantumDAG-Oy/docs) covers the
+  upstream network.
+- To cite QDAG in research, use the **Cite this repository** button on GitHub, which
+  reads [CITATION.cff](CITATION.cff).
 
-## License
+## ⭐ Star history
 
-QDAG is licensed under the copyfree [ISC License](https://choosealicense.com/licenses/isc/).
+<a href="https://star-history.com/#TMKCodes/QuantumDAG&Date">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=TMKCodes/QuantumDAG&type=Date&theme=dark">
+    <img alt="Star history chart" src="https://api.star-history.com/svg?repos=TMKCodes/QuantumDAG&type=Date">
+  </picture>
+</a>
+
+## 📄 License
+
+QDAG is licensed under the copyfree [ISC License](LICENSE).
+
+<div align="center">
+<sub>Built on the shoulders of <a href="https://github.com/kaspanet/kaspad">kaspad</a> and <a href="https://github.com/btcsuite/btcd">btcd</a>.</sub>
+</div>
