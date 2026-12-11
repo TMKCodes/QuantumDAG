@@ -32,7 +32,10 @@
 
 QuantumDAG (QDAG) is a research project on quantum safety in proof-of-work BlockDAG
 networks. It studies what a cryptocurrency needs to stay secure once large-scale quantum
-computers exist, and it tests the answers on a running full node and a public testnet. The goal is also to reach pure DAGknight before reaching mainnet, because there won't be historical blocks that need blue work. 
+computers exist, and it tests the answers on a running full node and a public testnet. 
+
+QuantumDAG (QDAG) has also a secondary goal: Reaching pure DAGknight implementation 
+before launching mainnet. Because there won't be any historical block's that need blue work. 
 
 The code base is **QDAG**, a full node written in Go. It is a fork of
 [Hoosat Network](https://github.com/HoosatNetwork/HTND) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
