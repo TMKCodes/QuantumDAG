@@ -1,5 +1,7 @@
 # CLAUDE.md
 
+First of all. Don't trust any information in code before 6b423e4514bb95ac944fbcc403e4193a69ac3d7f commit
+
 QDAG is the QuantumDAG full node, written in Go (module `github.com/QuantumDAG/QDAG/v2`). It is a fork of kaspad, which descends from btcd. It is a GHOSTDAG BlockDAG with Hoohash proof-of-work. Many identifiers, comments and patterns still follow kaspad upstream, so kaspad knowledge usually applies.
 
 ## Build, lint, test
