@@ -47,7 +47,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
 | `cmd/` | `gdagctl` (RPC CLI), `gdagwallet` (wallet plus gRPC daemon), `gdagminer` (CPU miner), `genkeypair`, `gdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
 | `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in GDAG-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
-| `docs/` | `script-engine.md` (txscript VM), `utxo-survey.md` (`GDAG_UTXO_SURVEY*` IBD failure JSONL), `exodus-pruning-point.md`, `running-a-node-in-ubuntu.md`. |
+| `docs/` | `whitepaper.md` (the design as implemented; keep it current, see below), `script-engine.md` (txscript VM), `utxo-survey.md` (`GDAG_UTXO_SURVEY*` IBD failure JSONL), `exodus-pruning-point.md`, `running-a-node-in-ubuntu.md`. |
 
 Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs with copied datadirs), `utxoforensics`, and `cmd/gdagctl/gdagctl` binaries.
 
@@ -113,6 +113,13 @@ Touch every layer, following an existing command such as `GetBlockCount`:
   `mining`, `pruning`, `ibd`, `utxoindex`, `addressmanager`, `connmanager`, `autoupdate`, `config`,
   `app`, `main`, `util`, `gdagwallet`, `gdagctl`, `utxoforensics`, `ldbtool`, `exodus`.
 - **Body:** explains the defect mechanism, why this fix and not an alternative, what was deliberately left alone, and any remaining tension. Wrap at about 80 columns.
+
+## Whitepaper
+
+`docs/whitepaper.md` describes the code, not a plan. Each section ends with the source files it covers. A change to the
+behavior of those files updates the section in the same commit and adds a line to Appendix B. `TestWhitepaperParameters`
+(`domain/dagconfig/whitepaper_test.go`) checks the Appendix A table against `MainnetParams`, so a mainnet parameter change
+without a table update fails.
 
 ## Safety notes
 

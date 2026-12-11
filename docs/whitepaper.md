@@ -1,0 +1,738 @@
+# QuantumDAG: a proof-of-work BlockDAG for the post-quantum era
+
+**Whitepaper · describes GDAG 2.19.3 on `master` · living document**
+
+> [!NOTE]
+> This paper describes the code in this repository, not a plan. Each section names the
+> source files that define what it describes. When a change to those files changes the
+> behavior described here, the same pull request updates this paper. See
+> [Keeping this paper current](#14-keeping-this-paper-current).
+
+> [!WARNING]
+> QuantumDAG is research software. Consensus rules, data formats and network parameters
+> can change without notice, and have done so: the current rules are a chain restart
+> from genesis (section 2). Don't use it to hold value you can't afford to lose.
+
+## Abstract
+
+Most cryptocurrencies rely on elliptic-curve signatures (Schnorr and ECDSA over
+secp256k1). Shor's algorithm, run on a large enough quantum computer, recovers the
+private key behind any exposed elliptic-curve public key, so these signatures stop
+protecting funds. Grover's algorithm also speeds up the brute-force search at the heart
+of proof of work, though only quadratically.
+
+QuantumDAG (QDAG) is a research network that studies what a proof-of-work currency needs
+to stay secure after large-scale quantum computers exist, and tests the answers on a
+running full node and a public testnet. Its full node, GDAG, combines:
+
+- **ML-DSA-44** (FIPS 204) post-quantum signatures in the transaction script engine,
+  valid from genesis, with pay-to-public-key-hash, pay-to-script-hash and multisig forms;
+- **HoohashV2**, a floating-point matrix proof of work defined to give the same result on
+  every platform;
+- a **GHOSTDAG–DAGKnight hybrid** consensus over a BlockDAG at **10 blocks per second**,
+  in which every block's coloring parameter K is chosen by DAGKnight instead of fixed in
+  advance;
+- wallet tooling to **migrate** existing coins from classical to post-quantum addresses.
+
+This paper describes the design as implemented, the reasons behind its choices, and the
+questions it leaves open.
+
+## Contents
+
+1. [Motivation: the quantum threat](#1-motivation-the-quantum-threat)
+2. [Status, lineage and scope](#2-status-lineage-and-scope)
+3. [System overview](#3-system-overview)
+4. [Ledger model](#4-ledger-model)
+5. [Consensus: GHOSTDAG with DAGKnight](#5-consensus-ghostdag-with-dagknight)
+6. [Proof of work: HoohashV2](#6-proof-of-work-hoohashv2)
+7. [Post-quantum signatures: ML-DSA-44](#7-post-quantum-signatures-ml-dsa-44)
+8. [Migration from classical keys](#8-migration-from-classical-keys)
+9. [Monetary policy](#9-monetary-policy)
+10. [Synchronization, pruning and recovery](#10-synchronization-pruning-and-recovery)
+11. [Node policy outside consensus](#11-node-policy-outside-consensus)
+12. [Security analysis](#12-security-analysis)
+13. [Open research questions](#13-open-research-questions)
+14. [Keeping this paper current](#14-keeping-this-paper-current)
+15. [References](#15-references)
+
+Appendix A: [Network parameters](#appendix-a-network-parameters) ·
+Appendix B: [Revision history](#appendix-b-revision-history)
+
+---
+
+## 1. Motivation: the quantum threat
+
+A cryptocurrency depends on two kinds of cryptography, and quantum computers affect them
+differently.
+
+**Signatures.** Coins are locked to public keys and spent with signatures. Schnorr and
+ECDSA get their security from the discrete-logarithm problem on elliptic curves. Shor's
+algorithm solves that problem in polynomial time, so an attacker with a large
+fault-tolerant quantum computer can compute the private key for any public key they can
+see, and then spend the coins it protects. That is a complete break, not a weakening.
+
+A public key becomes visible in two ways:
+
+- **In the output.** Pay-to-public-key outputs put the key on chain the moment the coins
+  are received.
+- **When spending.** Pay-to-public-key-hash outputs only show a hash of the key until the
+  coins are spent. The key is then revealed in the spending transaction, and an attacker
+  who can derive the private key before that transaction is confirmed can try to spend
+  the same coins first. Any coins left on a reused address are exposed from then on.
+
+**Proof of work and hashing.** Mining is a search for a nonce whose hash falls below a
+target. Grover's algorithm finds such a nonce in roughly the square root of the classical
+number of tries. That is a quadratic speedup, not a break: it changes who wins blocks,
+not whether the system works, and it is limited by the cost and speed of real quantum
+hardware. Hash-based commitments (addresses, Merkle roots, UTXO commitments) keep about
+half their bit security against Grover, which for 256-bit hashes leaves 128 bits.
+
+Moving a live network from classical to post-quantum signatures takes years: new
+signature schemes, larger transactions, fee and capacity changes, wallet support, and
+users actually moving their coins. QuantumDAG exists to do that work in advance, on a
+real network, and to measure the costs.
+
+## 2. Status, lineage and scope
+
+**Lineage.** GDAG is a fork of the Hoosat Network node (HTND), which is a fork of Kaspa's
+kaspad, which descends from btcd. Much of the code, its structure and its terms still
+follow kaspad, and kaspad documentation usually applies.
+
+**One rule set from genesis.** The current rules are a chain restart: no block mined
+under the earlier rules is valid under these. The restart also renamed the network, so
+network names (`quantumdag-mainnet`, `quantumdag-testnet`), address prefixes and the
+mainnet and testnet genesis blocks, whose coinbases carry the network's name, all
+differ from HTND's. There are no activation heights, hard-fork gates or per-version parameter tables: every
+non-genesis block has block version 1 (genesis has version 0), and every rule in this
+paper applies from the first block after genesis. The only genesis-specific rules are
+that genesis is colored with the configured K (it has no parents to run DAGKnight over)
+and that its coinbase payload is parsed with a shorter legacy layout that predates the
+entropy field (section 9.4).
+
+**Scope.** This paper covers the consensus rules, the cryptography, the monetary policy,
+and the parts of node policy that affect users. It does not document every RPC command
+or configuration flag; see `gdag --help`, [`infrastructure/config/`](../infrastructure/config/)
+and the [README](../README.md).
+
+*Source:* [`domain/consensus/utils/constants/`](../domain/consensus/utils/constants/),
+[`domain/dagconfig/`](../domain/dagconfig/).
+
+## 3. System overview
+
+GDAG is a single Go binary with these parts:
+
+| Part | What it does | Code |
+|---|---|---|
+| Consensus | Validates blocks and transactions, runs GHOSTDAG/DAGKnight, keeps the UTXO set, prunes old data | [`domain/consensus/`](../domain/consensus/) |
+| Mining manager | Mempool and block templates | [`domain/miningmanager/`](../domain/miningmanager/) |
+| P2P | gRPC streams between nodes: handshake, block and transaction relay, initial block download (IBD) | [`app/protocol/`](../app/protocol/) |
+| RPC | gRPC API for wallets, miners and tools | [`app/rpc/`](../app/rpc/) |
+| UTXO index | Optional address-to-UTXO index used by wallets | [`domain/utxoindex/`](../domain/utxoindex/) |
+| Storage | Pebble key-value store (LevelDB optional) | [`infrastructure/db/`](../infrastructure/db/) |
+
+The repository also ships a wallet with ML-DSA-44 support (`gdagwallet`), a CPU miner
+(`gdagminer`), an RPC client (`gdagctl`) and offline forensics tools.
+
+Inside consensus, all writes for a block go through a staging area and are committed in
+one database transaction, so a crash never leaves the state half-updated. Public calls
+into consensus are serialized under a single lock.
+
+## 4. Ledger model
+
+### 4.1 UTXO set and commitment
+
+The ledger is a set of unspent transaction outputs (UTXOs), as in Bitcoin. Each output
+holds an amount in **sompi** (1 coin = 10<sup>8</sup> sompi) and a versioned locking
+script (`ScriptPublicKey`). A transaction spends existing outputs, proves it may do so by
+satisfying their scripts, and creates new outputs.
+
+Every block header commits to the UTXO set as seen by that block using a **MuHash**
+multiset hash. MuHash lets the commitment be updated by adding and removing single
+elements, and it lets a node joining the network check a downloaded UTXO set against a
+header without replaying history (section 10).
+
+*Source:* [`domain/consensus/utils/utxo/`](../domain/consensus/utils/utxo/),
+[`domain/consensus/utils/multiset/`](../domain/consensus/utils/multiset/).
+
+### 4.2 Mass
+
+Block capacity is measured in **mass** (grams) rather than bytes, so that expensive
+operations cost more than their size alone suggests:
+
+```
+mass(tx) = serialized size × 1
+         + Σ output script-public-key bytes (incl. 2-byte version) × 10
+         + Σ input signature operations × 1000
+```
+
+A block may hold at most 1,000,000 grams. Coinbase transactions have mass 0. Section 7.4
+shows what this means for post-quantum signatures, which are much larger than classical
+ones.
+
+*Source:* [`util/txmass/`](../util/txmass/), [`domain/dagconfig/consensus_defaults.go`](../domain/dagconfig/consensus_defaults.go).
+
+### 4.3 Addresses
+
+Addresses are bech32 strings with a network prefix (`quantumdag:` on mainnet,
+`quantumdagtest:` on testnet) and a version byte that selects the locking script:
+
+| Version | Type | Public key visible on chain |
+|---|---|---|
+| `0x00` | Schnorr pay-to-public-key | From the moment coins arrive |
+| `0x01` | ECDSA pay-to-public-key | From the moment coins arrive |
+| `0x02` | Schnorr pay-to-public-key-hash | When the coins are spent |
+| `0x03` | ECDSA pay-to-public-key-hash | When the coins are spent |
+| `0x04` | **ML-DSA-44 pay-to-public-key-hash** | When the coins are spent (post-quantum) |
+| `0x08` | Pay-to-script-hash | When the coins are spent |
+| `0x09` | Bare multisig (the whole script, keys included, is the output) | From the moment coins arrive |
+
+Public-key hashes and script hashes are 32-byte BLAKE2b digests.
+
+*Source:* [`util/address.go`](../util/address.go).
+
+## 5. Consensus: GHOSTDAG with DAGKnight
+
+### 5.1 Why a BlockDAG
+
+At 10 blocks per second, many blocks are mined before the previous ones have reached
+every miner. A blockchain would discard all but one of these parallel blocks as orphans,
+wasting their work and lowering security. In a BlockDAG each block references every tip
+its miner knows about (up to 16 parents), so parallel blocks are kept. Consensus then has
+two jobs: order all blocks, and decide which conflicting transactions win.
+
+### 5.2 GHOSTDAG
+
+GHOSTDAG (from the PHANTOM paper) colors blocks **blue** or **red**. Blue blocks form the
+largest set that is "well connected": no blue block has more than K blue blocks in its
+anticone (the blocks that neither precede nor follow it). Blocks mined by honest miners
+on a network with bounded delay tend to be blue; blocks withheld by an attacker tend to
+be red.
+
+For each block GDAG computes:
+
+- its **selected parent**, the parent with the most accumulated blue work;
+- its **merge set**, the blocks in its past that are not in its selected parent's past,
+  split into blues and reds;
+- its **blue score** and **blue work**, the number of blue blocks and the total
+  proof of work of blue blocks in its past.
+
+The chain of selected parents from the virtual tip back to genesis is the **selected
+chain**. Following it, and taking each chain block's merge set in order, gives a total
+order of all blocks. Transactions are accepted in that order, and the first of two
+conflicting transactions wins.
+
+### 5.3 Dynamic K from DAGKnight
+
+Classic GHOSTDAG fixes K in advance from an assumed bound on network delay. If the real
+delay is higher, honest blocks get colored red; if it is lower, the attacker gets more
+room than necessary.
+
+DAGKnight (Sompolinsky and Sutton, 2022) removes the assumption: it looks for the
+smallest K at which a set of blocks "wins" a vote against the rest of the DAG, which
+adapts K to the actual conditions. GDAG uses this to choose K **for each block**:
+
+1. When a block arrives, its parent set *P* is ranked with DAGKnight's rank procedure
+   (`CalculateRank(P, P)`): for increasing values of k it computes a k-coloring of each
+   parent's past and runs DAGKnight's UMC vote; the first k that wins is the block's
+   **dynamic K**.
+2. The block is then colored by the GHOSTDAG rules with that K. A blue block's anticone
+   may hold up to K+1 blues.
+3. The dynamic K is stored with the block's GHOSTDAG data, so it is computed once per
+   block.
+
+The configured K (80 on every public network) colors genesis only, and feeds the
+formulas for finality and pruning depth (section 5.5).
+
+To keep the cost bounded, DAGKnight's recursive procedures work on bounded inputs: at
+most 200 blocks for DAG ordering and at most 100 for k-coloring.
+
+*Source:* [`domain/consensus/processes/ghostdagmanager/ghostdag.go`](../domain/consensus/processes/ghostdagmanager/ghostdag.go),
+[`dagknight.go`](../domain/consensus/processes/ghostdagmanager/dagknight.go).
+
+### 5.4 Tip selection
+
+The node keeps a **virtual block** whose parents are the current tips; the virtual block's
+selected chain is the node's view of consensus. When new blocks arrive, the node visits
+the candidate tips in **DAGKnight order**: DAGKnight's ordering algorithm runs over the
+sub-DAG below the remaining tips (down to their latest common chain ancestor, at most 200
+blocks) to pick the next tip, and repeats for up to 24 picks. Tips past that limit follow
+in GHOSTDAG parent-selection order. A tip replaces the current selected chain only if it
+has more blue work, so the chain still follows GHOSTDAG's heaviest-blue-work rule; the
+DAGKnight order decides which candidates are tried first.
+
+*Source:* [`domain/consensus/processes/consensusstatemanager/resolve.go`](../domain/consensus/processes/consensusstatemanager/resolve.go).
+
+### 5.5 Finality, merge depth and pruning
+
+A BlockDAG node cannot keep or re-examine all history forever. Three depths, all
+measured in blocks, bound what the node will reconsider:
+
+| Depth | Value | About | Meaning |
+|---|---|---|---|
+| Merge depth | 7,200 | 12 min | A block may not merge a red block from outside the future of its merge-depth root (this far below it) unless a blue block in its merge set already has that root in its past ("kosherizes" it). |
+| Finality depth | 108,000 | 3 h | The selected chain does not reorganize below the finality point. |
+| Pruning depth | 472,162 | 13.1 h | Block bodies and UTXO diffs below the pruning point may be deleted. |
+
+The pruning depth follows the formula inherited from kaspad:
+
+```
+pruning depth = 2 × finality depth × multiplier + 4 × merge-set limit × K + 2K + 2
+              = 2 × 108,000 × 1 + 4 × 800 × 80 + 2 × 80 + 2 = 472,162
+```
+
+A block's merge set may hold at most 800 blocks. Blocks may name at most 16 parents.
+
+*Source:* [`domain/dagconfig/params.go`](../domain/dagconfig/params.go).
+
+### 5.6 Header validation
+
+Besides proof of work (section 6), every header is checked in context: its timestamp
+against the median time of its past, its blue score, blue work and DAA score against the
+values the node computes itself, its pruning point, its parent count and parent
+consistency (no parent may be in another parent's past), and its merge-set size. All of
+these apply from genesis.
+
+*Source:* [`domain/consensus/processes/blockvalidator/`](../domain/consensus/processes/blockvalidator/).
+
+## 6. Proof of work: HoohashV2
+
+### 6.1 Algorithm
+
+HoohashV2 is the only proof of work, for every block. For a block header:
+
+1. **Pre-PoW hash.** Hash the header with its timestamp and nonce set to zero.
+2. **Matrix.** Seed a xoshiro generator with the pre-PoW hash and build a 64×64 matrix of
+   floating-point numbers in [0, 10<sup>6</sup>]. The matrix depends on the header, so a
+   miner builds it once per template.
+3. **First hash.** BLAKE3 over `pre-PoW hash ‖ timestamp ‖ 32 zero bytes ‖ nonce`.
+4. **Matrix pass.** Split the 32-byte first hash into 64 four-bit values and multiply
+   them through the matrix in 64-bit floating point. Depending on a running value,
+   each step either adds a plain scaled product or feeds the product, plus the low byte
+   of the nonce, through a non-linear function built from sine, cosine, exponential,
+   square root and division.
+5. **Fold.** Fold all 64 bits of every pair of products into one byte, XOR the 32 bytes
+   with the first hash, and hash the result with BLAKE3.
+6. **Check.** Read the final hash as a little-endian 256-bit number. The block is valid
+   if that number is at most the target encoded in the header's `Bits`.
+
+Blocks also carry the resulting proof-of-work hash, and validators reject a block whose
+stated hash differs from the one they compute.
+
+### 6.2 Determinism across platforms
+
+A floating-point proof of work is only usable if every node computes exactly the same
+bits. HoohashV2 makes sure of this in three ways:
+
+- **No library transcendentals.** `sin`, `cos` and `exp` from standard math libraries
+  differ by about one unit in the last place between Go on amd64 and arm64, glibc, MSVC
+  and CUDA. HoohashV2 uses fixed Taylor polynomials after an exact range reduction,
+  built only from operations IEEE 754 rounds exactly.
+- **No fused multiply-add.** Go allows the compiler to fuse `x*y + z` into one FMA
+  instruction, which skips a rounding step and changes the result. Every product that
+  feeds an addition is wrapped in an explicit `float64()` conversion, which forces the
+  rounding. A test (`TestHoohashV2NoFMA`) checks the compiled code.
+- **Reference vectors.** The test vectors come from the C reference implementation.
+
+HoohashV2 also fixes a weakness of its predecessor, HoohashV1.1.0, which used only the
+low byte of each product. A miner could approximate the FP64 arithmetic with cheaper
+low-precision fixed-point arithmetic and still find valid hashes. HoohashV2 folds all
+64 bits of each product into the hash, so any single-bit difference changes the result.
+
+*Source:* [`domain/consensus/utils/pow/`](../domain/consensus/utils/pow/).
+
+### 6.3 Difficulty adjustment
+
+Difficulty is recalculated for every block from a window of 5,280 blocks in its past
+(about 8.8 minutes at the target rate), ordered by blue work:
+
+```
+new target = average target of the window × (actual time span / (target block time × window size))
+```
+
+The actual time span is clamped to at most four times the expected span, so that one long
+gap (an outage, clock skew) cannot push the target to its maximum in a single step. The
+target never exceeds the network's maximum (2<sup>255</sup> − 1). Until the window is
+full, blocks use the genesis difficulty.
+
+Each block also gets a **DAA score**, the count of blocks the difficulty algorithm has
+added along its chain. DAA scores, not blue scores, drive time-based rules such as
+coinbase maturity and the emission schedule.
+
+*Source:* [`domain/consensus/processes/difficultymanager/`](../domain/consensus/processes/difficultymanager/).
+
+### 6.4 Block levels
+
+A block's **level** is derived from how far its proof-of-work value falls below the
+maximum (225 minus the bit length of the value). Higher-level blocks are rarer, and the
+pruning proof (section 10) uses them to prove accumulated work with a small number of
+headers.
+
+## 7. Post-quantum signatures: ML-DSA-44
+
+### 7.1 Choice of scheme
+
+ML-DSA (Module-Lattice Digital Signature Algorithm) is standardized by NIST as FIPS 204.
+Its security rests on lattice problems (Module-LWE and Module-SIS) for which no efficient
+quantum algorithm is known. ML-DSA-44 is the smallest parameter set, at NIST security
+category 2.
+
+| | Schnorr (secp256k1) | ML-DSA-44 |
+|---|---|---|
+| Public key | 32 bytes | 1,312 bytes |
+| Signature (+ 1-byte sighash type) | 64 (+1) bytes | 2,420 (+1) bytes |
+| Secure against Shor's algorithm | No | Yes (as far as known) |
+
+GDAG verifies ML-DSA-44 with Cloudflare's CIRCL library. A test pins that CIRCL agrees
+with Go's standard `crypto/mldsa`. Verification takes about 20 µs on amd64, less than a
+Schnorr verification.
+
+### 7.2 In the script engine
+
+The script engine adds one opcode, `OP_CHECKSIGMLDSA44` (`0xa6`). It pops a public key and
+a signature, checks their exact sizes (1,312 and 2,420 bytes plus the sighash byte),
+computes the signature hash and verifies it with an empty ML-DSA context string. It
+counts as one signature operation.
+
+The signature hash is computed by its own domain-separated hasher
+(`TransactionSigningHashMLDSA44`), so a signature made for one scheme can never be
+replayed as a signature for another.
+
+The script element limit is 520 bytes, as in Bitcoin. Exactly two sizes are exempt: a
+1,312-byte push (an ML-DSA-44 public key) and a 2,421-byte push (a signature with its
+sighash type). Every other size keeps the limit.
+
+The opcode is active from genesis.
+
+*Source:* [`domain/consensus/utils/txscript/opcode.go`](../domain/consensus/utils/txscript/opcode.go),
+[`docs/script-engine.md`](script-engine.md).
+
+### 7.3 Script forms
+
+**Pay-to-public-key-hash** (address version `0x04`):
+
+```
+ScriptPublicKey:  OP_DUP OP_BLAKE2B <32-byte key hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44
+SignatureScript:  <2,421-byte signature‖sighash type> <1,312-byte public key>
+```
+
+The output is the same size as any other P2PKH output; only the spend is large (a
+3,739-byte signature script). Because the output holds only a hash, the public key is
+not visible until the coins are spent.
+
+**Pay-to-script-hash** wraps the same P2PKH script as a redeem script, as the wallet does
+for its Schnorr and ECDSA single-signature P2SH addresses.
+
+**Multisig** needs no extra consensus rule. The redeem script checks each key in turn
+with `OP_IF … OP_CHECKSIGMLDSA44 … OP_ENDIF`, sums the results and compares the sum with
+the threshold *m*. Signers supply a signature and their public key; non-signers supply
+`OP_0`, so only signers' keys appear on chain. Script size limits set the bounds: at most
+11 keys and at most 2 signatures. The largest form, 2-of-11, spends with a 7,977-byte
+signature script, which is also the mempool's limit for a standard signature script.
+
+*Source:* [`domain/consensus/utils/txscript/mldsa44_multisig.go`](../domain/consensus/utils/txscript/mldsa44_multisig.go),
+[`domain/miningmanager/mempool/check_transaction_standard.go`](../domain/miningmanager/mempool/check_transaction_standard.go).
+
+### 7.4 Cost
+
+With the mass formula of section 4.2, one ML-DSA-44 P2PKH input weighs about 4,800 grams,
+compared with about 1,100 for a Schnorr input: roughly 4.3 times as much. A
+1,000,000-gram block therefore holds on the order of 200 post-quantum inputs. Mass
+per byte, per script byte and per signature operation are the same for every scheme;
+ML-DSA-44 pays more only because it is larger. Whether this is the right price is an open
+question (section 13).
+
+### 7.5 Key derivation in the wallet
+
+`gdagwallet` derives ML-DSA-44 keys from the same BIP39 mnemonic as its classical keys,
+but **never through secp256k1**. Deriving an ML-DSA seed from a BIP32 private key would
+be simpler, but anyone who can break secp256k1 on a published public key (an extended
+public key, or any pay-to-public-key address) could recover that private key and with it
+the ML-DSA key. Instead the ML-DSA-44 seed for derivation path `m/<keychain>/<index>` is
+
+```
+BLAKE2b-256( key = BIP39 seed,
+             data = "QuantumDAGMLDSA44KeySeed" ‖ 0x00 ‖ derivation path )
+```
+
+(with `"QuantumDAGMLDSA44MultiSigKeySeed"` for multisig cosigner keys). The BIP39 seed is
+a PBKDF2 output of the mnemonic and is not recoverable from any public key, so the
+derivation is hash-only from end to end.
+
+*Source:* [`cmd/gdagwallet/libgdagwallet/mldsa44.go`](../cmd/gdagwallet/libgdagwallet/mldsa44.go).
+
+## 8. Migration from classical keys
+
+Schnorr and ECDSA remain valid. ML-DSA-44 is added alongside them, not in place of them,
+so that existing coins keep working and the cost of migration can be studied. That
+means coins on classical addresses are still exposed to a future quantum attacker, and
+the practical defense is to move them to ML-DSA-44 addresses before such an attacker
+exists.
+
+`gdagwallet protect` does this for one wallet. It moves every Schnorr and ECDSA coin of
+the wallet to one ML-DSA-44 address of the same wallet. Because a mistake here would send
+coins somewhere their owner cannot reach, it is deliberately strict:
+
+- It proves the target address belongs to the wallet's mnemonic, by signing and verifying
+  a local test message, before it signs anything.
+- It checks that the keys file and the wallet daemon belong to the same wallet.
+- It signs only plain payments to the target address: no extra outputs, no lock time,
+  no inputs outside the planned set, and a fee no higher than the daemon's own fee for
+  that transaction.
+- It compounds many small coins in rounds, respecting the mempool's compound-transaction
+  rate limit (section 11).
+
+Migration on a live network raises questions this tool does not answer: what to do with
+coins whose public keys are already exposed, coins whose owners never move them, and
+whether classical signatures should eventually be retired. These are listed in section 13.
+
+*Source:* [`cmd/gdagwallet/protect.go`](../cmd/gdagwallet/protect.go).
+
+## 9. Monetary policy
+
+### 9.1 Who is paid
+
+Every block in a block's merge set, **blue or red**, is paid its own subsidy plus the fees
+of its accepted transactions, in a separate output to that block's own miner. Payments
+are made by the coinbase of the block that merges it, in hash order, so every node
+builds the same coinbase. This differs from kaspad, where the reward of a red block goes
+to the merging block: in GDAG, mining a block that ends up red still pays.
+
+Newly mined coins can be spent after **200 blocks** (coinbase maturity, about 20 seconds).
+
+*Source:* [`domain/consensus/processes/coinbasemanager/coinbasemanager.go`](../domain/consensus/processes/coinbasemanager/coinbasemanager.go).
+
+### 9.2 Emission schedule
+
+The subsidy depends only on a block's DAA score:
+
+- **Genesis** has a subsidy of 1 coin, and genesis has no outputs.
+- **Launch phase:** each block with a DAA score below 360 (the first ~36 seconds at the
+  target rate) has a subsidy of **278,400 coins**. At one block per DAA score that is
+  about 100 million coins in total; parallel blocks at the same DAA score are each paid.
+- **Deflationary phase:** from DAA score 360 on, emission follows a table of coins per
+  **second**, paid at one tenth per block at 10 blocks per second. The table starts at
+  100 coins per second and divides by 1.5 every two years:
+
+  ```
+  emission per second in year y = 100 / 1.5^(y/2) coins
+  ```
+
+  A "year" is counted in DAA score: 315,576,000 units (365.25 days at the target rate).
+  The table is precomputed with integer arithmetic so every platform pays exactly the
+  same amount. Integer rounding makes the per-block subsidy zero from year 104 on.
+
+| Year | Per second | Per block | Total emitted by year end |
+|---|---|---|---|
+| 1 | 100.00 | 10.000 | 3.16 billion |
+| 2 | 81.65 | 8.165 | 5.73 billion |
+| 3 | 66.67 | 6.667 | 7.84 billion |
+| 5 | 44.44 | 4.444 | 10.96 billion |
+| 10 | 16.13 | 1.613 | 14.93 billion |
+| 20 | 2.12 | 0.212 | 16.90 billion |
+| 30 | 0.28 | 0.028 | 17.16 billion |
+| 104 on | < 0.0000001 | 0 | 17.20 billion |
+
+The deflationary phase emits about **17.2 billion coins** in total, plus about 0.1 billion
+from the launch phase. The table assumes the network keeps its target rate of 10 blocks
+per second; the actual emission per second tracks the actual block rate.
+
+There is no separate hard-coded supply cap: the supply is whatever the schedule emits.
+(`MaxSompi`, 17.1 billion coins, bounds the amount of a single transaction, not the
+total supply.) There is no developer fee.
+
+*Source:* [`coinbasemanager.go`](../domain/consensus/processes/coinbasemanager/coinbasemanager.go),
+[`domain/dagconfig/consensus_defaults.go`](../domain/dagconfig/consensus_defaults.go).
+
+### 9.3 Fees
+
+Transaction fees are the difference between input and output amounts and go to the miner
+of the block that contains the transaction (section 9.1). Nodes relay transactions paying
+at least 1,000 sompi per 1,000 grams of mass; this is node policy, not consensus.
+
+### 9.4 Coinbase entropy
+
+Two blocks mined on the same tips by the same miner would otherwise produce identical
+coinbase transactions, with identical transaction IDs. Each coinbase payload therefore
+carries an 8-byte entropy field derived from the block's full merge set, its DAA score
+and its timestamp. Genesis coinbases predate this field and are parsed with the shorter
+legacy layout.
+
+*Source:* [`domain/consensus/processes/coinbasemanager/payload.go`](../domain/consensus/processes/coinbasemanager/payload.go).
+
+## 10. Synchronization, pruning and recovery
+
+**Initial block download.** A new node does not replay history from genesis. It
+downloads a **pruning proof** (a compact set of headers that proves the accumulated proof
+of work behind the current pruning point, built from high-level blocks; section 6.4), the
+pruning point's UTXO set, and the blocks above it. It checks the UTXO set against the
+MuHash commitment in the pruning point's header before using it. Pruning-point checks
+during IBD apply from genesis. The new state is built in a separate staging consensus and
+swapped in atomically when complete, so an interrupted download does not corrupt the
+node's existing state.
+
+**Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
+diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
+
+**Exodus bundles.** For networks where nodes disagree about the UTXO set at a pruning
+point (for example after a stall left some outputs unrecoverable on some nodes),
+`gdagexodus` can create, verify and compare UTXO-set bundles, and an operator can
+explicitly import an agreed bundle into their own node. This is tooling, not
+consensus: nothing is imported automatically and no checkpoint ships in the binary.
+
+**Protocol.** Nodes talk over gRPC streams. The current P2P protocol version is 11, and
+a node accepts only that version.
+
+*Source:* [`app/protocol/`](../app/protocol/), [`domain/consensus/processes/pruningproofmanager/`](../domain/consensus/processes/pruningproofmanager/),
+[`docs/exodus-pruning-point.md`](exodus-pruning-point.md).
+
+## 11. Node policy outside consensus
+
+The mempool applies rules of its own. They decide what a node accepts and relays, not
+what is valid in a block, so nodes with different settings still agree on consensus.
+
+| Policy | Default | Why |
+|---|---|---|
+| Minimum relay fee | 1,000 sompi per 1,000 grams | Spam protection |
+| Minimum input age | 1,000 DAA score past the output's block (past coinbase maturity for coinbase outputs) | A reorg can erase recent outputs; spending only older ones keeps relayed transactions valid. Added after a two-chain episode where a transaction spent a coinbase that the winning chain did not contain. |
+| Compound-transaction rate limit | 10 per sender address per minute, for transactions with 21+ inputs or unusually high mass | Keeps a single wallet consolidating many coins from crowding out others |
+| Transaction expiry | 600 seconds | Long enough for chained compounding transactions |
+| Standard signature script size | 7,977 bytes | The largest ML-DSA-44 multisig spend |
+| Frozen addresses | Empty | An operator may configure addresses whose transactions their own node will not accept or relay |
+
+Address freezing is a per-node setting with an empty default. It does not make any
+transaction invalid in a block, and a frozen address on one node is not frozen on any
+other.
+
+*Source:* [`domain/miningmanager/mempool/`](../domain/miningmanager/mempool/).
+
+## 12. Security analysis
+
+### 12.1 Assumptions
+
+The consensus inherits GHOSTDAG's and DAGKnight's assumptions: honest miners control a
+majority of the hash rate, and honest blocks propagate within a delay the network can
+measure. DAGKnight's contribution is that this delay need not be known in advance.
+
+### 12.2 Against a quantum attacker
+
+| Asset | Threat | Status |
+|---|---|---|
+| Coins on ML-DSA-44 addresses | Shor | Protected, as far as lattice assumptions hold |
+| Coins on Schnorr/ECDSA pay-to-public-key and bare multisig addresses | Shor | Exposed from the moment they are received. Move them with `protect`. |
+| Coins on classical pay-to-public-key-hash addresses never spent from | Shor | Hidden behind a 256-bit hash until spent; exposed in the window between broadcast and confirmation, and permanently if the address is reused |
+| Mining | Grover | Quadratic speedup on nonce search. The cost of running HoohashV2's thousands of FP64 operations per hash coherently on a quantum computer is a research question, not a proven defense. |
+| Hashes (addresses, Merkle roots, MuHash) | Grover | About 128-bit security for 256-bit digests |
+| Peer connections | Shor | The P2P and RPC transports are not post-quantum. RPC also has no authentication and should stay on localhost. |
+
+### 12.3 Known limitations
+
+- Classical signatures remain valid indefinitely. The network has no mechanism yet to
+  retire them or to protect coins whose keys are already exposed.
+- ML-DSA-44 spends are roughly four times as heavy as Schnorr spends, which lowers
+  transaction throughput as users migrate.
+- DAGKnight's rank and ordering procedures run on bounded windows (sections 5.3 and 5.4)
+  to keep their cost predictable. How the bounds affect security under adversarial tip
+  sets has not been analyzed formally.
+- 10 blocks per second leaves little room for propagation. Larger post-quantum
+  transactions make blocks bigger and may affect the blue rate.
+
+## 13. Open research questions
+
+1. **Fees and mass for post-quantum data.** Should the larger size of ML-DSA-44
+   signatures be priced as ordinary bytes, as now, or discounted to encourage migration?
+2. **Exposed keys.** What should happen to coins whose classical public keys are already
+   on chain, once a quantum attacker is close? Options range from doing nothing, to a
+   deadline after which classical spends are refused, to commit-reveal schemes that let
+   owners prove ownership without exposing a key.
+3. **Activation of a classical sunset.** If classical signatures are retired, how should
+   the switch be activated and announced on a live network?
+4. **Signature aggregation and smaller schemes.** Can aggregation, or other post-quantum
+   schemes (for example hash-based or Falcon-style signatures), reduce the on-chain cost?
+5. **Quantum cost of HoohashV2.** How many logical qubits and gates does a Grover search
+   over HoohashV2 need, compared with SHA-256 or BLAKE3?
+6. **Dynamic K under load.** How does DAGKnight's K behave on the live network as block
+   sizes grow with post-quantum transactions, and under deliberate attacks?
+7. **Post-quantum transport.** When should P2P and RPC move to post-quantum key exchange?
+
+Contributions, analysis and testnet reports on any of these are welcome; see
+[CONTRIBUTING.md](../CONTRIBUTING.md).
+
+## 14. Keeping this paper current
+
+This paper lives next to the code so that it can change with it.
+
+- **The code is the specification.** Where this paper and the code disagree, the code
+  is right and the paper has a bug. Report it or fix it.
+- **Update it in the same pull request.** Each section ends with the source files it
+  describes. A pull request that changes the behavior of those files updates the section,
+  adds a line to [Appendix B](#appendix-b-revision-history), and ticks the whitepaper box
+  in the pull request template.
+- **Parameters are checked by a test.** The table in Appendix A is compared with
+  `dagconfig.MainnetParams` by `TestWhitepaperParameters` in
+  [`domain/dagconfig/whitepaper_test.go`](../domain/dagconfig/whitepaper_test.go). Changing
+  a mainnet parameter without updating the table fails CI.
+- **Version line.** The line under the title names the node version the paper was last
+  checked against. Update it when a release changes anything described here.
+
+## 15. References
+
+1. Y. Sompolinsky, S. Wyborski, A. Zohar. *PHANTOM and GHOSTDAG: A Scalable Generalization
+   of Nakamoto Consensus.* <https://eprint.iacr.org/2018/104.pdf>
+2. Y. Sompolinsky, M. Sutton. *The DAG KNIGHT Protocol: A Parameterless Generalization of
+   Nakamoto Consensus.* <https://eprint.iacr.org/2022/1494.pdf>
+3. NIST. *FIPS 204: Module-Lattice-Based Digital Signature Standard.* 2024.
+   <https://csrc.nist.gov/pubs/fips/204/final>
+4. P. W. Shor. *Polynomial-Time Algorithms for Prime Factorization and Discrete
+   Logarithms on a Quantum Computer.* SIAM Journal on Computing, 1997.
+5. L. K. Grover. *A fast quantum mechanical algorithm for database search.* STOC 1996.
+6. Kaspa (kaspad). <https://github.com/kaspanet/kaspad>
+7. Hoosat Network (HTND). <https://github.com/HoosatNetwork/HTND>
+8. Cloudflare CIRCL. <https://github.com/cloudflare/circl>
+
+---
+
+## Appendix A: Network parameters
+
+Mainnet values. Testnet, devnet and simnet use the same consensus values unless noted in
+[`domain/dagconfig/params.go`](../domain/dagconfig/params.go) (simnet turns difficulty
+adjustment off). The first column is the field of `dagconfig.Params`; the second is
+checked against the code by `TestWhitepaperParameters`.
+
+<!-- whitepaper-params:begin -->
+| Parameter | Value | Meaning |
+|---|---|---|
+| `Name` | quantumdag-mainnet | Network name |
+| `DefaultPort` | 44411 | P2P port (testnet 44413) |
+| `RPCPort` | 44410 | RPC port (testnet 44412) |
+| `TargetTimePerBlock` | 100ms | Target time between blocks (10 BPS) |
+| `K` | 80 | Configured GHOSTDAG K: colors genesis, feeds depth formulas |
+| `MaxBlockParents` | 16 | Maximum direct parents per block |
+| `MergeSetSizeLimit` | 800 | Maximum blocks in a merge set |
+| `MergeDepth` | 7200 | Merge depth in blocks |
+| `FinalityDuration` | 3h0m0s | Finality window (finality depth 108,000 blocks) |
+| `PruningMultiplier` | 1 | Multiplier of the finality share of the pruning depth |
+| `DifficultyAdjustmentWindowSize` | 5280 | Blocks in the difficulty window |
+| `TimestampDeviationTolerance` | 132 | Timestamp tolerance, in blocks |
+| `BlockCoinbaseMaturity` | 200 | Blocks before a coinbase output can be spent |
+| `MaxBlockMass` | 1000000 | Maximum block mass in grams |
+| `MassPerTxByte` | 1 | Grams per transaction byte |
+| `MassPerScriptPubKeyByte` | 10 | Grams per output script byte |
+| `MassPerSigOp` | 1000 | Grams per signature operation |
+| `MaxCoinbasePayloadLength` | 204 | Maximum coinbase payload bytes |
+| `PruningProofM` | 1000 | The *m* constant of the pruning proof |
+| `MaxBlockLevel` | 225 | Maximum block level |
+| `SubsidyGenesisReward` | 100000000 | Genesis subsidy in sompi (1 coin) |
+| `PreDeflationaryPhaseBaseSubsidy` | 27840000000000 | Launch-phase subsidy per block in sompi (278,400 coins) |
+| `DeflationaryPhaseDaaScore` | 360 | DAA score at which the deflationary phase starts |
+| `DeflationaryPhaseBaseSubsidy` | 10000000000 | Year-one emission per second in sompi (100 coins) |
+| `DeflationaryPhaseCurveFactor` | 2 | Years per division by 1.5 |
+<!-- whitepaper-params:end -->
+
+Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 blocks
+(about 13.1 h); blocks per emission year 315,576,000.
+
+## Appendix B: Revision history
+
+| Date | Version | Change |
+|---|---|---|
+| 2026-12-11 | 2.19.3 | First version, written against the chain restart that makes HoohashV2, ML-DSA-44, DAGKnight dynamic K and 10 BPS the rules from genesis. |

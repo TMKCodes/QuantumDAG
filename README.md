@@ -389,6 +389,9 @@ deliberately left alone. Wrap lines at about 80 columns.
 
 ## 📚 Documentation
 
+- The [whitepaper](docs/whitepaper.md) describes the design as implemented: the
+  consensus, HoohashV2, ML-DSA-44, migration, monetary policy and the open research
+  questions. It is updated together with the code it describes.
 - [docs/](docs/) holds design notes, investigations and runbooks, including the
   [script engine](docs/script-engine.md), [UTXO survey](docs/utxo-survey.md),
   [Exodus pruning points](docs/exodus-pruning-point.md) and
