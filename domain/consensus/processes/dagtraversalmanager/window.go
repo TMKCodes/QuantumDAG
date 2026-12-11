@@ -1,8 +1,6 @@
 package dagtraversalmanager
 
 import (
-	"slices"
-
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
@@ -247,30 +245,23 @@ func (dtm *dagTraversalManager) tryPushMergeSet(windowHeap *sizedUpBlockHeap, cu
 		return true, nil
 	}
 
-	// Now we go over the merge set.
-	// Remove the SP from the blue merge set because we already added it.
-	mergeSetBlues := currentGHOSTDAGData.MergeSetBlues()[1:]
-	// Go over the merge set in reverse because it's ordered in reverse by blueWork.
-	for _, mergeSetBlue := range slices.Backward(mergeSetBlues) {
-		added, err := windowHeap.tryPush(mergeSetBlue)
+	// Now we go over the merge set, every member of it. The merge set is in DAGKnight's hash-based
+	// topological order, not in blue-work order, so a member that misses the window says nothing
+	// about the ones after it. Stopping at the first miss - which was correct while merge sets were
+	// sorted by blue work - drops later members that belong in the window, and with them their DAA
+	// score contribution.
+	// Skip the SP in the blue merge set because we already added it.
+	for _, mergeSetBlue := range currentGHOSTDAGData.MergeSetBlues()[1:] {
+		_, err := windowHeap.tryPush(mergeSetBlue)
 		if err != nil {
 			return false, err
-		}
-		// If it's smaller than minimum then we won't be able to add the rest because they're even smaller.
-		if !added {
-			break
 		}
 	}
 
-	mergeSetReds := currentGHOSTDAGData.MergeSetReds()
-	for _, mergeSetRed := range slices.Backward(mergeSetReds) {
-		added, err := windowHeap.tryPush(mergeSetRed)
+	for _, mergeSetRed := range currentGHOSTDAGData.MergeSetReds() {
+		_, err := windowHeap.tryPush(mergeSetRed)
 		if err != nil {
 			return false, err
-		}
-		// If it's smaller than minimum then we won't be able to add the rest because they're even smaller.
-		if !added {
-			break
 		}
 	}
 

@@ -317,6 +317,7 @@ func TestDAAScore(t *testing.T) {
 		}
 
 		currentSelectedTipDAAScore := tipDAAScore
+		currentSelectedTip := tipHash
 		tipHash, _, err = tc.AddBlock([]*externalapi.DomainHash{blockAboveSplit1, blockAboveSplit2, tipHash}, nil, nil)
 		if err != nil {
 			t.Fatalf("AddBlock: %+v", err)
@@ -327,7 +328,8 @@ func TestDAAScore(t *testing.T) {
 			t.Fatalf("DAAScore: %+v", err)
 		}
 
-		// Both side-chain blocks should contribute to the merged block's DAA score.
+		// The DAA score should increase by 2 - the selected parent and blockAboveSplit2 - because
+		// blockAboveSplit1 is not in the DAA window.
 		expectedDAAScore := currentSelectedTipDAAScore + 2
 		if tipDAAScore != expectedDAAScore {
 			t.Fatalf("DAA score is expected to be %d but got %d", expectedDAAScore, tipDAAScore)
@@ -340,6 +342,18 @@ func TestDAAScore(t *testing.T) {
 
 		if len(tipDAAAddedBlocks) != 2 {
 			t.Fatalf("DAA added blocks are expected to contain 2 blocks but got %d", len(tipDAAAddedBlocks))
+		}
+		// The merge set is ordered topologically by hash, not by blue work, so this also pins that
+		// blockAboveSplit2 is found whatever its position relative to blockAboveSplit1.
+		expectedDAABlocks := map[externalapi.DomainHash]struct{}{
+			*blockAboveSplit2:   {},
+			*currentSelectedTip: {},
+		}
+		for _, hash := range tipDAAAddedBlocks {
+			if _, ok := expectedDAABlocks[*hash]; !ok {
+				t.Fatalf("unexpected DAA added block %s; expected blockAboveSplit2 %s and the selected parent %s",
+					hash, blockAboveSplit2, currentSelectedTip)
+			}
 		}
 	})
 }
