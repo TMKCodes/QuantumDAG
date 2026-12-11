@@ -414,7 +414,7 @@ deliberately left alone. Wrap lines at about 80 columns.
 I founded Hoosat Network and later stepped down from leadership when internal issues arose within the core team. After leaving, I continued to follow the project’s development and observed several concerning changes:
 
 - DAGKnight tip selection was disabled and the network was reverted to GHOSTDAG.
-- Hoohash V1.1.0 was altered with integer approximations. These changes were publicly described only as a “boost,” while in practice they simplified the algorithm in ways that make GPU optimization and FPGA/ASIC implementation significantly easier.
+- Hoohash V1.1.0 was broken with integer approximations. These changes to miners were publicly described only as a “boost,” while in practice they simplified the algorithm in ways that make GPU optimizations faster and FPGA/ASIC implementation significantly easier.
 - When I raised these concerns publicly (including [Issue #149](https://github.com/HoosatNetwork/HTND/issues/149)), the issue was removed from the repository and flagged as abuse. I was also muted on related community channels where HTN core team had power (PepePow & Hoosat).
 
 After these events, and with no meaningful response from the remaining team, I decided the best path forward was to fork the codebase and continue development independently under QuantumDAG (QDAG). Which everyone will be allowed to fork like never before. 
