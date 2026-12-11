@@ -5,4 +5,4 @@ contact_links:
     about: Report vulnerabilities privately. Don't open a public issue for them.
   - name: 📚 Documentation
     url: https://github.com/TMKCodes/QuantumDAG/tree/master/docs
-    about: Design notes, investigations and runbooks.
+    about: The whitepaper and design notes.

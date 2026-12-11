@@ -618,7 +618,7 @@ a node accepts only that version.
 
 *Source:* [`app/protocol/`](../app/protocol/), [`domain/consensus/processes/pruningproofmanager/`](../domain/consensus/processes/pruningproofmanager/),
 [`domain/consensus/processes/pruningmanager/`](../domain/consensus/processes/pruningmanager/),
-[`docs/exodus-pruning-point.md`](exodus-pruning-point.md).
+[`domain/exodus/`](../domain/exodus/).
 
 ## 11. Node policy outside consensus
 

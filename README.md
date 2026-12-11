@@ -94,7 +94,7 @@ address migration, and what to do with coins that never move.
 </tr>
 </table>
 
-Design notes, investigations and runbooks are in [docs/](docs/).
+The whitepaper and design notes are in [docs/](docs/).
 
 ## 🚀 Quick start
 
@@ -132,8 +132,6 @@ commented example configuration is in
    cd QuantumDAG
    go install -ldflags="-s -w" --tags="pebblegozstd" . ./cmd/...
    ```
-
-For a server setup, see [running a node on Ubuntu](docs/running-a-node-in-ubuntu.md).
 
 </details>
 
@@ -308,7 +306,7 @@ flowchart LR
 | [`domain/consensus/`](domain/consensus/) | The consensus engine: DAGKnight chain selection, coloring and tip ordering, reachability, difficulty, pruning, UTXO validation, script VM |
 | [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
-| [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([docs](docs/exodus-pruning-point.md)) |
+| [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([`cmd/qdagexodus`](cmd/qdagexodus/) is the CLI) |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
 | [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `genkeypair`, `qdagexodus` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
@@ -392,10 +390,8 @@ deliberately left alone. Wrap lines at about 80 columns.
 - The [whitepaper](docs/whitepaper.md) describes the design as implemented: the
   consensus, HoohashV2, ML-DSA-44, migration, monetary policy and the open research
   questions. It is updated together with the code it describes.
-- [docs/](docs/) holds design notes, investigations and runbooks, including the
-  [script engine](docs/script-engine.md), [UTXO survey](docs/utxo-survey.md),
-  [Exodus pruning points](docs/exodus-pruning-point.md) and
-  [running a node on Ubuntu](docs/running-a-node-in-ubuntu.md).
+- [docs/](docs/) holds the [script engine](docs/script-engine.md) reference and
+  [design notes](docs/design/).
 - The [QuantumDAG documentation](https://github.com/QuantumDAG-Oy/docs) covers the
   upstream network.
 - To cite QDAG in research, use the **Cite this repository** button on GitHub, which

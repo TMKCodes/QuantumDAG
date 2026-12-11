@@ -17,7 +17,7 @@
 
 services:
   # Fixes: "Multiset <hash> does not exist in db" on every GetBlockTemplate call, which presents to
-  # a pool as miners connected but 0 H/s. See docs/runbooks/stratum-zero-hashrate.md.
+  # a pool as miners connected but 0 H/s.
   #
   # Expect exactly one line before the node starts serving:
   #   RepairMissingMultisets marked N block(s) for re-verification
@@ -40,8 +40,7 @@ services:
   # This one is blunt and slow. It walks every block in the store before the node serves RPC, and it
   # re-marks every block that is neither invalid nor header-only as UTXO-valid - which is what
   # leaves blocks with no stored multiset and creates the problem the service above then fixes.
-  # Prefer qdag-repair-multisets unless you know you need this. See
-  # docs/runbooks/qdag-002-disqualification.md.
+  # Prefer qdag-repair-multisets unless you know you need this.
   qdag-repair-block-statuses:
     image: qdag:latest
     container_name: qdag-repair-block-statuses

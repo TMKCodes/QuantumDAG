@@ -20,7 +20,7 @@ command instead of being run once. Because it re-marks every block that is neith
 header-only as UTXO-valid, it left blocks with no stored multiset; virtual's own selected parent was
 one of them, so every `GetBlockTemplate` call failed with `Multiset <hash> does not exist in db`.
 The pool saw miners connected at 0 H/s, and nothing in the logs connected that to a flag set much
-earlier. Full walkthrough: [`docs/runbooks/stratum-zero-hashrate.md`](../docs/runbooks/stratum-zero-hashrate.md).
+earlier.
 
 Since this branch, qdag logs a warning at **every** start while either flag is set. If you see it
 during a normal run, the flag is still in your configuration and should come out.

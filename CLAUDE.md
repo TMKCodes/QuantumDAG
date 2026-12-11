@@ -37,7 +37,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `domain/dagconfig/` | Network `Params` (mainnet `quantumdag-mainnet` P2P 44411 / RPC 44410; testnets use 44413 / 44412) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
 | `domain/miningmanager/` | Mempool, including QuantumDAG additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
 | `domain/utxoindex/` | Optional (`--utxoindex`) address→UTXO index. It's secondary state; RPC filters its results against virtual's UTXO set. |
-| `domain/exodus/` | Exodus pruning-point bundles (create/verify/diff/import). See `docs/exodus-pruning-point.md`. |
+| `domain/exodus/` | Exodus pruning-point bundles (create/verify/diff/import); the CLI is `cmd/qdagexodus`. |
 | `domain/prefixmanager/` | DB key prefixes that separate the active consensus from the staging one. |
 | `infrastructure/config/` | All CLI flags (`go-flags` struct tags) and defaults. `sample-qdag.conf`. |
 | `infrastructure/db/database/{pebble,ldb}` | Key-value backends behind the `database.Database` interface. |
@@ -47,7 +47,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
 | `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `genkeypair`, `qdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
 | `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in QDAG-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
-| `docs/` | `whitepaper.md` (the design as implemented; keep it current, see below), `script-engine.md` (txscript VM), `utxo-survey.md` (`QDAG_UTXO_SURVEY*` IBD failure JSONL), `exodus-pruning-point.md`, `running-a-node-in-ubuntu.md`. |
+| `docs/` | `whitepaper.md` (the design as implemented; keep it current, see below), `script-engine.md` (txscript VM), `design/` (design notes). |
 
 Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs with copied datadirs), `utxoforensics`, and `cmd/qdagctl/qdagctl` binaries.
 
@@ -98,7 +98,7 @@ Touch every layer, following an existing command such as `GetBlockCount`:
 - **Runtime:** `GOGC`, and `GOMEMLIMIT` (main.go defaults it to 8 GB).
 - **Profiling:** `QDAG_PROFILER` turns on block and mutex profiling and serves pprof on 127.0.0.1:6060. `--profile=<port|host:port>` serves pprof on that address instead (a bare port listens on every interface), which a second node on the same machine needs.
 - **Pebble tuning:** `QDAG_PEBBLE_CACHE_MB`, `QDAG_MEMTABLE_SIZE_MB`, `QDAG_BASE_FILE_SIZE_MB`, etc.
-- **IBD UTXO survey:** `QDAG_UTXO_SURVEY*` (see `docs/utxo-survey.md`).
+- **IBD UTXO survey:** `QDAG_UTXO_SURVEY*` (see `domain/consensus/utils/utxosurvey`).
 - **MuHash journal:** the hidden `--muhash-journal=<path>` flag records every element added to or removed from each block's UTXO multiset (see `domain/consensus/utils/muhashjournal`); analyze with `cmd/muhashjournal`.
 
 ## Commit style

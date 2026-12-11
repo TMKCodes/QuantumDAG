@@ -19,7 +19,7 @@ services:
     ports:
       - "44411:44411" # P2P
       # RPC is bound to localhost on purpose. Publish it as "44410:44410" only behind
-      # authentication or a trusted network - see QDAG-166 in docs/REMEDIATION_STATUS.md.
+      # authentication or a trusted network - see QDAG-166 in ISSUES.md.
       - "127.0.0.1:44410:44410"
 
     volumes:
