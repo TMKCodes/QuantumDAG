@@ -48,36 +48,32 @@ func (h *staleRootHarness) resolveUntilComplete(maxBlocksToResolve uint64, maxCa
 	}
 }
 
-// heaviestValidBlock is the reference for virtual's selected parent: of the given blocks, the UTXO-valid one with the
-// most blue work, the larger hash on a tie (GHOSTDAG's parent-selection order). It reads only GHOSTDAG data and block
-// statuses, not the tips or anything else the code under test chooses.
-func (h *staleRootHarness) heaviestValidBlock(blocks []*externalapi.DomainHash) *externalapi.DomainHash {
+// dagKnightValidBlock is the reference for virtual's selected parent: DAGKnight's choice among the given blocks that
+// are not disqualified (ChooseSelectedParent keeps only the maximal ones). Pending blocks are candidates too: they are
+// in the DAG and DAGKnight counts them, they are only not UTXO-verified yet. A completed update has to have verified
+// the choice, so it fails the test if the choice is not UTXO-valid. It reads only block statuses and the DAG, not the
+// tips or anything else the code under test chooses.
+func (h *staleRootHarness) dagKnightValidBlock(blocks []*externalapi.DomainHash) *externalapi.DomainHash {
 	h.t.Helper()
-	stagingArea := model.NewStagingArea()
-	var best *externalapi.DomainHash
-	var bestData *externalapi.BlockGHOSTDAGData
+	var candidates []*externalapi.DomainHash
 	for _, block := range blocks {
-		if blockStatus(h.t, h.tc, block) != externalapi.StatusUTXOValid {
-			continue
-		}
-		data, err := h.tc.GHOSTDAGDataStore().Get(h.tc.DatabaseContext(), stagingArea, block, false)
-		if err != nil {
-			h.t.Fatalf("Error getting the GHOSTDAG data of %s: %+v", block, err)
-		}
-		if best == nil {
-			best, bestData = block, data
-			continue
-		}
-		switch data.BlueWork().Cmp(bestData.BlueWork()) {
-		case 1:
-			best, bestData = block, data
-		case 0:
-			if best.Less(block) {
-				best, bestData = block, data
-			}
+		switch blockStatus(h.t, h.tc, block) {
+		case externalapi.StatusUTXOValid, externalapi.StatusUTXOPendingVerification:
+			candidates = append(candidates, block)
 		}
 	}
-	return best
+	if len(candidates) == 0 {
+		return nil
+	}
+	chosen, err := h.tc.GHOSTDAGManager().ChooseSelectedParent(model.NewStagingArea(), candidates...)
+	if err != nil {
+		h.t.Fatalf("Error choosing among the blocks: %+v", err)
+	}
+	if status := blockStatus(h.t, h.tc, chosen); status != externalapi.StatusUTXOValid {
+		h.t.Fatalf("DAGKnight chooses %s (%s), which a completed update left unverified; virtual's selected parent "+
+			"is %s", chosen, status, virtualSelectedParent(h.t, h.tc))
+	}
+	return chosen
 }
 
 func (h *staleRootHarness) expectSelectedParent(step string, want *externalapi.DomainHash) {
@@ -195,9 +191,9 @@ func TestResolveVirtualFollowsDAGKnightTipOrderOverDisqualifiedChild(t *testing.
 	}
 }
 
-// TestVirtualSelectedParentIsHeaviestValidBlockOnRandomDAGs runs randomStaleRootScenario with checkSelectedParent, on
+// TestVirtualSelectedParentIsDAGKnightsValidChoiceOnRandomDAGs runs randomStaleRootScenario with checkSelectedParent, on
 // seeds of its own (the database names differ from TestUTXODiffRootInvariantOnRandomDAGs).
-func TestVirtualSelectedParentIsHeaviestValidBlockOnRandomDAGs(t *testing.T) {
+func TestVirtualSelectedParentIsDAGKnightsValidChoiceOnRandomDAGs(t *testing.T) {
 	for _, seed := range []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20} {
 		t.Run(fmt.Sprintf("seed=%d", seed), func(t *testing.T) {
 			randomStaleRootScenario(t, seed, 50, true)

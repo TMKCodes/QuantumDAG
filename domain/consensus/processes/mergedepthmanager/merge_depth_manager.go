@@ -146,7 +146,7 @@ func (mdm *mergeDepthManager) logBoundedMergeDepthViolation(stagingArea *model.S
 	mergeDepth := mdm.mergeDepth
 
 	log.Warnf("[MERGE-DEPTH] block %s REJECTED with ErrViolatingBoundedMergeDepth", blockHash)
-	log.Warnf("[MERGE-DEPTH]   block:          headerVersion=%d headerDAAScore=%d blueScore=%d dynamicK=%d",
+	log.Warnf("[MERGE-DEPTH]   block:          headerVersion=%d headerDAAScore=%d blueScore=%d dagKnightRank=%d",
 		header.Version(), header.DAAScore(), ghostdagData.BlueScore(), ghostdagData.DynamicK())
 	log.Warnf("[MERGE-DEPTH]   mergeSet:       %d blues, %d reds; directParents=%d",
 		len(ghostdagData.MergeSetBlues()), len(ghostdagData.MergeSetReds()), len(header.DirectParents()))

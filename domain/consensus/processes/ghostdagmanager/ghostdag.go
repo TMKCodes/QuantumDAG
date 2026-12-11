@@ -1,6 +1,7 @@
 package ghostdagmanager
 
 import (
+	"math"
 	"math/big"
 	"time"
 
@@ -26,24 +27,22 @@ func (bg *blockGHOSTDAGData) toModel() *externalapi.BlockGHOSTDAGData {
 	return ghostdagData
 }
 
-// GHOSTDAG runs the GHOSTDAG protocol and calculates the block BlockGHOSTDAGData by the given parents.
-// The function calculates MergeSetBlues by iterating over the blocks in
-// the anticone of the new block selected parent (which is the parent with the
-// highest blue score) and adds any block to newNode.blues if by adding
-// it to MergeSetBlues these conditions will not be violated:
+// GHOSTDAG computes a block's BlockGHOSTDAGData from its parents under DAGKnight, the successor to
+// GHOSTDAG:
 //
-// 1) |anticone-of-candidate-block ∩ blue-set-of-newBlock| ≤ K
+//   - DAGKnight picks the selected parent: the chain parent Algorithm 2 selects among the block's
+//     parents (dagKnightChainParent). The rank that decided it is stored in the DynamicK field.
+//   - The merge set (past(block) \ past[selected parent]) is visited in DAGKnight's hash-based
+//     bottom-up topological order (Algorithm 2 line 15).
+//   - It is colored blue/red with the network's configured K, under the k-cluster rule: a
+//     candidate is blue iff the merge set holds fewer than K+1 blues, its blue anticone has at most K
+//     blocks, and it does not push any blue's blue anticone over K. Blue score and blue work follow
+//     from the coloring. The DAGKnight paper defines no per-block colouring, so this is the
+//     GHOSTDAG coloring DAGKnight builds on (https://eprint.iacr.org/2018/104.pdf); blue score and blue work feed the DAA, merge
+//     depth, finality and pruning.
 //
-//  2. For every blue block in blue-set-of-newBlock:
-//     |(anticone-of-blue-block ∩ blue-set-newBlock) ∪ {candidate-block}| ≤ K.
-//     We validate this condition by maintaining a map BluesAnticoneSizes for
-//     each block which holds all the blue anticone sizes that were affected by
-//     the new added blue blocks.
-//     So to find out what is |anticone-of-blue ∩ blue-set-of-newBlock| we just iterate in
-//     the selected parent chain of the new block until we find an existing entry in
-//     BluesAnticoneSizes.
-//
-// For further details see the article https://eprint.iacr.org/2018/104.pdf
+// The blue anticone sizes are tracked incrementally: BluesAnticoneSizes holds, per block, the sizes it
+// changed, and the size of a blue in a block's view is the first entry found walking down its chain.
 func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) error {
 	newBlockData := &blockGHOSTDAGData{
 		blueWork:           new(big.Int),
@@ -60,49 +59,20 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 	isGenesis := len(blockParents) == 0
 	var selectedParent *externalapi.DomainHash
 	if !isGenesis {
-		selectedParent, err = gm.findSelectedParent(stagingArea, blockParents)
+		var rank int
+		selectedParent, rank, err = gm.dagKnightChainParent(stagingArea, blockParents)
 		if err != nil {
 			return err
 		}
 		if selectedParent == nil {
-			return errors.Errorf("findSelectedParent returned nil")
+			return errors.Errorf("dagKnightChainParent returned nil")
 		}
+		// The DAGKnight rank of the conflict between the parents, 0 if they did not conflict. Algorithm 5
+		// reads it back as rank_G(C) (see rank in dagknight.go), only to compare it with a k that never
+		// exceeds the rank window, so saturating at KType's maximum changes no comparison.
+		newBlockData.dynamicK = externalapi.KType(min(rank, math.MaxUint8))
 	}
-
-	// Every block but genesis is colored with DAGKnight's dynamic K; genesis has no parents to color.
 	k := gm.k
-	if !isGenesis {
-		k, err = gm.dynamicKForBlock(stagingArea, blockHash, blockParents)
-		if err != nil {
-			return err
-		}
-	}
-
-	// Record the K this coloring actually used, on EVERY path.
-	//
-	// This assignment used to live inside the CalculateRank branch alone, so the three other paths
-	// (cached K and genesis) each colored the block with a perfectly
-	// good k and then wrote the zero value back to the store. For a real block that is merely lossy:
-	// its parents are fixed at creation, so nothing recolors it. For virtual it is fatal. Virtual is
-	// recolored on every update and always has stored data by then, so it took the cached-K path,
-	// wrote dynamicK=0 over the correct value, and every call afterwards read that 0 back as its K.
-	// checkBlueCandidate returns early on `len(mergeSetBlues) == k+1`, so with k=0 it rejects the
-	// first candidate and nothing but the selected parent stays blue.
-	//
-	// The damage that surfaces is not the coloring itself but the merge depth root derived from it,
-	// and it is an off-by-one, which is why it stayed invisible for so long. Virtual's blue score is
-	// understated by exactly the blues it failed to count. A block built on virtual's parents is
-	// colored independently by every validator - a fresh hash always misses the cache, so it always
-	// gets a real K - and therefore carries the full blue score. Its requiredBlueScore is higher by
-	// that same difference, so its merge depth root can be one chain block NEWER than the root
-	// boundedMergeBreakingParents used when it approved those parents. A branch that forked in the gap
-	// between the two roots passes the filter and fails the validator, and the node mines blocks that
-	// it rejects itself with ErrViolatingBoundedMergeDepth.
-	//
-	// Observed on mainnet: virtual 1 blue -> blueScore 210687165 -> root at blue score 210683560,
-	// while the block it produced had 5 blues -> blueScore 210687169 -> root at 210683565. Every one
-	// of the 175 reds sat in that five-blue-score gap.
-	newBlockData.dynamicK = k
 
 	if !isGenesis {
 		newBlockData.selectedParent = selectedParent
@@ -172,39 +142,6 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 	return nil
 }
 
-// dynamicKForBlock returns the DAGKnight K to color blockHash with.
-//
-// A stored K may only be reused for a real block, whose parent set is fixed the moment the block is
-// created. Virtual's parents are re-picked on every single update (pickVirtualParents, and again
-// inside boundedMergeBreakingParents, which sets them itself before running GHOSTDAG), so a K cached
-// under virtual's hash describes some earlier DAG, not the one being colored now - it is never
-// reusable and is always recomputed here.
-//
-// A stored K of 0 is likewise not reusable. It is not a K anyone computed: it is the zero value left
-// behind by the paths that used to skip assigning dynamicK, and adopting it collapses the coloring
-// so that only the selected parent can ever be blue. Treating it as absent lets a database that was
-// already poisoned repair itself on the next call, rather than requiring every node to resync.
-func (gm *ghostdagManager) dynamicKForBlock(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
-	blockParents []*externalapi.DomainHash,
-) (externalapi.KType, error) {
-	if !blockHash.Equal(model.VirtualBlockHash) {
-		blockGHOSTDAGData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, blockHash, false)
-		if err == nil && blockGHOSTDAGData.DynamicK() != 0 {
-			// this skips about 50% of k being recalculated.
-			return blockGHOSTDAGData.DynamicK(), nil
-		}
-		if err != nil && !database.IsNotFoundError(err) {
-			return 0, err
-		}
-	}
-
-	rank, err := gm.CalculateRank(stagingArea, blockParents, blockParents)
-	if err != nil {
-		return 0, err
-	}
-	return externalapi.KType(rank), nil
-}
-
 type chainBlockData struct {
 	hash      *externalapi.DomainHash
 	blockData *externalapi.BlockGHOSTDAGData
@@ -226,19 +163,17 @@ func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, ne
 	// of blueCandidate, and check for each one of them if blueCandidate potentially
 	// enlarges their blue anticone to be over K, or that they enlarge the blue anticone
 	// of blueCandidate to be over K.
-
+	//
+	// The walk starts at the new block itself (hash nil), not at its selected parent. The new block's
+	// own merge set blues - its selected parent and every candidate already accepted - are blues in
+	// the candidate's anticone like any other, and they are exactly the ones that compete with it most
+	// directly. Starting one chain block lower skipped all of them, so a candidate never counted the
+	// selected parent or its fellow merge set blues, and the stored sizes never grew for them either:
+	// the k-cluster bound only held against blues merged by OLDER chain blocks.
 	blueCandidateCheckStart := time.Now()
-	selectedParentGHOSTDAGData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, newBlockData.SelectedParent(), false)
-	if err != nil {
-		return false, 0, nil, err
-	}
 	chainBlock := chainBlockData{
-		hash:      newBlockData.SelectedParent(),
-		blockData: selectedParentGHOSTDAGData,
+		blockData: newBlockData,
 	}
-	// if we give chainBlock with hash, next loop does only one iteration.
-	// Because gm.dagTopologyManager.IsAncestorOf(stagingArea, chainBlock.hash, blueCandidate)
-	// returns either
 	for {
 		isBlue, isRed, err := gm.checkBlueCandidateWithChainBlock(stagingArea, newBlockData, chainBlock, blueCandidate,
 			candidateBluesAnticoneSizes, &candidateAnticoneSize, k)
@@ -308,38 +243,36 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 			continue
 		}
 
+		// The size must be read from the new block's worldview, not chainBlock's. chainBlock recorded the
+		// size as it was when chainBlock was colored; every blue merged since - by the chain blocks
+		// between chainBlock and the new block, and by the new block so far - may have grown it, and
+		// newBlockData's walk down the chain picks up the latest value. (A chain block's selected parent
+		// in particular is stored with size 0 in that chain block and nowhere else above it unless a
+		// later block grew it, so the stale read always saw 0 for it.)
 		blueAnticoneSize := time.Now()
-		candidateBluesAnticoneSizes[*block], err = gm.blueAnticoneSize(stagingArea, block, chainBlock.blockData, k)
+		candidateBluesAnticoneSizes[*block], err = gm.blueAnticoneSize(stagingArea, block, newBlockData)
 		log.Debugf("blueAnticoneSize in MergeSetBlues loop took %v, with result %d", time.Since(blueAnticoneSize), candidateBluesAnticoneSizes[*block])
 		if err != nil {
 			return false, false, err
 		}
 		*candidateAnticoneSize++
 
-		// A blue's anticone may hold k+1 blues: one more than the classic GHOSTDAG bound.
-		maxAnticoneSize := k + 1
-
-		if *candidateAnticoneSize > maxAnticoneSize {
-			log.Debugf("Max Anticone size %d", maxAnticoneSize)
-			log.Debugf("Candidate Anticone size %d", *candidateAnticoneSize)
-			// k-cluster violation: The candidate's blue anticone exceeded maxAnticoneSize
+		if *candidateAnticoneSize > k {
+			// k-cluster violation: The candidate's blue anticone exceeded k
 			return false, true, nil
 		}
 
-		if candidateBluesAnticoneSizes[*block] == maxAnticoneSize {
-			log.Debugf("Max Anticone size %d", maxAnticoneSize)
-			log.Debugf("Candidate blues anticone size %d", candidateBluesAnticoneSizes[*block])
+		if candidateBluesAnticoneSizes[*block] == k {
 			// k-cluster violation: A block in candidate's blue anticone already
-			// has maxAnticoneSize blue blocks in its own anticone
+			// has k blue blocks in its own anticone
 			return false, true, nil
 		}
 
 		// This is a sanity check that validates that a blue
-		// block's blue anticone is not already larger than maxAnticoneSize.
-		if candidateBluesAnticoneSizes[*block] > maxAnticoneSize {
-			log.Debugf("Max Anticone size %d", maxAnticoneSize)
-			log.Debugf("Candidate blues anticone size %d", candidateBluesAnticoneSizes[*block])
-			return false, true, nil
+		// block's blue anticone is not already larger than K.
+		if candidateBluesAnticoneSizes[*block] > k {
+			return false, false, errors.Errorf("found blue anticone size %d of %s larger than k=%d",
+				candidateBluesAnticoneSizes[*block], block, k)
 		}
 	}
 
@@ -347,35 +280,31 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 }
 
 // blueAnticoneSize returns the blue anticone size of 'block' from the worldview of 'context'.
-// Expects 'block' to be in the blue set of 'context'
+// Expects 'block' to be in the blue set of 'context'.
+//
+// It walks context's selected-parent chain to the first chain block that records a size for block.
+// checkBlueCandidateWithChainBlock only asks about a merge set blue of a chain block it has already
+// reached, and GHOSTDAG records a size for every merge set blue it accepts, so the walk always ends
+// at that chain block at the latest. Not finding the size is therefore an error, as in kaspad. It used
+// to give up after 4*byte(k) steps (byte arithmetic, so the bound wrapped for k >= 64) or at genesis
+// and answer 0, which silently understated the size and let the k-cluster bound be exceeded.
 func (gm *ghostdagManager) blueAnticoneSize(stagingArea *model.StagingArea,
-	block *externalapi.DomainHash, context *externalapi.BlockGHOSTDAGData, k externalapi.KType) (externalapi.KType, error) {
+	block *externalapi.DomainHash, context *externalapi.BlockGHOSTDAGData) (externalapi.KType, error) {
 
-	rotationStart := time.Now()
-	maxWalk := int(4 * byte(k))
-	steps := 0
-
-	isTrustedData := false
 	for current := context; current != nil; {
-		blueAnticoneSize, ok := current.BluesAnticoneSizes()[*block]
-		if ok {
+		if blueAnticoneSize, ok := current.BluesAnticoneSizes()[*block]; ok {
 			return blueAnticoneSize, nil
 		}
-		if steps > maxWalk {
-			return 0, nil
-		}
 		selectedParent := current.SelectedParent()
-		if selectedParent == nil || selectedParent.Equal(gm.genesisHash) || selectedParent.Equal(model.VirtualGenesisBlockHash) {
-			return 0, nil
+		if selectedParent == nil || selectedParent.Equal(model.VirtualGenesisBlockHash) {
+			break
 		}
 
 		var err error
-		current, err = gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, selectedParent, isTrustedData)
+		current, err = gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, selectedParent, false)
 		if err != nil {
 			return 0, err
 		}
-		steps++
 	}
-	log.Debugf("blueAnticoneSize  took %v", time.Since(rotationStart))
 	return 0, errors.Errorf("block %s is not in blue set of the given context", block)
 }

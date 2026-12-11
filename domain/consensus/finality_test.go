@@ -34,6 +34,10 @@ func TestFinality(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Set finalityInterval to 20 blocks, so that test runs quickly
 		consensusConfig.FinalityDuration = 20 * consensusConfig.TargetTimePerBlock
+		// The side chain must be red in virtual while it is behind, as it was upstream (K=18 against an
+		// anticone of 19 main chain blocks): with the 10 BPS K of 80 its blocks are blue, virtual's blue
+		// score passes the 20 block finality depth, and the overtaking side chain violates finality.
+		consensusConfig.K = 10
 
 		factory := consensus.NewFactory()
 		consensus, teardown, err := factory.NewTestConsensus(consensusConfig, "TestFinality")

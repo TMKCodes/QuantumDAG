@@ -21,12 +21,12 @@ func RestorePastUTXO(csm testapi.TestConsensusStateManager, blockHash *externala
 	return csm.(*testConsensusStateManager).restorePastUTXO(model.NewStagingArea(), blockHash)
 }
 
-// TipsInDecreasingDAGKnightOrder returns the current candidate tips ordered by DAGKnight OrderDAG over their sub-DAG.
+// TipsInDecreasingDAGKnightOrder returns the current candidate tips in DAGKnight chain-parent order.
 func TipsInDecreasingDAGKnightOrder(csm testapi.TestConsensusStateManager) ([]*externalapi.DomainHash, error) {
 	return csm.(*testConsensusStateManager).tipsInDecreasingDAGKnightOrder(model.NewStagingArea())
 }
 
-// OrderTipsByDAGKnight orders the provided tips using DAGKnight OrderDAG over their sub-DAG.
+// OrderTipsByDAGKnight orders the provided tips in DAGKnight chain-parent order.
 func OrderTipsByDAGKnight(csm testapi.TestConsensusStateManager, tips []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	return csm.(*testConsensusStateManager).orderTipsByDAGKnight(model.NewStagingArea(), tips)
 }

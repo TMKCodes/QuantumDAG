@@ -29,9 +29,9 @@ running full node and a public testnet. Its full node, QDAG, combines:
   valid from genesis, with pay-to-public-key-hash, pay-to-script-hash and multisig forms;
 - **HoohashV2**, a floating-point matrix proof of work defined to give the same result on
   every platform;
-- a **GHOSTDAG–DAGKnight hybrid** consensus over a BlockDAG at **10 blocks per second**,
-  in which every block's coloring parameter K is chosen by DAGKnight instead of fixed in
-  advance;
+- **DAGKnight** consensus over a BlockDAG at **10 blocks per second**: DAGKnight, the
+  successor to GHOSTDAG, chooses every block's chain parent without assuming a delay
+  bound, and colors blocks with the k-cluster rule it builds on from GHOSTDAG;
 - wallet tooling to **migrate** existing coins from classical to post-quantum addresses.
 
 This paper describes the design as implemented, the reasons behind its choices, and the
@@ -43,7 +43,7 @@ questions it leaves open.
 2. [Status, lineage and scope](#2-status-lineage-and-scope)
 3. [System overview](#3-system-overview)
 4. [Ledger model](#4-ledger-model)
-5. [Consensus: GHOSTDAG with DAGKnight](#5-consensus-ghostdag-with-dagknight)
+5. [Consensus: DAGKnight](#5-consensus-dagknight)
 6. [Proof of work: HoohashV2](#6-proof-of-work-hoohashv2)
 7. [Post-quantum signatures: ML-DSA-44](#7-post-quantum-signatures-ml-dsa-44)
 8. [Migration from classical keys](#8-migration-from-classical-keys)
@@ -123,7 +123,7 @@ QDAG is a single Go binary with these parts:
 
 | Part | What it does | Code |
 |---|---|---|
-| Consensus | Validates blocks and transactions, runs GHOSTDAG/DAGKnight, keeps the UTXO set, prunes old data | [`domain/consensus/`](../domain/consensus/) |
+| Consensus | Validates blocks and transactions, runs DAGKnight, keeps the UTXO set, prunes old data | [`domain/consensus/`](../domain/consensus/) |
 | Mining manager | Mempool and block templates | [`domain/miningmanager/`](../domain/miningmanager/) |
 | P2P | gRPC streams between nodes: handshake, block and transaction relay, initial block download (IBD) | [`app/protocol/`](../app/protocol/) |
 | RPC | gRPC API for wallets, miners and tools | [`app/rpc/`](../app/rpc/) |
@@ -190,7 +190,7 @@ Public-key hashes and script hashes are 32-byte BLAKE2b digests.
 
 *Source:* [`util/address.go`](../util/address.go).
 
-## 5. Consensus: GHOSTDAG with DAGKnight
+## 5. Consensus: DAGKnight
 
 ### 5.1 Why a BlockDAG
 
@@ -200,9 +200,10 @@ wasting their work and lowering security. In a BlockDAG each block references ev
 its miner knows about (up to 16 parents), so parallel blocks are kept. Consensus then has
 two jobs: order all blocks, and decide which conflicting transactions win.
 
-### 5.2 GHOSTDAG
+### 5.2 Blue and red blocks
 
-GHOSTDAG (from the PHANTOM paper) colors blocks **blue** or **red**. Blue blocks form the
+DAGKnight builds on GHOSTDAG (from the PHANTOM paper), which colors blocks **blue** or
+**red**. Blue blocks form the
 largest set that is "well connected": no blue block has more than K blue blocks in its
 anticone (the blocks that neither precede nor follow it). Blocks mined by honest miners
 on a network with bounded delay tend to be blue; blocks withheld by an attacker tend to
@@ -210,7 +211,7 @@ be red.
 
 For each block QDAG computes:
 
-- its **selected parent**, the parent with the most accumulated blue work;
+- its **selected parent**, the parent DAGKnight chooses (section 5.3);
 - its **merge set**, the blocks in its past that are not in its selected parent's past,
   split into blues and reds;
 - its **blue score** and **blue work**, the number of blue blocks and the total
@@ -221,46 +222,75 @@ chain**. Following it, and taking each chain block's merge set in order, gives a
 order of all blocks. Transactions are accepted in that order, and the first of two
 conflicting transactions wins.
 
-### 5.3 Dynamic K from DAGKnight
+### 5.3 Chain parents from DAGKnight
 
-Classic GHOSTDAG fixes K in advance from an assumed bound on network delay. If the real
-delay is higher, honest blocks get colored red; if it is lower, the attacker gets more
-room than necessary.
+Classic GHOSTDAG takes the parent with the most blue work as the selected parent. That is
+a heaviest-chain rule whose security rests on K matching the real network delay.
+DAGKnight (Sutton and Sompolinsky, 2022), the successor to GHOSTDAG, chooses between
+conflicting chains without assuming a delay bound. For each competing set of tips it finds the smallest k at which
+a k-colouring of that set's past wins an "upper majority" vote against the rest of the
+DAG (its **rank**), and the set with the lowest rank wins.
 
-DAGKnight (Sompolinsky and Sutton, 2022) removes the assumption: it looks for the
-smallest K at which a set of blocks "wins" a vote against the rest of the DAG, which
-adapts K to the actual conditions. QDAG uses this to choose K **for each block**:
+QDAG uses DAGKnight for every choice of chain:
 
-1. When a block arrives, its parent set *P* is ranked with DAGKnight's rank procedure
-   (`CalculateRank(P, P)`): for increasing values of k it computes a k-coloring of each
-   parent's past and runs DAGKnight's UMC vote; the first k that wins is the block's
-   **dynamic K**.
-2. The block is then colored by the GHOSTDAG rules with that K. A blue block's anticone
-   may hold up to K+1 blues.
-3. The dynamic K is stored with the block's GHOSTDAG data, so it is computed once per
-   block.
+1. A block's selected parent is DAGKnight's choice among its parents. The parents are
+   the tips of the block's past. DAGKnight compares them over the blocks above their
+   latest common chain ancestor *g* and below the parents, the conflict window.
+2. If the conflict window holds more than 100 blocks, DAGKnight does not rank it.
+   Ranking a truncated window would compare equal-sized slices of the competing sides.
+   The parent with the most blue work is chosen instead.
+3. Virtual's selected parent is chosen the same way among the candidate tips that are
+   UTXO-valid. Virtual's other parents are trimmed so that DAGKnight over virtual's
+   parents still chooses it.
+4. The rank that decided a block's chain parent is stored with its GHOSTDAG data (the
+   `DynamicK` field). It is 0 when the parents do not conflict, and 255 when the
+   conflict was too deep to rank. DAGKnight's k-colouring reads it back.
 
-The configured K (80 on every public network) colors genesis only, and feeds the
-formulas for finality and pruning depth (section 5.5).
+Blocks are colored with GHOSTDAG's k-cluster rule at the configured K (80 on every
+public network), not at the rank: the DAGKnight paper defines no per-block coloring, so
+QDAG keeps the one DAGKnight builds on. Blue score, blue work, the difficulty adjustment, merge depth,
+finality and pruning are all defined over that coloring. Each merge set is ordered in
+DAGKnight's hash-based topological order: every block after its ancestors, smallest hash
+first among the blocks that are ready.
 
-To keep the cost bounded, DAGKnight's recursive procedures work on bounded inputs: at
-most 200 blocks for DAG ordering and at most 100 for k-coloring.
+DAGKnight counts blocks, not work. The difficulty adjustment keeps blocks comparable,
+which is the condition the paper relies on (its section 5.2). The deviations from the
+paper are listed in
+[`dagknight-faithfulness.md`](../domain/consensus/processes/ghostdagmanager/dagknight-faithfulness.md).
 
 *Source:* [`domain/consensus/processes/ghostdagmanager/ghostdag.go`](../domain/consensus/processes/ghostdagmanager/ghostdag.go),
-[`dagknight.go`](../domain/consensus/processes/ghostdagmanager/dagknight.go).
+[`dagknight.go`](../domain/consensus/processes/ghostdagmanager/dagknight.go),
+[`compare.go`](../domain/consensus/processes/ghostdagmanager/compare.go),
+[`mergeset.go`](../domain/consensus/processes/ghostdagmanager/mergeset.go).
 
 ### 5.4 Tip selection
 
-The node keeps a **virtual block** whose parents are the current tips; the virtual block's
-selected chain is the node's view of consensus. When new blocks arrive, the node visits
-the candidate tips in **DAGKnight order**: DAGKnight's ordering algorithm runs over the
-sub-DAG below the remaining tips (down to their latest common chain ancestor, at most 200
-blocks) to pick the next tip, and repeats for up to 24 picks. Tips past that limit follow
-in GHOSTDAG parent-selection order. A tip replaces the current selected chain only if it
-has more blue work, so the chain still follows GHOSTDAG's heaviest-blue-work rule; the
-DAGKnight order decides which candidates are tried first.
+The node keeps a **virtual block** whose parents are the current tips. The virtual
+block's selected chain is the node's view of consensus. When new blocks arrive, the node
+orders the candidate tips in **DAGKnight order**: the next tip is DAGKnight's choice
+among the remaining ones (among the 24 with the most blue work, if there are more), for
+up to 24 picks. The rest follow in decreasing blue work. The node verifies the first
+usable tip in that order, meaning UTXO-valid or pending and not violating finality. A tip
+that resolves to disqualified drops out, and its parents can take its place.
 
-*Source:* [`domain/consensus/processes/consensusstatemanager/resolve.go`](../domain/consensus/processes/consensusstatemanager/resolve.go).
+Virtual's selected parent is DAGKnight's choice among the tips that are not
+disqualified, pending ones included. A pending block is part of the DAG and DAGKnight
+counts it; it just has not been UTXO-verified yet. If that choice is still pending, the
+node descends to its parents until it reaches a UTXO-valid block. This is the same
+choice DAGKnight makes when it colors virtual, so the chain the node reports and the
+chain it validates are the same.
+
+The order is a total order, not a series of pairwise comparisons. Pairwise DAGKnight
+choices are not transitive, so a resolve that moved to any tip that beats the current
+selected parent could cycle forever. Adding a block can also change which of two other
+blocks DAGKnight prefers, because the new block counts as a vote.
+
+A block's merge set is measured from the parent DAGKnight selects, and it must stay
+within the merge-set limit. The template builder picks parents that keep it there. An
+arbitrary subset of the tips may not.
+
+*Source:* [`domain/consensus/processes/consensusstatemanager/resolve.go`](../domain/consensus/processes/consensusstatemanager/resolve.go),
+[`pick_virtual_parents.go`](../domain/consensus/processes/consensusstatemanager/pick_virtual_parents.go).
 
 ### 5.5 Finality, merge depth and pruning
 
@@ -614,9 +644,9 @@ other.
 
 ### 12.1 Assumptions
 
-The consensus inherits GHOSTDAG's and DAGKnight's assumptions: honest miners control a
-majority of the hash rate, and honest blocks propagate within a delay the network can
-measure. DAGKnight's contribution is that this delay need not be known in advance.
+The consensus inherits DAGKnight's assumptions: honest miners control a majority of the
+hash rate, and honest blocks propagate within a delay the network can measure. DAGKnight's
+improvement over GHOSTDAG is that this delay need not be known in advance.
 
 ### 12.2 Against a quantum attacker
 
@@ -635,9 +665,13 @@ measure. DAGKnight's contribution is that this delay need not be known in advanc
   retire them or to protect coins whose keys are already exposed.
 - ML-DSA-44 spends are roughly four times as heavy as Schnorr spends, which lowers
   transaction throughput as users migrate.
-- DAGKnight's rank and ordering procedures run on bounded windows (sections 5.3 and 5.4)
-  to keep their cost predictable. How the bounds affect security under adversarial tip
-  sets has not been analyzed formally.
+- DAGKnight ranks conflicts only within a 100-block window (section 5.3). Deeper
+  conflicts fall back to the most blue work. How the boundary between the two rules
+  affects security under adversarial tip sets has not been analyzed formally.
+- DAGKnight counts blocks. A private chain whose own difficulty window has adapted to a
+  smaller hashrate produces blocks at the full rate, and inside the rank window they
+  weigh as much as honest blocks. Pruning proofs and the headers-proof sync trigger
+  still compare blue work.
 - 10 blocks per second leaves little room for propagation. Larger post-quantum
   transactions make blocks bigger and may affect the blue rate.
 
@@ -655,8 +689,9 @@ measure. DAGKnight's contribution is that this delay need not be known in advanc
    schemes (for example hash-based or Falcon-style signatures), reduce the on-chain cost?
 5. **Quantum cost of HoohashV2.** How many logical qubits and gates does a Grover search
    over HoohashV2 need, compared with SHA-256 or BLAKE3?
-6. **Dynamic K under load.** How does DAGKnight's K behave on the live network as block
-   sizes grow with post-quantum transactions, and under deliberate attacks?
+6. **DAGKnight under load.** How do DAGKnight's ranks and the blue rate under K = 80
+   behave on the live network as block sizes grow with post-quantum transactions, and
+   under deliberate attacks? Should blocks be weighted by work in the rank vote?
 7. **Post-quantum transport.** When should P2P and RPC move to post-quantum key exchange?
 
 Contributions, analysis and testnet reports on any of these are welcome; see
@@ -710,7 +745,7 @@ checked against the code by `TestWhitepaperParameters`.
 | `DefaultPort` | 44411 | P2P port (testnet 44413) |
 | `RPCPort` | 44410 | RPC port (testnet 44412) |
 | `TargetTimePerBlock` | 100ms | Target time between blocks (10 BPS) |
-| `K` | 80 | Configured GHOSTDAG K: colors genesis, feeds depth formulas |
+| `K` | 80 | k-cluster K: colors every block, feeds depth formulas |
 | `MaxBlockParents` | 16 | Maximum direct parents per block |
 | `MergeSetSizeLimit` | 800 | Maximum blocks in a merge set |
 | `MergeDepth` | 7200 | Merge depth in blocks |
@@ -742,4 +777,6 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 |---|---|---|
 | 2026-12-11 | 2.19.3 | First version, written against the chain restart that makes HoohashV2, ML-DSA-44, DAGKnight dynamic K and 10 BPS the rules from genesis. |
 | 2026-12-11 | 2.19.3 | The node and its tools are renamed from GDAG to QDAG (`qdag`, `qdagctl`, `qdagwallet`, `qdagminer`, `qdagexodus`); module path, datadir `~/.qdag`, config file, `QDAG_*` variables and protobuf names follow. No consensus rule changes. |
+| 2026-12-11 | 2.19.3 | DAGKnight chooses every chain parent (blocks and virtual) and orders merge sets; GHOSTDAG colors every block with the configured K. Conflicts deeper than the 100-block rank window fall back to blue work. The k-cluster check and DAGKnight's rank procedure are corrected. Virtual resolution follows a DAGKnight total order over the tips, and pending blocks count as candidates (sections 5.2-5.4, 12.3, 13). |
 | 2026-12-11 | 2.19.3 | The pruning point list is anchored at genesis instead of a pinned checkpoint: IBD and the startup integrity check require it to start at genesis and rise in blue score up to the pruning point. `PruningPointCheckpoint` is removed from the network parameters (section 10). |
+| 2026-12-11 | 2.19.3 | The consensus is described as DAGKnight, the successor to GHOSTDAG, rather than a GHOSTDAG–DAGKnight hybrid; section 5 is renamed "Consensus: DAGKnight". Wording only, no rule changes (sections 5.2-5.4, 12.1). |

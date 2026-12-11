@@ -33,72 +33,82 @@ func (f *fakeGHOSTDAGDataStore) IsStaged(*model.StagingArea) bool { return false
 func (f *fakeGHOSTDAGDataStore) UnstageAll(*model.StagingArea)    {}
 func (f *fakeGHOSTDAGDataStore) CacheLen() int                    { return len(f.data) }
 
-// TestSortInTopologicalOrderUsesBlueWorkNotBlueScore pins down why the ordering key must be blue
-// work.
+// fakeDAGTopology serves canned parents.
+type fakeDAGTopology struct {
+	model.DAGTopologyManager
+	parents map[externalapi.DomainHash][]*externalapi.DomainHash
+}
+
+func (f *fakeDAGTopology) Parents(_ *model.StagingArea, blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
+	return f.parents[*blockHash], nil
+}
+
+// TestSortInTopologicalOrderFollowsParentEdges pins that the header batch order follows parent edges,
+// not a per-block key.
 //
-// Blue score counts blue blocks; blue work accumulates their difficulty. On a branch of many
-// low-difficulty blocks a parent can therefore reach a HIGHER blue score than the child that merges
-// it, while its blue work stays lower - blue work is strictly increasing from any parent to its
-// child, because a block's selected parent is its maximum-blue-work parent and the block's own blue
-// work is that plus the work of every blue block it merges.
+// Neither blue score nor blue work is topological. Blue score counts blue blocks, so a parent off a
+// long low-difficulty branch can out-score the child that merges it. Blue work was monotone only while
+// the selected parent was the maximum-blue-work parent; DAGKnight picks the chain parent by rank, so a
+// child can carry less blue work than a parent it merges. Ordering a batch child-first makes the
+// syncing peer reject the child with ErrMissingParents and abort the IBD.
 //
-// Ordering a header batch by blue score emits such a pair child-first, and the syncing peer rejects
-// the child with ErrMissingParents and aborts the IBD. It only misfires when a diverged-difficulty
-// pair lands in the same batch, which is why it hit some nodes and not others.
-//
-// This case cannot be built from a uniform-difficulty test DAG - there blue score and blue work are
-// order-isomorphic and a blue-score sort looks correct - so the GHOSTDAG data is supplied directly.
-func TestSortInTopologicalOrderUsesBlueWorkNotBlueScore(t *testing.T) {
-	selectedParent := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{0x01})
-	parent := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{0x02})
-	child := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{0x03})
+// Here the merged parent beats the child on both keys, and a grandchild hangs off a block outside the
+// batch, so the order must come from the edges.
+func TestSortInTopologicalOrderFollowsParentEdges(t *testing.T) {
+	h := func(b byte) *externalapi.DomainHash {
+		return externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{b})
+	}
+	outside, selectedParent, parent, child, grandchild, other := h(0x10), h(0x01), h(0x02), h(0x03), h(0x04), h(0x05)
 
 	ghostdagData := func(blueScore uint64, blueWork int64) *externalapi.BlockGHOSTDAGData {
 		return externalapi.NewBlockGHOSTDAGData(blueScore, big.NewInt(blueWork), nil, nil, nil, nil, 0)
 	}
-
 	store := &fakeGHOSTDAGDataStore{data: map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData{
-		// The chain the child builds on: little accumulated blue score, lots of work.
-		*selectedParent: ghostdagData(10, 140),
-		// A merged parent off a long low-difficulty branch: high blue score, less work.
-		*parent: ghostdagData(50, 100),
-		// The child merges both. Its blue work exceeds every parent's, but its blue score
-		// (selectedParent's, plus the two blues it merges) is far below `parent`'s.
-		*child: ghostdagData(12, 150),
+		*selectedParent: ghostdagData(10, 100),
+		*parent:         ghostdagData(50, 500),
+		*child:          ghostdagData(12, 150),
+		*grandchild:     ghostdagData(13, 160),
+		*other:          ghostdagData(1, 1),
 	}}
-
+	topology := &fakeDAGTopology{parents: map[externalapi.DomainHash][]*externalapi.DomainHash{
+		*selectedParent: {outside},
+		*parent:         {outside},
+		*child:          {selectedParent, parent},
+		*grandchild:     {child},
+		*other:          {outside},
+	}}
 	sm := &syncManager{
-		ghostdagDataStore: store,
-		ghostdagManager:   ghostdagmanager.New(nil, nil, nil, nil, nil, nil, 0, nil),
+		ghostdagDataStore:  store,
+		dagTopologyManager: topology,
+		ghostdagManager:    ghostdagmanager.New(nil, nil, nil, nil, nil, nil, 0, nil),
 	}
 
-	// Sanity-check the arrangement is the adversarial one, so this test can't silently degrade into
-	// asserting nothing if the numbers are ever edited.
-	if store.data[*parent].BlueScore() <= store.data[*child].BlueScore() {
-		t.Fatalf("test setup is not adversarial: parent blue score %d must exceed child's %d",
-			store.data[*parent].BlueScore(), store.data[*child].BlueScore())
-	}
-	if store.data[*parent].BlueWork().Cmp(store.data[*child].BlueWork()) >= 0 {
-		t.Fatalf("test setup is invalid: parent blue work %s must be below child's %s",
-			store.data[*parent].BlueWork(), store.data[*child].BlueWork())
-	}
-
-	// Start child-first, the order a blue-score sort would produce and leave untouched.
-	hashes := []*externalapi.DomainHash{child, parent, selectedParent}
-	if err := sm.sortInTopologicalOrder(model.NewStagingArea(), hashes); err != nil {
-		t.Fatalf("sortInTopologicalOrder failed: %v", err)
-	}
-
-	positionOf := make(map[externalapi.DomainHash]int, len(hashes))
-	for i, hash := range hashes {
-		positionOf[*hash] = i
-	}
-	if positionOf[*parent] > positionOf[*child] {
-		t.Fatalf("child %s (index %d) sorted before its parent %s (index %d) - a syncing peer would "+
-			"reject it with ErrMissingParents", child, positionOf[*child], parent, positionOf[*parent])
-	}
-	if positionOf[*selectedParent] > positionOf[*child] {
-		t.Fatalf("child %s (index %d) sorted before its selected parent %s (index %d)",
-			child, positionOf[*child], selectedParent, positionOf[*selectedParent])
+	for _, start := range [][]*externalapi.DomainHash{
+		{grandchild, child, parent, selectedParent, other},
+		{other, child, grandchild, selectedParent, parent},
+		{parent, grandchild, other, child, selectedParent},
+	} {
+		hashes := append([]*externalapi.DomainHash(nil), start...)
+		if err := sm.sortInTopologicalOrder(model.NewStagingArea(), hashes); err != nil {
+			t.Fatalf("sortInTopologicalOrder failed: %v", err)
+		}
+		positionOf := make(map[externalapi.DomainHash]int, len(hashes))
+		for i, hash := range hashes {
+			positionOf[*hash] = i
+		}
+		for block, parents := range topology.parents {
+			for _, p := range parents {
+				if pos, inBatch := positionOf[*p]; inBatch && pos > positionOf[block] {
+					t.Fatalf("%s (index %d) sorted before its parent %s (index %d) - a syncing peer would "+
+						"reject it with ErrMissingParents", block, positionOf[block], p, pos)
+				}
+			}
+		}
+		want := []*externalapi.DomainHash{other, selectedParent, parent, child, grandchild}
+		for i := range want {
+			if !hashes[i].Equal(want[i]) {
+				t.Fatalf("order from %v is %v, want %v: the order must not depend on the input order", start, hashes, want)
+			}
+		}
 	}
 }

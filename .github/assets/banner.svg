@@ -61,6 +61,6 @@
   <g font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Helvetica, Arial, sans-serif">
     <text x="640" y="150" font-size="76" font-weight="800" fill="url(#title)" letter-spacing="-1">QuantumDAG</text>
     <text x="644" y="196" font-size="24" fill="#c7d2fe" fill-opacity=".9">Post-quantum research on a proof-of-work BlockDAG</text>
-    <text x="644" y="240" font-size="16" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, Menlo, monospace" letter-spacing="1">ML-DSA-44 · HoohashV2 · GHOSTDAG + DAGKnight · 10 BPS</text>
+    <text x="644" y="240" font-size="16" fill="#94a3b8" font-family="ui-monospace, SFMono-Regular, Consolas, Menlo, monospace" letter-spacing="1">ML-DSA-44 · HoohashV2 · DAGKnight · 10 BPS</text>
   </g>
 </svg>

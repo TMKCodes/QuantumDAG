@@ -95,13 +95,12 @@
         },
         {
             "ID": "015",
-            "ExpectedScore": 7,
+            "ExpectedScore": 8,
             "ExpectedSelectedParent": "ec9",
-            "ExpectedReds": [
-                "f154"
-            ],
+            "ExpectedReds": [],
             "ExpectedBlues": [
                 "ec9",
+                "f154",
                 "6c7"
             ],
             "Parents": [

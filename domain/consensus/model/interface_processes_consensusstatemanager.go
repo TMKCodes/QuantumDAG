@@ -17,8 +17,7 @@ type ConsensusStateManager interface {
 	ReverseUTXODiffs(tipHash *externalapi.DomainHash, reversalData *UTXODiffReversalData) error
 	ResolveVirtual(maxBlocksToResolve uint64) (*externalapi.VirtualChangeSet, bool, error)
 	// RecomputeVirtual re-picks virtual's parents from the current tips and re-colors virtual from
-	// scratch. Used to repair a virtual whose stored GHOSTDAG data is unusable - see
-	// consensus.repairCollapsedVirtualIfRequired.
+	// scratch.
 	RecomputeVirtual() error
 	ValidateUTXODiffChildChains() error
 	// UTXOSetHealth reports whether this node's pruning point UTXO baseline hashes to the commitment

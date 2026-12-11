@@ -597,9 +597,9 @@ func TestUTXODiffRootInvariantOnRandomDAGs(t *testing.T) {
 
 // randomStaleRootScenario with checkSelectedParent also allows invalid blocks from the first block on and asserts, after
 // every insertion that updates virtual and every completed ResolveVirtual, that virtual's selected parent is
-// heaviestValidBlock over all blocks and that no virtual parent is disqualified. From block version 6 the tips are
-// resolved in DAGKnight order, but a completed resolve still has to end on the heaviest valid block. Without it the
-// random stream is unchanged.
+// dagKnightValidBlock over all blocks and that no virtual parent is disqualified: the tips are resolved in DAGKnight
+// order, and a completed resolve has to end on DAGKnight's choice among the valid blocks. Without it the random
+// stream is unchanged.
 func randomStaleRootScenario(t *testing.T, seed int64, blockCount int, checkSelectedParent bool) {
 	random := rand.New(rand.NewSource(seed))
 	name := fmt.Sprintf("TestStaleRootRandom_%d", seed)
@@ -612,7 +612,7 @@ func randomStaleRootScenario(t *testing.T, seed int64, blockCount int, checkSele
 		if !checkSelectedParent {
 			return
 		}
-		h.expectSelectedParent(step, h.heaviestValidBlock(all))
+		h.expectSelectedParent(step, h.dagKnightValidBlock(all))
 		h.expectNoDisqualifiedVirtualParent(step)
 	}
 	coinbases := []*externalapi.DomainHash{}

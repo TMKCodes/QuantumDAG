@@ -65,7 +65,7 @@ Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs w
 
 Every non-genesis block has version `constants.BlockVersion` (1) and genesis has version 0. There are no activation scores and no hard-fork gates: the strict UTXO and coinbase checks, the computed header field checks, the IBD pruning-point checks and ML-DSA-44 signatures all apply from genesis. Two things still differ from upstream kaspad:
 
-- **GHOSTDAG K:** every non-genesis block is colored with DAGKnight's dynamic K (`CalculateRank`), anticone bound k+1. The configured `K` only colors genesis and feeds the `FinalityDepth`/`PruningDepth` formulas.
+- **DAGKnight:** DAGKnight chooses every block's selected parent and virtual's (`dagKnightChainParent` in `ghostdagmanager/dagknight.go`, reached through `ChooseSelectedParent`), and orders merge sets topologically by hash. Every block is colored with the configured `K` under GHOSTDAG's k-cluster rule, which DAGKnight builds on. A block's `DynamicK` field holds the DAGKnight rank of its chain-parent choice, not a K. Conflicts larger than the 100-block rank window fall back to most blue work. Blue work is no longer a topological order: sort header batches with a real topological sort. See `ghostdagmanager/dagknight-faithfulness.md`.
 - **Genesis coinbase:** genesis coinbases predate the 8-byte entropy field, so their payload is parsed with the shorter legacy prefix (`genesisPrefixLength` in `coinbasemanager/payload.go`) and the coinbase blue-score check skips genesis.
 
 ## Testing conventions

@@ -14,7 +14,7 @@
 <br>
 [![ML-DSA-44](https://img.shields.io/badge/signatures-ML--DSA--44%20(FIPS%20204)-8b5cf6?style=flat-square)](docs/script-engine.md)
 [![PoW](https://img.shields.io/badge/PoW-HoohashV2-0ea5e9?style=flat-square)](domain/consensus/utils/pow)
-[![Consensus](https://img.shields.io/badge/consensus-GHOSTDAG%20%2B%20DAGKnight-ec4899?style=flat-square)](https://eprint.iacr.org/2022/1494.pdf)
+[![Consensus](https://img.shields.io/badge/consensus-DAGKnight-ec4899?style=flat-square)](https://eprint.iacr.org/2022/1494.pdf)
 [![Block rate](https://img.shields.io/badge/block%20rate-10%20BPS-22c55e?style=flat-square)](domain/dagconfig)
 [![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square)](#-contributing)
 [![Last commit](https://img.shields.io/github/last-commit/TMKCodes/QuantumDAG?style=flat-square)](https://github.com/TMKCodes/QuantumDAG/commits/master)
@@ -76,10 +76,10 @@ how they hold up against quantum adversaries.
 
 ### ⚡ Consensus under fast block rates
 
-The node runs a GHOSTDAG–**DAGKnight** hybrid
-([paper](https://eprint.iacr.org/2022/1494.pdf)) at 10 blocks per second. Every block
-is colored with DAGKnight's dynamic K, and pending tips are resolved in DAGKnight
-order. The chain still follows GHOSTDAG's heaviest blue work. Research
+The node runs **DAGKnight** ([paper](https://eprint.iacr.org/2022/1494.pdf)), the
+successor to GHOSTDAG, at 10 blocks per second. Every block takes its chain parent
+from DAGKnight and is colored with the k-cluster rule DAGKnight builds on from GHOSTDAG,
+and pending tips are resolved in DAGKnight order. Research
 covers how post-quantum data sizes affect block propagation, pruning and sync.
 
 </td>
@@ -280,7 +280,7 @@ flowchart LR
         subgraph domain["Domain"]
             mining["Mining manager<br/><sub>mempool · templates</sub>"]
             subgraph consensus["Consensus"]
-                ghostdag["GHOSTDAG<br/>+ DAGKnight K"]
+                ghostdag["DAGKnight<br/><sub>chain selection · k-cluster coloring</sub>"]
                 pow["HoohashV2 PoW"]
                 script["txscript<br/><sub>OP_CHECKSIGMLDSA44</sub>"]
                 utxo["UTXO set<br/><sub>MuHash commitment</sub>"]
@@ -305,7 +305,7 @@ flowchart LR
 | Path | What lives there |
 |---|---|
 | [`app/`](app/) | Node wiring, P2P flows ([`app/protocol`](app/protocol/)) and RPC handlers ([`app/rpc`](app/rpc/)) |
-| [`domain/consensus/`](domain/consensus/) | The consensus engine: GHOSTDAG with DAGKnight coloring and tip ordering, reachability, difficulty, pruning, UTXO validation, script VM |
+| [`domain/consensus/`](domain/consensus/) | The consensus engine: DAGKnight chain selection, coloring and tip ordering, reachability, difficulty, pruning, UTXO validation, script VM |
 | [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
 | [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([docs](docs/exodus-pruning-point.md)) |

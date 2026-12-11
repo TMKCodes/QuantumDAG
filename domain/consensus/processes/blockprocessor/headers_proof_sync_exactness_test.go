@@ -1,6 +1,7 @@
 package blockprocessor_test
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"math/rand"
@@ -11,6 +12,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -58,6 +60,11 @@ func buildWideDAG(t *testing.T, tc testapi.TestConsensus, genesis *externalapi.D
 				t.Fatalf("BuildBlockWithParents: %+v", err)
 			}
 			err = tc.ValidateAndInsertBlock(block, true, true)
+			// A random subset of the tips is not a valid parent set when its merge set, measured from the
+			// parent DAGKnight selects, is over the limit. A miner's template never is; skip such a block.
+			if errors.Is(err, ruleerrors.ErrViolatingMergeLimit) {
+				continue
+			}
 			if err != nil {
 				t.Fatalf("ValidateAndInsertBlock: %+v", err)
 			}

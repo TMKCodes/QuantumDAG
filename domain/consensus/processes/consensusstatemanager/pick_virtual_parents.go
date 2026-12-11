@@ -1,6 +1,8 @@
 package consensusstatemanager
 
 import (
+	"sort"
+
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/math"
 	"github.com/pkg/errors"
@@ -8,10 +10,20 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
 )
 
 func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingArea, tips []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
+	return csm.pickVirtualParentsWithSelectedParent(stagingArea, nil, tips)
+}
+
+// pickVirtualParentsWithSelectedParent picks virtual's parents from tips. If selectedParent is nil, virtual's selected
+// parent is DAGKnight's choice among the UTXO-valid candidates (selectVirtualSelectedParent); otherwise it is
+// selectedParent, which the caller has resolved to UTXO-valid. Either way no other parent outranks it.
+func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingArea *model.StagingArea,
+	selectedParent *externalapi.DomainHash, tips []*externalapi.DomainHash,
+) ([]*externalapi.DomainHash, error) {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "pickVirtualParents")
 	defer onEnd()
 
@@ -20,6 +32,9 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 	log.Debugf("Pushing all tips into a DownHeap")
 	candidatesHeap := csm.dagTraversalManager.NewDownHeap(stagingArea)
 	for _, tip := range tips {
+		if selectedParent != nil && tip.Equal(selectedParent) {
+			continue
+		}
 		err := candidatesHeap.Push(tip)
 		if err != nil {
 			return nil, err
@@ -30,9 +45,13 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 	// it cannot be virtual's parent, since it will make it virtual's selectedParent - disqualifying virtual itself.
 	// Therefore, in such a case we remove it from the list of virtual parent candidates, and replace with
 	// its parents that have no disqualified children
-	virtualSelectedParent, err := csm.selectVirtualSelectedParent(stagingArea, candidatesHeap)
-	if err != nil {
-		return nil, err
+	var err error
+	virtualSelectedParent := selectedParent
+	if virtualSelectedParent == nil {
+		virtualSelectedParent, err = csm.selectVirtualSelectedParent(stagingArea, candidatesHeap)
+		if err != nil {
+			return nil, err
+		}
 	}
 	log.Debugf("The selected parent of the virtual is: %s", virtualSelectedParent)
 
@@ -133,6 +152,11 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 		log.Debugf("Block %s increases merge set too much, instead adding its ancestor %s", candidate, newCandidate)
 	}
 
+	selectedVirtualParents, err = csm.dropParentsThatOutrankSelectedParent(stagingArea, virtualSelectedParent, selectedVirtualParents)
+	if err != nil {
+		return nil, err
+	}
+
 	// The stored virtual parents are the result of this function's previous call. Reaching the same
 	// set again means bounded-merge GHOSTDAG would recolor virtual identically and then remove
 	// nothing further. Return the stored parents so updateVirtual can skip the UTXO rebuild, and so
@@ -169,6 +193,11 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 				break
 			}
 		}
+	}
+	// A smaller set can change DAGKnight's choice.
+	selectedVirtualParents, err = csm.dropParentsThatOutrankSelectedParent(stagingArea, virtualSelectedParent, selectedVirtualParents)
+	if err != nil {
+		return nil, err
 	}
 	log.Debugf("The virtual parents resolved to be: %s", selectedVirtualParents)
 	return selectedVirtualParents, nil
@@ -252,24 +281,59 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 		return count, nil
 	}
 
+	// The pool holds the candidates not yet ruled out. DAGKnight chooses among them, as it will when
+	// virtual's GHOSTDAG data is computed; the blue-work heap only bounds how many it is shown at once.
+	var pool []*externalapi.DomainHash
+	inPool := make(map[externalapi.DomainHash]struct{})
+	addToPool := func(hash *externalapi.DomainHash) {
+		if _, ok := inPool[*hash]; ok {
+			return
+		}
+		if _, ok := processed[*hash]; ok {
+			return
+		}
+		inPool[*hash] = struct{}{}
+		pool = append(pool, hash)
+	}
+	for candidatesHeap.Len() > 0 {
+		addToPool(candidatesHeap.Pop())
+	}
+	// returnPoolToHeap hands the candidates that were not ruled out back to pickVirtualParents, which merges
+	// from them in blue work order.
+	returnPoolToHeap := func() error {
+		for _, hash := range pool {
+			if err := candidatesHeap.Push(hash); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
 	for {
-		if candidatesHeap.Len() == 0 {
+		if len(pool) == 0 {
 			return nil, errors.New("virtual has no valid parent candidates")
 		}
-		selectedParentCandidate := candidatesHeap.Pop()
-
-		// Skip candidate if it has already been processed in this pass
-		candidateKey := *selectedParentCandidate
-		if _, ok := processed[candidateKey]; ok {
-			continue
+		selectedParentCandidate, err := csm.chooseAmongVirtualCandidates(stagingArea, pool)
+		if err != nil {
+			return nil, err
 		}
-		processed[candidateKey] = struct{}{}
+		for i, hash := range pool {
+			if hash.Equal(selectedParentCandidate) {
+				pool = append(pool[:i:i], pool[i+1:]...)
+				break
+			}
+		}
+		delete(inPool, *selectedParentCandidate)
+		processed[*selectedParentCandidate] = struct{}{}
 
 		selectedParentCandidateStatus, err := getStatus(selectedParentCandidate)
 		if err != nil {
 			return nil, err
 		}
 		if selectedParentCandidateStatus == externalapi.StatusUTXOValid {
+			if err := returnPoolToHeap(); err != nil {
+				return nil, err
+			}
 			return selectedParentCandidate, nil
 		}
 
@@ -291,10 +355,7 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 					continue
 				}
 				pushedToHeap[parentKey] = struct{}{}
-				err = candidatesHeap.Push(parent)
-				if err != nil {
-					return nil, err
-				}
+				addToPool(parent)
 			}
 			continue
 		}
@@ -324,13 +385,74 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 				continue
 			}
 			pushedToHeap[parentKey] = struct{}{}
+			addToPool(parent)
+		}
+	}
+}
 
-			err = candidatesHeap.Push(parent)
+// chooseAmongVirtualCandidates returns DAGKnight's chain-parent choice among the candidates that are not in the past of
+// another candidate, as GHOSTDAG makes it for a block with those parents. DAGKnight is shown at most
+// constants.MaxDAGKnightTips of them, the ones with the most blue work: each choice costs a DAGKnight call, and an
+// unhealthy network can leave hundreds of tips.
+func (csm *consensusStateManager) chooseAmongVirtualCandidates(stagingArea *model.StagingArea,
+	candidates []*externalapi.DomainHash,
+) (*externalapi.DomainHash, error) {
+	shown := candidates
+	if len(shown) > constants.MaxDAGKnightTips {
+		shown = append([]*externalapi.DomainHash(nil), candidates...)
+		ghostdagData := make(map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData, len(shown))
+		for _, hash := range shown {
+			gd, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, hash, false)
 			if err != nil {
 				return nil, err
 			}
+			ghostdagData[*hash] = gd
+		}
+		sort.Slice(shown, func(i, j int) bool {
+			return csm.ghostdagManager.Less(shown[j], ghostdagData[*shown[j]], shown[i], ghostdagData[*shown[i]])
+		})
+		shown = shown[:constants.MaxDAGKnightTips]
+	}
+	return csm.ghostdagManager.ChooseSelectedParent(stagingArea, shown...)
+}
+
+// dropParentsThatOutrankSelectedParent removes from parents every block DAGKnight would choose over selectedParent
+// as virtual's chain parent, until DAGKnight over the remaining parents chooses selectedParent. GHOSTDAG
+// colors virtual by running that same choice over its parents, and virtual's selected parent must be the UTXO-valid
+// block selectVirtualSelectedParent found - a disqualified or unverified tip that outranks it cannot be merged.
+// kaspad never needed this: a tip heavier than the selected parent had already been popped off the heap.
+func (csm *consensusStateManager) dropParentsThatOutrankSelectedParent(stagingArea *model.StagingArea,
+	selectedParent *externalapi.DomainHash, parents []*externalapi.DomainHash,
+) ([]*externalapi.DomainHash, error) {
+	hasSelectedParent := false
+	for _, parent := range parents {
+		if parent.Equal(selectedParent) {
+			hasSelectedParent = true
+			break
 		}
 	}
+	if !hasSelectedParent {
+		log.Warnf("Virtual's selected parent %s is not among its %d parents; leaving them as they are", selectedParent,
+			len(parents))
+		return parents, nil
+	}
+	for len(parents) > 1 {
+		chosen, err := csm.ghostdagManager.ChooseSelectedParent(stagingArea, parents...)
+		if err != nil {
+			return nil, err
+		}
+		if chosen.Equal(selectedParent) {
+			return parents, nil
+		}
+		log.Debugf("Dropping virtual parent %s: DAGKnight ranks it above the selected parent %s", chosen, selectedParent)
+		for i, parent := range parents {
+			if parent.Equal(chosen) {
+				parents = append(parents[:i:i], parents[i+1:]...)
+				break
+			}
+		}
+	}
+	return parents, nil
 }
 
 // mergeSetIncrease returns different things depending on the result:

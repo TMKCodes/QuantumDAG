@@ -1,7 +1,7 @@
 package syncmanager
 
 import (
-	"sort"
+	"container/heap"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
@@ -380,30 +380,21 @@ func (sm *syncManager) antiPastHashesBetweenBrute(stagingArea *model.StagingArea
 	return blockHashes, highHash, nil
 }
 
-// sortInTopologicalOrder sorts a slice of block hashes so that every block comes after all of its
-// ancestors.
+// sortInTopologicalOrder sorts a slice of block hashes so that every block comes after each of its
+// parents in the slice. That is what a syncing peer needs: it inserts headers in the order they arrive
+// and rejects a block whose parents it has not seen, and a parent outside the batch must already be
+// known to it for the batch to be valid at all.
 //
-// The key is blue WORK, not blue score. Blue work strictly increases from any parent to its child: a
-// block's selected parent is its maximum-blue-work parent, and the block's own blue work is its
-// selected parent's plus the work of every blue block it merges, so
-// blueWork(child) > blueWork(selectedParent) >= blueWork(anyOtherParent). By transitivity that holds
-// for every ancestor, which is exactly the guarantee a syncing peer needs.
-//
-// Blue score does NOT have this property. It counts blue blocks instead of accumulating work, so a
-// branch of many low-difficulty blocks can give a parent a HIGHER blue score than the child that
-// merges it. Sorting by blue score emits such a pair in the wrong order and the receiving peer
-// rejects the child with ErrMissingParents, aborting the IBD - which is why this used to fail on
-// some nodes and not others, depending on which merge sets landed in a batch.
-//
-// Ties are broken by hash, matching ghostdagManager.Less, so the order is total and identical on
-// every node.
+// It is a Kahn sort over the parent edges inside the slice. No per-block key is topological any more:
+// DAGKnight chooses chain parents by rank, not by blue work, so a block can have less blue work than
+// a parent it merges, and blue score was never monotone. Among the blocks whose parents in the slice
+// have all been placed, the one GHOSTDAGManager.Less puts first (least blue work, then hash) goes
+// next, so the order is total and identical on every node.
 func (sm *syncManager) sortInTopologicalOrder(stagingArea *model.StagingArea, hashes []*externalapi.DomainHash) error {
 	if len(hashes) <= 1 {
 		return nil
 	}
 
-	// Fetch each block's GHOSTDAG data once up front. The sort makes O(n log n) comparisons and each
-	// one would otherwise be a store lookup.
 	ghostdagData := make(map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData, len(hashes))
 	for _, hash := range hashes {
 		if _, exists := ghostdagData[*hash]; exists {
@@ -416,11 +407,68 @@ func (sm *syncManager) sortInTopologicalOrder(stagingArea *model.StagingArea, ha
 		ghostdagData[*hash] = data
 	}
 
-	sort.Slice(hashes, func(i, j int) bool {
-		return sm.ghostdagManager.Less(hashes[i], ghostdagData[*hashes[i]], hashes[j], ghostdagData[*hashes[j]])
-	})
+	pending := make(map[externalapi.DomainHash]int, len(hashes))
+	children := make(map[externalapi.DomainHash][]*externalapi.DomainHash, len(hashes))
+	for _, hash := range hashes {
+		pending[*hash] = 0
+	}
+	if len(pending) != len(hashes) {
+		return errors.Errorf("sortInTopologicalOrder: %d hashes contain duplicates", len(hashes))
+	}
+	for _, hash := range hashes {
+		parents, err := sm.dagTopologyManager.Parents(stagingArea, hash)
+		if err != nil {
+			return err
+		}
+		for _, parent := range parents {
+			if _, inSlice := pending[*parent]; inSlice {
+				pending[*hash]++
+				children[*parent] = append(children[*parent], hash)
+			}
+		}
+	}
 
+	ready := &topologicalReadyHeap{less: func(a, b *externalapi.DomainHash) bool {
+		return sm.ghostdagManager.Less(a, ghostdagData[*a], b, ghostdagData[*b])
+	}}
+	for _, hash := range hashes {
+		if pending[*hash] == 0 {
+			ready.hashes = append(ready.hashes, hash)
+		}
+	}
+	heap.Init(ready)
+	sorted := hashes[:0:0]
+	for ready.Len() > 0 {
+		next := heap.Pop(ready).(*externalapi.DomainHash)
+		sorted = append(sorted, next)
+		for _, child := range children[*next] {
+			pending[*child]--
+			if pending[*child] == 0 {
+				heap.Push(ready, child)
+			}
+		}
+	}
+	if len(sorted) != len(hashes) {
+		return errors.Errorf("sortInTopologicalOrder: parent edges among %d hashes contain a cycle", len(hashes))
+	}
+	copy(hashes, sorted)
 	return nil
+}
+
+// topologicalReadyHeap is sortInTopologicalOrder's queue of blocks whose parents are all placed.
+type topologicalReadyHeap struct {
+	hashes []*externalapi.DomainHash
+	less   func(a, b *externalapi.DomainHash) bool
+}
+
+func (h *topologicalReadyHeap) Len() int           { return len(h.hashes) }
+func (h *topologicalReadyHeap) Less(i, j int) bool { return h.less(h.hashes[i], h.hashes[j]) }
+func (h *topologicalReadyHeap) Swap(i, j int)      { h.hashes[i], h.hashes[j] = h.hashes[j], h.hashes[i] }
+func (h *topologicalReadyHeap) Push(x any)         { h.hashes = append(h.hashes, x.(*externalapi.DomainHash)) }
+func (h *topologicalReadyHeap) Pop() any {
+	last := h.hashes[len(h.hashes)-1]
+	h.hashes = h.hashes[:len(h.hashes)-1]
+	return last
 }
 
 func (sm *syncManager) findLowHashInHighHashSelectedParentChain(stagingArea *model.StagingArea,

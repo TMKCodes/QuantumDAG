@@ -1,8 +1,6 @@
 package ghostdagmanager
 
 import (
-	"sort"
-
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 
@@ -61,31 +59,16 @@ func (gm *ghostdagManager) mergeSetWithoutSelectedParent(stagingArea *model.Stag
 		}
 	}
 
-	err := gm.sortMergeSet(stagingArea, mergeSetSlice)
-	if err != nil {
-		return nil, err
-	}
-
-	return mergeSetSlice, nil
+	// DAGKnight's hash-based bottom-up topological order (Algorithm 2 line 15). GHOSTDAG visits the
+	// candidates in this order, and GetSortedMergeSet returns it.
+	return gm.topoSortByHash(stagingArea, mergeSetSlice)
 }
 
-func (gm *ghostdagManager) sortMergeSet(stagingArea *model.StagingArea, mergeSetSlice []*externalapi.DomainHash) error {
-	var err error
-	sort.Slice(mergeSetSlice, func(i, j int) bool {
-		if err != nil {
-			return false
-		}
-		isLess, lessErr := gm.less(stagingArea, mergeSetSlice[i], mergeSetSlice[j])
-		if lessErr != nil {
-			err = lessErr
-			return false
-		}
-		return isLess
-	})
-	return err
-}
-
-// GetSortedMergeSet return the merge set sorted in a toplogical order.
+// GetSortedMergeSet returns the merge set of current in the order its transactions are accepted:
+// the selected parent, then the rest of the merge set in DAGKnight's hash-based bottom-up topological
+// order (Algorithm 2 line 15: order_p ∥ p ∥ anticone(p)), blue and red alike. It must be topological -
+// a transaction is accepted only after the transactions it spends - and blue work no longer is: with
+// DAGKnight choosing chain parents, a block can have less blue work than one of its parents.
 func (gm *ghostdagManager) GetSortedMergeSet(stagingArea *model.StagingArea,
 	current *externalapi.DomainHash,
 ) ([]*externalapi.DomainHash, error) {
@@ -103,45 +86,21 @@ func (gm *ghostdagManager) GetSortedMergeSet(stagingArea *model.StagingArea,
 
 	blueMergeSet := currentGhostdagData.MergeSetBlues()
 	redMergeSet := currentGhostdagData.MergeSetReds()
-	sortedMergeSet := make([]*externalapi.DomainHash, 0, len(blueMergeSet)+len(redMergeSet))
 	// If the current block is the genesis block:
 	if len(blueMergeSet) == 0 {
-		return sortedMergeSet, nil
+		return []*externalapi.DomainHash{}, nil
 	}
 	selectedParent := currentGhostdagData.SelectedParent()
-	// Remove selected parent from blueMergeSet if it exists there
-	// The selected parent is stored separately in the GHOSTDAG data and also in mergeSetBlues
-	// We need to filter it out to avoid duplication
-	filteredBlueMergeSet := make([]*externalapi.DomainHash, 0, len(blueMergeSet))
+	rest := make([]*externalapi.DomainHash, 0, len(blueMergeSet)+len(redMergeSet)-1)
 	for _, hash := range blueMergeSet {
 		if !hash.Equal(selectedParent) {
-			filteredBlueMergeSet = append(filteredBlueMergeSet, hash)
+			rest = append(rest, hash)
 		}
 	}
-	blueMergeSet = filteredBlueMergeSet
-	sortedMergeSet = append(sortedMergeSet, selectedParent)
-	i, j := 0, 0
-	for i < len(blueMergeSet) && j < len(redMergeSet) {
-		currentBlue := blueMergeSet[i]
-		currentBlueGhostdagData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, currentBlue, false)
-		if err != nil {
-			return nil, err
-		}
-		currentRed := redMergeSet[j]
-		currentRedGhostdagData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, currentRed, false)
-		if err != nil {
-			return nil, err
-		}
-		if gm.Less(currentBlue, currentBlueGhostdagData, currentRed, currentRedGhostdagData) {
-			sortedMergeSet = append(sortedMergeSet, currentBlue)
-			i++
-		} else {
-			sortedMergeSet = append(sortedMergeSet, currentRed)
-			j++
-		}
+	rest = append(rest, redMergeSet...)
+	rest, err = gm.topoSortByHash(stagingArea, rest)
+	if err != nil {
+		return nil, err
 	}
-	sortedMergeSet = append(sortedMergeSet, blueMergeSet[i:]...)
-	sortedMergeSet = append(sortedMergeSet, redMergeSet[j:]...)
-
-	return sortedMergeSet, nil
+	return append([]*externalapi.DomainHash{selectedParent}, rest...), nil
 }

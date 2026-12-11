@@ -3,7 +3,6 @@ package ghostdagmanager
 import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/lrucache"
 )
 
 // ghostdagManager resolves and manages GHOSTDAG block data
@@ -15,12 +14,11 @@ type ghostdagManager struct {
 	headerStore         model.BlockHeaderStore
 	consensusStateStore model.ConsensusStateStore
 
-	// k colors genesis only: every other block is colored with DAGKnight's dynamic K (see dynamicKForBlock).
+	// k is the K GHOSTDAG colors every block with: the network's configured K (dagconfig Params.K).
+	// DAGKnight decides chain parents and merge set order, not colouring (see GHOSTDAG in ghostdag.go);
+	// the rank it decided a block's chain parent with is stored in the block's DynamicK field.
 	k           externalapi.KType
 	genesisHash *externalapi.DomainHash
-
-	// Cache only UMCVoting results (DAGKnight)
-	umcVotingCache *lrucache.LRUCache[int]
 }
 
 // New instantiates a new GHOSTDAGManager
@@ -43,7 +41,6 @@ func New(
 		consensusStateStore: consensusStateStore,
 		k:                   k,
 		genesisHash:         genesisHash,
-		umcVotingCache:      lrucache.New[int](500, true),
 	}
 }
 

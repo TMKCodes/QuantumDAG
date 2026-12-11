@@ -1,78 +1,35 @@
 package ghostdagmanager
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/pkg/errors"
 )
 
-func (gm *ghostdagManager) findSelectedParent(stagingArea *model.StagingArea, parentHashes []*externalapi.DomainHash) (
-	*externalapi.DomainHash, error,
-) {
-	var selectedParent *externalapi.DomainHash
-	for _, hash := range parentHashes {
-		if selectedParent == nil {
-			selectedParent = hash
-			continue
-		}
-		isHashBiggerThanSelectedParent, err := gm.less(stagingArea, selectedParent, hash)
-		if err != nil {
-			return nil, err
-		}
-		if isHashBiggerThanSelectedParent {
-			selectedParent = hash
-		}
-	}
-	return selectedParent, nil
-}
-
-func (gm *ghostdagManager) less(stagingArea *model.StagingArea, blockHashA, blockHashB *externalapi.DomainHash) (bool, error) {
-	chosenSelectedParent, err := gm.ChooseSelectedParent(stagingArea, blockHashA, blockHashB)
-	if err != nil {
-		return false, err
-	}
-	return chosenSelectedParent == blockHashB, nil
-}
-
+// ChooseSelectedParent returns the block DAGKnight selects as chain tip among blockHashes: the chain
+// parent a block with exactly these parents would get (dagKnightChainParent). Every fork choice in the
+// node - virtual's selected parent, the headers selected tip, a new tip replacing the selected one, the
+// pruning proof's selected tip per level - goes through here, so it agrees with the selected parents
+// GHOSTDAG stores. A block that is an ancestor of another of blockHashes is never chosen.
 func (gm *ghostdagManager) ChooseSelectedParent(stagingArea *model.StagingArea, blockHashes ...*externalapi.DomainHash) (*externalapi.DomainHash, error) {
 	if len(blockHashes) == 0 {
 		return nil, errors.Errorf("no block hashes provided")
-	}
-	selectedParent := blockHashes[0]
-	if selectedParent == nil {
-		return nil, errors.Errorf("selectedParent is nil")
-	}
-	selectedParentGHOSTDAGData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, selectedParent, false)
-	if database.IsNotFoundError(err) {
-		log.Infof("ChooseSelectedParent failed to retrieve with %s\n", selectedParent)
-		return nil, err
-	}
-	if err != nil {
-		return nil, err
 	}
 	for _, blockHash := range blockHashes {
 		if blockHash == nil {
 			return nil, errors.Errorf("blockHash in blockHashes is nil")
 		}
-		blockGHOSTDAGData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, blockHash, false)
-		if database.IsNotFoundError(err) {
-			log.Infof("ChooseSelectedParent failed to retrieve with %s\n", blockHash)
-			return nil, err
-		}
-		if err != nil {
-			return nil, err
-		}
-
-		if gm.Less(selectedParent, selectedParentGHOSTDAGData, blockHash, blockGHOSTDAGData) {
-			selectedParent = blockHash
-			selectedParentGHOSTDAGData = blockGHOSTDAGData
-		}
 	}
-
-	return selectedParent, nil
+	selected, _, err := gm.dagKnightChainParent(stagingArea, blockHashes)
+	if err != nil {
+		return nil, err
+	}
+	return selected, nil
 }
 
+// Less orders blocks by blue work, then hash. It is GHOSTDAG's order, used to pick the blocks of the
+// DAA window by blue work. It is NOT a topological order: with DAGKnight choosing chain parents, a
+// block can have less blue work than one of its parents.
 func (gm *ghostdagManager) Less(blockHashA *externalapi.DomainHash, ghostdagDataA *externalapi.BlockGHOSTDAGData,
 	blockHashB *externalapi.DomainHash, ghostdagDataB *externalapi.BlockGHOSTDAGData,
 ) bool {

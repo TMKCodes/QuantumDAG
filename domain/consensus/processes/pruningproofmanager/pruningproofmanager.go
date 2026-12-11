@@ -501,6 +501,14 @@ func (ppm *pruningProofManager) ValidatePruningPointProof(pruningPointProof *ext
 			}
 			ghostdagDuration += time.Since(ghostdagStart)
 
+			reachabilityAddStart := time.Now()
+			err = reachabilityManagers[blockLevel].AddBlock(stagingArea, blockHash)
+			if err != nil {
+				return err
+			}
+			reachabilityAddDuration += time.Since(reachabilityAddStart)
+
+			// After AddBlock: DAGKnight reads blockHash's reachability.
 			chooseSelectedParentStart := time.Now()
 			if selectedTip == nil {
 				selectedTip = blockHash
@@ -511,13 +519,6 @@ func (ppm *pruningProofManager) ValidatePruningPointProof(pruningPointProof *ext
 				}
 			}
 			chooseSelectedParentDuration += time.Since(chooseSelectedParentStart)
-
-			reachabilityAddStart := time.Now()
-			err = reachabilityManagers[blockLevel].AddBlock(stagingArea, blockHash)
-			if err != nil {
-				return err
-			}
-			reachabilityAddDuration += time.Since(reachabilityAddStart)
 
 			if selectedTip.Equal(blockHash) && ((i+1)%pruningProofReindexRootUpdateInterval == 0 || i+1 == len(headers)) {
 				reindexRootUpdateCount++

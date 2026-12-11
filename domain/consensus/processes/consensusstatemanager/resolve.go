@@ -1,7 +1,6 @@
 package consensusstatemanager
 
 import (
-	"container/heap"
 	"sort"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
@@ -63,10 +62,11 @@ func (csm *consensusStateManager) orderTipsByDAGKnight(stagingArea *model.Stagin
 }
 
 // visitTipsInDAGKnightOrder calls visit on tips in DAGKnight tip order until visit returns true. The order is built one
-// pick at a time: OrderDAG over the sub-DAG of the remaining tips (dagKnightSubDAG) picks the next tip, which is then
-// removed. Past constants.MaxDAGKnightTips picks the remaining tips follow in GHOSTDAG parent-selection order, and tips
-// without GHOSTDAG data come last. Each pick costs an OrderDAG call, so a caller that stops early pays only for the picks
-// it looked at; the tips it is shown are the same as orderTipsByDAGKnight's, in the same order.
+// pick at a time: the next tip is DAGKnight's chain-parent choice among the remaining tips (chooseAmongVirtualCandidates,
+// the choice GHOSTDAG makes for virtual over its parents) and is then removed. Past
+// constants.MaxDAGKnightTips picks the remaining tips follow in decreasing blue work (a deterministic fallback: each
+// pick costs a DAGKnight call), and tips without GHOSTDAG data come last. A caller that stops early pays only for the
+// picks it looked at; the tips it is shown are the same as orderTipsByDAGKnight's, in the same order.
 func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.StagingArea, tips []*externalapi.DomainHash,
 	visit func(tip *externalapi.DomainHash) (stop bool, err error),
 ) error {
@@ -85,9 +85,10 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 	}
 
 	withGD := make([]*externalapi.DomainHash, 0, len(tips))
+	ghostdagData := make(map[externalapi.DomainHash]*externalapi.BlockGHOSTDAGData, len(tips))
 	withoutGD := make([]*externalapi.DomainHash, 0)
 	for _, tip := range tips {
-		_, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, tip, false)
+		gd, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, tip, false)
 		if database.IsNotFoundError(err) {
 			withoutGD = append(withoutGD, tip)
 			continue
@@ -96,16 +97,13 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 			return err
 		}
 		withGD = append(withGD, tip)
+		ghostdagData[*tip] = gd
 	}
 
 	remaining := withGD
 	picks := 0
 	for len(remaining) > 1 && picks < constants.MaxDAGKnightTips {
-		subDAG, err := csm.dagKnightSubDAG(stagingArea, remaining)
-		if err != nil {
-			return err
-		}
-		selectedTip, _, err := csm.ghostdagManager.OrderDAG(stagingArea, subDAG)
+		selectedTip, err := csm.chooseAmongVirtualCandidates(stagingArea, remaining)
 		if err != nil {
 			return err
 		}
@@ -118,7 +116,7 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 			}
 		}
 		if pickedIdx < 0 {
-			break
+			return errors.Errorf("DAGKnight picked %s, which is not one of the %d remaining tips", selectedTip, len(remaining))
 		}
 		picked := remaining[pickedIdx]
 		remaining = append(remaining[:pickedIdx:pickedIdx], remaining[pickedIdx+1:]...)
@@ -129,243 +127,14 @@ func (csm *consensusStateManager) visitTipsInDAGKnightOrder(stagingArea *model.S
 		}
 	}
 
-	if len(remaining) > 1 {
-		var sortErr error
-		sort.Slice(remaining, func(i, j int) bool {
-			selectedParent, err := csm.ghostdagManager.ChooseSelectedParent(stagingArea, remaining[i], remaining[j])
-			if err != nil {
-				sortErr = err
-				return false
-			}
-			return selectedParent.Equal(remaining[i])
-		})
-		if sortErr != nil {
-			return sortErr
-		}
-	}
-
+	sort.Slice(remaining, func(i, j int) bool {
+		return csm.ghostdagManager.Less(remaining[j], ghostdagData[*remaining[j]], remaining[i], ghostdagData[*remaining[i]])
+	})
 	if stop, err := visitAll(remaining); err != nil || stop {
 		return err
 	}
 	_, err := visitAll(withoutGD)
 	return err
-}
-
-type subDAGHeapItem struct {
-	hash      *externalapi.DomainHash
-	blueScore uint64
-}
-
-type subDAGMaxHeap []subDAGHeapItem
-
-func (h subDAGMaxHeap) Len() int { return len(h) }
-func (h subDAGMaxHeap) Less(i, j int) bool {
-	if h[i].blueScore != h[j].blueScore {
-		return h[i].blueScore > h[j].blueScore
-	}
-	return h[j].hash.Less(h[i].hash)
-}
-func (h subDAGMaxHeap) Swap(i, j int)       { h[i], h[j] = h[j], h[i] }
-func (h *subDAGMaxHeap) Push(x interface{}) { *h = append(*h, x.(subDAGHeapItem)) }
-func (h *subDAGMaxHeap) Pop() interface{} {
-	old := *h
-	n := len(old)
-	item := old[n-1]
-	*h = old[:n-1]
-	return item
-}
-
-// dagKnightSubDAGAncestorLookups bounds the selected-parent walk that looks for the tips' latest common chain
-// ancestor. The walk runs before the window's size limit applies, and a tip on a long branch would otherwise make it
-// read that whole branch back to the split while ResolveVirtual holds the consensus lock.
-const dagKnightSubDAGAncestorLookups = 4 * constants.MaxOrderDAGSize
-
-// dagKnightSubDAG collects the window OrderDAG orders the tips over: the tips and the blocks below them down to their
-// latest common chain ancestor g (excluded), at most constants.MaxOrderDAGSize blocks.
-//
-//   - At most constants.MaxOrderDAGSize tips seed the window, highest blue score first (larger hash on a tie). A tip
-//     left out cannot be OrderDAG's pick, so the caller orders it after the picks (visitTipsInDAGKnightOrder).
-//   - Blocks are admitted in decreasing blue score as they come off the heap, not as they are found, so when the window
-//     fills up the last slots go to the highest-scored blocks still waiting.
-//   - If g is not found within dagKnightSubDAGAncestorLookups selected-parent lookups, the window is built without the
-//     cut at g: it is still bounded, and OrderDAG still orders the tips over it.
-func (csm *consensusStateManager) dagKnightSubDAG(stagingArea *model.StagingArea, tips []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
-	seeds := make([]subDAGHeapItem, 0, len(tips))
-	seen := make(map[externalapi.DomainHash]struct{}, len(tips))
-	for _, tip := range tips {
-		if _, ok := seen[*tip]; ok {
-			continue
-		}
-		seen[*tip] = struct{}{}
-		gd, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, tip, false)
-		if err != nil {
-			return nil, err
-		}
-		seeds = append(seeds, subDAGHeapItem{hash: tip, blueScore: gd.BlueScore()})
-	}
-	sort.Slice(seeds, func(i, j int) bool { return subDAGMaxHeap(seeds).Less(i, j) })
-	if len(seeds) > constants.MaxOrderDAGSize {
-		seeds = seeds[:constants.MaxOrderDAGSize]
-	}
-	if len(seeds) == 0 {
-		return nil, nil
-	}
-
-	g, found, err := csm.latestCommonChainAncestorWithin(stagingArea, seeds, dagKnightSubDAGAncestorLookups)
-	if err != nil {
-		return nil, err
-	}
-	hasCommonAncestor := found && !g.Equal(model.VirtualGenesisBlockHash)
-	var gBlueScore uint64
-	if hasCommonAncestor {
-		gGD, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, g, false)
-		if err != nil {
-			return nil, err
-		}
-		gBlueScore = gGD.BlueScore()
-	}
-
-	subDAG := make([]*externalapi.DomainHash, 0, min(constants.MaxOrderDAGSize, len(seeds)*8))
-	admitted := make(map[externalapi.DomainHash]struct{}, constants.MaxOrderDAGSize)
-	queued := make(map[externalapi.DomainHash]struct{}, constants.MaxOrderDAGSize)
-	h := &subDAGMaxHeap{}
-	for _, seed := range seeds {
-		admitted[*seed.hash] = struct{}{}
-		queued[*seed.hash] = struct{}{}
-		subDAG = append(subDAG, seed.hash)
-		heap.Push(h, seed)
-	}
-
-	for h.Len() > 0 && len(subDAG) < constants.MaxOrderDAGSize {
-		cur := heap.Pop(h).(subDAGHeapItem)
-		if _, ok := admitted[*cur.hash]; !ok {
-			admitted[*cur.hash] = struct{}{}
-			subDAG = append(subDAG, cur.hash)
-			if len(subDAG) >= constants.MaxOrderDAGSize {
-				break
-			}
-		}
-		parents, err := csm.dagTopologyManager.Parents(stagingArea, cur.hash)
-		if err != nil {
-			return nil, err
-		}
-		for _, parent := range parents {
-			if parent == nil || parent.Equal(model.VirtualGenesisBlockHash) {
-				continue
-			}
-			if _, ok := queued[*parent]; ok {
-				continue
-			}
-			if hasCommonAncestor && parent.Equal(g) {
-				continue
-			}
-			parentGD, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, parent, false)
-			if database.IsNotFoundError(err) {
-				continue
-			}
-			if err != nil {
-				return nil, err
-			}
-			if hasCommonAncestor {
-				if parentGD.BlueScore() <= gBlueScore {
-					continue
-				}
-				inFutureG, err := csm.dagTopologyManager.IsAncestorOf(stagingArea, g, parent)
-				if err != nil {
-					return nil, err
-				}
-				if !inFutureG {
-					continue
-				}
-			}
-			queued[*parent] = struct{}{}
-			heap.Push(h, subDAGHeapItem{hash: parent, blueScore: parentGD.BlueScore()})
-		}
-	}
-
-	return subDAG, nil
-}
-
-// latestCommonChainAncestorWithin returns the latest block on the selected-parent chains of all the given blocks (each
-// chain includes the block itself and ends at model.VirtualGenesisBlockHash), walking the chains pairwise down to
-// where they meet. It gives up after maxLookups selected-parent reads and returns found=false: an ancestor it did not
-// reach is not reported as a split.
-func (csm *consensusStateManager) latestCommonChainAncestorWithin(stagingArea *model.StagingArea,
-	blocks []subDAGHeapItem, maxLookups int,
-) (ancestor *externalapi.DomainHash, found bool, err error) {
-	selectedParents := make(map[externalapi.DomainHash]*externalapi.DomainHash)
-	lookups := 0
-	selectedParent := func(block *externalapi.DomainHash) (*externalapi.DomainHash, bool, error) {
-		if block.Equal(model.VirtualGenesisBlockHash) {
-			return model.VirtualGenesisBlockHash, true, nil
-		}
-		if sp, ok := selectedParents[*block]; ok {
-			return sp, true, nil
-		}
-		if lookups >= maxLookups {
-			return nil, false, nil
-		}
-		lookups++
-		gd, err := csm.ghostdagDataStore.Get(csm.databaseContext, stagingArea, block, false)
-		if err != nil {
-			return nil, false, err
-		}
-		sp := gd.SelectedParent()
-		if sp == nil {
-			sp = model.VirtualGenesisBlockHash
-		}
-		selectedParents[*block] = sp
-		return sp, true, nil
-	}
-
-	g := blocks[0].hash
-	for _, item := range blocks[1:] {
-		tip := item.hash
-		if g.Equal(model.VirtualGenesisBlockHash) {
-			break
-		}
-		if g.Equal(tip) {
-			continue
-		}
-		seenA := map[externalapi.DomainHash]struct{}{*g: {}}
-		seenB := map[externalapi.DomainHash]struct{}{*tip: {}}
-		x, y := g, tip
-		var meeting *externalapi.DomainHash
-		for meeting == nil {
-			xDone := x.Equal(model.VirtualGenesisBlockHash)
-			yDone := y.Equal(model.VirtualGenesisBlockHash)
-			if xDone && yDone {
-				meeting = model.VirtualGenesisBlockHash
-				break
-			}
-			if !xDone {
-				next, ok, err := selectedParent(x)
-				if err != nil || !ok {
-					return nil, false, err
-				}
-				x = next
-				if _, ok := seenB[*x]; ok {
-					meeting = x
-					break
-				}
-				seenA[*x] = struct{}{}
-			}
-			if !yDone {
-				next, ok, err := selectedParent(y)
-				if err != nil || !ok {
-					return nil, false, err
-				}
-				y = next
-				if _, ok := seenA[*y]; ok {
-					meeting = y
-					break
-				}
-				seenB[*y] = struct{}{}
-			}
-		}
-		g = meeting
-	}
-	return g, true, nil
 }
 
 func (csm *consensusStateManager) orderedCandidateTips(stagingArea *model.StagingArea) ([]*externalapi.DomainHash, error) {
@@ -504,51 +273,6 @@ func (csm *consensusStateManager) findPendingTipInHeadersChain(stagingArea *mode
 		"no pending tip: all %d tips are disqualified/invalid", len(orderedTips))
 }
 
-// getGHOSTDAGLowerTips returns the set of tips which are lower in GHOSTDAG parent selection order than `pendingTip`. i.e.,
-// they can be added to virtual parents but `pendingTip` will remain the virtual selected parent
-func (csm *consensusStateManager) getGHOSTDAGLowerTips(stagingArea *model.StagingArea, pendingTip *externalapi.DomainHash,
-	tips []*externalapi.DomainHash,
-) ([]*externalapi.DomainHash, error) {
-	lowerTips := []*externalapi.DomainHash{pendingTip}
-	for _, tip := range tips {
-		if tip.Equal(pendingTip) {
-			continue
-		}
-		selectedParent, err := csm.ghostdagManager.ChooseSelectedParent(stagingArea, tip, pendingTip)
-		if err != nil {
-			return nil, err
-		}
-		if selectedParent.Equal(pendingTip) {
-			lowerTips = append(lowerTips, tip)
-		}
-	}
-	return lowerTips, nil
-}
-
-// firstUsableTipNotIn returns the first of tips that is not in excluded and is usable for resolving (not violating
-// finality, and UTXO-valid or pending verification), or nil if there is none.
-func (csm *consensusStateManager) firstUsableTipNotIn(stagingArea *model.StagingArea, tips,
-	excluded []*externalapi.DomainHash,
-) (*externalapi.DomainHash, error) {
-	excludedSet := make(map[externalapi.DomainHash]struct{}, len(excluded))
-	for _, tip := range excluded {
-		excludedSet[*tip] = struct{}{}
-	}
-	for _, tip := range tips {
-		if _, ok := excludedSet[*tip]; ok {
-			continue
-		}
-		_, usable, err := csm.tipStatusIfUsable(stagingArea, tip)
-		if err != nil {
-			return nil, err
-		}
-		if usable {
-			return tip, nil
-		}
-	}
-	return nil, nil
-}
-
 // RecomputeVirtual re-picks virtual's parents from the current tips and re-colors virtual from
 // scratch, then commits.
 //
@@ -602,12 +326,6 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	}
 	log.Debugf("Previous virtual selected parent %s", previousVirtualSelectedParent)
 
-	previousVirtualSelectedParentStatus, err := csm.blockStatusStore.Get(csm.databaseContext, readStagingArea,
-		previousVirtualSelectedParent)
-	if err != nil {
-		return nil, false, err
-	}
-
 	log.Debugf("Finding next pending tip")
 	candidateTips, needsDAGKnightOrder, err := csm.candidateTipsForResolve(readStagingArea)
 	if err != nil {
@@ -617,36 +335,21 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	var pendingTip *externalapi.DomainHash
 	var pendingTipStatus externalapi.BlockStatus
 	var sawValidOrPendingTip bool
-	var matchedValidSelectedParent bool
-	rejectedLighterTips := make(map[externalapi.DomainHash]struct{})
 
-	// canResolve reports whether ResolveVirtual can act on tip: it is usable and, when virtual's selected parent is
-	// UTXO-valid, it is not that block and overcomes it. The next pending tip is the first such tip in the walk order.
+	// canResolve reports whether ResolveVirtual can act on tip: it is usable (UTXO-valid or pending, and not
+	// violating finality). The pending tip is the first usable tip in DAGKnight tip order - a total order on the
+	// tips - and the resolve is complete once that tip is UTXO-valid and virtual's selected parent.
+	//
+	// The pending tip is deliberately not filtered by whether it beats virtual's current selected parent in a
+	// pairwise DAGKnight comparison. Pairwise DAGKnight choices are not transitive: three tips can each beat
+	// another, and a resolve that moves to whichever tip beats the current selected parent cycles forever.
+	// Each round now either makes the first usable tip valid or disqualifies blocks, so the resolve ends.
 	canResolve := func(tip *externalapi.DomainHash) (bool, externalapi.BlockStatus, error) {
 		status, usable, err := csm.tipStatusIfUsable(readStagingArea, tip)
 		if err != nil || !usable {
 			return false, status, err
 		}
-
 		sawValidOrPendingTip = true
-		if previousVirtualSelectedParentStatus == externalapi.StatusUTXOValid {
-			if status == externalapi.StatusUTXOValid && previousVirtualSelectedParent.Equal(tip) {
-				matchedValidSelectedParent = true
-				return false, status, nil
-			}
-
-			tipIsNewSelectedParent, err := csm.isNewSelectedTip(readStagingArea, tip, previousVirtualSelectedParent)
-			if err != nil {
-				return false, status, err
-			}
-			if !tipIsNewSelectedParent {
-				// Do not stop ResolveVirtual on a lighter tip while a heavier pending chain may come later in the order.
-				log.Debugf("Pending tip %s does not overcome previous selected parent %s, which is UTXO-valid. "+
-					"Checking remaining tips.", tip, previousVirtualSelectedParent)
-				rejectedLighterTips[*tip] = struct{}{}
-				return false, status, nil
-			}
-		}
 		return true, status, nil
 	}
 
@@ -698,31 +401,7 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 
 	if pendingTip == nil {
 		if sawValidOrPendingTip {
-			if matchedValidSelectedParent {
-				// Check if headers selected tip is beyond the valid selected parent (e.g., header-only blocks
-				// ahead of it). If headers selected tip is just one of the lighter tips already skipped above,
-				// keep virtual on its heavier valid selected parent.
-				headerSelectedTip, err := csm.headersSelectedTipStore.HeadersSelectedTip(csm.databaseContext, readStagingArea)
-				if err != nil {
-					log.Warnf("Failed to check headers selected tip for early exit: %v", err)
-					pendingTip = previousVirtualSelectedParent
-					pendingTipStatus = previousVirtualSelectedParentStatus
-				} else if headerSelectedTip != nil && !headerSelectedTip.Equal(previousVirtualSelectedParent) {
-					if _, wasRejected := rejectedLighterTips[*headerSelectedTip]; wasRejected {
-						return nil, true, nil
-					}
-					log.Debugf("Headers selected tip %s differs from pending tip %s, continuing resolution",
-						headerSelectedTip, previousVirtualSelectedParent)
-					pendingTip = previousVirtualSelectedParent
-					pendingTipStatus = previousVirtualSelectedParentStatus
-				} else {
-					return nil, true, nil
-				}
-			} else {
-				log.Debugf("No pending tip overcomes previous selected parent %s, which is UTXO-valid. "+
-					"Keeping it as virtual's selected parent.", previousVirtualSelectedParent)
-				return nil, true, nil
-			}
+			return nil, true, nil
 		} else {
 			pendingTip, pendingTipStatus, err = csm.findPendingTipInHeadersChain(readStagingArea, candidateTips)
 			if err != nil {
@@ -765,34 +444,6 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	processingPoint := pendingTip
 	log.Debugf("Processing point %s", processingPoint)
 
-	// The pending tip must win the previous virtual selected parent by blue work (isNewSelectedTip)
-	// before it can become virtual's selected parent - see the identical check and reasoning inside
-	// the chunking branch below. That check used to run ONLY when there were more unverified blocks
-	// than maxBlocksToResolve; a short backlog - the common case once a node is nearly caught up, since
-	// every IBD round ends by calling ResolveVirtual - skipped it entirely, so a DAGKnight-ordered
-	// pending tip with LESS blue work than the current selected parent still became virtual's selected
-	// parent unconditionally, moving virtual off a heavier valid chain with no reorg backing it. See
-	// QDAG-211.
-	pendingTipIsNewSelectedParent, err := csm.isNewSelectedTip(readStagingArea, pendingTip, previousVirtualSelectedParent)
-	if err != nil {
-		return nil, false, err
-	}
-	if !pendingTipIsNewSelectedParent {
-		previousVirtualSelectedParentStatus, err := csm.blockStatusStore.Get(csm.databaseContext, readStagingArea,
-			previousVirtualSelectedParent)
-		if err != nil {
-			return nil, false, err
-		}
-		if previousVirtualSelectedParentStatus == externalapi.StatusUTXOValid {
-			// Routine, not exceptional: any block that loses the local tip race to an already-valid
-			// selected parent takes this path - a pending tip on a DAG with more than one tip, not a
-			// sign of anything wrong. Debug, not Warn.
-			log.Debugf("Pending tip %s does not overcome previous selected parent %s, which is UTXO-valid. "+
-				"Keeping it as virtual's selected parent.", pendingTip, previousVirtualSelectedParent)
-			return nil, true, nil
-		}
-	}
-
 	// Too many blocks to verify, so we only process a chunk and return
 	if maxBlocksToResolve != 0 && uint64(len(unverifiedBlocks)) > maxBlocksToResolve {
 		processingPointIndex := uint64(len(unverifiedBlocks)) - maxBlocksToResolve
@@ -807,25 +458,12 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 		// Otherwise, internal UTXO diff logic gets all messed up
 		for !isNewVirtualSelectedParent {
 			if processingPointIndex == 0 {
-				// No block of the pending chain wins the previous virtual selected parent, so this is a lighter chain.
-				// When the selected parent is UTXO-valid, virtual keeps it: resolving the lighter chain here and making
-				// its tip virtual's only parent moved virtual off the heavier valid chain. The lighter chain stays
-				// pending until one of its blocks overcomes the selected parent.
-				previousVirtualSelectedParentStatus, err := csm.blockStatusStore.Get(csm.databaseContext, readStagingArea,
-					previousVirtualSelectedParent)
-				if err != nil {
-					return nil, false, err
-				}
-				if previousVirtualSelectedParentStatus == externalapi.StatusUTXOValid {
-					// Routine, not exceptional - see the identical check and reasoning above.
-					log.Debugf("Pending tip %s does not overcome previous selected parent %s, which is UTXO-valid. "+
-						"Keeping it as virtual's selected parent.", pendingTip, previousVirtualSelectedParent)
-					return nil, true, nil
-				}
-				// If we've reached the pending tip and it still doesn't overcome the previous
-				// virtual selected parent, this could happen in nearly synced scenarios where
-				// GHOSTDAG data isn't fully consistent. Log a warning and process from the pending tip.
-				log.Warnf("Pending tip %s does not overcome previous selected parent %s. Processing entire unverified chain from pending tip.", pendingTip, previousVirtualSelectedParent)
+				// No block of the pending chain wins the previous selected parent pairwise, though the pending tip
+				// comes first in DAGKnight tip order (pairwise DAGKnight choices need not agree with the order).
+				// Resolve the whole unverified chain in one step rather than keep virtual off the chain the order
+				// prefers.
+				log.Debugf("No block of the pending chain of %s wins previous selected parent %s pairwise. "+
+					"Processing the entire unverified chain.", pendingTip, previousVirtualSelectedParent)
 				processingPoint = pendingTip
 				break
 			}
@@ -882,28 +520,12 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 		if !sameParentSet(storedTips, candidateTips) {
 			csm.consensusStateStore.StageTips(updateVirtualStagingArea, candidateTips)
 		}
-		lowerTips, err := csm.getGHOSTDAGLowerTips(readStagingArea, pendingTip, candidateTips)
-		if err != nil {
-			return nil, false, err
-		}
-		// The pending tip was the first tip in DAGKnight order that overcomes virtual's selected parent, not
-		// necessarily the heaviest one, and virtual's parents come only from tips that do not overcome it. A usable
-		// tip left out here would overcome the new selected parent on the next call, so the resolve is not complete
-		// yet: report it, so the callers' resolve loops keep going instead of leaving virtual on this tip until the
-		// next block arrives. Each such step moves virtual's selected parent strictly up in parent-selection order or
-		// disqualifies a block, so the loop ends.
-		heavierUsableTip, err := csm.firstUsableTipNotIn(readStagingArea, candidateTips, lowerTips)
-		if err != nil {
-			return nil, false, err
-		}
-		if heavierUsableTip != nil {
-			log.Debugf("Tip %s overcomes the resolved tip %s, so the resolve is not complete yet",
-				heavierUsableTip, pendingTip)
-			isCompletelyResolved = false
-		}
-		log.Debugf("Picking virtual parents from relevant tips len: %d", len(lowerTips))
+		// The pending tip is the first usable tip in DAGKnight order, so no usable tip outranks it.
+		// pickVirtualParentsWithSelectedParent keeps it virtual's selected parent: it drops any parent DAGKnight
+		// would choose over it.
+		log.Debugf("Picking virtual parents from candidate tips len: %d", len(candidateTips))
 
-		virtualParents, err = csm.pickVirtualParents(readStagingArea, lowerTips)
+		virtualParents, err = csm.pickVirtualParentsWithSelectedParent(readStagingArea, pendingTip, candidateTips)
 		if err != nil {
 			return nil, false, err
 		}

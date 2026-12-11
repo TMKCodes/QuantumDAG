@@ -229,15 +229,16 @@
         },
         {
             "ID": "T",
-            "ExpectedScore": 17,
+            "ExpectedScore": 16,
             "ExpectedSelectedParent": "S",
-            "ExpectedReds": [],
+            "ExpectedReds": [
+                "Q"
+            ],
             "ExpectedBlues": [
                 "S",
                 "2",
                 "N",
-                "O",
-                "Q"
+                "O"
             ],
             "Parents": [
                 "N",

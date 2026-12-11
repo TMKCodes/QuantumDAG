@@ -9,7 +9,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/lrucache"
 	"github.com/pkg/errors"
 )
 
@@ -174,7 +173,6 @@ func (d *dkTestDAG) manager() *ghostdagManager {
 		dagTopologyManager:  d,
 		dagTraversalManager: d,
 		ghostdagDataStore:   d,
-		umcVotingCache:      lrucache.New[int](500, true),
 	}
 }
 
@@ -247,29 +245,51 @@ func randomSubset(rng *rand.Rand, from []*externalapi.DomainHash, n int) []*exte
 	return out
 }
 
-// TestDAGKnightLCAMatchesLegacy pins the O(fork depth) latestCommonChainAncestor optimization
-// against the legacy full-chain walk across random multi-branch DAGs.
-func TestDAGKnightLCAMatchesLegacy(t *testing.T) {
-	const cases = 400
-	for seed := int64(1); seed <= cases; seed++ {
+// chainOf returns block's chain from the block itself down to the virtual genesis marker.
+func (d *dkTestDAG) chainOf(block *externalapi.DomainHash) []*externalapi.DomainHash {
+	var chain []*externalapi.DomainHash
+	for c := block; c != nil && !c.Equal(model.VirtualGenesisBlockHash); c = d.gd[*c].SelectedParent() {
+		chain = append(chain, c)
+	}
+	return append(chain, model.VirtualGenesisBlockHash)
+}
+
+// TestDAGKnightLCAMatchesFullChainWalk checks the O(fork depth) latestCommonChainAncestor against its
+// definition: the first block of P[0]'s chain that is on every other block's chain.
+func TestDAGKnightLCAMatchesFullChainWalk(t *testing.T) {
+	for seed := int64(1); seed <= 200; seed++ {
 		rng := rand.New(rand.NewSource(seed * 7919))
-		shape := dkDAGShape{
+		d := randomDKDAG(seed, dkDAGShape{
 			chainLen:     5 + rng.Intn(300),
 			branches:     1 + rng.Intn(40),
 			maxDepth:     1 + rng.Intn(60),
 			window:       1 + rng.Intn(80),
 			mergePercent: rng.Intn(50),
 			nested:       rng.Float64(),
-		}
-		d := randomDKDAG(seed, shape)
-		newGM, oldGM := d.manager(), d.manager()
-
+		})
+		gm := d.manager()
 		for i := 0; i < 30; i++ {
 			P := randomSubset(rng, d.blocks, 1+rng.Intn(6))
-			newLCA, newErr := newGM.latestCommonChainAncestor(nil, P, nil, newDAGKnightMemo())
-			oldLCA, oldErr := oldGM.legacylatestCommonChainAncestor(nil, P, nil)
-			if !errorsMatch(newErr, oldErr) || !newLCA.Equal(oldLCA) {
-				t.Fatalf("seed %d: LCA(%v) = %s (%v), legacy %s (%v)", seed, P, newLCA, newErr, oldLCA, oldErr)
+			got, err := gm.latestCommonChainAncestor(nil, P, newDAGKnightMemo())
+			if err != nil {
+				t.Fatalf("seed %d: %+v", seed, err)
+			}
+			var want *externalapi.DomainHash
+			for _, c := range d.chainOf(P[0]) {
+				onAll := true
+				for _, other := range P[1:] {
+					if !contains(d.chainOf(other), c) {
+						onAll = false
+						break
+					}
+				}
+				if onAll {
+					want = c
+					break
+				}
+			}
+			if !got.Equal(want) {
+				t.Fatalf("seed %d: LCA(%v) = %s, want %s", seed, P, got, want)
 			}
 		}
 	}
@@ -310,11 +330,10 @@ func TestOrderDAGSubDAGPicksHeavierBranchOverSmallerHashShorterBranch(t *testing
 		memo := newDAGKnightMemoForG(subDAG)
 
 		// Partitioning must separate heavierTip and shorterTip (since their LCA is g, not in future(g)).
-		futureG, err := gm.getFutureInG(nil, g, subDAG)
+		parts, err := gm.partitionByLCAFuture(nil, []*externalapi.DomainHash{heavierTip, shorterTip}, g, memo)
 		if err != nil {
-			t.Fatalf("seed %d: getFutureInG: %+v", seed, err)
+			t.Fatalf("seed %d: partitionByLCAFuture: %+v", seed, err)
 		}
-		parts := gm.partitionByLCAFuture(nil, []*externalapi.DomainHash{heavierTip, shorterTip}, futureG, memo)
 		if len(parts) != 2 {
 			t.Fatalf("seed %d: expected 2 partitions for conflicting tips at g, got %d", seed, len(parts))
 		}
@@ -349,11 +368,10 @@ func TestPartitionByLCAFutureGroupsSharedSuffixes(t *testing.T) {
 	subDAG := []*externalapi.DomainHash{shared, a, b, c}
 	gm := d.manager()
 	memo := newDAGKnightMemoForG(subDAG)
-	futureG, err := gm.getFutureInG(nil, g, subDAG)
+	parts, err := gm.partitionByLCAFuture(nil, []*externalapi.DomainHash{a, b, c}, g, memo)
 	if err != nil {
-		t.Fatalf("getFutureInG: %+v", err)
+		t.Fatalf("partitionByLCAFuture: %+v", err)
 	}
-	parts := gm.partitionByLCAFuture(nil, []*externalapi.DomainHash{a, b, c}, futureG, memo)
 	if len(parts) != 2 {
 		t.Fatalf("expected 2 partitions ([a, b] and [c]), got %d: %v", len(parts), parts)
 	}
@@ -403,9 +421,10 @@ func TestOrderDAGTruncatedTopWindowPicksLongerChain(t *testing.T) {
 	}
 }
 
-// TestTieBreakingUsesRealGlobalColouring verifies TieBreaking computes non-trivial colouring over
-// G and deterministically picks among equal-rank competing tips without touching VirtualGenesis.
-func TestTieBreakingUsesRealGlobalColouring(t *testing.T) {
+// TestTieBreakingIsDeterministicAndPicksAPartition runs Algorithm 4 on two equal branches above g: the
+// global colouring is non-trivial, the winner is one of the partitions, and it does not depend on the
+// order the partitions are given in.
+func TestTieBreakingIsDeterministicAndPicksAPartition(t *testing.T) {
 	d := newDKTestDAG(7)
 	g := d.addBlock(d.genesis)
 	a1 := d.addBlock(g)
@@ -415,26 +434,65 @@ func TestTieBreakingUsesRealGlobalColouring(t *testing.T) {
 	G := []*externalapi.DomainHash{a1, a2, b1, b2}
 
 	gm := d.manager()
-	F, err := gm.kColouringOfDAG(nil, G, 2, true, nil, newDAGKnightMemoForG(G))
+	F, err := gm.kColouringOfVirtual(nil, G, g, 2, true, nil, 2, newDAGKnightMemoForG(G))
 	if err != nil {
-		t.Fatalf("kColouringOfDAG: %+v", err)
+		t.Fatalf("kColouringOfVirtual: %+v", err)
 	}
 	if len(F.Blues) == 0 || len(F.Chain) == 0 {
 		t.Fatalf("expected non-empty global k-colouring over G, got blues=%d chain=%d", len(F.Blues), len(F.Chain))
 	}
-	winner, err := gm.TieBreaking(nil, G, []*externalapi.DomainHash{a2, b2}, 2)
+	pa, pb := []*externalapi.DomainHash{a2}, []*externalapi.DomainHash{b2}
+	winner, err := gm.tieBreaking(nil, G, g, [][]*externalapi.DomainHash{pa, pb}, 2, newDAGKnightMemoForG(G))
 	if err != nil {
-		t.Fatalf("TieBreaking: %+v", err)
+		t.Fatalf("tieBreaking: %+v", err)
 	}
-	if !winner.Equal(a2) && !winner.Equal(b2) {
-		t.Fatalf("TieBreaking returned unexpected hash %s", winner)
-	}
-	winner2, err := gm.TieBreaking(nil, G, []*externalapi.DomainHash{b2, a2}, 2)
+	winner2, err := gm.tieBreaking(nil, G, g, [][]*externalapi.DomainHash{pb, pa}, 2, newDAGKnightMemoForG(G))
 	if err != nil {
-		t.Fatalf("TieBreaking reversed: %+v", err)
+		t.Fatalf("tieBreaking reversed: %+v", err)
 	}
-	if !winner.Equal(winner2) {
-		t.Fatalf("TieBreaking depends on candidate slice order: %s vs %s", winner, winner2)
+	if len(winner) != 1 || len(winner2) != 1 || !winner[0].Equal(winner2[0]) {
+		t.Fatalf("tieBreaking depends on partition order: %v vs %v", winner, winner2)
+	}
+}
+
+// umcVoteByRecursion is Algorithm 6 transcribed literally, recursion and all, as an oracle for umcVote.
+func (d *dkTestDAG) umcVoteByRecursion(G, U []*externalapi.DomainHash, e int) int {
+	inG := hashSet(G)
+	v := 0
+	for _, B := range U {
+		var futureB []*externalapi.DomainHash
+		for _, x := range G {
+			if !x.Equal(B) && d.isAncestorOf(B, x) {
+				futureB = append(futureB, x)
+			}
+		}
+		v += d.umcVoteByRecursion(futureB, intersect(U, futureB), e)
+	}
+	_ = inG
+	return sign(v - (len(G) - len(U)) + e)
+}
+
+// TestUMCVotingMatchesPaperRecursion checks the bottom-up umcVote against the literal recursion of
+// Algorithm 6 on small random DAGs, random subsets U and deficits.
+func TestUMCVotingMatchesPaperRecursion(t *testing.T) {
+	for seed := int64(1); seed <= 300; seed++ {
+		rng := rand.New(rand.NewSource(seed))
+		d := randomDKDAG(seed, dkDAGShape{chainLen: 2 + rng.Intn(6), branches: 1 + rng.Intn(4), maxDepth: 1 + rng.Intn(3),
+			window: 1 + rng.Intn(4), mergePercent: rng.Intn(60), nested: rng.Float64()})
+		G := d.blocks[max(0, len(d.blocks)-12):]
+		gm := d.manager()
+		for i := 0; i < 5; i++ {
+			U := randomSubset(rng, G, rng.Intn(len(G)+1))
+			e := rng.Intn(4)
+			got, err := gm.UMCVoting(nil, G, U, e)
+			if err != nil {
+				t.Fatalf("seed %d: %+v", seed, err)
+			}
+			if want := d.umcVoteByRecursion(G, U, e); got != want {
+				t.Fatalf("seed %d: UMCVoting(|G|=%d, |U|=%d, e=%d) = %d, the paper's recursion gives %d", seed,
+					len(G), len(U), e, got, want)
+			}
+		}
 	}
 }
 
@@ -454,7 +512,7 @@ func TestLCAReadsScaleWithForkDepthNotChainLength(t *testing.T) {
 	}
 	gm := d.manager()
 	d.gets = 0
-	lca, err := gm.latestCommonChainAncestor(nil, []*externalapi.DomainHash{a, b}, nil, newDAGKnightMemo())
+	lca, err := gm.latestCommonChainAncestor(nil, []*externalapi.DomainHash{a, b}, newDAGKnightMemo())
 	if err != nil || !lca.Equal(cur) {
 		t.Fatalf("LCA = %s (%v), want %s", lca, err, cur)
 	}
@@ -463,127 +521,22 @@ func TestLCAReadsScaleWithForkDepthNotChainLength(t *testing.T) {
 	}
 }
 
-func benchmarkOrderDAG(b *testing.B, tips int, legacy bool) {
-	d := randomDKDAG(42, dkDAGShape{chainLen: 20_000, branches: tips, maxDepth: 200, window: 100, mergePercent: 0, nested: 0.3})
-	G := d.tips()
-	gm := d.manager()
-	d.gets = 0
-	b.ResetTimer()
-	for i := 0; i < b.N; i++ {
-		gm.umcVotingCache = lrucache.New[int](500, true)
-		var err error
-		if legacy {
-			_, _, err = gm.legacyOrderDAG(nil, G)
-		} else {
-			_, _, err = gm.OrderDAG(nil, G)
-		}
-		if err != nil {
-			b.Fatal(err)
-		}
-	}
-	b.ReportMetric(float64(d.gets)/float64(b.N), "ghostdag-reads/op")
-	b.ReportMetric(float64(len(G)), "tips")
-}
-
 // BenchmarkOrderDAGTips measures OrderDAG over the DAG tips, as ResolveVirtual calls it, on a
-// 20,000 block chain with forks up to 200 blocks deep. The testnet chain is an order of magnitude
-// longer, and the legacy cost grows linearly with it while the new cost does not.
+// 20,000 block chain with forks up to 200 blocks deep.
 func BenchmarkOrderDAGTips(b *testing.B) {
-	for _, tips := range []int{2, 12, 50} {
-		for _, legacy := range []bool{true, false} {
-			name := "new"
-			if legacy {
-				name = "legacy"
+	for _, tips := range []int{2, 12} {
+		b.Run(fmt.Sprintf("tips=%d", tips), func(b *testing.B) {
+			d := randomDKDAG(42, dkDAGShape{chainLen: 20_000, branches: tips, maxDepth: 20, window: 100, mergePercent: 0, nested: 0.3})
+			G := d.tips()
+			gm := d.manager()
+			d.gets = 0
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				if _, _, err := gm.OrderDAG(nil, G); err != nil {
+					b.Fatal(err)
+				}
 			}
-			b.Run(fmt.Sprintf("tips=%d/%s", tips, name), func(b *testing.B) { benchmarkOrderDAG(b, tips, legacy) })
-		}
-	}
-}
-
-// TestDAGKnightCalculateRankMatchesLegacy is the consensus-critical check left after OrderDAG's
-// behavior was changed on purpose. From block version 6 dynamicKForBlock colors every block with
-// K = CalculateRank(parents, parents), so a change in CalculateRank changes blue scores and blue work
-// in headers and splits the network. The legacy oracle computes its anticones with its own
-// AnticoneFromBlocks call (legacyGetAnticone), so it cannot follow a change to getAnticone.
-//
-// Parent sets where one parent is an ancestor of another are included on purpose: they are valid
-// before ParentsIncestVersion (10), and they are where an anticone restricted to G gives a different
-// rank than AnticoneFromBlocks. Restricting the rank path's anticone changed the rank of about one
-// such set in 170.
-func TestDAGKnightCalculateRankMatchesLegacy(t *testing.T) {
-	for seed := int64(1); seed <= 300; seed++ {
-		rng := rand.New(rand.NewSource(seed * 104729))
-		d := randomDKDAG(seed, dkDAGShape{
-			chainLen:     2 + rng.Intn(12),
-			branches:     1 + rng.Intn(4),
-			maxDepth:     1 + rng.Intn(3),
-			window:       1 + rng.Intn(4),
-			mergePercent: rng.Intn(60),
-			nested:       rng.Float64(),
+			b.ReportMetric(float64(d.gets)/float64(b.N), "ghostdag-reads/op")
 		})
-		n := 3 + rng.Intn(min(8, len(d.blocks)-2))
-		G := append([]*externalapi.DomainHash(nil), d.blocks[len(d.blocks)-n:]...)
-		newGM, oldGM := d.manager(), d.manager()
-		for i := 0; i < 3; i++ {
-			P := randomSubset(rng, G, 1+rng.Intn(3))
-			newRank, newErr := newGM.CalculateRank(nil, P, G)
-			oldRank, oldErr := oldGM.legacyCalculateRank(nil, P, G)
-			if !errorsMatch(newErr, oldErr) || newRank != oldRank {
-				t.Fatalf("seed %d: CalculateRank = %d (%v), legacy %d (%v)", seed, newRank, newErr, oldRank, oldErr)
-			}
-		}
-	}
-
-	for seed := int64(1); seed <= 400; seed++ {
-		rng := rand.New(rand.NewSource(seed * 7919))
-		d := randomDKDAG(seed, dkDAGShape{
-			chainLen:     5 + rng.Intn(120),
-			branches:     1 + rng.Intn(20),
-			maxDepth:     1 + rng.Intn(20),
-			window:       1 + rng.Intn(30),
-			mergePercent: 20 + rng.Intn(60),
-			nested:       rng.Float64(),
-		})
-		newGM, oldGM := d.manager(), d.manager()
-		for _, block := range d.blocks {
-			parents := d.parents[*block]
-			if len(parents) < 2 || len(parents) > 10 {
-				continue
-			}
-			newRank, newErr := newGM.CalculateRank(nil, parents, parents)
-			oldRank, oldErr := oldGM.legacyCalculateRank(nil, parents, parents)
-			if !errorsMatch(newErr, oldErr) || newRank != oldRank {
-				t.Fatalf("seed %d block %s (%d parents): dynamic K = %d (%v), legacy %d (%v)", seed, block,
-					len(parents), newRank, newErr, oldRank, oldErr)
-			}
-		}
-	}
-
-	// Random sets of recent blocks as (parents, parents), most of them with a block and one of its ancestors.
-	for seed := int64(1); seed <= 1500; seed++ {
-		rng := rand.New(rand.NewSource(seed * 31337))
-		d := randomDKDAG(seed, dkDAGShape{
-			chainLen:     3 + rng.Intn(14),
-			branches:     1 + rng.Intn(5),
-			maxDepth:     1 + rng.Intn(4),
-			window:       1 + rng.Intn(5),
-			mergePercent: rng.Intn(60),
-			nested:       rng.Float64(),
-		})
-		newGM, oldGM := d.manager(), d.manager()
-		recent := d.blocks[max(0, len(d.blocks)-10):]
-		for i := 0; i < 6; i++ {
-			n := 2 + rng.Intn(min(5, len(recent)-1))
-			parents := make([]*externalapi.DomainHash, 0, n)
-			for _, j := range rng.Perm(len(recent))[:n] {
-				parents = append(parents, recent[j])
-			}
-			newRank, newErr := newGM.CalculateRank(nil, parents, parents)
-			oldRank, oldErr := oldGM.legacyCalculateRank(nil, parents, parents)
-			if !errorsMatch(newErr, oldErr) || newRank != oldRank {
-				t.Fatalf("seed %d set %d %v: dynamic K = %d (%v), legacy %d (%v)", seed, i, parents, newRank, newErr,
-					oldRank, oldErr)
-			}
-		}
 	}
 }

@@ -300,8 +300,17 @@ func TestBlueWork(t *testing.T) {
 		t.Fatalf("Expected longestChainBlock3Hash to have greater blue score than heaviestChainBlock2Hash")
 	}
 
-	if !ghostdagDataStore.dagMap[*tipHash].SelectedParent().Equal(heaviestChainBlock2Hash) {
-		t.Fatalf("Expected the block with the most blue work to be the selected parent of the tip")
+	// DAGKnight counts blocks, not work (the paper leaves block weight to the DAA, section 5.2): the
+	// longer chain is the chain parent. (This fixture's "heavy" bits, 0xffffffff, decode to a negative
+	// target, so every block here carries zero work; the old blue-work rule picked heaviestChainBlock2
+	// only through the hash tie-break.) The other chain is merged, blue.
+	tipData := ghostdagDataStore.dagMap[*tipHash]
+	if !tipData.SelectedParent().Equal(longestChainBlock3Hash) {
+		t.Fatalf("Expected DAGKnight to select the longer chain's tip, got %v", tipData.SelectedParent())
+	}
+	if len(tipData.MergeSetBlues()) != 3 || len(tipData.MergeSetReds()) != 0 {
+		t.Fatalf("Expected the tip to merge the other chain blue, got blues %v reds %v",
+			tipData.MergeSetBlues(), tipData.MergeSetReds())
 	}
 }
 

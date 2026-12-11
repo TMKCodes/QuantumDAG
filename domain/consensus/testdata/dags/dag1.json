@@ -106,11 +106,12 @@
         {
             "ID": "9",
             "ExpectedScore": 5,
-            "ExpectedSelectedParent": "5",
+            "ExpectedSelectedParent": "6",
             "ExpectedReds": [],
             "ExpectedBlues": [
-                "5",
-                "6"
+                "6",
+                "2",
+                "5"
             ],
             "Parents": [
                 "5",
@@ -181,13 +182,14 @@
         {
             "ID": "14",
             "ExpectedScore": 8,
-            "ExpectedSelectedParent": "13",
+            "ExpectedSelectedParent": "a10",
             "ExpectedReds": [
-                "4"
+                "3"
             ],
             "ExpectedBlues": [
-                "13",
-                "a10"
+                "a10",
+                "5",
+                "13"
             ],
             "Parents": [
                 "13",
@@ -283,12 +285,13 @@
         },
         {
             "ID": "21",
-            "ExpectedScore": 12,
+            "ExpectedScore": 11,
             "ExpectedSelectedParent": "20",
-            "ExpectedReds": [],
-            "ExpectedBlues": [
-                "20",
+            "ExpectedReds": [
                 "18"
+            ],
+            "ExpectedBlues": [
+                "20"
             ],
             "Parents": [
                 "18",
@@ -297,7 +300,7 @@
         },
         {
             "ID": "22",
-            "ExpectedScore": 13,
+            "ExpectedScore": 12,
             "ExpectedSelectedParent": "21",
             "ExpectedReds": [
                 "15",
@@ -348,7 +351,7 @@
         },
         {
             "ID": "25555",
-            "ExpectedScore": 13,
+            "ExpectedScore": 12,
             "ExpectedSelectedParent": "21",
             "ExpectedReds": [],
             "ExpectedBlues": [
@@ -360,7 +363,7 @@
         },
         {
             "ID": "26",
-            "ExpectedScore": 17,
+            "ExpectedScore": 16,
             "ExpectedSelectedParent": "25555",
             "ExpectedReds": [
                 "12",
@@ -369,8 +372,8 @@
             ],
             "ExpectedBlues": [
                 "25555",
-                "23",
                 "22",
+                "23",
                 "24"
             ],
             "Parents": [
@@ -396,11 +399,11 @@
             "ExpectedScore": 14,
             "ExpectedSelectedParent": "25555",
             "ExpectedReds": [
-                "12",
-                "23"
+                "12"
             ],
             "ExpectedBlues": [
-                "25555"
+                "25555",
+                "23"
             ],
             "Parents": [
                 "23",
@@ -409,12 +412,17 @@
         },
         {
             "ID": "29",
-            "ExpectedScore": 19,
-            "ExpectedSelectedParent": "26",
-            "ExpectedReds": [],
+            "ExpectedScore": 18,
+            "ExpectedSelectedParent": "28",
+            "ExpectedReds": [
+                "15",
+                "19"
+            ],
             "ExpectedBlues": [
-                "26",
-                "28"
+                "28",
+                "22",
+                "24",
+                "26"
             ],
             "Parents": [
                 "26",

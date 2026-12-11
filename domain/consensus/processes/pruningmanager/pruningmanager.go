@@ -2780,10 +2780,10 @@ func (pm *pruningManager) isPruningPointInPruningDepth(stagingArea *model.Stagin
 }
 
 func (pm *pruningManager) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
-	k, err := pm.coloringK(stagingArea, blockHash)
-	if err != nil {
-		return nil, err
-	}
+	// GHOSTDAG colors every block with the configured K (DynamicK holds the DAGKnight rank of the
+	// chain-parent choice, not a K), so K+1 selected chain blocks bound what a peer needs to color
+	// blockHash's anticone again.
+	k := pm.k
 	blockHashes := make([]*externalapi.DomainHash, 0, k+1)
 	current := blockHash
 	isTrustedData := false
@@ -2819,23 +2819,4 @@ func (pm *pruningManager) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(stagingA
 	}
 
 	return blockHashes, nil
-}
-
-// coloringK returns the K blockHash was colored with, which bounds the selected parent chain a peer needs GHOSTDAG
-// data for to color it again: the stored DAGKnight dynamic K when it exceeds the configured K, otherwise the
-// configured K.
-func (pm *pruningManager) coloringK(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (externalapi.KType, error) {
-	k := pm.k
-
-	ghostdagData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, blockHash, false)
-	if database.IsNotFoundError(err) {
-		ghostdagData, err = pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, blockHash, true)
-	}
-	if err != nil && !database.IsNotFoundError(err) {
-		return 0, err
-	}
-	if err == nil && ghostdagData.DynamicK() > k {
-		k = ghostdagData.DynamicK()
-	}
-	return k, nil
 }

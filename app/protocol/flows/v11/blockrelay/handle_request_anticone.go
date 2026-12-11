@@ -1,7 +1,7 @@
 package blockrelay
 
 import (
-	"sort"
+	"container/heap"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
@@ -68,15 +68,13 @@ func (flow *handleRequestAnticoneFlow) start() error {
 		if err != nil {
 			return err
 		}
+		// The peer inserts the headers in the order they arrive, so every header must follow its
+		// parents in the batch.
+		domainHeaders = sortHeadersTopologically(blockHashes, domainHeaders)
 		blockHeaders := make([]*appmessage.MsgBlockHeader, len(domainHeaders))
 		for i, dh := range domainHeaders {
 			blockHeaders[i] = appmessage.DomainBlockHeaderToBlockHeader(dh)
 		}
-
-		// We sort the headers in bottom-up topological order before sending
-		sort.Slice(blockHeaders, func(i, j int) bool {
-			return blockHeaders[i].BlueWork.Cmp(blockHeaders[j].BlueWork) < 0
-		})
 
 		blockHeadersMessage := appmessage.NewBlockHeadersMessage(blockHeaders)
 		err = flow.outgoingRoute.Enqueue(blockHeadersMessage)
@@ -101,4 +99,66 @@ func receiveRequestAnticone(incomingRoute *router.Route) (blockHash *externalapi
 	msgRequestAnticone := message.(*appmessage.MsgRequestAnticone)
 
 	return msgRequestAnticone.BlockHash, msgRequestAnticone.ContextHash, nil
+}
+
+// sortHeadersTopologically returns headers (hashes[i] is headers[i]'s hash) with every header after
+// each of its direct parents in the batch. Blue work cannot be the key: DAGKnight chooses chain parents
+// by rank, so a block can carry less blue work than a parent it merges. Among the headers whose parents
+// in the batch are all placed, the least blue work goes first, then the smallest hash.
+func sortHeadersTopologically(hashes []*externalapi.DomainHash, headers []externalapi.BlockHeader) []externalapi.BlockHeader {
+	index := make(map[externalapi.DomainHash]int, len(hashes))
+	for i, hash := range hashes {
+		index[*hash] = i
+	}
+	pending := make([]int, len(headers))
+	children := make([][]int, len(headers))
+	for i, header := range headers {
+		for _, parent := range header.DirectParents() {
+			if p, inBatch := index[*parent]; inBatch && p != i {
+				pending[i]++
+				children[p] = append(children[p], i)
+			}
+		}
+	}
+	ready := &headerReadyHeap{hashes: hashes, headers: headers}
+	for i := range headers {
+		if pending[i] == 0 {
+			ready.indexes = append(ready.indexes, i)
+		}
+	}
+	heap.Init(ready)
+	sorted := make([]externalapi.BlockHeader, 0, len(headers))
+	for ready.Len() > 0 {
+		next := heap.Pop(ready).(int)
+		sorted = append(sorted, headers[next])
+		for _, child := range children[next] {
+			pending[child]--
+			if pending[child] == 0 {
+				heap.Push(ready, child)
+			}
+		}
+	}
+	return sorted
+}
+
+type headerReadyHeap struct {
+	hashes  []*externalapi.DomainHash
+	headers []externalapi.BlockHeader
+	indexes []int
+}
+
+func (h *headerReadyHeap) Len() int { return len(h.indexes) }
+func (h *headerReadyHeap) Less(i, j int) bool {
+	a, b := h.indexes[i], h.indexes[j]
+	if c := h.headers[a].BlueWork().Cmp(h.headers[b].BlueWork()); c != 0 {
+		return c < 0
+	}
+	return h.hashes[a].Less(h.hashes[b])
+}
+func (h *headerReadyHeap) Swap(i, j int) { h.indexes[i], h.indexes[j] = h.indexes[j], h.indexes[i] }
+func (h *headerReadyHeap) Push(x any)    { h.indexes = append(h.indexes, x.(int)) }
+func (h *headerReadyHeap) Pop() any {
+	last := h.indexes[len(h.indexes)-1]
+	h.indexes = h.indexes[:len(h.indexes)-1]
+	return last
 }

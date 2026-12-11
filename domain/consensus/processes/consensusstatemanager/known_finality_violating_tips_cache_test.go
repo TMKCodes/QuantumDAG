@@ -112,10 +112,6 @@ func buildKnownFinalityViolatingTipsCacheTestCSM(t *testing.T) (csm *consensusSt
 
 	finalityManagerCalls = new(int)
 
-	// findNextPendingTip's DAGKnight-vs-GHOSTDAG ordering choice depends on the process-global block
-	// version. Force it to a DAGKnight-ordered version (>= 6, matching current mainnet) so the fixture
-	// doesn't depend on whatever another test left the global at, then restore it afterwards.
-
 	csm = &consensusStateManager{
 		genesisHash:                genesisHash,
 		consensusStateStore:        cacheTestConsensusStateStore{tip: violatingTip},
