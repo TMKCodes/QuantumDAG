@@ -35,7 +35,7 @@ networks. It studies what a cryptocurrency needs to stay secure once large-scale
 computers exist, and it tests the answers on a running full node and a public testnet.
 
 The code base is **GDAG**, a full node written in Go. It is a fork of
-[Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
+[Hoosat Network](https://github.com/HoosatNetwork/HTND) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
 [btcd](https://github.com/btcsuite/btcd).
 
 > [!WARNING]
