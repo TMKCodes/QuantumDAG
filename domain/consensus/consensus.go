@@ -2,7 +2,7 @@ package consensus
 
 import (
 	"fmt"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningmanager"
 	"math"
 	"math/big"
 	"os"
@@ -11,19 +11,19 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/exodus"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
-	"github.com/HoosatNetwork/HTND/v2/util/staging"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/exodus"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/util/staging"
+	"github.com/QuantumDAG/GDAG/v2/version"
 	"github.com/pkg/errors"
 )
 
@@ -258,7 +258,7 @@ func (s *consensus) Init(skipAddingGenesis bool) error {
 	}
 
 	// Start goroutine to display cache sizes every minute
-	if os.Getenv("HTND_PROFILER") != "" {
+	if os.Getenv("GDAG_PROFILER") != "" {
 		go s.displayCacheSizes()
 		go s.displayMemUse()
 		go func() {
@@ -2568,7 +2568,7 @@ func (s *consensus) CheckMergeSetBluesAndIfBlockExistsInThem(searchedBlock *exte
 // UTXO diffs and never recomputed, so any diff that was mis-applied stays mis-applied forever,
 // while the acceptance data is what the per-block multiset chain - the thing block headers
 // actually commit to - is computed from. On a mainnet database idle since August the two differ
-// by seven outpoints out of 10,150,996, including a spendable 629,814 HTN output the materialised
+// by seven outpoints out of 10,150,996, including a spendable 629,814 GDAG output the materialised
 // table had lost.
 //
 // For anything whose purpose is to become a trusted floor - an exodus pruning point candidate

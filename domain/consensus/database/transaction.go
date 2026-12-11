@@ -3,8 +3,8 @@ package database
 import (
 	"fmt"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 type dbTransaction struct {

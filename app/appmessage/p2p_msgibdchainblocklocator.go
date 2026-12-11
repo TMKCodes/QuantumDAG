@@ -1,10 +1,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgIBDChainBlockLocator implements the Message interface and represents a hoosat
+// MsgIBDChainBlockLocator implements the Message interface and represents a quantumdag
 // locator message. It is used to find the blockLocator of a peer that is
 // syncing with you.
 type MsgIBDChainBlockLocator struct {
@@ -18,7 +18,7 @@ func (msg *MsgIBDChainBlockLocator) Command() MessageCommand {
 	return CmdIBDChainBlockLocator
 }
 
-// NewMsgIBDChainBlockLocator returns a new hoosat locator message that conforms to
+// NewMsgIBDChainBlockLocator returns a new quantumdag locator message that conforms to
 // the Message interface. See MsgBlockLocator for details.
 func NewMsgIBDChainBlockLocator(locatorHashes []*externalapi.DomainHash) *MsgIBDChainBlockLocator {
 	return &MsgIBDChainBlockLocator{

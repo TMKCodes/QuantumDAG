@@ -8,16 +8,16 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 	"github.com/kaspanet/go-secp256k1"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 func mkGetKey(keys map[string]*secp256k1.SchnorrKeyPair) KeyDB {
@@ -212,7 +212,7 @@ func TestSignTxOutput(t *testing.T) {
 				break
 			}
 
-			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixHoosatTest)
+			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixQuantumDAGTest)
 			if err != nil {
 				t.Errorf("failed to make address for %s: %v",
 					msg, err)
@@ -262,7 +262,7 @@ func TestSignTxOutput(t *testing.T) {
 				break
 			}
 
-			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixHoosatTest)
+			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixQuantumDAGTest)
 			if err != nil {
 				t.Errorf("failed to make address for %s: %v",
 					msg, err)
@@ -339,7 +339,7 @@ func TestSignTxOutput(t *testing.T) {
 				break
 			}
 
-			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixHoosatTest)
+			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixQuantumDAGTest)
 			if err != nil {
 				t.Errorf("failed to make address for %s: %v",
 					msg, err)
@@ -353,7 +353,7 @@ func TestSignTxOutput(t *testing.T) {
 			}
 
 			scriptAddr, err := util.NewAddressScriptHash(
-				scriptPubKey.Script, util.Bech32PrefixHoosatTest)
+				scriptPubKey.Script, util.Bech32PrefixQuantumDAGTest)
 			if err != nil {
 				t.Errorf("failed to make p2sh addr for %s: %v",
 					msg, err)
@@ -403,7 +403,7 @@ func TestSignTxOutput(t *testing.T) {
 				break
 			}
 
-			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixHoosatTest)
+			address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixQuantumDAGTest)
 			if err != nil {
 				t.Errorf("failed to make address for %s: %v",
 					msg, err)
@@ -417,7 +417,7 @@ func TestSignTxOutput(t *testing.T) {
 			}
 
 			scriptAddr, err := util.NewAddressScriptHash(
-				scriptPubKey.Script, util.Bech32PrefixHoosatTest)
+				scriptPubKey.Script, util.Bech32PrefixQuantumDAGTest)
 			if err != nil {
 				t.Errorf("failed to make p2sh addr for %s: %v",
 					msg, err)
@@ -485,7 +485,7 @@ func generateKeys() (keyPair *secp256k1.SchnorrKeyPair, scriptPublicKey *externa
 	if err != nil {
 		return nil, nil, nil, errors.Errorf("failed to serialize a pubkey for %s: %s", pubKey, err)
 	}
-	address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixHoosatTest)
+	address, err := util.NewAddressPublicKey(serializedPubKey[:], util.Bech32PrefixQuantumDAGTest)
 	if err != nil {
 		return nil, nil, nil, errors.Errorf("failed to make address for %s: %s", serializedPubKey, err)
 	}

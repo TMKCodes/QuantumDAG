@@ -9,10 +9,10 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 )
 
 // BaseBlockHeaderPayload is the base number of bytes a block header can be,
@@ -32,7 +32,7 @@ const MaxNumParentBlocks = 255
 // BaseBlockHeaderPayload + up to MaxNumParentBlocks hashes of parent blocks
 const MaxBlockHeaderPayload = BaseBlockHeaderPayload + (MaxNumParentBlocks * externalapi.DomainHashSize)
 
-// MsgBlockHeader defines information about a block and is used in the hoosat
+// MsgBlockHeader defines information about a block and is used in the quantumdag
 // block (MsgBlock) and headers (MsgHeader) messages.
 type MsgBlockHeader struct {
 	baseMessage

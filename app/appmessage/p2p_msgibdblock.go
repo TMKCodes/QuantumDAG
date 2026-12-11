@@ -4,7 +4,7 @@
 
 package appmessage
 
-// MsgIBDBlock implements the Message interface and represents a hoosat
+// MsgIBDBlock implements the Message interface and represents a quantumdag
 // ibdblock message. It is used to deliver block and transaction information in
 // response to a RequestIBDBlocks message (MsgRequestIBDBlocks).
 type MsgIBDBlock struct {
@@ -24,7 +24,7 @@ func (msg *MsgIBDBlock) MaxPayloadLength(_ uint32) uint32 {
 	return MaxMessagePayload
 }
 
-// NewMsgIBDBlock returns a new hoosat ibdblock message that conforms to the
+// NewMsgIBDBlock returns a new quantumdag ibdblock message that conforms to the
 // Message interface. See MsgIBDBlock for details.
 func NewMsgIBDBlock(msgBlock *MsgBlock) *MsgIBDBlock {
 	if msgBlock == nil {

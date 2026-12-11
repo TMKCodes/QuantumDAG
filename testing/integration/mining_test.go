@@ -5,10 +5,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/mining"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/mining"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/pow"
 )
 
 func newMiningRand() *rand.Rand {

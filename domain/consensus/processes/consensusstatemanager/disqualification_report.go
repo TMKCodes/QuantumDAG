@@ -5,9 +5,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 // maxReportedMergeSetBlocks caps the merge set listing in a disqualification report. A merge set can

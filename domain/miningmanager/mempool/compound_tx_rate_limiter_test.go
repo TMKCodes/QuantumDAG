@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 func checkedIntFromUint64(value uint64) int {
@@ -30,7 +30,7 @@ func TestCompoundTxRateLimiter_WindowAndLimit(t *testing.T) {
 	cfg.CompoundTxRateLimitWindowMinutes = 1
 
 	rtl := newCompoundTxRateLimiter(cfg)
-	addr := "hoosat:qptestaddressxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+	addr := "quantumdag:qptestaddressxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 	tracker := rtl.getOrCreateTracker(addr)
 
 	base := time.Now()
@@ -75,7 +75,7 @@ func TestCompoundTxRateLimiter_RecordAtPastTime(t *testing.T) {
 	cfg.CompoundTxRateLimitWindowMinutes = 1
 
 	rtl := newCompoundTxRateLimiter(cfg)
-	addr := "hoosat:qptestaddressxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+	addr := "quantumdag:qptestaddressxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 	tracker := rtl.getOrCreateTracker(addr)
 
 	// Record 10 submissions 2 minutes ago; they should be cleaned out and not count now
@@ -204,7 +204,7 @@ func TestCompoundTxRateLimiter_CleanupWithOutOfOrderTimestamps(t *testing.T) {
 	cfg.CompoundTxRateLimitWindowMinutes = 1
 
 	rtl := newCompoundTxRateLimiter(cfg)
-	addr := "hoosat:qpoutofordertestxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+	addr := "quantumdag:qpoutofordertestxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
 	tracker := rtl.getOrCreateTracker(addr)
 
 	base := time.Now()

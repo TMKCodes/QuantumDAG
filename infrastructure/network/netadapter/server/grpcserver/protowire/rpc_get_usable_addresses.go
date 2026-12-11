@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_GetUsableAddressesRequest) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_GetUsableAddressesRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_GetBalanceByAddressRequest is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetBalanceByAddressRequest is nil")
 	}
 	return x.GetUsableAddressesRequest.toAppMessage()
 }
 
-func (x *HoosatdMessage_GetUsableAddressesRequest) fromAppMessage(message *appmessage.GetUsableAddressesRequestMessage) error {
+func (x *GDAGMessage_GetUsableAddressesRequest) fromAppMessage(message *appmessage.GetUsableAddressesRequestMessage) error {
 	x.GetUsableAddressesRequest = &GetUsableAddressesRequestMessage{
 		Addresses: message.Addresses,
 	}
@@ -28,14 +28,14 @@ func (x *GetUsableAddressesRequestMessage) toAppMessage() (appmessage.Message, e
 	}, nil
 }
 
-func (x *HoosatdMessage_GetUsableAddressesResponse) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_GetUsableAddressesResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
 		return nil, errors.Wrapf(errorNil, "GetBalanceByAddressResponse is nil")
 	}
 	return x.GetUsableAddressesResponse.toAppMessage()
 }
 
-func (x *HoosatdMessage_GetUsableAddressesResponse) fromAppMessage(message *appmessage.GetUsableAddressesResponseMessage) error {
+func (x *GDAGMessage_GetUsableAddressesResponse) fromAppMessage(message *appmessage.GetUsableAddressesResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

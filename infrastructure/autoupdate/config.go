@@ -1,4 +1,4 @@
-// Copyright (c) 2024 The HoosatNetwork developers
+// Copyright (c) 2024 The QuantumDAG developers
 // Use of this source code is governed by an ISC
 // license that can be found in the LICENSE file.
 
@@ -16,10 +16,10 @@ type Config struct {
 	// CheckInterval is how often to check for updates
 	CheckInterval time.Duration
 
-	// GitHubOwner is the GitHub repository owner (default: HoosatNetwork)
+	// GitHubOwner is the GitHub repository owner (default: QuantumDAG)
 	GitHubOwner string
 
-	// GitHubRepo is the GitHub repository name (default: HTND)
+	// GitHubRepo is the GitHub repository name (default: GDAG)
 	GitHubRepo string
 
 	// UpdateChannel determines which releases to consider:
@@ -72,8 +72,8 @@ func DefaultConfig() *Config {
 	return &Config{
 		Enabled:          false,
 		CheckInterval:    24 * time.Hour,
-		GitHubOwner:      "HoosatNetwork",
-		GitHubRepo:       "HTND",
+		GitHubOwner:      "QuantumDAG",
+		GitHubRepo:       "GDAG",
 		UpdateChannel:    "stable",
 		AutoDownload:     false,
 		AutoInstall:      false,

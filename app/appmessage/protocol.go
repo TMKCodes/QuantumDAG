@@ -16,7 +16,7 @@ const (
 	DefaultServices = SFNodeNetwork | SFNodeBloom | SFNodeCF
 )
 
-// ServiceFlag identifies services supported by a hoosat peer.
+// ServiceFlag identifies services supported by a quantumdag peer.
 type ServiceFlag uint64
 
 const (
@@ -89,41 +89,41 @@ func (f ServiceFlag) String() string {
 	return s
 }
 
-// HoosatNet represents which hoosat network a message belongs to.
-type HoosatNet uint32
+// QuantumDAGNet represents which quantumdag network a message belongs to.
+type QuantumDAGNet uint32
 
-// Constants used to indicate the message hoosat network. They can also be
+// Constants used to indicate the message quantumdag network. They can also be
 // used to seek to the next message when a stream's state is unknown, but
 // this package does not provide that functionality since it's generally a
 // better idea to simply disconnect clients that are misbehaving over TCP.
 const (
-	// Mainnet represents the main hoosat network.
-	Mainnet HoosatNet = 0x3ddcf71d
+	// Mainnet represents the main quantumdag network.
+	Mainnet QuantumDAGNet = 0x3ddcf71d
 
 	// Testnet represents the test network.
-	Testnet HoosatNet = 0xddb8af8f
+	Testnet QuantumDAGNet = 0xddb8af8f
 
 	// Simnet represents the simulation test network.
-	Simnet HoosatNet = 0x374dcf1c
+	Simnet QuantumDAGNet = 0x374dcf1c
 
 	// Devnet represents the development test network.
-	Devnet HoosatNet = 0x732d87e1
+	Devnet QuantumDAGNet = 0x732d87e1
 )
 
-// bnStrings is a map of hoosat networks back to their constant names for
+// bnStrings is a map of quantumdag networks back to their constant names for
 // pretty printing.
-var bnStrings = map[HoosatNet]string{
+var bnStrings = map[QuantumDAGNet]string{
 	Mainnet: "Mainnet",
 	Testnet: "Testnet",
 	Simnet:  "Simnet",
 	Devnet:  "Devnet",
 }
 
-// String returns the HoosatNet in human-readable form.
-func (n HoosatNet) String() string {
+// String returns the QuantumDAGNet in human-readable form.
+func (n QuantumDAGNet) String() string {
 	if s, ok := bnStrings[n]; ok {
 		return s
 	}
 
-	return fmt.Sprintf("Unknown HoosatNet (%d)", uint32(n))
+	return fmt.Sprintf("Unknown QuantumDAGNet (%d)", uint32(n))
 }

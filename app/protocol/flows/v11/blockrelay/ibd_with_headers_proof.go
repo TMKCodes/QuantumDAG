@@ -4,12 +4,12 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/common"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/protocolerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/pkg/errors"
 )
 

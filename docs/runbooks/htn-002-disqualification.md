@@ -16,7 +16,7 @@ can safely do, and what you must not do.
 ## First: which baseline is this node on?
 
 ```sh
-htnctl get-info
+gdagctl get-info
 ```
 
 Look at `isUtxoSetVerified`:
@@ -29,7 +29,7 @@ Look at `isUtxoSetVerified`:
 Confirm in the log:
 
 ```sh
-docker logs htnd 2>&1 | grep -i "offset UTXO baseline\|does not match its own header"
+docker logs gdag 2>&1 | grep -i "offset UTXO baseline\|does not match its own header"
 ```
 
 The two lines that matter:

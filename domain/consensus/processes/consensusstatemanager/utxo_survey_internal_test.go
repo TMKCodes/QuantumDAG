@@ -4,12 +4,12 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
 	"github.com/pkg/errors"
 )
 
@@ -81,13 +81,13 @@ func TestSurveyErrorLabel(t *testing.T) {
 // TestBlockSurveyKeepsEveryFailure is the Phase 1 requirement in miniature: one block that fails
 // several checks and cannot resolve several inputs has to produce one record naming all of them.
 func TestBlockSurveyKeepsEveryFailure(t *testing.T) {
-	t.Setenv("HTND_UTXO_SURVEY", "/dev/null")
+	t.Setenv("GDAG_UTXO_SURVEY", "/dev/null")
 	utxosurvey.Reset()
 	t.Cleanup(utxosurvey.Reset)
 
 	survey := newBlockSurvey(utxosurvey.StageChainReplay)
 	if !survey.active() {
-		t.Fatal("survey should be active with HTND_UTXO_SURVEY set")
+		t.Fatal("survey should be active with GDAG_UTXO_SURVEY set")
 	}
 
 	survey.noteFailure("utxo-commitment", errors.Wrap(ruleerrors.ErrBadUTXOCommitment, "first symptom"))
@@ -132,13 +132,13 @@ func TestBlockSurveyKeepsEveryFailure(t *testing.T) {
 // TestBlockSurveyIsInertWhenDisabled pins that all of this costs nothing, and crashes nothing, when
 // the survey is off - which is how it ships.
 func TestBlockSurveyIsInertWhenDisabled(t *testing.T) {
-	t.Setenv("HTND_UTXO_SURVEY", "")
+	t.Setenv("GDAG_UTXO_SURVEY", "")
 	utxosurvey.Reset()
 	t.Cleanup(utxosurvey.Reset)
 
 	survey := newBlockSurvey(utxosurvey.StageChainReplay)
 	if survey != nil {
-		t.Fatal("expected no survey when HTND_UTXO_SURVEY is unset")
+		t.Fatal("expected no survey when GDAG_UTXO_SURVEY is unset")
 	}
 	// Every method has to be safe on the nil survey, because the call sites do not guard.
 	survey.noteFailure("utxo-commitment", errors.New("boom"))

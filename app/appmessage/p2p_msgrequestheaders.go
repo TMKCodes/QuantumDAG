@@ -5,10 +5,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgRequestHeaders implements the Message interface and represents a hoosat
+// MsgRequestHeaders implements the Message interface and represents a quantumdag
 // RequestHeaders message. It is used to request a list of blocks starting after the
 // low hash and until the high hash.
 type MsgRequestHeaders struct {
@@ -23,7 +23,7 @@ func (msg *MsgRequestHeaders) Command() MessageCommand {
 	return CmdRequestHeaders
 }
 
-// NewMsgRequstHeaders returns a new hoosat RequestHeaders message that conforms to the
+// NewMsgRequstHeaders returns a new quantumdag RequestHeaders message that conforms to the
 // Message interface using the passed parameters and defaults for the remaining
 // fields.
 func NewMsgRequstHeaders(lowHash, highHash *externalapi.DomainHash) *MsgRequestHeaders {

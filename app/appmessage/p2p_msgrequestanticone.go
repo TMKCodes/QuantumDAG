@@ -5,10 +5,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgRequestAnticone implements the Message interface and represents a hoosat
+// MsgRequestAnticone implements the Message interface and represents a quantumdag
 // RequestHeaders message. It is used to request the set past(ContextHash) \cap anticone(BlockHash)
 type MsgRequestAnticone struct {
 	baseMessage
@@ -22,7 +22,7 @@ func (msg *MsgRequestAnticone) Command() MessageCommand {
 	return CmdRequestAnticone
 }
 
-// NewMsgRequestAnticone returns a new hoosat RequestPastDiff message that conforms to the
+// NewMsgRequestAnticone returns a new quantumdag RequestPastDiff message that conforms to the
 // Message interface using the passed parameters and defaults for the remaining
 // fields.
 func NewMsgRequestAnticone(blockHash, contextHash *externalapi.DomainHash) *MsgRequestAnticone {

@@ -16,7 +16,7 @@ func TestMallocArenaMax(t *testing.T) {
 		}
 		return
 	}
-	if isGlibc() && !strings.Contains(os.Getenv("GLIBC_TUNABLES"), "arena_max") && got != "2 (set by htnd)" {
-		t.Fatalf("MallocArenaMax() = %q, want %q", got, "2 (set by htnd)")
+	if isGlibc() && !strings.Contains(os.Getenv("GLIBC_TUNABLES"), "arena_max") && got != "2 (set by gdag)" {
+		t.Fatalf("MallocArenaMax() = %q, want %q", got, "2 (set by gdag)")
 	}
 }

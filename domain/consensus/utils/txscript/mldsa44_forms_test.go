@@ -5,10 +5,10 @@ import (
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // TestMLDSA44PayToScriptHashSingleSig pins single-sig ML-DSA-44 behind P2SH: the redeem script is
@@ -18,7 +18,7 @@ func TestMLDSA44PayToScriptHashSingleSig(t *testing.T) {
 	publicKey, privateKey := mldsa44TestKey(t, 1)
 	otherPublicKey, otherPrivateKey := mldsa44TestKey(t, 2)
 
-	p2pkhAddress, err := util.NewAddressPublicKeyHashMLDSA44(publicKey.Bytes(), util.Bech32PrefixHoosat)
+	p2pkhAddress, err := util.NewAddressPublicKeyHashMLDSA44(publicKey.Bytes(), util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Fatalf("NewAddressPublicKeyHashMLDSA44: %v", err)
 	}

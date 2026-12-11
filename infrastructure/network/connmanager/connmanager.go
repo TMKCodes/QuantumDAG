@@ -7,15 +7,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/dnsseed"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/dnsseed"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
 )
 
 // connectionRequest represents a user request (either through CLI or RPC) to connect to a certain node
@@ -360,7 +360,7 @@ func (c *ConnectionManager) seedFromDNS() {
 	if c.needsMoreOutboundPeers() && !cfg.DisableDNSSeed {
 		dnsseed.SeedFromDNS(cfg.NetParams(), cfg.DNSSeed, false, nil,
 			cfg.Lookup, func(addresses []*appmessage.NetAddress) {
-				// Hoosatd uses a lookup of the dns seeder here. Since seeder returns
+				// GDAG uses a lookup of the dns seeder here. Since seeder returns
 				// IPs of nodes and not its own IP, we can not know real IP of
 				// source. So we'll take first returned address as source.
 				_ = c.addressManager.AddAddresses(addresses...)

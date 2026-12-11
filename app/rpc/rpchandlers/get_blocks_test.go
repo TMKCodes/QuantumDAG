@@ -7,18 +7,18 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/app/rpc/rpccontext"
-	"github.com/HoosatNetwork/HTND/v2/app/rpc/rpchandlers"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpchandlers"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
 )
 
 type fakeDomain struct {
@@ -49,8 +49,8 @@ func (d fakeDomain) Consensus() externalapi.Consensus           { return d }
 func (d fakeDomain) MiningManager() miningmanager.MiningManager { return nil }
 
 func TestHandleGetBlocks(t *testing.T) {
-	os.Setenv("HTND_TEST_MODE", "true")
-	defer os.Unsetenv("HTND_TEST_MODE")
+	os.Setenv("GDAG_TEST_MODE", "true")
+	defer os.Unsetenv("GDAG_TEST_MODE")
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		stagingArea := model.NewStagingArea()
 
@@ -246,8 +246,8 @@ func TestHandleGetBlocks(t *testing.T) {
 }
 
 func TestHandleGetBlocksCacheRespectsIncludeFlags(t *testing.T) {
-	os.Setenv("HTND_TEST_MODE", "true")
-	defer os.Unsetenv("HTND_TEST_MODE")
+	os.Setenv("GDAG_TEST_MODE", "true")
+	defer os.Unsetenv("GDAG_TEST_MODE")
 
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		factory := consensus.NewFactory()
@@ -341,8 +341,8 @@ func TestHandleGetBlocksCacheRespectsIncludeFlags(t *testing.T) {
 }
 
 func TestHandleGetBlocksReturnsLowHashOnce(t *testing.T) {
-	os.Setenv("HTND_TEST_MODE", "true")
-	defer os.Unsetenv("HTND_TEST_MODE")
+	os.Setenv("GDAG_TEST_MODE", "true")
+	defer os.Unsetenv("GDAG_TEST_MODE")
 
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		factory := consensus.NewFactory()

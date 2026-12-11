@@ -12,7 +12,7 @@ import (
 // an unreadable replacement, in practice a full disk or a crash mid-copy - left the node without a binary.
 func TestInstallBinaryKeepsCurrentBinaryOnFailure(t *testing.T) {
 	dir := t.TempDir()
-	current := filepath.Join(dir, "htnd")
+	current := filepath.Join(dir, "gdag")
 	if err := os.WriteFile(current, []byte("current"), 0o755); err != nil {
 		t.Fatalf("WriteFile: %+v", err)
 	}
@@ -34,8 +34,8 @@ func TestInstallBinaryKeepsCurrentBinaryOnFailure(t *testing.T) {
 // temporary files behind.
 func TestInstallBinaryReplacesCurrentBinary(t *testing.T) {
 	dir := t.TempDir()
-	current := filepath.Join(dir, "htnd")
-	replacement := filepath.Join(t.TempDir(), "htnd")
+	current := filepath.Join(dir, "gdag")
+	replacement := filepath.Join(t.TempDir(), "gdag")
 	if err := os.WriteFile(current, []byte("current"), 0o755); err != nil {
 		t.Fatalf("WriteFile: %+v", err)
 	}

@@ -1,15 +1,15 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/id"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_Version) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_Version) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_Version is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_Version is nil")
 	}
 	return x.Version.toAppMessage()
 }
@@ -25,7 +25,7 @@ func (x *VersionMessage) toAppMessage() (appmessage.Message, error) {
 	}
 
 	subnetworkID, err := x.SubnetworkId.toDomain()
-	//  Full hoosat nodes set SubnetworkId==nil
+	//  Full quantumdag nodes set SubnetworkId==nil
 	if err != nil && !errors.Is(err, errorNil) {
 		return nil, err
 	}
@@ -57,7 +57,7 @@ func (x *VersionMessage) toAppMessage() (appmessage.Message, error) {
 	}, nil
 }
 
-func (x *HoosatdMessage_Version) fromAppMessage(msgVersion *appmessage.MsgVersion) error {
+func (x *GDAGMessage_Version) fromAppMessage(msgVersion *appmessage.MsgVersion) error {
 	err := appmessage.ValidateUserAgent(msgVersion.UserAgent)
 	if err != nil {
 		return err

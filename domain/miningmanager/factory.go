@@ -4,10 +4,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/blocktemplatebuilder"
-	mempoolpkg "github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/blocktemplatebuilder"
+	mempoolpkg "github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
 )
 
 // Factory instantiates new mining managers

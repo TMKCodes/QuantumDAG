@@ -1,14 +1,14 @@
 package consensusstatemanager
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
-	"github.com/HoosatNetwork/HTND/v2/util/math"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/util/math"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashset"
 )
 
 func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingArea, tips []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {

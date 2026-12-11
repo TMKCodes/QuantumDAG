@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 	crdberrors "github.com/cockroachdb/errors"
 	"github.com/cockroachdb/pebble/v2"
 )
@@ -17,8 +17,8 @@ import (
 // reported as ErrCorruption on the next open (a damaged checksum near the tail would instead be
 // tolerated as an unclean end).
 func corruptedPebbleDir(t *testing.T) string {
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "")
-	t.Setenv("HTND_TEST_MODE", "")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "")
+	t.Setenv("GDAG_TEST_MODE", "")
 
 	dir := t.TempDir()
 	db, err := OpenPebbleDB(dir, 8)

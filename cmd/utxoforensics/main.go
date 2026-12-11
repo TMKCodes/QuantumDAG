@@ -3,7 +3,7 @@
 //
 // It never writes consensus data, but the database engine itself replays write-ahead logs on open,
 // so ALWAYS point it at a COPY of datadir2, never at a live node's directory. The directory must be
-// a pebble datadir2 (the format htnd writes); opening it with any other engine will destroy it.
+// a pebble datadir2 (the format gdag writes); opening it with any other engine will destroy it.
 //
 // Modes:
 //
@@ -42,51 +42,51 @@ import (
 	"strconv"
 	"strings"
 
-	consensusdatabase "github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/serialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/acceptancedatastore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockheaderstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockrelationstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockstatusstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockwindowheapslicestore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/consensusstatestore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/daablocksstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/daawindowstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/ghostdagdatastore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/headersselectedchainstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/headersselectedtipstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/multisetstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/reachabilitydatastore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/utxodiffstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/dagtopologymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/dagtraversalmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/difficultymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/ghostdagmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/reachabilitymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionid"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxosurvey"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager"
-	infradatabase "github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
-	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
+	consensusdatabase "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/acceptancedatastore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockheaderstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockrelationstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockstatusstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockwindowheapslicestore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/consensusstatestore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/daablocksstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/daawindowstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/headersselectedchainstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/headersselectedtipstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/multisetstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/reachabilitydatastore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/utxodiffstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/coinbasemanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/dagtopologymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/dagtraversalmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/difficultymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/ghostdagmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/reachabilitymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager"
+	infradatabase "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
 	"github.com/pkg/errors"
 )
 
 var (
 	dbPath     = flag.String("db", "", "path to a COPY of a datadir2 (pebble)")
 	surveyPath = flag.String("survey", "", "cluster a UTXO survey JSONL file (written by a node run with "+
-		"HTND_UTXO_SURVEY) and print the classification table: failures by error and by A/B/C class, their "+
+		"GDAG_UTXO_SURVEY) and print the classification table: failures by error and by A/B/C class, their "+
 		"spread over DAA scores, whether the pruning point import was already offset, which outpoints block "+
 		"more than one block, and which of those are present under disagreeing SerializeUTXO preimages - "+
 		"i.e. handling rather than loss. Needs no -db.")
@@ -2450,11 +2450,11 @@ func supplyHistogramByDAAScore(s *stores, sa *model.StagingArea, bucketSize uint
 // iteration - so it can sweep an entire archival chain rather than sampling it.
 //
 // What it does NOT tell you, tested rather than assumed: whether a bundle can be built at an
-// agreeing block. On mainnet this scan found 18,122 agreeing blocks, and htnexodus create at the
+// agreeing block. On mainnet this scan found 18,122 agreeing blocks, and gdagexodus create at the
 // newest of them still produced a set that did not match that block's header. A block's stored
 // multiset and the set re-derived from acceptance data are two different computations, and they
 // can disagree - so an agreeing multiset is not a promise of a publishable candidate. The only way
-// to know is to run htnexodus create and let its own header check answer.
+// to know is to run gdagexodus create and let its own header check answer.
 //
 // Read this as "where did this node's bookkeeping stop matching the chain", which is a real and
 // useful question, and not as "build the candidate here".
@@ -2525,7 +2525,7 @@ func scanCommitmentAgreement(s *stores, sa *model.StagingArea, depth int) {
 
 	if agreeing == 0 {
 		fmt.Printf("\n  Not one block in this window reproduces its own header commitment. This node\n")
-		fmt.Printf("  cannot derive a bundle that htnexodus will publish at ANY height here: the offset\n")
+		fmt.Printf("  cannot derive a bundle that gdagexodus will publish at ANY height here: the offset\n")
 		fmt.Printf("  predates the window, so it came in with the pruning point rather than arising in it.\n")
 		fmt.Printf("  A usable candidate has to come from a node whose history reaches back past the\n")
 		fmt.Printf("  point where agreement was lost.\n")
@@ -2550,8 +2550,8 @@ func scanCommitmentAgreement(s *stores, sa *model.StagingArea, depth int) {
 	}
 	fmt.Printf("\n  An agreeing multiset does NOT mean a bundle can be built at that block: the stored\n")
 	fmt.Printf("  multiset and the set re-derived from acceptance data are different computations and\n")
-	fmt.Printf("  can disagree. Only htnexodus create's own header check settles that. To try:\n")
-	fmt.Printf("    htnexodus create --db-path <copy>/datadir2 --network mainnet \\\n")
+	fmt.Printf("  can disagree. Only gdagexodus create's own header check settles that. To try:\n")
+	fmt.Printf("    gdagexodus create --db-path <copy>/datadir2 --network mainnet \\\n")
 	fmt.Printf("      --block %s --out ./candidate\n", newestAgreeing)
 }
 

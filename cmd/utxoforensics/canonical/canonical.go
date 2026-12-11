@@ -37,14 +37,14 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
 )
 
 // Magic identifies the encoding, so a file cannot be mistaken for another format's.
-const Magic = "HTNUTXO\x00"
+const Magic = "GDAGUTXO\x00"
 
 // FormatVersion is bumped whenever the encoding changes in any way that would alter the SHA-256 of
 // the same logical set. Changing it is a deliberate act: every previously published encoding hash

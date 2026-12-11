@@ -1,8 +1,8 @@
 package database
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	db "github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	db "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
 

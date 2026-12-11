@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/common"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flowcontext"
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/id"
-	routerpkg "github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flowcontext"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
+	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 

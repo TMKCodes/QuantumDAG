@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
 )
 
 var (

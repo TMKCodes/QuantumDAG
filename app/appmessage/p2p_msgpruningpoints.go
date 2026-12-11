@@ -1,6 +1,6 @@
 package appmessage
 
-// MsgPruningPoints represents a hoosat PruningPoints message
+// MsgPruningPoints represents a quantumdag PruningPoints message
 type MsgPruningPoints struct {
 	baseMessage
 

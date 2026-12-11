@@ -7,26 +7,26 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/cmd/htnwallet/libhtnwallet"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/model"
-	"github.com/HoosatNetwork/HTND/v2/util"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/cmd/gdagwallet/libgdagwallet"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/version"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager"
 	"github.com/pkg/errors"
 )
 
@@ -929,7 +929,7 @@ func generateNewCoinbase(addressPrefix util.Bech32Prefix, op opType) (*externala
 			ExtraData:       nil,
 		}, nil
 	}
-	_, publicKey, err := libhtnwallet.CreateKeyPair(op == opECDSA)
+	_, publicKey, err := libgdagwallet.CreateKeyPair(op == opECDSA)
 	if err != nil {
 		return nil, err
 	}
@@ -976,7 +976,7 @@ func createTransactionWithUTXOEntry(t *testing.T, i int, daaScore uint64) *exter
 		SignatureScript:  signatureScript,
 		Sequence:         constants.MaxTxInSequenceNum,
 		UTXOEntry: utxo.NewUTXOEntry(
-			100000000, // 1 HTN
+			100000000, // 1 GDAG
 			scriptPublicKey,
 			true,
 			daaScore),

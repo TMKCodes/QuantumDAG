@@ -1,11 +1,11 @@
 package mempool
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/util"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 const (
@@ -49,7 +49,7 @@ const (
 
 	// defaultInputMinAgeDAAScore is how many DAA score units old every input must be - counted after
 	// consensus coinbase maturity for a coinbase input - before this node accepts or relays a transaction
-	// spending it. It matches htnwallet's inputMinAgeDAAScore. See checkInputMinAge.
+	// spending it. It matches gdagwallet's inputMinAgeDAAScore. See checkInputMinAge.
 	defaultInputMinAgeDAAScore uint64 = 1000
 )
 
@@ -121,7 +121,7 @@ func DefaultConfig(dagParams *dagconfig.Params) *Config {
 		// Wallet freezing
 		WalletFreezingEnabled: true,
 		FrozenAddresses: []string{
-			"hoosat:qpkcfshjeazmwex3t7x7qlctmhhratqauhkd5j254vfnmnuec7k6q4yzppn5q", // Frozen wallet address
+			"quantumdag:qpkcfshjeazmwex3t7x7qlctmhhratqauhkd5j254vfnmnuec7k6q336nkt6y", // Frozen wallet address
 		},
 	}
 }

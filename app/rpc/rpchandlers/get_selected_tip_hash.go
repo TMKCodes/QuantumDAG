@@ -1,9 +1,9 @@
 package rpchandlers
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/app/rpc/rpccontext"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // HandleGetSelectedTipHash handles the respectively named RPC command

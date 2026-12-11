@@ -6,9 +6,9 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 )
 
 func TestAddressKeySerialization(t *testing.T) {

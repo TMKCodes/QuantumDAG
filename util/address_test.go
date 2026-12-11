@@ -13,8 +13,8 @@ import (
 
 	"golang.org/x/crypto/blake2b"
 
-	"github.com/HoosatNetwork/HTND/v2/util"
-	"github.com/HoosatNetwork/HTND/v2/util/bech32"
+	"github.com/QuantumDAG/GDAG/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/util/bech32"
 )
 
 func TestAddresses(t *testing.T) {
@@ -31,11 +31,11 @@ func TestAddresses(t *testing.T) {
 		// Positive P2PK tests.
 		{
 			name:    "mainnet p2pk",
-			addr:    "hoosat:qr35ennsep3hxfe7lnz5ee7j5jgmkjswsn35ennsep3hxfe7ln35cta93d2lg",
-			encoded: "hoosat:qr35ennsep3hxfe7lnz5ee7j5jgmkjswsn35ennsep3hxfe7ln35cta93d2lg",
+			addr:    "quantumdag:qr35ennsep3hxfe7lnz5ee7j5jgmkjswsn35ennsep3hxfe7ln35c0gar6j3v",
+			encoded: "quantumdag:qr35ennsep3hxfe7lnz5ee7j5jgmkjswsn35ennsep3hxfe7ln35c0gar6j3v",
 			valid:   true,
 			result: util.TstAddressPubKey(
-				util.Bech32PrefixHoosat,
+				util.Bech32PrefixQuantumDAG,
 				[util.PublicKeySize]byte{
 					0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc,
 					0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84,
@@ -49,18 +49,18 @@ func TestAddresses(t *testing.T) {
 					0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc,
 					0xe3, 0x4c,
 				}
-				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixQuantumDAG)
 			},
 			passedPrefix:   util.Bech32PrefixUnknown,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 		{
 			name:    "mainnet p2pk 2",
-			addr:    "hoosat:qq80qvqs0lfxuzmt7sz3909ze6camq9d4t35ennsep3hxfe7ln35c2c25t2vm",
-			encoded: "hoosat:qq80qvqs0lfxuzmt7sz3909ze6camq9d4t35ennsep3hxfe7ln35c2c25t2vm",
+			addr:    "quantumdag:qq80qvqs0lfxuzmt7sz3909ze6camq9d4t35ennsep3hxfe7ln35cwdjxujzl",
+			encoded: "quantumdag:qq80qvqs0lfxuzmt7sz3909ze6camq9d4t35ennsep3hxfe7ln35cwdjxujzl",
 			valid:   true,
 			result: util.TstAddressPubKey(
-				util.Bech32PrefixHoosat,
+				util.Bech32PrefixQuantumDAG,
 				[util.PublicKeySize]byte{
 					0x0e, 0xf0, 0x30, 0x10, 0x7f, 0xd2, 0x6e, 0x0b, 0x6b, 0xf4,
 					0x05, 0x12, 0xbc, 0xa2, 0xce, 0xb1, 0xdd, 0x80, 0xad, 0xaa,
@@ -74,18 +74,18 @@ func TestAddresses(t *testing.T) {
 					0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc,
 					0xe3, 0x4c,
 				}
-				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixQuantumDAG)
 			},
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 		{
 			name:    "testnet p2pk",
-			addr:    "hoosattest:qputx94qseratdmjs0j395mq8u03er0x3l35ennsep3hxfe7ln35c67gazt36",
-			encoded: "hoosattest:qputx94qseratdmjs0j395mq8u03er0x3l35ennsep3hxfe7ln35c67gazt36",
+			addr:    "quantumdagtest:qputx94qseratdmjs0j395mq8u03er0x3l35ennsep3hxfe7ln35c696m5x93",
+			encoded: "quantumdagtest:qputx94qseratdmjs0j395mq8u03er0x3l35ennsep3hxfe7ln35c696m5x93",
 			valid:   true,
 			result: util.TstAddressPubKey(
-				util.Bech32PrefixHoosatTest,
+				util.Bech32PrefixQuantumDAGTest,
 				[util.PublicKeySize]byte{
 					0x78, 0xb3, 0x16, 0xa0, 0x86, 0x47, 0xd5, 0xb7, 0x72, 0x83,
 					0xe5, 0x12, 0xd3, 0x60, 0x3f, 0x1f, 0x1c, 0x8d, 0xe6, 0x8f,
@@ -99,20 +99,20 @@ func TestAddresses(t *testing.T) {
 					0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc,
 					0xe3, 0x4c,
 				}
-				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixHoosatTest)
+				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixQuantumDAGTest)
 			},
-			passedPrefix:   util.Bech32PrefixHoosatTest,
-			expectedPrefix: util.Bech32PrefixHoosatTest,
+			passedPrefix:   util.Bech32PrefixQuantumDAGTest,
+			expectedPrefix: util.Bech32PrefixQuantumDAGTest,
 		},
 
 		// ECDSA P2PK tests.
 		{
 			name:    "mainnet ecdsa p2pk",
-			addr:    "hoosat:qyp0r5mcq4rd5grj3652ra09u5dcgwqq9ntuswp247nama5quyj40eq0f28wqsx",
-			encoded: "hoosat:qyp0r5mcq4rd5grj3652ra09u5dcgwqq9ntuswp247nama5quyj40eq0f28wqsx",
+			addr:    "quantumdag:qyp0r5mcq4rd5grj3652ra09u5dcgwqq9ntuswp247nama5quyj40eqjedhe8ad",
+			encoded: "quantumdag:qyp0r5mcq4rd5grj3652ra09u5dcgwqq9ntuswp247nama5quyj40eqjedhe8ad",
 			valid:   true,
 			result: util.TstAddressPubKeyECDSA(
-				util.Bech32PrefixHoosat,
+				util.Bech32PrefixQuantumDAG,
 				[util.PublicKeySizeECDSA]byte{
 					0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57, 0xe4,
 				}),
@@ -120,38 +120,38 @@ func TestAddresses(t *testing.T) {
 				publicKey := []byte{
 					0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57, 0xe4,
 				}
-				return util.NewAddressPublicKeyECDSA(publicKey, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKeyECDSA(publicKey, util.Bech32PrefixQuantumDAG)
 			},
 			passedPrefix:   util.Bech32PrefixUnknown,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 
 		// Positive P2PKH tests.
 		{
 			name:    "mainnet p2pkh",
-			addr:    util.TstAddressPubKeyHash(util.Bech32PrefixHoosat, [blake2b.Size256]byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}).EncodeAddress(),
-			encoded: util.TstAddressPubKeyHash(util.Bech32PrefixHoosat, [blake2b.Size256]byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}).EncodeAddress(),
+			addr:    util.TstAddressPubKeyHash(util.Bech32PrefixQuantumDAG, [blake2b.Size256]byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}).EncodeAddress(),
+			encoded: util.TstAddressPubKeyHash(util.Bech32PrefixQuantumDAG, [blake2b.Size256]byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}).EncodeAddress(),
 			valid:   true,
-			result:  util.TstAddressPubKeyHash(util.Bech32PrefixHoosat, [blake2b.Size256]byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}),
+			result:  util.TstAddressPubKeyHash(util.Bech32PrefixQuantumDAG, [blake2b.Size256]byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}),
 			f: func() (util.Address, error) {
 				hash := []byte{0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xc5, 0x4c, 0xe7, 0xd2, 0xa4, 0x91, 0xbb, 0x4a, 0x0e, 0x84, 0xe3, 0x4c, 0xce, 0x70, 0xc8, 0x63, 0x73, 0x27, 0x3e, 0xfc, 0xe3, 0x4c}
-				return util.NewAddressPublicKeyHashFromHash(hash, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKeyHashFromHash(hash, util.Bech32PrefixQuantumDAG)
 			},
 			passedPrefix:   util.Bech32PrefixUnknown,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 		{
 			name:    "mainnet ecdsa p2pkh",
-			addr:    util.TstAddressPubKeyHashECDSA(util.Bech32PrefixHoosat, [blake2b.Size256]byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}).EncodeAddress(),
-			encoded: util.TstAddressPubKeyHashECDSA(util.Bech32PrefixHoosat, [blake2b.Size256]byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}).EncodeAddress(),
+			addr:    util.TstAddressPubKeyHashECDSA(util.Bech32PrefixQuantumDAG, [blake2b.Size256]byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}).EncodeAddress(),
+			encoded: util.TstAddressPubKeyHashECDSA(util.Bech32PrefixQuantumDAG, [blake2b.Size256]byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}).EncodeAddress(),
 			valid:   true,
-			result:  util.TstAddressPubKeyHashECDSA(util.Bech32PrefixHoosat, [blake2b.Size256]byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}),
+			result:  util.TstAddressPubKeyHashECDSA(util.Bech32PrefixQuantumDAG, [blake2b.Size256]byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}),
 			f: func() (util.Address, error) {
 				hash := []byte{0x02, 0xf1, 0xd3, 0x78, 0x05, 0x46, 0xda, 0x20, 0x72, 0x8e, 0xa8, 0xa1, 0xf5, 0xe5, 0xe5, 0x1b, 0x84, 0x38, 0x00, 0x2c, 0xd7, 0xc8, 0x38, 0x2a, 0xaf, 0xa7, 0xdd, 0xf6, 0x80, 0xe1, 0x25, 0x57}
-				return util.NewAddressPublicKeyHashECDSAFromHash(hash, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKeyHashECDSAFromHash(hash, util.Bech32PrefixQuantumDAG)
 			},
 			passedPrefix:   util.Bech32PrefixUnknown,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 
 		// Negative P2PK tests.
@@ -165,10 +165,10 @@ func TestAddresses(t *testing.T) {
 					0xf4, 0x05, 0x12, 0xbc, 0xa2, 0xce, 0xb1, 0xdd, 0x80, 0xad,
 					0xaa,
 				}
-				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKey(publicKey, util.Bech32PrefixQuantumDAG)
 			},
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 
 		// Negative P2PKH tests.
@@ -178,27 +178,27 @@ func TestAddresses(t *testing.T) {
 			valid: false,
 			f: func() (util.Address, error) {
 				hash := []byte{0x00, 0x01, 0x02}
-				return util.NewAddressPublicKeyHashFromHash(hash, util.Bech32PrefixHoosat)
+				return util.NewAddressPublicKeyHashFromHash(hash, util.Bech32PrefixQuantumDAG)
 			},
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 		{
 			name:           "p2pk bad checksum",
-			addr:           "hoosat:qr35ennsep3hxfe7lnz5ee7j5jgmkjswss74as46gx",
+			addr:           "quantumdag:qr35ennsep3hxfe7lnz5ee7j5jgmkjswss74as46gx",
 			valid:          false,
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 
 		// Positive P2SH tests.
 		{
 			name:    "mainnet p2sh",
-			addr:    "hoosat:prq20q4qd9ulr044cauyy9wtpeupqpjv67pn2vyc6acly7xqkrjdzaxdlm78f",
-			encoded: "hoosat:prq20q4qd9ulr044cauyy9wtpeupqpjv67pn2vyc6acly7xqkrjdzaxdlm78f",
+			addr:    "quantumdag:prq20q4qd9ulr044cauyy9wtpeupqpjv67pn2vyc6acly7xqkrjdzen4dvxfd",
+			encoded: "quantumdag:prq20q4qd9ulr044cauyy9wtpeupqpjv67pn2vyc6acly7xqkrjdzen4dvxfd",
 			valid:   true,
 			result: util.TstAddressScriptHash(
-				util.Bech32PrefixHoosat,
+				util.Bech32PrefixQuantumDAG,
 				[blake2b.Size256]byte{
 					0xc0, 0xa7, 0x82, 0xa0, 0x69, 0x79, 0xf1, 0xbe,
 					0xb5, 0xc7, 0x78, 0x42, 0x15, 0xcb, 0x0e, 0x78,
@@ -229,18 +229,18 @@ func TestAddresses(t *testing.T) {
 					0xc4, 0x1f, 0x32, 0x2a, 0x18, 0x63, 0xd4, 0x62, 0x13, 0x53,
 					0xae,
 				}
-				return util.NewAddressScriptHash(script, util.Bech32PrefixHoosat)
+				return util.NewAddressScriptHash(script, util.Bech32PrefixQuantumDAG)
 			},
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 		{
 			name:    "mainnet p2sh 2",
-			addr:    "hoosat:pr5vxqxg0xrwl2zvxlq9rxffqx00sm44kn5vxqxg0xrwl2zvxl5vxzxxv5dhk",
-			encoded: "hoosat:pr5vxqxg0xrwl2zvxlq9rxffqx00sm44kn5vxqxg0xrwl2zvxl5vxzxxv5dhk",
+			addr:    "quantumdag:pr5vxqxg0xrwl2zvxlq9rxffqx00sm44kn5vxqxg0xrwl2zvxl5vxxn77r4ej",
+			encoded: "quantumdag:pr5vxqxg0xrwl2zvxlq9rxffqx00sm44kn5vxqxg0xrwl2zvxl5vxxn77r4ej",
 			valid:   true,
 			result: util.TstAddressScriptHash(
-				util.Bech32PrefixHoosat,
+				util.Bech32PrefixQuantumDAG,
 				[blake2b.Size256]byte{
 					0xe8, 0xc3, 0x00, 0xc8, 0x79, 0x86, 0xef, 0xa8, 0x4c, 0x37,
 					0xc0, 0x51, 0x99, 0x29, 0x01, 0x9e, 0xf8, 0x6e, 0xb5, 0xb4,
@@ -254,18 +254,18 @@ func TestAddresses(t *testing.T) {
 					0xe8, 0xc3, 0x00, 0xc8, 0x79, 0x86, 0xef, 0xa8, 0x4c, 0x37,
 					0xe8, 0xc3,
 				}
-				return util.NewAddressScriptHashFromHash(hash, util.Bech32PrefixHoosat)
+				return util.NewAddressScriptHashFromHash(hash, util.Bech32PrefixQuantumDAG)
 			},
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 		{
 			name:    "testnet p2sh",
-			addr:    "hoosattest:przhjdpv93xfygpqtckdc2zkzuzqeyj2pt5vxqxg0xrwl2zvxl5vxa2shjtpa",
-			encoded: "hoosattest:przhjdpv93xfygpqtckdc2zkzuzqeyj2pt5vxqxg0xrwl2zvxl5vxa2shjtpa",
+			addr:    "quantumdagtest:przhjdpv93xfygpqtckdc2zkzuzqeyj2pt5vxqxg0xrwl2zvxl5vxa3z3yx4k",
+			encoded: "quantumdagtest:przhjdpv93xfygpqtckdc2zkzuzqeyj2pt5vxqxg0xrwl2zvxl5vxa3z3yx4k",
 			valid:   true,
 			result: util.TstAddressScriptHash(
-				util.Bech32PrefixHoosatTest,
+				util.Bech32PrefixQuantumDAGTest,
 				[blake2b.Size256]byte{
 					0xc5, 0x79, 0x34, 0x2c, 0x2c, 0x4c, 0x92, 0x20, 0x20, 0x5e,
 					0x2c, 0xdc, 0x28, 0x56, 0x17, 0x04, 0x0c, 0x92, 0x4a, 0x0a,
@@ -279,10 +279,10 @@ func TestAddresses(t *testing.T) {
 					0xe8, 0xc3, 0x00, 0xc8, 0x79, 0x86, 0xef, 0xa8, 0x4c, 0x37,
 					0xe8, 0xc3,
 				}
-				return util.NewAddressScriptHashFromHash(hash, util.Bech32PrefixHoosatTest)
+				return util.NewAddressScriptHashFromHash(hash, util.Bech32PrefixQuantumDAGTest)
 			},
-			passedPrefix:   util.Bech32PrefixHoosatTest,
-			expectedPrefix: util.Bech32PrefixHoosatTest,
+			passedPrefix:   util.Bech32PrefixQuantumDAGTest,
+			expectedPrefix: util.Bech32PrefixQuantumDAGTest,
 		},
 
 		// Negative P2SH tests.
@@ -296,10 +296,10 @@ func TestAddresses(t *testing.T) {
 					0xf2, 0xa0, 0x0a, 0xbd, 0x1b, 0xf3, 0xdc, 0x91, 0xe9, 0x55,
 					0x10,
 				}
-				return util.NewAddressScriptHashFromHash(hash, util.Bech32PrefixHoosat)
+				return util.NewAddressScriptHashFromHash(hash, util.Bech32PrefixQuantumDAG)
 			},
-			passedPrefix:   util.Bech32PrefixHoosat,
-			expectedPrefix: util.Bech32PrefixHoosat,
+			passedPrefix:   util.Bech32PrefixQuantumDAG,
+			expectedPrefix: util.Bech32PrefixQuantumDAG,
 		},
 	}
 
@@ -458,18 +458,18 @@ func TestDecodeAddressErrorConditions(t *testing.T) {
 			"decoded address's prefix could not be parsed",
 		},
 		{
-			"hoosatsim:raskzctpv9skzctpv9skzctpv9skzctpvy37ct7zafpv9skzctpvyrpvfuwh8",
-			util.Bech32PrefixHoosatSim,
+			"quantumdagsim:raskzctpv9skzctpv9skzctpv9skzctpvy37ct7zafpv9skzctpvygg2wdd86",
+			util.Bech32PrefixQuantumDAGSim,
 			"unknown address type",
 		},
 		{
-			"hoosatsim:raskzcgwws5uddg",
-			util.Bech32PrefixHoosatSim,
+			"quantumdagsim:raskzcgyyjllq24",
+			util.Bech32PrefixQuantumDAGSim,
 			"unknown address type",
 		},
 		{
-			"hoosattest:qqq65mvpxcmajeq44n2n8vfn6u9f8l4zsy0dv85teau",
-			util.Bech32PrefixHoosat,
+			"quantumdagtest:qqq65mvpxcmajeq44n2n8vfn6u9f8l4zsym0vvmycn",
+			util.Bech32PrefixQuantumDAG,
 			"decoded address is of wrong network",
 		},
 	}
@@ -491,9 +491,9 @@ func TestParsePrefix(t *testing.T) {
 		expectedPrefix util.Bech32Prefix
 		expectedError  bool
 	}{
-		{"hoosat", util.Bech32PrefixHoosat, false},
-		{"hoosattest", util.Bech32PrefixHoosatTest, false},
-		{"hoosatsim", util.Bech32PrefixHoosatSim, false},
+		{"quantumdag", util.Bech32PrefixQuantumDAG, false},
+		{"quantumdagtest", util.Bech32PrefixQuantumDAGTest, false},
+		{"quantumdagsim", util.Bech32PrefixQuantumDAGSim, false},
 		{"blabla", util.Bech32PrefixUnknown, true},
 		{"unknown", util.Bech32PrefixUnknown, true},
 		{"", util.Bech32PrefixUnknown, true},
@@ -518,9 +518,9 @@ func TestPrefixToString(t *testing.T) {
 		prefix            util.Bech32Prefix
 		expectedPrefixStr string
 	}{
-		{util.Bech32PrefixHoosat, "hoosat"},
-		{util.Bech32PrefixHoosatTest, "hoosattest"},
-		{util.Bech32PrefixHoosatSim, "hoosatsim"},
+		{util.Bech32PrefixQuantumDAG, "quantumdag"},
+		{util.Bech32PrefixQuantumDAGTest, "quantumdagtest"},
+		{util.Bech32PrefixQuantumDAGSim, "quantumdagsim"},
 		{util.Bech32PrefixUnknown, ""},
 	}
 
@@ -536,14 +536,14 @@ func TestPrefixToString(t *testing.T) {
 
 // createBurnAddress generates a burn address using a predefined identifier.
 func TestCreateBurnAddress(t *testing.T) {
-	identifier := "HOOSAT_NETWORK_BURN_TOKEN_2024"
+	identifier := "QUANTUMDAG_NETWORK_BURN_TOKEN_2024"
 	hasher, err := blake2b.New256(nil)
 	if err != nil {
 		t.Errorf("Failed to create hash: %v", err)
 	}
 	hasher.Write([]byte(identifier))
 	hashed := hasher.Sum(nil)
-	prefix := util.Bech32PrefixHoosat
+	prefix := util.Bech32PrefixQuantumDAG
 	address := bech32.Encode(prefix.String(), hashed, 0)
 	t.Logf("%s", address)
 }

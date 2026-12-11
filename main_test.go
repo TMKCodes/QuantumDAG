@@ -26,7 +26,7 @@ func TestApplyDefaultMemoryLimit(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			// Restore the cache environment after the automatic default is selected.
-			t.Setenv("HTND_PEBBLE_CACHE_MB", "")
+			t.Setenv("GDAG_PEBBLE_CACHE_MB", "")
 			lookupEnv := func(key string) (string, bool) {
 				if key == "GOGC" {
 					// Preserve the test process's GC settings.
@@ -72,19 +72,19 @@ func TestApplyDefaultMemoryLimitLogsEffectiveValues(t *testing.T) {
 			name:      "automatic",
 			env:       map[string]string{},
 			runtimeGC: 100,
-			want:      []string{" -> GOMEMLIMIT set to: ", " -> GOGC set to: ", " -> HTND_PEBBLE_CACHE_MB set to: "},
+			want:      []string{" -> GOMEMLIMIT set to: ", " -> GOGC set to: ", " -> GDAG_PEBBLE_CACHE_MB set to: "},
 			wantNot:   []string{"(environment)"},
 		},
 		{
 			name:         "environment",
-			env:          map[string]string{"GOMEMLIMIT": "4GiB", "GOGC": "75", "HTND_PEBBLE_CACHE_MB": "512"},
+			env:          map[string]string{"GOMEMLIMIT": "4GiB", "GOGC": "75", "GDAG_PEBBLE_CACHE_MB": "512"},
 			runtimeLimit: 4 << 30,
 			runtimeGC:    75,
 			want: []string{
 				" -> GOMEMLIMIT: 4096 MB (environment)",
 				" -> GOGC: 75% (environment)",
 			},
-			wantNot: []string{"GOMEMLIMIT set to", "GOGC set to", "HTND_PEBBLE_CACHE_MB set to"},
+			wantNot: []string{"GOMEMLIMIT set to", "GOGC set to", "GDAG_PEBBLE_CACHE_MB set to"},
 		},
 		{
 			name:         "limit and GC off",
@@ -96,7 +96,7 @@ func TestApplyDefaultMemoryLimitLogsEffectiveValues(t *testing.T) {
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
-			t.Setenv("HTND_PEBBLE_CACHE_MB", test.env["HTND_PEBBLE_CACHE_MB"])
+			t.Setenv("GDAG_PEBBLE_CACHE_MB", test.env["GDAG_PEBBLE_CACHE_MB"])
 			defer debug.SetGCPercent(debug.SetGCPercent(test.runtimeGC))
 
 			lookupEnv := func(key string) (string, bool) {

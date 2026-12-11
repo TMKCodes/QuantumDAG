@@ -5,8 +5,8 @@ import (
 	"io"
 	"math"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/util/binaryserializer"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/util/binaryserializer"
 	"github.com/pkg/errors"
 )
 

@@ -22,11 +22,11 @@ const (
 	// MaxScriptPublicKeyVersion is the current latest supported public key script version.
 	MaxScriptPublicKeyVersion uint16 = 0
 
-	// SompiPerHoosat is the number of sompi in one hoosat (1 HTN).
-	SompiPerHoosat = 100_000_000
+	// SompiPerQuantumDAG is the number of sompi in one quantumdag (1 GDAG).
+	SompiPerQuantumDAG = 100_000_000
 
 	// MaxSompi is the maximum transaction amount allowed in sompi.
-	MaxSompi = uint64(17_100_000_000 * SompiPerHoosat)
+	MaxSompi = uint64(17_100_000_000 * SompiPerQuantumDAG)
 
 	// MaxTxInSequenceNum is the maximum sequence number the sequence field
 	// of a transaction input can be.

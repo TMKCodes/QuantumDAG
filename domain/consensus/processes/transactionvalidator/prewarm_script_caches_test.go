@@ -5,12 +5,12 @@ import (
 
 	"github.com/kaspanet/go-secp256k1"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // signedSchnorrSpend returns a one-input transaction spending a P2PK output, signed by a fresh key,
@@ -31,7 +31,7 @@ func signedSchnorrSpend(t *testing.T) (*externalapi.DomainTransaction, secp256k1
 	if err != nil {
 		t.Fatalf("Serialize: %v", err)
 	}
-	address, err := util.NewAddressPublicKey(serializedPublicKey[:], util.Bech32PrefixHoosatTest)
+	address, err := util.NewAddressPublicKey(serializedPublicKey[:], util.Bech32PrefixQuantumDAGTest)
 	if err != nil {
 		t.Fatalf("NewAddressPublicKey: %v", err)
 	}

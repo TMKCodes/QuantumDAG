@@ -4,10 +4,10 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 func TestBlockWindowHeapSliceStoreStageCommitAndGet(t *testing.T) {

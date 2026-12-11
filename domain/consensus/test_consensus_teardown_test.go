@@ -3,8 +3,8 @@ package consensus
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 func TestNewTestConsensusTeardownClosesScannerBeforeDatabase(t *testing.T) {

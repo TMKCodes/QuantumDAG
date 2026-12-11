@@ -3,17 +3,17 @@ package blocktemplatebuilder
 import (
 	"math"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/merkle"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/coinbasemanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
 
-	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
+	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
 
-	consensusexternalapi "github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
-	miningmanagerapi "github.com/HoosatNetwork/HTND/v2/domain/miningmanager/model"
+	consensusexternalapi "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	miningmanagerapi "github.com/QuantumDAG/GDAG/v2/domain/miningmanager/model"
 	"github.com/pkg/errors"
 )
 

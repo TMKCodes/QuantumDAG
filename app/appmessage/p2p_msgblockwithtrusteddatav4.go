@@ -1,6 +1,6 @@
 package appmessage
 
-// MsgBlockWithTrustedDataV4 represents a hoosat BlockWithTrustedDataV4 message
+// MsgBlockWithTrustedDataV4 represents a quantumdag BlockWithTrustedDataV4 message
 type MsgBlockWithTrustedDataV4 struct {
 	baseMessage
 

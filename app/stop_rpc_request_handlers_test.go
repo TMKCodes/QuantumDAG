@@ -5,14 +5,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/rpc"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/app/rpc"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
 )
 
 // TestStopWaitsForRunningRPCRequestHandlers pins that ComponentManager.Stop waits for RPC request handlers that are
 // still running, and does so before it shuts down the consensus events, which such a handler may still produce.
-// htndApp.main closes the database as soon as Stop returns true.
+// gdagApp.main closes the database as soon as Stop returns true.
 func TestStopWaitsForRunningRPCRequestHandlers(t *testing.T) {
 	componentManager, cleanup := newStoppableComponentManager(t)
 	defer cleanup()

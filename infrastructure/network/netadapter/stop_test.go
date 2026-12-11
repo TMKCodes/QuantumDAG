@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server"
 	"github.com/pkg/errors"
 )
 

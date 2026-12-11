@@ -1,7 +1,7 @@
 package flowcontext
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain"
+	"github.com/QuantumDAG/GDAG/v2/domain"
 )
 
 // Domain returns the Domain object associated to the flow context.

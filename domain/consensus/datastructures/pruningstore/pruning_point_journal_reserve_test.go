@@ -6,14 +6,14 @@ import (
 	"math"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // A partial build batch must obey the same reserve as a full batch. In particular,
 // free space can disappear after Begin or after the preceding full build batch.
 func TestPP42JournalPartialBuildReserve(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	for _, tail := range []bool{false, true} {
 		name := "short-job"
 		if tail {

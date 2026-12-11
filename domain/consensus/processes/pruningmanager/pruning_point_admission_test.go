@@ -4,13 +4,13 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	rawdb "github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	rawdb "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
 )
 
 func TestPP42UnsupportedBackendKeepsSynchronousPath(t *testing.T) {
@@ -46,7 +46,7 @@ func TestPP42UnsupportedBackendKeepsSynchronousPath(t *testing.T) {
 }
 
 func TestPP42WALAdmissionPrecedesJournalInitialization(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "1")
+	t.Setenv("GDAG_TEST_MODE", "1")
 	raw, err := pebble.OpenPebbleDB(t.TempDir(), 8)
 	if err != nil {
 		t.Fatal(err)

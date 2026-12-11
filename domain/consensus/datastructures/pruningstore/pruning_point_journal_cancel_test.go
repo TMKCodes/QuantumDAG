@@ -6,8 +6,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 type journalCancelDigestDB struct {
@@ -53,8 +53,8 @@ func (c *journalCancelDigestCursor) Close() error {
 // close its cursor and leave the durable phase resumable. Build must not seal READY
 // after cancellation; Apply must not walk the remainder before noticing shutdown.
 func TestPP42JournalDigestCancellation(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	for _, phase := range []string{"build", "apply"} {
 		t.Run(phase, func(t *testing.T) {
 			j, closeDB := journalOpen(t, t.TempDir())

@@ -3,7 +3,7 @@ package consensus
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 func TestDisqualificationStreakReportsOnceAtTheThreshold(t *testing.T) {

@@ -1,9 +1,9 @@
 package daablocksstore
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // DeleteBlockDataDirect writes into dbTx what a staging shard commit writes for a

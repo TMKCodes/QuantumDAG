@@ -3,10 +3,10 @@ package appmessage
 import (
 	"math/big"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgBlockWithTrustedData represents a hoosat BlockWithTrustedData message
+// MsgBlockWithTrustedData represents a quantumdag BlockWithTrustedData message
 type MsgBlockWithTrustedData struct {
 	baseMessage
 

@@ -3,14 +3,14 @@ package ping
 import (
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flowcontext"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flowcontext"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
-	"github.com/HoosatNetwork/HTND/v2/util/random"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/util/random"
 )
 
 // SendPingsContext is the interface for the context needed for the SendPings flow.

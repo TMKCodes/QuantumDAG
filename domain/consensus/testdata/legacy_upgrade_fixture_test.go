@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	consensusdb "github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	consensusdb "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
 )
 
 // Copy only this fixture into ff2fac023 to create an actual 2.18.x datadir.
@@ -23,8 +23,8 @@ func TestPP42CreateLegacyUpgradeFixture(t *testing.T) {
 	if dir == "" {
 		t.Skip("legacy fixture output directory not supplied")
 	}
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	cfg := &consensus.Config{Params: dagconfig.TestnetParams, DeferPruningPointUTXOSetUpdate: true}
 	cfg.SkipProofOfWork = true
 	cfg.DisableDifficultyAdjustment = true

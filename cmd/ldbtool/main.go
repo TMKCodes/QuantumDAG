@@ -7,8 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 )
 
 func usage() {

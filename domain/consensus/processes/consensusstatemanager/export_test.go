@@ -1,9 +1,9 @@
 package consensusstatemanager
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
 )
 
 // SetReverseUTXODiffsInterruptHook installs a hook that ReverseUTXODiffs calls after each diff it commits, with the

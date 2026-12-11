@@ -6,11 +6,11 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
 )
 
 func TestGetHashrateString(t *testing.T) {

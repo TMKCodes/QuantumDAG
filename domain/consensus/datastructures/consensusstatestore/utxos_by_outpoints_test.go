@@ -8,21 +8,21 @@ import (
 	"strconv"
 	"testing"
 
-	consensusdatabase "github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
+	consensusdatabase "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
 )
 
 // newBackendTestDB opens a consensus DBManager on the named engine. The cursor engines differ in
 // what Seek reports for a missing key, which is what the batched lookup has to get right on both.
 func newBackendTestDB(tb testing.TB, engine string) (model.DBManager, database.Database) {
 	tb.Helper()
-	dir, err := os.MkdirTemp("", "htnd-utxos-by-outpoints-*")
+	dir, err := os.MkdirTemp("", "gdag-utxos-by-outpoints-*")
 	if err != nil {
 		tb.Fatalf("MkdirTemp: %v", err)
 	}
@@ -189,10 +189,10 @@ func TestUTXOsByOutpointsWithoutPopulatingCache(t *testing.T) {
 
 // BenchmarkVirtualUTXOLookup compares reading a wallet's worth of coins scattered over a large UTXO
 // set one Get at a time with reading them through one key-ordered cursor. Sizes are set with
-// HTND_BENCH_UTXO_SET and HTND_BENCH_LOOKUPS.
+// GDAG_BENCH_UTXO_SET and GDAG_BENCH_LOOKUPS.
 func BenchmarkVirtualUTXOLookup(b *testing.B) {
-	setSize := benchEnvInt("HTND_BENCH_UTXO_SET", 1_000_000)
-	lookupCount := benchEnvInt("HTND_BENCH_LOOKUPS", 20_000)
+	setSize := benchEnvInt("GDAG_BENCH_UTXO_SET", 1_000_000)
+	lookupCount := benchEnvInt("GDAG_BENCH_LOOKUPS", 20_000)
 
 	dbManager, db := newBackendTestDB(b, "pebble")
 	store := New(consensusdatabase.MakeBucket([]byte("bench")), 1, false).(*consensusStateStore)

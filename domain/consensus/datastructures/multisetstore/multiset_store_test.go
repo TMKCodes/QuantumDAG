@@ -3,10 +3,10 @@ package multisetstore
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
 )
 
 func TestMultisetStoreRoundTripAndDelete(t *testing.T) {

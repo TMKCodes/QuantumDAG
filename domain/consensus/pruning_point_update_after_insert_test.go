@@ -8,14 +8,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
 )
 
 const updatingPruningPointUTXOSetKeyName = "updating-pruning-point-utxo-set"

@@ -1,7 +1,7 @@
 package rpcclient
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 )
 
 // RegisterForVirtualSelectedParentChainChangedNotifications sends an RPC request respective to the function's name and returns the RPC server's response.

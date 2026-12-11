@@ -9,17 +9,17 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 	"github.com/cockroachdb/pebble/v2"
 )
 
 func clearOptionsEnv(t *testing.T) {
 	t.Helper()
 	for _, name := range []string{
-		"HTND_BLOOM_FILTER_LEVEL", "HTND_MEMTABLE_SIZE_MB", "HTND_MEMTABLE_STOP_THRESHOLD",
-		"HTND_PEBBLE_CACHE_MB", "HTND_PEBBLE_MAX_OPEN_FILES", "HTND_L0_COMPACTION_THRESHOLD",
-		"HTND_L0_STOP_WRITES_THRESHOLD", "HTND_L0_COMPACTION_FILE_THRESHOLD",
-		"HTND_PEBBLE_DISABLE_WAL", "HTND_TEST_MODE", "HTND_PEBBLE_LOG_EVENTS",
+		"GDAG_BLOOM_FILTER_LEVEL", "GDAG_MEMTABLE_SIZE_MB", "GDAG_MEMTABLE_STOP_THRESHOLD",
+		"GDAG_PEBBLE_CACHE_MB", "GDAG_PEBBLE_MAX_OPEN_FILES", "GDAG_L0_COMPACTION_THRESHOLD",
+		"GDAG_L0_STOP_WRITES_THRESHOLD", "GDAG_L0_COMPACTION_FILE_THRESHOLD",
+		"GDAG_PEBBLE_DISABLE_WAL", "GDAG_TEST_MODE", "GDAG_PEBBLE_LOG_EVENTS",
 	} {
 		t.Setenv(name, "")
 	}
@@ -40,7 +40,7 @@ func TestOpenLogsEffectiveOptions(t *testing.T) {
 				t.Fatal(err)
 			}
 			oldLog := log
-			log = backend.Logger("HTNDB")
+			log = backend.Logger("GDAGB")
 			log.SetLevel(logger.LevelInfo)
 			if err := backend.Run(); err != nil {
 				t.Fatal(err)
@@ -85,11 +85,11 @@ func (nopLogCloser) Close() error { return nil }
 func TestEffectiveOptionsOverrides(t *testing.T) {
 	clearOptionsEnv(t)
 	for name, value := range map[string]string{
-		"HTND_BLOOM_FILTER_LEVEL": "15", "HTND_MEMTABLE_SIZE_MB": "32",
-		"HTND_MEMTABLE_STOP_THRESHOLD": "3", "HTND_PEBBLE_CACHE_MB": "512",
-		"HTND_PEBBLE_MAX_OPEN_FILES": "128", "HTND_L0_COMPACTION_THRESHOLD": "7",
-		"HTND_L0_STOP_WRITES_THRESHOLD": "20", "HTND_L0_COMPACTION_FILE_THRESHOLD": "5",
-		"HTND_PEBBLE_DISABLE_WAL": "true",
+		"GDAG_BLOOM_FILTER_LEVEL": "15", "GDAG_MEMTABLE_SIZE_MB": "32",
+		"GDAG_MEMTABLE_STOP_THRESHOLD": "3", "GDAG_PEBBLE_CACHE_MB": "512",
+		"GDAG_PEBBLE_MAX_OPEN_FILES": "128", "GDAG_L0_COMPACTION_THRESHOLD": "7",
+		"GDAG_L0_STOP_WRITES_THRESHOLD": "20", "GDAG_L0_COMPACTION_FILE_THRESHOLD": "5",
+		"GDAG_PEBBLE_DISABLE_WAL": "true",
 	} {
 		t.Setenv(name, value)
 	}

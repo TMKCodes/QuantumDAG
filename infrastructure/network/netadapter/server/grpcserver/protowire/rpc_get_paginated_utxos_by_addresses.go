@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_GetPaginatedUtxosByAddressesRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_GetPaginatedUtxosByAddressesRequest is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetPaginatedUtxosByAddressesRequest is nil")
 	}
 	return x.GetPaginatedUtxosByAddressesRequest.toAppMessage()
 }
 
-func (x *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) fromAppMessage(message *appmessage.GetPaginatedUTXOsByAddressesRequestMessage) error {
+func (x *GDAGMessage_GetPaginatedUtxosByAddressesRequest) fromAppMessage(message *appmessage.GetPaginatedUTXOsByAddressesRequestMessage) error {
 	x.GetPaginatedUtxosByAddressesRequest = &GetPaginatedUtxosByAddressesRequestMessage{
 		Addresses: message.Addresses,
 		Offset:    message.Offset,
@@ -32,14 +32,14 @@ func (x *GetPaginatedUtxosByAddressesRequestMessage) toAppMessage() (appmessage.
 	}, nil
 }
 
-func (x *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_GetPaginatedUtxosByAddressesResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
 		return nil, errors.Wrapf(errorNil, "GetPaginatedUtxosByAddressesResponseMessage is nil")
 	}
 	return x.GetPaginatedUtxosByAddressesResponse.toAppMessage()
 }
 
-func (x *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) fromAppMessage(message *appmessage.GetPaginatedUTXOsByAddressesResponseMessage) error {
+func (x *GDAGMessage_GetPaginatedUtxosByAddressesResponse) fromAppMessage(message *appmessage.GetPaginatedUTXOsByAddressesResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

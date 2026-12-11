@@ -3,11 +3,11 @@ package pow
 import (
 	"math/big"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/serialization"
-	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
 
 	"github.com/pkg/errors"
 )

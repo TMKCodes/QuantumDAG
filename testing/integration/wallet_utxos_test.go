@@ -3,8 +3,8 @@ package integration
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/cmd/htnwallet/libhtnwallet"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/cmd/gdagwallet/libgdagwallet"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 // TestGetWalletUTXOs mines to a receive address and a change address of an HD wallet - in different
@@ -12,16 +12,16 @@ import (
 // coins of both with the paths they are derived at, and none of another miner's.
 func TestGetWalletUTXOs(t *testing.T) {
 	params := &dagconfig.SimnetParams
-	mnemonic, err := libhtnwallet.CreateMnemonic()
+	mnemonic, err := libgdagwallet.CreateMnemonic()
 	if err != nil {
 		t.Fatalf("CreateMnemonic: %+v", err)
 	}
-	extendedPublicKey, err := libhtnwallet.MasterPublicKeyFromMnemonic(params, mnemonic, false)
+	extendedPublicKey, err := libgdagwallet.MasterPublicKeyFromMnemonic(params, mnemonic, false)
 	if err != nil {
 		t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 	}
 	walletAddress := func(path string, form int) string {
-		addresses, err := libhtnwallet.WalletAddressesAtPath(params, []string{extendedPublicKey}, 1, path, false)
+		addresses, err := libgdagwallet.WalletAddressesAtPath(params, []string{extendedPublicKey}, 1, path, false)
 		if err != nil {
 			t.Fatalf("WalletAddressesAtPath(%s): %+v", path, err)
 		}
@@ -31,7 +31,7 @@ func TestGetWalletUTXOs(t *testing.T) {
 	changeAddress := walletAddress("m/1/1", 1)  // P2PKH
 	wantPaths := map[string]string{receiveAddress: "m/0/3", changeAddress: "m/1/1"}
 
-	htnd, teardown := setupHarness(t, &harnessParams{
+	gdag, teardown := setupHarness(t, &harnessParams{
 		p2pAddress:              p2pAddress1,
 		rpcAddress:              rpcAddress1,
 		miningAddress:           miningAddress1,
@@ -43,13 +43,13 @@ func TestGetWalletUTXOs(t *testing.T) {
 	// A block's coinbase pays the miners of the blocks it merges, so each address is mined to and then
 	// followed by a block that merges it.
 	for _, address := range []string{miningAddress1, receiveAddress, changeAddress, miningAddress1} {
-		htnd.miningAddress = address
+		gdag.miningAddress = address
 		for range 2 {
-			mineNextBlock(t, htnd)
+			mineNextBlock(t, gdag)
 		}
 	}
 
-	response, err := htnd.rpcClient.GetWalletUTXOs([]string{extendedPublicKey}, 0, false, 0, 0)
+	response, err := gdag.rpcClient.GetWalletUTXOs([]string{extendedPublicKey}, 0, false, 0, 0)
 	if err != nil {
 		t.Fatalf("GetWalletUTXOs: %+v", err)
 	}

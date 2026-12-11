@@ -5,8 +5,8 @@ import (
 	"os/exec"
 	"strings"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -30,7 +30,7 @@ func StartCmd(name string, args ...string) (*exec.Cmd, error) {
 	return cmd, nil
 }
 
-// NetworkCliArgumentFromNetParams returns the htnd command line argument that starts the given network.
+// NetworkCliArgumentFromNetParams returns the gdag command line argument that starts the given network.
 func NetworkCliArgumentFromNetParams(params *dagconfig.Params) string {
-	return fmt.Sprintf("--%s", strings.TrimPrefix(params.Name, "hoosat-"))
+	return fmt.Sprintf("--%s", strings.TrimPrefix(params.Name, "quantumdag-"))
 }

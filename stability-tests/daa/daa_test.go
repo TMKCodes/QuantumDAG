@@ -8,13 +8,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/pow"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/rpcclient"
-	"github.com/HoosatNetwork/HTND/v2/internal/ci"
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/GDAG/v2/internal/ci"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
 )
 
 // cryptoRandUint64 returns a cryptographically secure random uint64
@@ -30,7 +30,7 @@ func cryptoRandUint64() uint64 {
 
 const (
 	rpcAddress                  = "localhost:9000"
-	miningAddress               = "htndev:qrcqat6l9zcjsu7swnaztqzrv0s7hu04skpaezxk43y4etj8ncwfkuhy0zmax"
+	miningAddress               = "quantumdagdev:qrcqat6l9zcjsu7swnaztqzrv0s7hu04skpaezxk43y4etj8ncwfk0yav77dm"
 	blockRateDeviationThreshold = 0.5
 	averageBlockRateSampleSize  = 60
 	averageHashRateSampleSize   = 100_000
@@ -197,8 +197,8 @@ func runDAATest(t *testing.T, testName string, runDuration time.Duration,
 	t.Logf("DAA TEST STARTED: %s", testName)
 	defer t.Logf("DAA TEST FINISHED: %s", testName)
 
-	tearDownHoosatd := common.RunHoosatdForTesting(t, "htnd-daa-test", rpcAddress)
-	defer tearDownHoosatd()
+	tearDownGDAG := common.RunGDAGForTesting(t, "gdag-daa-test", rpcAddress)
+	defer tearDownGDAG()
 
 	rpcClient, err := rpcclient.NewRPCClient(rpcAddress)
 	if err != nil {

@@ -1,14 +1,14 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MaxBlockLocatorsPerMsg is the maximum number of block locator hashes allowed
 // per message.
 const MaxBlockLocatorsPerMsg = 500
 
-// MsgBlockLocator implements the Message interface and represents a hoosat
+// MsgBlockLocator implements the Message interface and represents a quantumdag
 // locator message. It is used to find the blockLocator of a peer that is
 // syncing with you.
 type MsgBlockLocator struct {
@@ -22,7 +22,7 @@ func (msg *MsgBlockLocator) Command() MessageCommand {
 	return CmdBlockLocator
 }
 
-// NewMsgBlockLocator returns a new hoosat locator message that conforms to
+// NewMsgBlockLocator returns a new quantumdag locator message that conforms to
 // the Message interface. See MsgBlockLocator for details.
 func NewMsgBlockLocator(locatorHashes []*externalapi.DomainHash) *MsgBlockLocator {
 	return &MsgBlockLocator{

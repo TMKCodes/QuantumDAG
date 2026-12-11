@@ -1,13 +1,13 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_TrustedData) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_TrustedData) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_TrustedDataMessage is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_TrustedDataMessage is nil")
 	}
 
 	daaWindow := make([]*appmessage.TrustedDataDAAHeader, len(x.TrustedData.DaaWindow))
@@ -43,7 +43,7 @@ func (x *HoosatdMessage_TrustedData) toAppMessage() (appmessage.Message, error) 
 	}, nil
 }
 
-func (x *HoosatdMessage_TrustedData) fromAppMessage(msgTrustedData *appmessage.MsgTrustedData) error {
+func (x *GDAGMessage_TrustedData) fromAppMessage(msgTrustedData *appmessage.MsgTrustedData) error {
 	x.TrustedData = &TrustedDataMessage{
 		DaaWindow:    make([]*DaaBlockV4, len(msgTrustedData.DAAWindow)),
 		GhostdagData: make([]*BlockGhostdagDataHashPair, len(msgTrustedData.GHOSTDAGData)),

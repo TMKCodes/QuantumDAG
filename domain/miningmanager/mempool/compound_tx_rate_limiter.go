@@ -9,9 +9,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // compoundTxSubmission represents a single compound transaction submission

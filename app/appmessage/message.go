@@ -27,7 +27,7 @@ func (cmd MessageCommand) String() string {
 	return fmt.Sprintf("%s [code %d]", cmdString, cmd)
 }
 
-// Commands used in hoosat message headers which describe the type of message.
+// Commands used in quantumdag message headers which describe the type of message.
 const (
 	// protocol
 	CmdVersion MessageCommand = iota
@@ -330,7 +330,7 @@ var RPCMessageCommandToString = map[MessageCommand]string{
 	CmdGetWalletUTXOsResponseMessage:                              "GetWalletUTXOsResponse",
 }
 
-// Message is an interface that describes a hoosat message. A type that
+// Message is an interface that describes a quantumdag message. A type that
 // implements Message has complete control over the representation of its data
 // and may therefore contain additional or fewer fields than those which
 // are used directly in the protocol encoded message.

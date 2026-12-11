@@ -23,15 +23,13 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-func (m *HoosatdMessage) CloneVT() *HoosatdMessage {
+func (m *GDAGMessage) CloneVT() *GDAGMessage {
 	if m == nil {
-		return (*HoosatdMessage)(nil)
+		return (*GDAGMessage)(nil)
 	}
-	r := new(HoosatdMessage)
+	r := new(GDAGMessage)
 	if m.Payload != nil {
-		r.Payload = m.Payload.(interface {
-			CloneVT() isHoosatdMessage_Payload
-		}).CloneVT()
+		r.Payload = m.Payload.(interface{ CloneVT() isGDAGMessage_Payload }).CloneVT()
 	}
 	if len(m.unknownFields) > 0 {
 		r.unknownFields = make([]byte, len(m.unknownFields))
@@ -40,1307 +38,1307 @@ func (m *HoosatdMessage) CloneVT() *HoosatdMessage {
 	return r
 }
 
-func (m *HoosatdMessage) CloneMessageVT() proto.Message {
+func (m *GDAGMessage) CloneMessageVT() proto.Message {
 	return m.CloneVT()
 }
 
-func (m *HoosatdMessage_Addresses) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Addresses) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Addresses)(nil)
+		return (*GDAGMessage_Addresses)(nil)
 	}
-	r := new(HoosatdMessage_Addresses)
+	r := new(GDAGMessage_Addresses)
 	r.Addresses = m.Addresses.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Block) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Block) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Block)(nil)
+		return (*GDAGMessage_Block)(nil)
 	}
-	r := new(HoosatdMessage_Block)
+	r := new(GDAGMessage_Block)
 	r.Block = m.Block.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Transaction) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Transaction) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Transaction)(nil)
+		return (*GDAGMessage_Transaction)(nil)
 	}
-	r := new(HoosatdMessage_Transaction)
+	r := new(GDAGMessage_Transaction)
 	r.Transaction = m.Transaction.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BlockLocator) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BlockLocator) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BlockLocator)(nil)
+		return (*GDAGMessage_BlockLocator)(nil)
 	}
-	r := new(HoosatdMessage_BlockLocator)
+	r := new(GDAGMessage_BlockLocator)
 	r.BlockLocator = m.BlockLocator.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestAddresses) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestAddresses) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestAddresses)(nil)
+		return (*GDAGMessage_RequestAddresses)(nil)
 	}
-	r := new(HoosatdMessage_RequestAddresses)
+	r := new(GDAGMessage_RequestAddresses)
 	r.RequestAddresses = m.RequestAddresses.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestRelayBlocks) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestRelayBlocks) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestRelayBlocks)(nil)
+		return (*GDAGMessage_RequestRelayBlocks)(nil)
 	}
-	r := new(HoosatdMessage_RequestRelayBlocks)
+	r := new(GDAGMessage_RequestRelayBlocks)
 	r.RequestRelayBlocks = m.RequestRelayBlocks.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestTransactions) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestTransactions) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestTransactions)(nil)
+		return (*GDAGMessage_RequestTransactions)(nil)
 	}
-	r := new(HoosatdMessage_RequestTransactions)
+	r := new(GDAGMessage_RequestTransactions)
 	r.RequestTransactions = m.RequestTransactions.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_IbdBlock) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_IbdBlock) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_IbdBlock)(nil)
+		return (*GDAGMessage_IbdBlock)(nil)
 	}
-	r := new(HoosatdMessage_IbdBlock)
+	r := new(GDAGMessage_IbdBlock)
 	r.IbdBlock = m.IbdBlock.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_InvRelayBlock) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_InvRelayBlock) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_InvRelayBlock)(nil)
+		return (*GDAGMessage_InvRelayBlock)(nil)
 	}
-	r := new(HoosatdMessage_InvRelayBlock)
+	r := new(GDAGMessage_InvRelayBlock)
 	r.InvRelayBlock = m.InvRelayBlock.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_InvTransactions) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_InvTransactions) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_InvTransactions)(nil)
+		return (*GDAGMessage_InvTransactions)(nil)
 	}
-	r := new(HoosatdMessage_InvTransactions)
+	r := new(GDAGMessage_InvTransactions)
 	r.InvTransactions = m.InvTransactions.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Ping) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Ping) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Ping)(nil)
+		return (*GDAGMessage_Ping)(nil)
 	}
-	r := new(HoosatdMessage_Ping)
+	r := new(GDAGMessage_Ping)
 	r.Ping = m.Ping.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Pong) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Pong) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Pong)(nil)
+		return (*GDAGMessage_Pong)(nil)
 	}
-	r := new(HoosatdMessage_Pong)
+	r := new(GDAGMessage_Pong)
 	r.Pong = m.Pong.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Verack) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Verack) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Verack)(nil)
+		return (*GDAGMessage_Verack)(nil)
 	}
-	r := new(HoosatdMessage_Verack)
+	r := new(GDAGMessage_Verack)
 	r.Verack = m.Verack.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Version) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Version) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Version)(nil)
+		return (*GDAGMessage_Version)(nil)
 	}
-	r := new(HoosatdMessage_Version)
+	r := new(GDAGMessage_Version)
 	r.Version = m.Version.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_TransactionNotFound) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_TransactionNotFound) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_TransactionNotFound)(nil)
+		return (*GDAGMessage_TransactionNotFound)(nil)
 	}
-	r := new(HoosatdMessage_TransactionNotFound)
+	r := new(GDAGMessage_TransactionNotFound)
 	r.TransactionNotFound = m.TransactionNotFound.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Reject) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Reject) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Reject)(nil)
+		return (*GDAGMessage_Reject)(nil)
 	}
-	r := new(HoosatdMessage_Reject)
+	r := new(GDAGMessage_Reject)
 	r.Reject = m.Reject.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_PruningPointUtxoSetChunk) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_PruningPointUtxoSetChunk) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_PruningPointUtxoSetChunk)(nil)
+		return (*GDAGMessage_PruningPointUtxoSetChunk)(nil)
 	}
-	r := new(HoosatdMessage_PruningPointUtxoSetChunk)
+	r := new(GDAGMessage_PruningPointUtxoSetChunk)
 	r.PruningPointUtxoSetChunk = m.PruningPointUtxoSetChunk.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestIBDBlocks) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestIBDBlocks) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestIBDBlocks)(nil)
+		return (*GDAGMessage_RequestIBDBlocks)(nil)
 	}
-	r := new(HoosatdMessage_RequestIBDBlocks)
+	r := new(GDAGMessage_RequestIBDBlocks)
 	r.RequestIBDBlocks = m.RequestIBDBlocks.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_UnexpectedPruningPoint) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_UnexpectedPruningPoint) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_UnexpectedPruningPoint)(nil)
+		return (*GDAGMessage_UnexpectedPruningPoint)(nil)
 	}
-	r := new(HoosatdMessage_UnexpectedPruningPoint)
+	r := new(GDAGMessage_UnexpectedPruningPoint)
 	r.UnexpectedPruningPoint = m.UnexpectedPruningPoint.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_IbdBlockLocator) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_IbdBlockLocator) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_IbdBlockLocator)(nil)
+		return (*GDAGMessage_IbdBlockLocator)(nil)
 	}
-	r := new(HoosatdMessage_IbdBlockLocator)
+	r := new(GDAGMessage_IbdBlockLocator)
 	r.IbdBlockLocator = m.IbdBlockLocator.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_IbdBlockLocatorHighestHash) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_IbdBlockLocatorHighestHash) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_IbdBlockLocatorHighestHash)(nil)
+		return (*GDAGMessage_IbdBlockLocatorHighestHash)(nil)
 	}
-	r := new(HoosatdMessage_IbdBlockLocatorHighestHash)
+	r := new(GDAGMessage_IbdBlockLocatorHighestHash)
 	r.IbdBlockLocatorHighestHash = m.IbdBlockLocatorHighestHash.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestNextPruningPointUtxoSetChunk) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestNextPruningPointUtxoSetChunk)(nil)
+		return (*GDAGMessage_RequestNextPruningPointUtxoSetChunk)(nil)
 	}
-	r := new(HoosatdMessage_RequestNextPruningPointUtxoSetChunk)
+	r := new(GDAGMessage_RequestNextPruningPointUtxoSetChunk)
 	r.RequestNextPruningPointUtxoSetChunk = m.RequestNextPruningPointUtxoSetChunk.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_DonePruningPointUtxoSetChunks) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_DonePruningPointUtxoSetChunks)(nil)
+		return (*GDAGMessage_DonePruningPointUtxoSetChunks)(nil)
 	}
-	r := new(HoosatdMessage_DonePruningPointUtxoSetChunks)
+	r := new(GDAGMessage_DonePruningPointUtxoSetChunks)
 	r.DonePruningPointUtxoSetChunks = m.DonePruningPointUtxoSetChunks.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_IbdBlockLocatorHighestHashNotFound) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_IbdBlockLocatorHighestHashNotFound)(nil)
+		return (*GDAGMessage_IbdBlockLocatorHighestHashNotFound)(nil)
 	}
-	r := new(HoosatdMessage_IbdBlockLocatorHighestHashNotFound)
+	r := new(GDAGMessage_IbdBlockLocatorHighestHashNotFound)
 	r.IbdBlockLocatorHighestHashNotFound = m.IbdBlockLocatorHighestHashNotFound.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BlockWithTrustedData) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BlockWithTrustedData) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BlockWithTrustedData)(nil)
+		return (*GDAGMessage_BlockWithTrustedData)(nil)
 	}
-	r := new(HoosatdMessage_BlockWithTrustedData)
+	r := new(GDAGMessage_BlockWithTrustedData)
 	r.BlockWithTrustedData = m.BlockWithTrustedData.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_DoneBlocksWithTrustedData) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_DoneBlocksWithTrustedData) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_DoneBlocksWithTrustedData)(nil)
+		return (*GDAGMessage_DoneBlocksWithTrustedData)(nil)
 	}
-	r := new(HoosatdMessage_DoneBlocksWithTrustedData)
+	r := new(GDAGMessage_DoneBlocksWithTrustedData)
 	r.DoneBlocksWithTrustedData = m.DoneBlocksWithTrustedData.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestPruningPointAndItsAnticone) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestPruningPointAndItsAnticone)(nil)
+		return (*GDAGMessage_RequestPruningPointAndItsAnticone)(nil)
 	}
-	r := new(HoosatdMessage_RequestPruningPointAndItsAnticone)
+	r := new(GDAGMessage_RequestPruningPointAndItsAnticone)
 	r.RequestPruningPointAndItsAnticone = m.RequestPruningPointAndItsAnticone.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BlockHeaders) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BlockHeaders) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BlockHeaders)(nil)
+		return (*GDAGMessage_BlockHeaders)(nil)
 	}
-	r := new(HoosatdMessage_BlockHeaders)
+	r := new(GDAGMessage_BlockHeaders)
 	r.BlockHeaders = m.BlockHeaders.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestNextHeaders) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestNextHeaders) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestNextHeaders)(nil)
+		return (*GDAGMessage_RequestNextHeaders)(nil)
 	}
-	r := new(HoosatdMessage_RequestNextHeaders)
+	r := new(GDAGMessage_RequestNextHeaders)
 	r.RequestNextHeaders = m.RequestNextHeaders.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_DoneHeaders) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_DoneHeaders) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_DoneHeaders)(nil)
+		return (*GDAGMessage_DoneHeaders)(nil)
 	}
-	r := new(HoosatdMessage_DoneHeaders)
+	r := new(GDAGMessage_DoneHeaders)
 	r.DoneHeaders = m.DoneHeaders.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestPruningPointUTXOSet) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestPruningPointUTXOSet) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestPruningPointUTXOSet)(nil)
+		return (*GDAGMessage_RequestPruningPointUTXOSet)(nil)
 	}
-	r := new(HoosatdMessage_RequestPruningPointUTXOSet)
+	r := new(GDAGMessage_RequestPruningPointUTXOSet)
 	r.RequestPruningPointUTXOSet = m.RequestPruningPointUTXOSet.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestHeaders) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestHeaders) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestHeaders)(nil)
+		return (*GDAGMessage_RequestHeaders)(nil)
 	}
-	r := new(HoosatdMessage_RequestHeaders)
+	r := new(GDAGMessage_RequestHeaders)
 	r.RequestHeaders = m.RequestHeaders.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestBlockLocator) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestBlockLocator) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestBlockLocator)(nil)
+		return (*GDAGMessage_RequestBlockLocator)(nil)
 	}
-	r := new(HoosatdMessage_RequestBlockLocator)
+	r := new(GDAGMessage_RequestBlockLocator)
 	r.RequestBlockLocator = m.RequestBlockLocator.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_PruningPoints) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_PruningPoints) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_PruningPoints)(nil)
+		return (*GDAGMessage_PruningPoints)(nil)
 	}
-	r := new(HoosatdMessage_PruningPoints)
+	r := new(GDAGMessage_PruningPoints)
 	r.PruningPoints = m.PruningPoints.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestPruningPointProof) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestPruningPointProof) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestPruningPointProof)(nil)
+		return (*GDAGMessage_RequestPruningPointProof)(nil)
 	}
-	r := new(HoosatdMessage_RequestPruningPointProof)
+	r := new(GDAGMessage_RequestPruningPointProof)
 	r.RequestPruningPointProof = m.RequestPruningPointProof.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_PruningPointProof) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_PruningPointProof) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_PruningPointProof)(nil)
+		return (*GDAGMessage_PruningPointProof)(nil)
 	}
-	r := new(HoosatdMessage_PruningPointProof)
+	r := new(GDAGMessage_PruningPointProof)
 	r.PruningPointProof = m.PruningPointProof.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_Ready) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_Ready) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_Ready)(nil)
+		return (*GDAGMessage_Ready)(nil)
 	}
-	r := new(HoosatdMessage_Ready)
+	r := new(GDAGMessage_Ready)
 	r.Ready = m.Ready.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BlockWithTrustedDataV4) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BlockWithTrustedDataV4) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BlockWithTrustedDataV4)(nil)
+		return (*GDAGMessage_BlockWithTrustedDataV4)(nil)
 	}
-	r := new(HoosatdMessage_BlockWithTrustedDataV4)
+	r := new(GDAGMessage_BlockWithTrustedDataV4)
 	r.BlockWithTrustedDataV4 = m.BlockWithTrustedDataV4.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_TrustedData) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_TrustedData) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_TrustedData)(nil)
+		return (*GDAGMessage_TrustedData)(nil)
 	}
-	r := new(HoosatdMessage_TrustedData)
+	r := new(GDAGMessage_TrustedData)
 	r.TrustedData = m.TrustedData.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestIBDChainBlockLocator) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestIBDChainBlockLocator) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestIBDChainBlockLocator)(nil)
+		return (*GDAGMessage_RequestIBDChainBlockLocator)(nil)
 	}
-	r := new(HoosatdMessage_RequestIBDChainBlockLocator)
+	r := new(GDAGMessage_RequestIBDChainBlockLocator)
 	r.RequestIBDChainBlockLocator = m.RequestIBDChainBlockLocator.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_IbdChainBlockLocator) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_IbdChainBlockLocator) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_IbdChainBlockLocator)(nil)
+		return (*GDAGMessage_IbdChainBlockLocator)(nil)
 	}
-	r := new(HoosatdMessage_IbdChainBlockLocator)
+	r := new(GDAGMessage_IbdChainBlockLocator)
 	r.IbdChainBlockLocator = m.IbdChainBlockLocator.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestAnticone) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestAnticone) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestAnticone)(nil)
+		return (*GDAGMessage_RequestAnticone)(nil)
 	}
-	r := new(HoosatdMessage_RequestAnticone)
+	r := new(GDAGMessage_RequestAnticone)
 	r.RequestAnticone = m.RequestAnticone.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks)(nil)
+		return (*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks)(nil)
 	}
-	r := new(HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks)
+	r := new(GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks)
 	r.RequestNextPruningPointAndItsAnticoneBlocks = m.RequestNextPruningPointAndItsAnticoneBlocks.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetCurrentNetworkRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetCurrentNetworkRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetCurrentNetworkRequest)(nil)
+		return (*GDAGMessage_GetCurrentNetworkRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetCurrentNetworkRequest)
+	r := new(GDAGMessage_GetCurrentNetworkRequest)
 	r.GetCurrentNetworkRequest = m.GetCurrentNetworkRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetCurrentNetworkResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetCurrentNetworkResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetCurrentNetworkResponse)(nil)
+		return (*GDAGMessage_GetCurrentNetworkResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetCurrentNetworkResponse)
+	r := new(GDAGMessage_GetCurrentNetworkResponse)
 	r.GetCurrentNetworkResponse = m.GetCurrentNetworkResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_SubmitBlockRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_SubmitBlockRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_SubmitBlockRequest)(nil)
+		return (*GDAGMessage_SubmitBlockRequest)(nil)
 	}
-	r := new(HoosatdMessage_SubmitBlockRequest)
+	r := new(GDAGMessage_SubmitBlockRequest)
 	r.SubmitBlockRequest = m.SubmitBlockRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_SubmitBlockResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_SubmitBlockResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_SubmitBlockResponse)(nil)
+		return (*GDAGMessage_SubmitBlockResponse)(nil)
 	}
-	r := new(HoosatdMessage_SubmitBlockResponse)
+	r := new(GDAGMessage_SubmitBlockResponse)
 	r.SubmitBlockResponse = m.SubmitBlockResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockTemplateRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockTemplateRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockTemplateRequest)(nil)
+		return (*GDAGMessage_GetBlockTemplateRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockTemplateRequest)
+	r := new(GDAGMessage_GetBlockTemplateRequest)
 	r.GetBlockTemplateRequest = m.GetBlockTemplateRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockTemplateResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockTemplateResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockTemplateResponse)(nil)
+		return (*GDAGMessage_GetBlockTemplateResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockTemplateResponse)
+	r := new(GDAGMessage_GetBlockTemplateResponse)
 	r.GetBlockTemplateResponse = m.GetBlockTemplateResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyBlockAddedRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyBlockAddedRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyBlockAddedRequest)(nil)
+		return (*GDAGMessage_NotifyBlockAddedRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyBlockAddedRequest)
+	r := new(GDAGMessage_NotifyBlockAddedRequest)
 	r.NotifyBlockAddedRequest = m.NotifyBlockAddedRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyBlockAddedResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyBlockAddedResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyBlockAddedResponse)(nil)
+		return (*GDAGMessage_NotifyBlockAddedResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyBlockAddedResponse)
+	r := new(GDAGMessage_NotifyBlockAddedResponse)
 	r.NotifyBlockAddedResponse = m.NotifyBlockAddedResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BlockAddedNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BlockAddedNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BlockAddedNotification)(nil)
+		return (*GDAGMessage_BlockAddedNotification)(nil)
 	}
-	r := new(HoosatdMessage_BlockAddedNotification)
+	r := new(GDAGMessage_BlockAddedNotification)
 	r.BlockAddedNotification = m.BlockAddedNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetPeerAddressesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetPeerAddressesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetPeerAddressesRequest)(nil)
+		return (*GDAGMessage_GetPeerAddressesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetPeerAddressesRequest)
+	r := new(GDAGMessage_GetPeerAddressesRequest)
 	r.GetPeerAddressesRequest = m.GetPeerAddressesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetPeerAddressesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetPeerAddressesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetPeerAddressesResponse)(nil)
+		return (*GDAGMessage_GetPeerAddressesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetPeerAddressesResponse)
+	r := new(GDAGMessage_GetPeerAddressesResponse)
 	r.GetPeerAddressesResponse = m.GetPeerAddressesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetSelectedTipHashRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetSelectedTipHashRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetSelectedTipHashRequest)(nil)
+		return (*GDAGMessage_GetSelectedTipHashRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetSelectedTipHashRequest)
+	r := new(GDAGMessage_GetSelectedTipHashRequest)
 	r.GetSelectedTipHashRequest = m.GetSelectedTipHashRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetSelectedTipHashResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetSelectedTipHashResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetSelectedTipHashResponse)(nil)
+		return (*GDAGMessage_GetSelectedTipHashResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetSelectedTipHashResponse)
+	r := new(GDAGMessage_GetSelectedTipHashResponse)
 	r.GetSelectedTipHashResponse = m.GetSelectedTipHashResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetMempoolEntryRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetMempoolEntryRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetMempoolEntryRequest)(nil)
+		return (*GDAGMessage_GetMempoolEntryRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetMempoolEntryRequest)
+	r := new(GDAGMessage_GetMempoolEntryRequest)
 	r.GetMempoolEntryRequest = m.GetMempoolEntryRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetMempoolEntryResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetMempoolEntryResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetMempoolEntryResponse)(nil)
+		return (*GDAGMessage_GetMempoolEntryResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetMempoolEntryResponse)
+	r := new(GDAGMessage_GetMempoolEntryResponse)
 	r.GetMempoolEntryResponse = m.GetMempoolEntryResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetConnectedPeerInfoRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetConnectedPeerInfoRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetConnectedPeerInfoRequest)(nil)
+		return (*GDAGMessage_GetConnectedPeerInfoRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetConnectedPeerInfoRequest)
+	r := new(GDAGMessage_GetConnectedPeerInfoRequest)
 	r.GetConnectedPeerInfoRequest = m.GetConnectedPeerInfoRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetConnectedPeerInfoResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetConnectedPeerInfoResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetConnectedPeerInfoResponse)(nil)
+		return (*GDAGMessage_GetConnectedPeerInfoResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetConnectedPeerInfoResponse)
+	r := new(GDAGMessage_GetConnectedPeerInfoResponse)
 	r.GetConnectedPeerInfoResponse = m.GetConnectedPeerInfoResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_AddPeerRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_AddPeerRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_AddPeerRequest)(nil)
+		return (*GDAGMessage_AddPeerRequest)(nil)
 	}
-	r := new(HoosatdMessage_AddPeerRequest)
+	r := new(GDAGMessage_AddPeerRequest)
 	r.AddPeerRequest = m.AddPeerRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_AddPeerResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_AddPeerResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_AddPeerResponse)(nil)
+		return (*GDAGMessage_AddPeerResponse)(nil)
 	}
-	r := new(HoosatdMessage_AddPeerResponse)
+	r := new(GDAGMessage_AddPeerResponse)
 	r.AddPeerResponse = m.AddPeerResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_SubmitTransactionRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_SubmitTransactionRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_SubmitTransactionRequest)(nil)
+		return (*GDAGMessage_SubmitTransactionRequest)(nil)
 	}
-	r := new(HoosatdMessage_SubmitTransactionRequest)
+	r := new(GDAGMessage_SubmitTransactionRequest)
 	r.SubmitTransactionRequest = m.SubmitTransactionRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_SubmitTransactionResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_SubmitTransactionResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_SubmitTransactionResponse)(nil)
+		return (*GDAGMessage_SubmitTransactionResponse)(nil)
 	}
-	r := new(HoosatdMessage_SubmitTransactionResponse)
+	r := new(GDAGMessage_SubmitTransactionResponse)
 	r.SubmitTransactionResponse = m.SubmitTransactionResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest)(nil)
+		return (*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest)
+	r := new(GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest)
 	r.NotifyVirtualSelectedParentChainChangedRequest = m.NotifyVirtualSelectedParentChainChangedRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse)(nil)
+		return (*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse)
+	r := new(GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse)
 	r.NotifyVirtualSelectedParentChainChangedResponse = m.NotifyVirtualSelectedParentChainChangedResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_VirtualSelectedParentChainChangedNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_VirtualSelectedParentChainChangedNotification)(nil)
+		return (*GDAGMessage_VirtualSelectedParentChainChangedNotification)(nil)
 	}
-	r := new(HoosatdMessage_VirtualSelectedParentChainChangedNotification)
+	r := new(GDAGMessage_VirtualSelectedParentChainChangedNotification)
 	r.VirtualSelectedParentChainChangedNotification = m.VirtualSelectedParentChainChangedNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockRequest)(nil)
+		return (*GDAGMessage_GetBlockRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockRequest)
+	r := new(GDAGMessage_GetBlockRequest)
 	r.GetBlockRequest = m.GetBlockRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockResponse)(nil)
+		return (*GDAGMessage_GetBlockResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockResponse)
+	r := new(GDAGMessage_GetBlockResponse)
 	r.GetBlockResponse = m.GetBlockResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetSubnetworkRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetSubnetworkRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetSubnetworkRequest)(nil)
+		return (*GDAGMessage_GetSubnetworkRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetSubnetworkRequest)
+	r := new(GDAGMessage_GetSubnetworkRequest)
 	r.GetSubnetworkRequest = m.GetSubnetworkRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetSubnetworkResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetSubnetworkResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetSubnetworkResponse)(nil)
+		return (*GDAGMessage_GetSubnetworkResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetSubnetworkResponse)
+	r := new(GDAGMessage_GetSubnetworkResponse)
 	r.GetSubnetworkResponse = m.GetSubnetworkResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest)(nil)
+		return (*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest)
+	r := new(GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest)
 	r.GetVirtualSelectedParentChainFromBlockRequest = m.GetVirtualSelectedParentChainFromBlockRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse)(nil)
+		return (*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse)
+	r := new(GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse)
 	r.GetVirtualSelectedParentChainFromBlockResponse = m.GetVirtualSelectedParentChainFromBlockResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlocksRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlocksRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlocksRequest)(nil)
+		return (*GDAGMessage_GetBlocksRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBlocksRequest)
+	r := new(GDAGMessage_GetBlocksRequest)
 	r.GetBlocksRequest = m.GetBlocksRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlocksResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlocksResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlocksResponse)(nil)
+		return (*GDAGMessage_GetBlocksResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBlocksResponse)
+	r := new(GDAGMessage_GetBlocksResponse)
 	r.GetBlocksResponse = m.GetBlocksResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockCountRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockCountRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockCountRequest)(nil)
+		return (*GDAGMessage_GetBlockCountRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockCountRequest)
+	r := new(GDAGMessage_GetBlockCountRequest)
 	r.GetBlockCountRequest = m.GetBlockCountRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockCountResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockCountResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockCountResponse)(nil)
+		return (*GDAGMessage_GetBlockCountResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockCountResponse)
+	r := new(GDAGMessage_GetBlockCountResponse)
 	r.GetBlockCountResponse = m.GetBlockCountResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockDagInfoRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockDagInfoRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockDagInfoRequest)(nil)
+		return (*GDAGMessage_GetBlockDagInfoRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockDagInfoRequest)
+	r := new(GDAGMessage_GetBlockDagInfoRequest)
 	r.GetBlockDagInfoRequest = m.GetBlockDagInfoRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockDagInfoResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockDagInfoResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockDagInfoResponse)(nil)
+		return (*GDAGMessage_GetBlockDagInfoResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockDagInfoResponse)
+	r := new(GDAGMessage_GetBlockDagInfoResponse)
 	r.GetBlockDagInfoResponse = m.GetBlockDagInfoResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_ResolveFinalityConflictRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_ResolveFinalityConflictRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_ResolveFinalityConflictRequest)(nil)
+		return (*GDAGMessage_ResolveFinalityConflictRequest)(nil)
 	}
-	r := new(HoosatdMessage_ResolveFinalityConflictRequest)
+	r := new(GDAGMessage_ResolveFinalityConflictRequest)
 	r.ResolveFinalityConflictRequest = m.ResolveFinalityConflictRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_ResolveFinalityConflictResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_ResolveFinalityConflictResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_ResolveFinalityConflictResponse)(nil)
+		return (*GDAGMessage_ResolveFinalityConflictResponse)(nil)
 	}
-	r := new(HoosatdMessage_ResolveFinalityConflictResponse)
+	r := new(GDAGMessage_ResolveFinalityConflictResponse)
 	r.ResolveFinalityConflictResponse = m.ResolveFinalityConflictResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyFinalityConflictsRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyFinalityConflictsRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyFinalityConflictsRequest)(nil)
+		return (*GDAGMessage_NotifyFinalityConflictsRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyFinalityConflictsRequest)
+	r := new(GDAGMessage_NotifyFinalityConflictsRequest)
 	r.NotifyFinalityConflictsRequest = m.NotifyFinalityConflictsRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyFinalityConflictsResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyFinalityConflictsResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyFinalityConflictsResponse)(nil)
+		return (*GDAGMessage_NotifyFinalityConflictsResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyFinalityConflictsResponse)
+	r := new(GDAGMessage_NotifyFinalityConflictsResponse)
 	r.NotifyFinalityConflictsResponse = m.NotifyFinalityConflictsResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_FinalityConflictNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_FinalityConflictNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_FinalityConflictNotification)(nil)
+		return (*GDAGMessage_FinalityConflictNotification)(nil)
 	}
-	r := new(HoosatdMessage_FinalityConflictNotification)
+	r := new(GDAGMessage_FinalityConflictNotification)
 	r.FinalityConflictNotification = m.FinalityConflictNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_FinalityConflictResolvedNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_FinalityConflictResolvedNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_FinalityConflictResolvedNotification)(nil)
+		return (*GDAGMessage_FinalityConflictResolvedNotification)(nil)
 	}
-	r := new(HoosatdMessage_FinalityConflictResolvedNotification)
+	r := new(GDAGMessage_FinalityConflictResolvedNotification)
 	r.FinalityConflictResolvedNotification = m.FinalityConflictResolvedNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetMempoolEntriesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetMempoolEntriesRequest)(nil)
+		return (*GDAGMessage_GetMempoolEntriesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetMempoolEntriesRequest)
+	r := new(GDAGMessage_GetMempoolEntriesRequest)
 	r.GetMempoolEntriesRequest = m.GetMempoolEntriesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetMempoolEntriesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetMempoolEntriesResponse)(nil)
+		return (*GDAGMessage_GetMempoolEntriesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetMempoolEntriesResponse)
+	r := new(GDAGMessage_GetMempoolEntriesResponse)
 	r.GetMempoolEntriesResponse = m.GetMempoolEntriesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_ShutDownRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_ShutDownRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_ShutDownRequest)(nil)
+		return (*GDAGMessage_ShutDownRequest)(nil)
 	}
-	r := new(HoosatdMessage_ShutDownRequest)
+	r := new(GDAGMessage_ShutDownRequest)
 	r.ShutDownRequest = m.ShutDownRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_ShutDownResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_ShutDownResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_ShutDownResponse)(nil)
+		return (*GDAGMessage_ShutDownResponse)(nil)
 	}
-	r := new(HoosatdMessage_ShutDownResponse)
+	r := new(GDAGMessage_ShutDownResponse)
 	r.ShutDownResponse = m.ShutDownResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetHeadersRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetHeadersRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetHeadersRequest)(nil)
+		return (*GDAGMessage_GetHeadersRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetHeadersRequest)
+	r := new(GDAGMessage_GetHeadersRequest)
 	r.GetHeadersRequest = m.GetHeadersRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetHeadersResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetHeadersResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetHeadersResponse)(nil)
+		return (*GDAGMessage_GetHeadersResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetHeadersResponse)
+	r := new(GDAGMessage_GetHeadersResponse)
 	r.GetHeadersResponse = m.GetHeadersResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyUtxosChangedRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyUtxosChangedRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyUtxosChangedRequest)(nil)
+		return (*GDAGMessage_NotifyUtxosChangedRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyUtxosChangedRequest)
+	r := new(GDAGMessage_NotifyUtxosChangedRequest)
 	r.NotifyUtxosChangedRequest = m.NotifyUtxosChangedRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyUtxosChangedResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyUtxosChangedResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyUtxosChangedResponse)(nil)
+		return (*GDAGMessage_NotifyUtxosChangedResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyUtxosChangedResponse)
+	r := new(GDAGMessage_NotifyUtxosChangedResponse)
 	r.NotifyUtxosChangedResponse = m.NotifyUtxosChangedResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_UtxosChangedNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_UtxosChangedNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_UtxosChangedNotification)(nil)
+		return (*GDAGMessage_UtxosChangedNotification)(nil)
 	}
-	r := new(HoosatdMessage_UtxosChangedNotification)
+	r := new(GDAGMessage_UtxosChangedNotification)
 	r.UtxosChangedNotification = m.UtxosChangedNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetUtxosByAddressesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetUtxosByAddressesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetUtxosByAddressesRequest)(nil)
+		return (*GDAGMessage_GetUtxosByAddressesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetUtxosByAddressesRequest)
+	r := new(GDAGMessage_GetUtxosByAddressesRequest)
 	r.GetUtxosByAddressesRequest = m.GetUtxosByAddressesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetUtxosByAddressesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetUtxosByAddressesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetUtxosByAddressesResponse)(nil)
+		return (*GDAGMessage_GetUtxosByAddressesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetUtxosByAddressesResponse)
+	r := new(GDAGMessage_GetUtxosByAddressesResponse)
 	r.GetUtxosByAddressesResponse = m.GetUtxosByAddressesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest)(nil)
+		return (*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest)
+	r := new(GDAGMessage_GetVirtualSelectedParentBlueScoreRequest)
 	r.GetVirtualSelectedParentBlueScoreRequest = m.GetVirtualSelectedParentBlueScoreRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse)(nil)
+		return (*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse)
+	r := new(GDAGMessage_GetVirtualSelectedParentBlueScoreResponse)
 	r.GetVirtualSelectedParentBlueScoreResponse = m.GetVirtualSelectedParentBlueScoreResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)(nil)
+		return (*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)
+	r := new(GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)
 	r.NotifyVirtualSelectedParentBlueScoreChangedRequest = m.NotifyVirtualSelectedParentBlueScoreChangedRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)(nil)
+		return (*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)
+	r := new(GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)
 	r.NotifyVirtualSelectedParentBlueScoreChangedResponse = m.NotifyVirtualSelectedParentBlueScoreChangedResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification)(nil)
+		return (*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification)(nil)
 	}
-	r := new(HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification)
+	r := new(GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification)
 	r.VirtualSelectedParentBlueScoreChangedNotification = m.VirtualSelectedParentBlueScoreChangedNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BanRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BanRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BanRequest)(nil)
+		return (*GDAGMessage_BanRequest)(nil)
 	}
-	r := new(HoosatdMessage_BanRequest)
+	r := new(GDAGMessage_BanRequest)
 	r.BanRequest = m.BanRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_BanResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_BanResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_BanResponse)(nil)
+		return (*GDAGMessage_BanResponse)(nil)
 	}
-	r := new(HoosatdMessage_BanResponse)
+	r := new(GDAGMessage_BanResponse)
 	r.BanResponse = m.BanResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_UnbanRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_UnbanRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_UnbanRequest)(nil)
+		return (*GDAGMessage_UnbanRequest)(nil)
 	}
-	r := new(HoosatdMessage_UnbanRequest)
+	r := new(GDAGMessage_UnbanRequest)
 	r.UnbanRequest = m.UnbanRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_UnbanResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_UnbanResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_UnbanResponse)(nil)
+		return (*GDAGMessage_UnbanResponse)(nil)
 	}
-	r := new(HoosatdMessage_UnbanResponse)
+	r := new(GDAGMessage_UnbanResponse)
 	r.UnbanResponse = m.UnbanResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetInfoRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetInfoRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetInfoRequest)(nil)
+		return (*GDAGMessage_GetInfoRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetInfoRequest)
+	r := new(GDAGMessage_GetInfoRequest)
 	r.GetInfoRequest = m.GetInfoRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetInfoResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetInfoResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetInfoResponse)(nil)
+		return (*GDAGMessage_GetInfoResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetInfoResponse)
+	r := new(GDAGMessage_GetInfoResponse)
 	r.GetInfoResponse = m.GetInfoResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_StopNotifyingUtxosChangedRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_StopNotifyingUtxosChangedRequest)(nil)
+		return (*GDAGMessage_StopNotifyingUtxosChangedRequest)(nil)
 	}
-	r := new(HoosatdMessage_StopNotifyingUtxosChangedRequest)
+	r := new(GDAGMessage_StopNotifyingUtxosChangedRequest)
 	r.StopNotifyingUtxosChangedRequest = m.StopNotifyingUtxosChangedRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_StopNotifyingUtxosChangedResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_StopNotifyingUtxosChangedResponse)(nil)
+		return (*GDAGMessage_StopNotifyingUtxosChangedResponse)(nil)
 	}
-	r := new(HoosatdMessage_StopNotifyingUtxosChangedResponse)
+	r := new(GDAGMessage_StopNotifyingUtxosChangedResponse)
 	r.StopNotifyingUtxosChangedResponse = m.StopNotifyingUtxosChangedResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest)(nil)
+		return (*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest)
+	r := new(GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest)
 	r.NotifyPruningPointUTXOSetOverrideRequest = m.NotifyPruningPointUTXOSetOverrideRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse)(nil)
+		return (*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse)
+	r := new(GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse)
 	r.NotifyPruningPointUTXOSetOverrideResponse = m.NotifyPruningPointUTXOSetOverrideResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_PruningPointUTXOSetOverrideNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_PruningPointUTXOSetOverrideNotification)(nil)
+		return (*GDAGMessage_PruningPointUTXOSetOverrideNotification)(nil)
 	}
-	r := new(HoosatdMessage_PruningPointUTXOSetOverrideNotification)
+	r := new(GDAGMessage_PruningPointUTXOSetOverrideNotification)
 	r.PruningPointUTXOSetOverrideNotification = m.PruningPointUTXOSetOverrideNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)(nil)
+		return (*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)(nil)
 	}
-	r := new(HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)
+	r := new(GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)
 	r.StopNotifyingPruningPointUTXOSetOverrideRequest = m.StopNotifyingPruningPointUTXOSetOverrideRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)(nil)
+		return (*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)(nil)
 	}
-	r := new(HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)
+	r := new(GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)
 	r.StopNotifyingPruningPointUTXOSetOverrideResponse = m.StopNotifyingPruningPointUTXOSetOverrideResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_EstimateNetworkHashesPerSecondRequest)(nil)
+		return (*GDAGMessage_EstimateNetworkHashesPerSecondRequest)(nil)
 	}
-	r := new(HoosatdMessage_EstimateNetworkHashesPerSecondRequest)
+	r := new(GDAGMessage_EstimateNetworkHashesPerSecondRequest)
 	r.EstimateNetworkHashesPerSecondRequest = m.EstimateNetworkHashesPerSecondRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_EstimateNetworkHashesPerSecondResponse)(nil)
+		return (*GDAGMessage_EstimateNetworkHashesPerSecondResponse)(nil)
 	}
-	r := new(HoosatdMessage_EstimateNetworkHashesPerSecondResponse)
+	r := new(GDAGMessage_EstimateNetworkHashesPerSecondResponse)
 	r.EstimateNetworkHashesPerSecondResponse = m.EstimateNetworkHashesPerSecondResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyVirtualDaaScoreChangedRequest)(nil)
+		return (*GDAGMessage_NotifyVirtualDaaScoreChangedRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyVirtualDaaScoreChangedRequest)
+	r := new(GDAGMessage_NotifyVirtualDaaScoreChangedRequest)
 	r.NotifyVirtualDaaScoreChangedRequest = m.NotifyVirtualDaaScoreChangedRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyVirtualDaaScoreChangedResponse)(nil)
+		return (*GDAGMessage_NotifyVirtualDaaScoreChangedResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyVirtualDaaScoreChangedResponse)
+	r := new(GDAGMessage_NotifyVirtualDaaScoreChangedResponse)
 	r.NotifyVirtualDaaScoreChangedResponse = m.NotifyVirtualDaaScoreChangedResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_VirtualDaaScoreChangedNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_VirtualDaaScoreChangedNotification)(nil)
+		return (*GDAGMessage_VirtualDaaScoreChangedNotification)(nil)
 	}
-	r := new(HoosatdMessage_VirtualDaaScoreChangedNotification)
+	r := new(GDAGMessage_VirtualDaaScoreChangedNotification)
 	r.VirtualDaaScoreChangedNotification = m.VirtualDaaScoreChangedNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBalanceByAddressRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBalanceByAddressRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBalanceByAddressRequest)(nil)
+		return (*GDAGMessage_GetBalanceByAddressRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBalanceByAddressRequest)
+	r := new(GDAGMessage_GetBalanceByAddressRequest)
 	r.GetBalanceByAddressRequest = m.GetBalanceByAddressRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBalanceByAddressResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBalanceByAddressResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBalanceByAddressResponse)(nil)
+		return (*GDAGMessage_GetBalanceByAddressResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBalanceByAddressResponse)
+	r := new(GDAGMessage_GetBalanceByAddressResponse)
 	r.GetBalanceByAddressResponse = m.GetBalanceByAddressResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBalancesByAddressesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBalancesByAddressesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBalancesByAddressesRequest)(nil)
+		return (*GDAGMessage_GetBalancesByAddressesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBalancesByAddressesRequest)
+	r := new(GDAGMessage_GetBalancesByAddressesRequest)
 	r.GetBalancesByAddressesRequest = m.GetBalancesByAddressesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBalancesByAddressesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBalancesByAddressesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBalancesByAddressesResponse)(nil)
+		return (*GDAGMessage_GetBalancesByAddressesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBalancesByAddressesResponse)
+	r := new(GDAGMessage_GetBalancesByAddressesResponse)
 	r.GetBalancesByAddressesResponse = m.GetBalancesByAddressesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyNewBlockTemplateRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyNewBlockTemplateRequest)(nil)
+		return (*GDAGMessage_NotifyNewBlockTemplateRequest)(nil)
 	}
-	r := new(HoosatdMessage_NotifyNewBlockTemplateRequest)
+	r := new(GDAGMessage_NotifyNewBlockTemplateRequest)
 	r.NotifyNewBlockTemplateRequest = m.NotifyNewBlockTemplateRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NotifyNewBlockTemplateResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NotifyNewBlockTemplateResponse)(nil)
+		return (*GDAGMessage_NotifyNewBlockTemplateResponse)(nil)
 	}
-	r := new(HoosatdMessage_NotifyNewBlockTemplateResponse)
+	r := new(GDAGMessage_NotifyNewBlockTemplateResponse)
 	r.NotifyNewBlockTemplateResponse = m.NotifyNewBlockTemplateResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_NewBlockTemplateNotification) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_NewBlockTemplateNotification) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_NewBlockTemplateNotification)(nil)
+		return (*GDAGMessage_NewBlockTemplateNotification)(nil)
 	}
-	r := new(HoosatdMessage_NewBlockTemplateNotification)
+	r := new(GDAGMessage_NewBlockTemplateNotification)
 	r.NewBlockTemplateNotification = m.NewBlockTemplateNotification.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetMempoolEntriesByAddressesRequest)(nil)
+		return (*GDAGMessage_GetMempoolEntriesByAddressesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetMempoolEntriesByAddressesRequest)
+	r := new(GDAGMessage_GetMempoolEntriesByAddressesRequest)
 	r.GetMempoolEntriesByAddressesRequest = m.GetMempoolEntriesByAddressesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetMempoolEntriesByAddressesResponse)(nil)
+		return (*GDAGMessage_GetMempoolEntriesByAddressesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetMempoolEntriesByAddressesResponse)
+	r := new(GDAGMessage_GetMempoolEntriesByAddressesResponse)
 	r.GetMempoolEntriesByAddressesResponse = m.GetMempoolEntriesByAddressesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetCoinSupplyRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetCoinSupplyRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetCoinSupplyRequest)(nil)
+		return (*GDAGMessage_GetCoinSupplyRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetCoinSupplyRequest)
+	r := new(GDAGMessage_GetCoinSupplyRequest)
 	r.GetCoinSupplyRequest = m.GetCoinSupplyRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetCoinSupplyResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetCoinSupplyResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetCoinSupplyResponse)(nil)
+		return (*GDAGMessage_GetCoinSupplyResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetCoinSupplyResponse)
+	r := new(GDAGMessage_GetCoinSupplyResponse)
 	r.GetCoinSupplyResponse = m.GetCoinSupplyResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockByTransactionIdRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockByTransactionIdRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockByTransactionIdRequest)(nil)
+		return (*GDAGMessage_GetBlockByTransactionIdRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockByTransactionIdRequest)
+	r := new(GDAGMessage_GetBlockByTransactionIdRequest)
 	r.GetBlockByTransactionIdRequest = m.GetBlockByTransactionIdRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetBlockByTransactionIdResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetBlockByTransactionIdResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetBlockByTransactionIdResponse)(nil)
+		return (*GDAGMessage_GetBlockByTransactionIdResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetBlockByTransactionIdResponse)
+	r := new(GDAGMessage_GetBlockByTransactionIdResponse)
 	r.GetBlockByTransactionIdResponse = m.GetBlockByTransactionIdResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetTransactionStatusRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetTransactionStatusRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetTransactionStatusRequest)(nil)
+		return (*GDAGMessage_GetTransactionStatusRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetTransactionStatusRequest)
+	r := new(GDAGMessage_GetTransactionStatusRequest)
 	r.GetTransactionStatusRequest = m.GetTransactionStatusRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetTransactionStatusResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetTransactionStatusResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetTransactionStatusResponse)(nil)
+		return (*GDAGMessage_GetTransactionStatusResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetTransactionStatusResponse)
+	r := new(GDAGMessage_GetTransactionStatusResponse)
 	r.GetTransactionStatusResponse = m.GetTransactionStatusResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetUsableAddressesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetUsableAddressesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetUsableAddressesRequest)(nil)
+		return (*GDAGMessage_GetUsableAddressesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetUsableAddressesRequest)
+	r := new(GDAGMessage_GetUsableAddressesRequest)
 	r.GetUsableAddressesRequest = m.GetUsableAddressesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetUsableAddressesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetUsableAddressesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetUsableAddressesResponse)(nil)
+		return (*GDAGMessage_GetUsableAddressesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetUsableAddressesResponse)
+	r := new(GDAGMessage_GetUsableAddressesResponse)
 	r.GetUsableAddressesResponse = m.GetUsableAddressesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetPaginatedUtxosByAddressesRequest)(nil)
+		return (*GDAGMessage_GetPaginatedUtxosByAddressesRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetPaginatedUtxosByAddressesRequest)
+	r := new(GDAGMessage_GetPaginatedUtxosByAddressesRequest)
 	r.GetPaginatedUtxosByAddressesRequest = m.GetPaginatedUtxosByAddressesRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetPaginatedUtxosByAddressesResponse)(nil)
+		return (*GDAGMessage_GetPaginatedUtxosByAddressesResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetPaginatedUtxosByAddressesResponse)
+	r := new(GDAGMessage_GetPaginatedUtxosByAddressesResponse)
 	r.GetPaginatedUtxosByAddressesResponse = m.GetPaginatedUtxosByAddressesResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_SubmitTransactionReplacementRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_SubmitTransactionReplacementRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_SubmitTransactionReplacementRequest)(nil)
+		return (*GDAGMessage_SubmitTransactionReplacementRequest)(nil)
 	}
-	r := new(HoosatdMessage_SubmitTransactionReplacementRequest)
+	r := new(GDAGMessage_SubmitTransactionReplacementRequest)
 	r.SubmitTransactionReplacementRequest = m.SubmitTransactionReplacementRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_SubmitTransactionReplacementResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_SubmitTransactionReplacementResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_SubmitTransactionReplacementResponse)(nil)
+		return (*GDAGMessage_SubmitTransactionReplacementResponse)(nil)
 	}
-	r := new(HoosatdMessage_SubmitTransactionReplacementResponse)
+	r := new(GDAGMessage_SubmitTransactionReplacementResponse)
 	r.SubmitTransactionReplacementResponse = m.SubmitTransactionReplacementResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetFeeEstimateRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetFeeEstimateRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetFeeEstimateRequest)(nil)
+		return (*GDAGMessage_GetFeeEstimateRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetFeeEstimateRequest)
+	r := new(GDAGMessage_GetFeeEstimateRequest)
 	r.GetFeeEstimateRequest = m.GetFeeEstimateRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetFeeEstimateResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetFeeEstimateResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetFeeEstimateResponse)(nil)
+		return (*GDAGMessage_GetFeeEstimateResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetFeeEstimateResponse)
+	r := new(GDAGMessage_GetFeeEstimateResponse)
 	r.GetFeeEstimateResponse = m.GetFeeEstimateResponse.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetWalletUtxosRequest) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetWalletUtxosRequest) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetWalletUtxosRequest)(nil)
+		return (*GDAGMessage_GetWalletUtxosRequest)(nil)
 	}
-	r := new(HoosatdMessage_GetWalletUtxosRequest)
+	r := new(GDAGMessage_GetWalletUtxosRequest)
 	r.GetWalletUtxosRequest = m.GetWalletUtxosRequest.CloneVT()
 	return r
 }
 
-func (m *HoosatdMessage_GetWalletUtxosResponse) CloneVT() isHoosatdMessage_Payload {
+func (m *GDAGMessage_GetWalletUtxosResponse) CloneVT() isGDAGMessage_Payload {
 	if m == nil {
-		return (*HoosatdMessage_GetWalletUtxosResponse)(nil)
+		return (*GDAGMessage_GetWalletUtxosResponse)(nil)
 	}
-	r := new(HoosatdMessage_GetWalletUtxosResponse)
+	r := new(GDAGMessage_GetWalletUtxosResponse)
 	r.GetWalletUtxosResponse = m.GetWalletUtxosResponse.CloneVT()
 	return r
 }
 
-func (this *HoosatdMessage) EqualVT(that *HoosatdMessage) bool {
+func (this *GDAGMessage) EqualVT(that *GDAGMessage) bool {
 	if this == that {
 		return true
 	} else if this == nil || that == nil {
@@ -1353,7 +1351,7 @@ func (this *HoosatdMessage) EqualVT(that *HoosatdMessage) bool {
 			return false
 		}
 		if !this.Payload.(interface {
-			EqualVT(isHoosatdMessage_Payload) bool
+			EqualVT(isGDAGMessage_Payload) bool
 		}).EqualVT(that.Payload) {
 			return false
 		}
@@ -1361,15 +1359,15 @@ func (this *HoosatdMessage) EqualVT(that *HoosatdMessage) bool {
 	return string(this.unknownFields) == string(that.unknownFields)
 }
 
-func (this *HoosatdMessage) EqualMessageVT(thatMsg proto.Message) bool {
-	that, ok := thatMsg.(*HoosatdMessage)
+func (this *GDAGMessage) EqualMessageVT(thatMsg proto.Message) bool {
+	that, ok := thatMsg.(*GDAGMessage)
 	if !ok {
 		return false
 	}
 	return this.EqualVT(that)
 }
-func (this *HoosatdMessage_Addresses) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Addresses)
+func (this *GDAGMessage_Addresses) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Addresses)
 	if !ok {
 		return false
 	}
@@ -1393,8 +1391,8 @@ func (this *HoosatdMessage_Addresses) EqualVT(thatIface isHoosatdMessage_Payload
 	return true
 }
 
-func (this *HoosatdMessage_Block) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Block)
+func (this *GDAGMessage_Block) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Block)
 	if !ok {
 		return false
 	}
@@ -1418,8 +1416,8 @@ func (this *HoosatdMessage_Block) EqualVT(thatIface isHoosatdMessage_Payload) bo
 	return true
 }
 
-func (this *HoosatdMessage_Transaction) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Transaction)
+func (this *GDAGMessage_Transaction) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Transaction)
 	if !ok {
 		return false
 	}
@@ -1443,8 +1441,8 @@ func (this *HoosatdMessage_Transaction) EqualVT(thatIface isHoosatdMessage_Paylo
 	return true
 }
 
-func (this *HoosatdMessage_BlockLocator) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BlockLocator)
+func (this *GDAGMessage_BlockLocator) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BlockLocator)
 	if !ok {
 		return false
 	}
@@ -1468,8 +1466,8 @@ func (this *HoosatdMessage_BlockLocator) EqualVT(thatIface isHoosatdMessage_Payl
 	return true
 }
 
-func (this *HoosatdMessage_RequestAddresses) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestAddresses)
+func (this *GDAGMessage_RequestAddresses) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestAddresses)
 	if !ok {
 		return false
 	}
@@ -1493,8 +1491,8 @@ func (this *HoosatdMessage_RequestAddresses) EqualVT(thatIface isHoosatdMessage_
 	return true
 }
 
-func (this *HoosatdMessage_RequestRelayBlocks) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestRelayBlocks)
+func (this *GDAGMessage_RequestRelayBlocks) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestRelayBlocks)
 	if !ok {
 		return false
 	}
@@ -1518,8 +1516,8 @@ func (this *HoosatdMessage_RequestRelayBlocks) EqualVT(thatIface isHoosatdMessag
 	return true
 }
 
-func (this *HoosatdMessage_RequestTransactions) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestTransactions)
+func (this *GDAGMessage_RequestTransactions) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestTransactions)
 	if !ok {
 		return false
 	}
@@ -1543,8 +1541,8 @@ func (this *HoosatdMessage_RequestTransactions) EqualVT(thatIface isHoosatdMessa
 	return true
 }
 
-func (this *HoosatdMessage_IbdBlock) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_IbdBlock)
+func (this *GDAGMessage_IbdBlock) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_IbdBlock)
 	if !ok {
 		return false
 	}
@@ -1568,8 +1566,8 @@ func (this *HoosatdMessage_IbdBlock) EqualVT(thatIface isHoosatdMessage_Payload)
 	return true
 }
 
-func (this *HoosatdMessage_InvRelayBlock) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_InvRelayBlock)
+func (this *GDAGMessage_InvRelayBlock) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_InvRelayBlock)
 	if !ok {
 		return false
 	}
@@ -1593,8 +1591,8 @@ func (this *HoosatdMessage_InvRelayBlock) EqualVT(thatIface isHoosatdMessage_Pay
 	return true
 }
 
-func (this *HoosatdMessage_InvTransactions) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_InvTransactions)
+func (this *GDAGMessage_InvTransactions) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_InvTransactions)
 	if !ok {
 		return false
 	}
@@ -1618,8 +1616,8 @@ func (this *HoosatdMessage_InvTransactions) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_Ping) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Ping)
+func (this *GDAGMessage_Ping) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Ping)
 	if !ok {
 		return false
 	}
@@ -1643,8 +1641,8 @@ func (this *HoosatdMessage_Ping) EqualVT(thatIface isHoosatdMessage_Payload) boo
 	return true
 }
 
-func (this *HoosatdMessage_Pong) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Pong)
+func (this *GDAGMessage_Pong) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Pong)
 	if !ok {
 		return false
 	}
@@ -1668,8 +1666,8 @@ func (this *HoosatdMessage_Pong) EqualVT(thatIface isHoosatdMessage_Payload) boo
 	return true
 }
 
-func (this *HoosatdMessage_Verack) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Verack)
+func (this *GDAGMessage_Verack) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Verack)
 	if !ok {
 		return false
 	}
@@ -1693,8 +1691,8 @@ func (this *HoosatdMessage_Verack) EqualVT(thatIface isHoosatdMessage_Payload) b
 	return true
 }
 
-func (this *HoosatdMessage_Version) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Version)
+func (this *GDAGMessage_Version) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Version)
 	if !ok {
 		return false
 	}
@@ -1718,8 +1716,8 @@ func (this *HoosatdMessage_Version) EqualVT(thatIface isHoosatdMessage_Payload) 
 	return true
 }
 
-func (this *HoosatdMessage_TransactionNotFound) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_TransactionNotFound)
+func (this *GDAGMessage_TransactionNotFound) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_TransactionNotFound)
 	if !ok {
 		return false
 	}
@@ -1743,8 +1741,8 @@ func (this *HoosatdMessage_TransactionNotFound) EqualVT(thatIface isHoosatdMessa
 	return true
 }
 
-func (this *HoosatdMessage_Reject) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Reject)
+func (this *GDAGMessage_Reject) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Reject)
 	if !ok {
 		return false
 	}
@@ -1768,8 +1766,8 @@ func (this *HoosatdMessage_Reject) EqualVT(thatIface isHoosatdMessage_Payload) b
 	return true
 }
 
-func (this *HoosatdMessage_PruningPointUtxoSetChunk) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_PruningPointUtxoSetChunk)
+func (this *GDAGMessage_PruningPointUtxoSetChunk) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_PruningPointUtxoSetChunk)
 	if !ok {
 		return false
 	}
@@ -1793,8 +1791,8 @@ func (this *HoosatdMessage_PruningPointUtxoSetChunk) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_RequestIBDBlocks) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestIBDBlocks)
+func (this *GDAGMessage_RequestIBDBlocks) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestIBDBlocks)
 	if !ok {
 		return false
 	}
@@ -1818,8 +1816,8 @@ func (this *HoosatdMessage_RequestIBDBlocks) EqualVT(thatIface isHoosatdMessage_
 	return true
 }
 
-func (this *HoosatdMessage_UnexpectedPruningPoint) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_UnexpectedPruningPoint)
+func (this *GDAGMessage_UnexpectedPruningPoint) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_UnexpectedPruningPoint)
 	if !ok {
 		return false
 	}
@@ -1843,8 +1841,8 @@ func (this *HoosatdMessage_UnexpectedPruningPoint) EqualVT(thatIface isHoosatdMe
 	return true
 }
 
-func (this *HoosatdMessage_IbdBlockLocator) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_IbdBlockLocator)
+func (this *GDAGMessage_IbdBlockLocator) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_IbdBlockLocator)
 	if !ok {
 		return false
 	}
@@ -1868,8 +1866,8 @@ func (this *HoosatdMessage_IbdBlockLocator) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_IbdBlockLocatorHighestHash) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_IbdBlockLocatorHighestHash)
+func (this *GDAGMessage_IbdBlockLocatorHighestHash) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_IbdBlockLocatorHighestHash)
 	if !ok {
 		return false
 	}
@@ -1893,8 +1891,8 @@ func (this *HoosatdMessage_IbdBlockLocatorHighestHash) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestNextPruningPointUtxoSetChunk)
+func (this *GDAGMessage_RequestNextPruningPointUtxoSetChunk) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestNextPruningPointUtxoSetChunk)
 	if !ok {
 		return false
 	}
@@ -1918,8 +1916,8 @@ func (this *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) EqualVT(thatIfac
 	return true
 }
 
-func (this *HoosatdMessage_DonePruningPointUtxoSetChunks) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_DonePruningPointUtxoSetChunks)
+func (this *GDAGMessage_DonePruningPointUtxoSetChunks) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_DonePruningPointUtxoSetChunks)
 	if !ok {
 		return false
 	}
@@ -1943,8 +1941,8 @@ func (this *HoosatdMessage_DonePruningPointUtxoSetChunks) EqualVT(thatIface isHo
 	return true
 }
 
-func (this *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_IbdBlockLocatorHighestHashNotFound)
+func (this *GDAGMessage_IbdBlockLocatorHighestHashNotFound) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_IbdBlockLocatorHighestHashNotFound)
 	if !ok {
 		return false
 	}
@@ -1968,8 +1966,8 @@ func (this *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) EqualVT(thatIface
 	return true
 }
 
-func (this *HoosatdMessage_BlockWithTrustedData) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BlockWithTrustedData)
+func (this *GDAGMessage_BlockWithTrustedData) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BlockWithTrustedData)
 	if !ok {
 		return false
 	}
@@ -1993,8 +1991,8 @@ func (this *HoosatdMessage_BlockWithTrustedData) EqualVT(thatIface isHoosatdMess
 	return true
 }
 
-func (this *HoosatdMessage_DoneBlocksWithTrustedData) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_DoneBlocksWithTrustedData)
+func (this *GDAGMessage_DoneBlocksWithTrustedData) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_DoneBlocksWithTrustedData)
 	if !ok {
 		return false
 	}
@@ -2018,8 +2016,8 @@ func (this *HoosatdMessage_DoneBlocksWithTrustedData) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_RequestPruningPointAndItsAnticone) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestPruningPointAndItsAnticone)
+func (this *GDAGMessage_RequestPruningPointAndItsAnticone) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestPruningPointAndItsAnticone)
 	if !ok {
 		return false
 	}
@@ -2043,8 +2041,8 @@ func (this *HoosatdMessage_RequestPruningPointAndItsAnticone) EqualVT(thatIface 
 	return true
 }
 
-func (this *HoosatdMessage_BlockHeaders) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BlockHeaders)
+func (this *GDAGMessage_BlockHeaders) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BlockHeaders)
 	if !ok {
 		return false
 	}
@@ -2068,8 +2066,8 @@ func (this *HoosatdMessage_BlockHeaders) EqualVT(thatIface isHoosatdMessage_Payl
 	return true
 }
 
-func (this *HoosatdMessage_RequestNextHeaders) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestNextHeaders)
+func (this *GDAGMessage_RequestNextHeaders) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestNextHeaders)
 	if !ok {
 		return false
 	}
@@ -2093,8 +2091,8 @@ func (this *HoosatdMessage_RequestNextHeaders) EqualVT(thatIface isHoosatdMessag
 	return true
 }
 
-func (this *HoosatdMessage_DoneHeaders) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_DoneHeaders)
+func (this *GDAGMessage_DoneHeaders) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_DoneHeaders)
 	if !ok {
 		return false
 	}
@@ -2118,8 +2116,8 @@ func (this *HoosatdMessage_DoneHeaders) EqualVT(thatIface isHoosatdMessage_Paylo
 	return true
 }
 
-func (this *HoosatdMessage_RequestPruningPointUTXOSet) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestPruningPointUTXOSet)
+func (this *GDAGMessage_RequestPruningPointUTXOSet) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestPruningPointUTXOSet)
 	if !ok {
 		return false
 	}
@@ -2143,8 +2141,8 @@ func (this *HoosatdMessage_RequestPruningPointUTXOSet) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_RequestHeaders) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestHeaders)
+func (this *GDAGMessage_RequestHeaders) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestHeaders)
 	if !ok {
 		return false
 	}
@@ -2168,8 +2166,8 @@ func (this *HoosatdMessage_RequestHeaders) EqualVT(thatIface isHoosatdMessage_Pa
 	return true
 }
 
-func (this *HoosatdMessage_RequestBlockLocator) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestBlockLocator)
+func (this *GDAGMessage_RequestBlockLocator) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestBlockLocator)
 	if !ok {
 		return false
 	}
@@ -2193,8 +2191,8 @@ func (this *HoosatdMessage_RequestBlockLocator) EqualVT(thatIface isHoosatdMessa
 	return true
 }
 
-func (this *HoosatdMessage_PruningPoints) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_PruningPoints)
+func (this *GDAGMessage_PruningPoints) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_PruningPoints)
 	if !ok {
 		return false
 	}
@@ -2218,8 +2216,8 @@ func (this *HoosatdMessage_PruningPoints) EqualVT(thatIface isHoosatdMessage_Pay
 	return true
 }
 
-func (this *HoosatdMessage_RequestPruningPointProof) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestPruningPointProof)
+func (this *GDAGMessage_RequestPruningPointProof) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestPruningPointProof)
 	if !ok {
 		return false
 	}
@@ -2243,8 +2241,8 @@ func (this *HoosatdMessage_RequestPruningPointProof) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_PruningPointProof) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_PruningPointProof)
+func (this *GDAGMessage_PruningPointProof) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_PruningPointProof)
 	if !ok {
 		return false
 	}
@@ -2268,8 +2266,8 @@ func (this *HoosatdMessage_PruningPointProof) EqualVT(thatIface isHoosatdMessage
 	return true
 }
 
-func (this *HoosatdMessage_Ready) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_Ready)
+func (this *GDAGMessage_Ready) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_Ready)
 	if !ok {
 		return false
 	}
@@ -2293,8 +2291,8 @@ func (this *HoosatdMessage_Ready) EqualVT(thatIface isHoosatdMessage_Payload) bo
 	return true
 }
 
-func (this *HoosatdMessage_BlockWithTrustedDataV4) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BlockWithTrustedDataV4)
+func (this *GDAGMessage_BlockWithTrustedDataV4) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BlockWithTrustedDataV4)
 	if !ok {
 		return false
 	}
@@ -2318,8 +2316,8 @@ func (this *HoosatdMessage_BlockWithTrustedDataV4) EqualVT(thatIface isHoosatdMe
 	return true
 }
 
-func (this *HoosatdMessage_TrustedData) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_TrustedData)
+func (this *GDAGMessage_TrustedData) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_TrustedData)
 	if !ok {
 		return false
 	}
@@ -2343,8 +2341,8 @@ func (this *HoosatdMessage_TrustedData) EqualVT(thatIface isHoosatdMessage_Paylo
 	return true
 }
 
-func (this *HoosatdMessage_RequestIBDChainBlockLocator) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestIBDChainBlockLocator)
+func (this *GDAGMessage_RequestIBDChainBlockLocator) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestIBDChainBlockLocator)
 	if !ok {
 		return false
 	}
@@ -2368,8 +2366,8 @@ func (this *HoosatdMessage_RequestIBDChainBlockLocator) EqualVT(thatIface isHoos
 	return true
 }
 
-func (this *HoosatdMessage_IbdChainBlockLocator) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_IbdChainBlockLocator)
+func (this *GDAGMessage_IbdChainBlockLocator) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_IbdChainBlockLocator)
 	if !ok {
 		return false
 	}
@@ -2393,8 +2391,8 @@ func (this *HoosatdMessage_IbdChainBlockLocator) EqualVT(thatIface isHoosatdMess
 	return true
 }
 
-func (this *HoosatdMessage_RequestAnticone) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestAnticone)
+func (this *GDAGMessage_RequestAnticone) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestAnticone)
 	if !ok {
 		return false
 	}
@@ -2418,8 +2416,8 @@ func (this *HoosatdMessage_RequestAnticone) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks)
+func (this *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks)
 	if !ok {
 		return false
 	}
@@ -2443,8 +2441,8 @@ func (this *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) EqualVT(
 	return true
 }
 
-func (this *HoosatdMessage_GetCurrentNetworkRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetCurrentNetworkRequest)
+func (this *GDAGMessage_GetCurrentNetworkRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetCurrentNetworkRequest)
 	if !ok {
 		return false
 	}
@@ -2468,8 +2466,8 @@ func (this *HoosatdMessage_GetCurrentNetworkRequest) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_GetCurrentNetworkResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetCurrentNetworkResponse)
+func (this *GDAGMessage_GetCurrentNetworkResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetCurrentNetworkResponse)
 	if !ok {
 		return false
 	}
@@ -2493,8 +2491,8 @@ func (this *HoosatdMessage_GetCurrentNetworkResponse) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_SubmitBlockRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_SubmitBlockRequest)
+func (this *GDAGMessage_SubmitBlockRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_SubmitBlockRequest)
 	if !ok {
 		return false
 	}
@@ -2518,8 +2516,8 @@ func (this *HoosatdMessage_SubmitBlockRequest) EqualVT(thatIface isHoosatdMessag
 	return true
 }
 
-func (this *HoosatdMessage_SubmitBlockResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_SubmitBlockResponse)
+func (this *GDAGMessage_SubmitBlockResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_SubmitBlockResponse)
 	if !ok {
 		return false
 	}
@@ -2543,8 +2541,8 @@ func (this *HoosatdMessage_SubmitBlockResponse) EqualVT(thatIface isHoosatdMessa
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockTemplateRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockTemplateRequest)
+func (this *GDAGMessage_GetBlockTemplateRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockTemplateRequest)
 	if !ok {
 		return false
 	}
@@ -2568,8 +2566,8 @@ func (this *HoosatdMessage_GetBlockTemplateRequest) EqualVT(thatIface isHoosatdM
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockTemplateResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockTemplateResponse)
+func (this *GDAGMessage_GetBlockTemplateResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockTemplateResponse)
 	if !ok {
 		return false
 	}
@@ -2593,8 +2591,8 @@ func (this *HoosatdMessage_GetBlockTemplateResponse) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_NotifyBlockAddedRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyBlockAddedRequest)
+func (this *GDAGMessage_NotifyBlockAddedRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyBlockAddedRequest)
 	if !ok {
 		return false
 	}
@@ -2618,8 +2616,8 @@ func (this *HoosatdMessage_NotifyBlockAddedRequest) EqualVT(thatIface isHoosatdM
 	return true
 }
 
-func (this *HoosatdMessage_NotifyBlockAddedResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyBlockAddedResponse)
+func (this *GDAGMessage_NotifyBlockAddedResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyBlockAddedResponse)
 	if !ok {
 		return false
 	}
@@ -2643,8 +2641,8 @@ func (this *HoosatdMessage_NotifyBlockAddedResponse) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_BlockAddedNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BlockAddedNotification)
+func (this *GDAGMessage_BlockAddedNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BlockAddedNotification)
 	if !ok {
 		return false
 	}
@@ -2668,8 +2666,8 @@ func (this *HoosatdMessage_BlockAddedNotification) EqualVT(thatIface isHoosatdMe
 	return true
 }
 
-func (this *HoosatdMessage_GetPeerAddressesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetPeerAddressesRequest)
+func (this *GDAGMessage_GetPeerAddressesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetPeerAddressesRequest)
 	if !ok {
 		return false
 	}
@@ -2693,8 +2691,8 @@ func (this *HoosatdMessage_GetPeerAddressesRequest) EqualVT(thatIface isHoosatdM
 	return true
 }
 
-func (this *HoosatdMessage_GetPeerAddressesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetPeerAddressesResponse)
+func (this *GDAGMessage_GetPeerAddressesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetPeerAddressesResponse)
 	if !ok {
 		return false
 	}
@@ -2718,8 +2716,8 @@ func (this *HoosatdMessage_GetPeerAddressesResponse) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_GetSelectedTipHashRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetSelectedTipHashRequest)
+func (this *GDAGMessage_GetSelectedTipHashRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetSelectedTipHashRequest)
 	if !ok {
 		return false
 	}
@@ -2743,8 +2741,8 @@ func (this *HoosatdMessage_GetSelectedTipHashRequest) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_GetSelectedTipHashResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetSelectedTipHashResponse)
+func (this *GDAGMessage_GetSelectedTipHashResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetSelectedTipHashResponse)
 	if !ok {
 		return false
 	}
@@ -2768,8 +2766,8 @@ func (this *HoosatdMessage_GetSelectedTipHashResponse) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_GetMempoolEntryRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetMempoolEntryRequest)
+func (this *GDAGMessage_GetMempoolEntryRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetMempoolEntryRequest)
 	if !ok {
 		return false
 	}
@@ -2793,8 +2791,8 @@ func (this *HoosatdMessage_GetMempoolEntryRequest) EqualVT(thatIface isHoosatdMe
 	return true
 }
 
-func (this *HoosatdMessage_GetMempoolEntryResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetMempoolEntryResponse)
+func (this *GDAGMessage_GetMempoolEntryResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetMempoolEntryResponse)
 	if !ok {
 		return false
 	}
@@ -2818,8 +2816,8 @@ func (this *HoosatdMessage_GetMempoolEntryResponse) EqualVT(thatIface isHoosatdM
 	return true
 }
 
-func (this *HoosatdMessage_GetConnectedPeerInfoRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetConnectedPeerInfoRequest)
+func (this *GDAGMessage_GetConnectedPeerInfoRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetConnectedPeerInfoRequest)
 	if !ok {
 		return false
 	}
@@ -2843,8 +2841,8 @@ func (this *HoosatdMessage_GetConnectedPeerInfoRequest) EqualVT(thatIface isHoos
 	return true
 }
 
-func (this *HoosatdMessage_GetConnectedPeerInfoResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetConnectedPeerInfoResponse)
+func (this *GDAGMessage_GetConnectedPeerInfoResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetConnectedPeerInfoResponse)
 	if !ok {
 		return false
 	}
@@ -2868,8 +2866,8 @@ func (this *HoosatdMessage_GetConnectedPeerInfoResponse) EqualVT(thatIface isHoo
 	return true
 }
 
-func (this *HoosatdMessage_AddPeerRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_AddPeerRequest)
+func (this *GDAGMessage_AddPeerRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_AddPeerRequest)
 	if !ok {
 		return false
 	}
@@ -2893,8 +2891,8 @@ func (this *HoosatdMessage_AddPeerRequest) EqualVT(thatIface isHoosatdMessage_Pa
 	return true
 }
 
-func (this *HoosatdMessage_AddPeerResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_AddPeerResponse)
+func (this *GDAGMessage_AddPeerResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_AddPeerResponse)
 	if !ok {
 		return false
 	}
@@ -2918,8 +2916,8 @@ func (this *HoosatdMessage_AddPeerResponse) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_SubmitTransactionRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_SubmitTransactionRequest)
+func (this *GDAGMessage_SubmitTransactionRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_SubmitTransactionRequest)
 	if !ok {
 		return false
 	}
@@ -2943,8 +2941,8 @@ func (this *HoosatdMessage_SubmitTransactionRequest) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_SubmitTransactionResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_SubmitTransactionResponse)
+func (this *GDAGMessage_SubmitTransactionResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_SubmitTransactionResponse)
 	if !ok {
 		return false
 	}
@@ -2968,8 +2966,8 @@ func (this *HoosatdMessage_SubmitTransactionResponse) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest)
+func (this *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest)
 	if !ok {
 		return false
 	}
@@ -2993,8 +2991,8 @@ func (this *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) Equal
 	return true
 }
 
-func (this *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse)
+func (this *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse)
 	if !ok {
 		return false
 	}
@@ -3018,8 +3016,8 @@ func (this *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) Equa
 	return true
 }
 
-func (this *HoosatdMessage_VirtualSelectedParentChainChangedNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_VirtualSelectedParentChainChangedNotification)
+func (this *GDAGMessage_VirtualSelectedParentChainChangedNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_VirtualSelectedParentChainChangedNotification)
 	if !ok {
 		return false
 	}
@@ -3043,8 +3041,8 @@ func (this *HoosatdMessage_VirtualSelectedParentChainChangedNotification) EqualV
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockRequest)
+func (this *GDAGMessage_GetBlockRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockRequest)
 	if !ok {
 		return false
 	}
@@ -3068,8 +3066,8 @@ func (this *HoosatdMessage_GetBlockRequest) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockResponse)
+func (this *GDAGMessage_GetBlockResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockResponse)
 	if !ok {
 		return false
 	}
@@ -3093,8 +3091,8 @@ func (this *HoosatdMessage_GetBlockResponse) EqualVT(thatIface isHoosatdMessage_
 	return true
 }
 
-func (this *HoosatdMessage_GetSubnetworkRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetSubnetworkRequest)
+func (this *GDAGMessage_GetSubnetworkRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetSubnetworkRequest)
 	if !ok {
 		return false
 	}
@@ -3118,8 +3116,8 @@ func (this *HoosatdMessage_GetSubnetworkRequest) EqualVT(thatIface isHoosatdMess
 	return true
 }
 
-func (this *HoosatdMessage_GetSubnetworkResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetSubnetworkResponse)
+func (this *GDAGMessage_GetSubnetworkResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetSubnetworkResponse)
 	if !ok {
 		return false
 	}
@@ -3143,8 +3141,8 @@ func (this *HoosatdMessage_GetSubnetworkResponse) EqualVT(thatIface isHoosatdMes
 	return true
 }
 
-func (this *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest)
+func (this *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest)
 	if !ok {
 		return false
 	}
@@ -3168,8 +3166,8 @@ func (this *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) EqualV
 	return true
 }
 
-func (this *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse)
+func (this *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse)
 	if !ok {
 		return false
 	}
@@ -3193,8 +3191,8 @@ func (this *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) Equal
 	return true
 }
 
-func (this *HoosatdMessage_GetBlocksRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlocksRequest)
+func (this *GDAGMessage_GetBlocksRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlocksRequest)
 	if !ok {
 		return false
 	}
@@ -3218,8 +3216,8 @@ func (this *HoosatdMessage_GetBlocksRequest) EqualVT(thatIface isHoosatdMessage_
 	return true
 }
 
-func (this *HoosatdMessage_GetBlocksResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlocksResponse)
+func (this *GDAGMessage_GetBlocksResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlocksResponse)
 	if !ok {
 		return false
 	}
@@ -3243,8 +3241,8 @@ func (this *HoosatdMessage_GetBlocksResponse) EqualVT(thatIface isHoosatdMessage
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockCountRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockCountRequest)
+func (this *GDAGMessage_GetBlockCountRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockCountRequest)
 	if !ok {
 		return false
 	}
@@ -3268,8 +3266,8 @@ func (this *HoosatdMessage_GetBlockCountRequest) EqualVT(thatIface isHoosatdMess
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockCountResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockCountResponse)
+func (this *GDAGMessage_GetBlockCountResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockCountResponse)
 	if !ok {
 		return false
 	}
@@ -3293,8 +3291,8 @@ func (this *HoosatdMessage_GetBlockCountResponse) EqualVT(thatIface isHoosatdMes
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockDagInfoRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockDagInfoRequest)
+func (this *GDAGMessage_GetBlockDagInfoRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockDagInfoRequest)
 	if !ok {
 		return false
 	}
@@ -3318,8 +3316,8 @@ func (this *HoosatdMessage_GetBlockDagInfoRequest) EqualVT(thatIface isHoosatdMe
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockDagInfoResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockDagInfoResponse)
+func (this *GDAGMessage_GetBlockDagInfoResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockDagInfoResponse)
 	if !ok {
 		return false
 	}
@@ -3343,8 +3341,8 @@ func (this *HoosatdMessage_GetBlockDagInfoResponse) EqualVT(thatIface isHoosatdM
 	return true
 }
 
-func (this *HoosatdMessage_ResolveFinalityConflictRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_ResolveFinalityConflictRequest)
+func (this *GDAGMessage_ResolveFinalityConflictRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_ResolveFinalityConflictRequest)
 	if !ok {
 		return false
 	}
@@ -3368,8 +3366,8 @@ func (this *HoosatdMessage_ResolveFinalityConflictRequest) EqualVT(thatIface isH
 	return true
 }
 
-func (this *HoosatdMessage_ResolveFinalityConflictResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_ResolveFinalityConflictResponse)
+func (this *GDAGMessage_ResolveFinalityConflictResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_ResolveFinalityConflictResponse)
 	if !ok {
 		return false
 	}
@@ -3393,8 +3391,8 @@ func (this *HoosatdMessage_ResolveFinalityConflictResponse) EqualVT(thatIface is
 	return true
 }
 
-func (this *HoosatdMessage_NotifyFinalityConflictsRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyFinalityConflictsRequest)
+func (this *GDAGMessage_NotifyFinalityConflictsRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyFinalityConflictsRequest)
 	if !ok {
 		return false
 	}
@@ -3418,8 +3416,8 @@ func (this *HoosatdMessage_NotifyFinalityConflictsRequest) EqualVT(thatIface isH
 	return true
 }
 
-func (this *HoosatdMessage_NotifyFinalityConflictsResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyFinalityConflictsResponse)
+func (this *GDAGMessage_NotifyFinalityConflictsResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyFinalityConflictsResponse)
 	if !ok {
 		return false
 	}
@@ -3443,8 +3441,8 @@ func (this *HoosatdMessage_NotifyFinalityConflictsResponse) EqualVT(thatIface is
 	return true
 }
 
-func (this *HoosatdMessage_FinalityConflictNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_FinalityConflictNotification)
+func (this *GDAGMessage_FinalityConflictNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_FinalityConflictNotification)
 	if !ok {
 		return false
 	}
@@ -3468,8 +3466,8 @@ func (this *HoosatdMessage_FinalityConflictNotification) EqualVT(thatIface isHoo
 	return true
 }
 
-func (this *HoosatdMessage_FinalityConflictResolvedNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_FinalityConflictResolvedNotification)
+func (this *GDAGMessage_FinalityConflictResolvedNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_FinalityConflictResolvedNotification)
 	if !ok {
 		return false
 	}
@@ -3493,8 +3491,8 @@ func (this *HoosatdMessage_FinalityConflictResolvedNotification) EqualVT(thatIfa
 	return true
 }
 
-func (this *HoosatdMessage_GetMempoolEntriesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetMempoolEntriesRequest)
+func (this *GDAGMessage_GetMempoolEntriesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetMempoolEntriesRequest)
 	if !ok {
 		return false
 	}
@@ -3518,8 +3516,8 @@ func (this *HoosatdMessage_GetMempoolEntriesRequest) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_GetMempoolEntriesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetMempoolEntriesResponse)
+func (this *GDAGMessage_GetMempoolEntriesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetMempoolEntriesResponse)
 	if !ok {
 		return false
 	}
@@ -3543,8 +3541,8 @@ func (this *HoosatdMessage_GetMempoolEntriesResponse) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_ShutDownRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_ShutDownRequest)
+func (this *GDAGMessage_ShutDownRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_ShutDownRequest)
 	if !ok {
 		return false
 	}
@@ -3568,8 +3566,8 @@ func (this *HoosatdMessage_ShutDownRequest) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_ShutDownResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_ShutDownResponse)
+func (this *GDAGMessage_ShutDownResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_ShutDownResponse)
 	if !ok {
 		return false
 	}
@@ -3593,8 +3591,8 @@ func (this *HoosatdMessage_ShutDownResponse) EqualVT(thatIface isHoosatdMessage_
 	return true
 }
 
-func (this *HoosatdMessage_GetHeadersRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetHeadersRequest)
+func (this *GDAGMessage_GetHeadersRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetHeadersRequest)
 	if !ok {
 		return false
 	}
@@ -3618,8 +3616,8 @@ func (this *HoosatdMessage_GetHeadersRequest) EqualVT(thatIface isHoosatdMessage
 	return true
 }
 
-func (this *HoosatdMessage_GetHeadersResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetHeadersResponse)
+func (this *GDAGMessage_GetHeadersResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetHeadersResponse)
 	if !ok {
 		return false
 	}
@@ -3643,8 +3641,8 @@ func (this *HoosatdMessage_GetHeadersResponse) EqualVT(thatIface isHoosatdMessag
 	return true
 }
 
-func (this *HoosatdMessage_NotifyUtxosChangedRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyUtxosChangedRequest)
+func (this *GDAGMessage_NotifyUtxosChangedRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyUtxosChangedRequest)
 	if !ok {
 		return false
 	}
@@ -3668,8 +3666,8 @@ func (this *HoosatdMessage_NotifyUtxosChangedRequest) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_NotifyUtxosChangedResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyUtxosChangedResponse)
+func (this *GDAGMessage_NotifyUtxosChangedResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyUtxosChangedResponse)
 	if !ok {
 		return false
 	}
@@ -3693,8 +3691,8 @@ func (this *HoosatdMessage_NotifyUtxosChangedResponse) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_UtxosChangedNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_UtxosChangedNotification)
+func (this *GDAGMessage_UtxosChangedNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_UtxosChangedNotification)
 	if !ok {
 		return false
 	}
@@ -3718,8 +3716,8 @@ func (this *HoosatdMessage_UtxosChangedNotification) EqualVT(thatIface isHoosatd
 	return true
 }
 
-func (this *HoosatdMessage_GetUtxosByAddressesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetUtxosByAddressesRequest)
+func (this *GDAGMessage_GetUtxosByAddressesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetUtxosByAddressesRequest)
 	if !ok {
 		return false
 	}
@@ -3743,8 +3741,8 @@ func (this *HoosatdMessage_GetUtxosByAddressesRequest) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_GetUtxosByAddressesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetUtxosByAddressesResponse)
+func (this *GDAGMessage_GetUtxosByAddressesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetUtxosByAddressesResponse)
 	if !ok {
 		return false
 	}
@@ -3768,8 +3766,8 @@ func (this *HoosatdMessage_GetUtxosByAddressesResponse) EqualVT(thatIface isHoos
 	return true
 }
 
-func (this *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest)
+func (this *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest)
 	if !ok {
 		return false
 	}
@@ -3793,8 +3791,8 @@ func (this *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) EqualVT(tha
 	return true
 }
 
-func (this *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse)
+func (this *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse)
 	if !ok {
 		return false
 	}
@@ -3818,8 +3816,8 @@ func (this *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) EqualVT(th
 	return true
 }
 
-func (this *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)
+func (this *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest)
 	if !ok {
 		return false
 	}
@@ -3843,8 +3841,8 @@ func (this *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) E
 	return true
 }
 
-func (this *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)
+func (this *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse)
 	if !ok {
 		return false
 	}
@@ -3868,8 +3866,8 @@ func (this *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) 
 	return true
 }
 
-func (this *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification)
+func (this *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification)
 	if !ok {
 		return false
 	}
@@ -3893,8 +3891,8 @@ func (this *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) Eq
 	return true
 }
 
-func (this *HoosatdMessage_BanRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BanRequest)
+func (this *GDAGMessage_BanRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BanRequest)
 	if !ok {
 		return false
 	}
@@ -3918,8 +3916,8 @@ func (this *HoosatdMessage_BanRequest) EqualVT(thatIface isHoosatdMessage_Payloa
 	return true
 }
 
-func (this *HoosatdMessage_BanResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_BanResponse)
+func (this *GDAGMessage_BanResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_BanResponse)
 	if !ok {
 		return false
 	}
@@ -3943,8 +3941,8 @@ func (this *HoosatdMessage_BanResponse) EqualVT(thatIface isHoosatdMessage_Paylo
 	return true
 }
 
-func (this *HoosatdMessage_UnbanRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_UnbanRequest)
+func (this *GDAGMessage_UnbanRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_UnbanRequest)
 	if !ok {
 		return false
 	}
@@ -3968,8 +3966,8 @@ func (this *HoosatdMessage_UnbanRequest) EqualVT(thatIface isHoosatdMessage_Payl
 	return true
 }
 
-func (this *HoosatdMessage_UnbanResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_UnbanResponse)
+func (this *GDAGMessage_UnbanResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_UnbanResponse)
 	if !ok {
 		return false
 	}
@@ -3993,8 +3991,8 @@ func (this *HoosatdMessage_UnbanResponse) EqualVT(thatIface isHoosatdMessage_Pay
 	return true
 }
 
-func (this *HoosatdMessage_GetInfoRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetInfoRequest)
+func (this *GDAGMessage_GetInfoRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetInfoRequest)
 	if !ok {
 		return false
 	}
@@ -4018,8 +4016,8 @@ func (this *HoosatdMessage_GetInfoRequest) EqualVT(thatIface isHoosatdMessage_Pa
 	return true
 }
 
-func (this *HoosatdMessage_GetInfoResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetInfoResponse)
+func (this *GDAGMessage_GetInfoResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetInfoResponse)
 	if !ok {
 		return false
 	}
@@ -4043,8 +4041,8 @@ func (this *HoosatdMessage_GetInfoResponse) EqualVT(thatIface isHoosatdMessage_P
 	return true
 }
 
-func (this *HoosatdMessage_StopNotifyingUtxosChangedRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_StopNotifyingUtxosChangedRequest)
+func (this *GDAGMessage_StopNotifyingUtxosChangedRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_StopNotifyingUtxosChangedRequest)
 	if !ok {
 		return false
 	}
@@ -4068,8 +4066,8 @@ func (this *HoosatdMessage_StopNotifyingUtxosChangedRequest) EqualVT(thatIface i
 	return true
 }
 
-func (this *HoosatdMessage_StopNotifyingUtxosChangedResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_StopNotifyingUtxosChangedResponse)
+func (this *GDAGMessage_StopNotifyingUtxosChangedResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_StopNotifyingUtxosChangedResponse)
 	if !ok {
 		return false
 	}
@@ -4093,8 +4091,8 @@ func (this *HoosatdMessage_StopNotifyingUtxosChangedResponse) EqualVT(thatIface 
 	return true
 }
 
-func (this *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest)
+func (this *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest)
 	if !ok {
 		return false
 	}
@@ -4118,8 +4116,8 @@ func (this *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) EqualVT(tha
 	return true
 }
 
-func (this *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse)
+func (this *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse)
 	if !ok {
 		return false
 	}
@@ -4143,8 +4141,8 @@ func (this *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) EqualVT(th
 	return true
 }
 
-func (this *HoosatdMessage_PruningPointUTXOSetOverrideNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_PruningPointUTXOSetOverrideNotification)
+func (this *GDAGMessage_PruningPointUTXOSetOverrideNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_PruningPointUTXOSetOverrideNotification)
 	if !ok {
 		return false
 	}
@@ -4168,8 +4166,8 @@ func (this *HoosatdMessage_PruningPointUTXOSetOverrideNotification) EqualVT(that
 	return true
 }
 
-func (this *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)
+func (this *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest)
 	if !ok {
 		return false
 	}
@@ -4193,8 +4191,8 @@ func (this *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) Equa
 	return true
 }
 
-func (this *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)
+func (this *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse)
 	if !ok {
 		return false
 	}
@@ -4218,8 +4216,8 @@ func (this *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) Equ
 	return true
 }
 
-func (this *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_EstimateNetworkHashesPerSecondRequest)
+func (this *GDAGMessage_EstimateNetworkHashesPerSecondRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_EstimateNetworkHashesPerSecondRequest)
 	if !ok {
 		return false
 	}
@@ -4243,8 +4241,8 @@ func (this *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) EqualVT(thatIf
 	return true
 }
 
-func (this *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_EstimateNetworkHashesPerSecondResponse)
+func (this *GDAGMessage_EstimateNetworkHashesPerSecondResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_EstimateNetworkHashesPerSecondResponse)
 	if !ok {
 		return false
 	}
@@ -4268,8 +4266,8 @@ func (this *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) EqualVT(thatI
 	return true
 }
 
-func (this *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyVirtualDaaScoreChangedRequest)
+func (this *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyVirtualDaaScoreChangedRequest)
 	if !ok {
 		return false
 	}
@@ -4293,8 +4291,8 @@ func (this *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) EqualVT(thatIfac
 	return true
 }
 
-func (this *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyVirtualDaaScoreChangedResponse)
+func (this *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyVirtualDaaScoreChangedResponse)
 	if !ok {
 		return false
 	}
@@ -4318,8 +4316,8 @@ func (this *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) EqualVT(thatIfa
 	return true
 }
 
-func (this *HoosatdMessage_VirtualDaaScoreChangedNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_VirtualDaaScoreChangedNotification)
+func (this *GDAGMessage_VirtualDaaScoreChangedNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_VirtualDaaScoreChangedNotification)
 	if !ok {
 		return false
 	}
@@ -4343,8 +4341,8 @@ func (this *HoosatdMessage_VirtualDaaScoreChangedNotification) EqualVT(thatIface
 	return true
 }
 
-func (this *HoosatdMessage_GetBalanceByAddressRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBalanceByAddressRequest)
+func (this *GDAGMessage_GetBalanceByAddressRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBalanceByAddressRequest)
 	if !ok {
 		return false
 	}
@@ -4368,8 +4366,8 @@ func (this *HoosatdMessage_GetBalanceByAddressRequest) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_GetBalanceByAddressResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBalanceByAddressResponse)
+func (this *GDAGMessage_GetBalanceByAddressResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBalanceByAddressResponse)
 	if !ok {
 		return false
 	}
@@ -4393,8 +4391,8 @@ func (this *HoosatdMessage_GetBalanceByAddressResponse) EqualVT(thatIface isHoos
 	return true
 }
 
-func (this *HoosatdMessage_GetBalancesByAddressesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBalancesByAddressesRequest)
+func (this *GDAGMessage_GetBalancesByAddressesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBalancesByAddressesRequest)
 	if !ok {
 		return false
 	}
@@ -4418,8 +4416,8 @@ func (this *HoosatdMessage_GetBalancesByAddressesRequest) EqualVT(thatIface isHo
 	return true
 }
 
-func (this *HoosatdMessage_GetBalancesByAddressesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBalancesByAddressesResponse)
+func (this *GDAGMessage_GetBalancesByAddressesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBalancesByAddressesResponse)
 	if !ok {
 		return false
 	}
@@ -4443,8 +4441,8 @@ func (this *HoosatdMessage_GetBalancesByAddressesResponse) EqualVT(thatIface isH
 	return true
 }
 
-func (this *HoosatdMessage_NotifyNewBlockTemplateRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyNewBlockTemplateRequest)
+func (this *GDAGMessage_NotifyNewBlockTemplateRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyNewBlockTemplateRequest)
 	if !ok {
 		return false
 	}
@@ -4468,8 +4466,8 @@ func (this *HoosatdMessage_NotifyNewBlockTemplateRequest) EqualVT(thatIface isHo
 	return true
 }
 
-func (this *HoosatdMessage_NotifyNewBlockTemplateResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NotifyNewBlockTemplateResponse)
+func (this *GDAGMessage_NotifyNewBlockTemplateResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NotifyNewBlockTemplateResponse)
 	if !ok {
 		return false
 	}
@@ -4493,8 +4491,8 @@ func (this *HoosatdMessage_NotifyNewBlockTemplateResponse) EqualVT(thatIface isH
 	return true
 }
 
-func (this *HoosatdMessage_NewBlockTemplateNotification) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_NewBlockTemplateNotification)
+func (this *GDAGMessage_NewBlockTemplateNotification) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_NewBlockTemplateNotification)
 	if !ok {
 		return false
 	}
@@ -4518,8 +4516,8 @@ func (this *HoosatdMessage_NewBlockTemplateNotification) EqualVT(thatIface isHoo
 	return true
 }
 
-func (this *HoosatdMessage_GetMempoolEntriesByAddressesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetMempoolEntriesByAddressesRequest)
+func (this *GDAGMessage_GetMempoolEntriesByAddressesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetMempoolEntriesByAddressesRequest)
 	if !ok {
 		return false
 	}
@@ -4543,8 +4541,8 @@ func (this *HoosatdMessage_GetMempoolEntriesByAddressesRequest) EqualVT(thatIfac
 	return true
 }
 
-func (this *HoosatdMessage_GetMempoolEntriesByAddressesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetMempoolEntriesByAddressesResponse)
+func (this *GDAGMessage_GetMempoolEntriesByAddressesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetMempoolEntriesByAddressesResponse)
 	if !ok {
 		return false
 	}
@@ -4568,8 +4566,8 @@ func (this *HoosatdMessage_GetMempoolEntriesByAddressesResponse) EqualVT(thatIfa
 	return true
 }
 
-func (this *HoosatdMessage_GetCoinSupplyRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetCoinSupplyRequest)
+func (this *GDAGMessage_GetCoinSupplyRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetCoinSupplyRequest)
 	if !ok {
 		return false
 	}
@@ -4593,8 +4591,8 @@ func (this *HoosatdMessage_GetCoinSupplyRequest) EqualVT(thatIface isHoosatdMess
 	return true
 }
 
-func (this *HoosatdMessage_GetCoinSupplyResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetCoinSupplyResponse)
+func (this *GDAGMessage_GetCoinSupplyResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetCoinSupplyResponse)
 	if !ok {
 		return false
 	}
@@ -4618,8 +4616,8 @@ func (this *HoosatdMessage_GetCoinSupplyResponse) EqualVT(thatIface isHoosatdMes
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockByTransactionIdRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockByTransactionIdRequest)
+func (this *GDAGMessage_GetBlockByTransactionIdRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockByTransactionIdRequest)
 	if !ok {
 		return false
 	}
@@ -4643,8 +4641,8 @@ func (this *HoosatdMessage_GetBlockByTransactionIdRequest) EqualVT(thatIface isH
 	return true
 }
 
-func (this *HoosatdMessage_GetBlockByTransactionIdResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetBlockByTransactionIdResponse)
+func (this *GDAGMessage_GetBlockByTransactionIdResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetBlockByTransactionIdResponse)
 	if !ok {
 		return false
 	}
@@ -4668,8 +4666,8 @@ func (this *HoosatdMessage_GetBlockByTransactionIdResponse) EqualVT(thatIface is
 	return true
 }
 
-func (this *HoosatdMessage_GetUsableAddressesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetUsableAddressesRequest)
+func (this *GDAGMessage_GetUsableAddressesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetUsableAddressesRequest)
 	if !ok {
 		return false
 	}
@@ -4693,8 +4691,8 @@ func (this *HoosatdMessage_GetUsableAddressesRequest) EqualVT(thatIface isHoosat
 	return true
 }
 
-func (this *HoosatdMessage_GetUsableAddressesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetUsableAddressesResponse)
+func (this *GDAGMessage_GetUsableAddressesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetUsableAddressesResponse)
 	if !ok {
 		return false
 	}
@@ -4718,8 +4716,8 @@ func (this *HoosatdMessage_GetUsableAddressesResponse) EqualVT(thatIface isHoosa
 	return true
 }
 
-func (this *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetPaginatedUtxosByAddressesRequest)
+func (this *GDAGMessage_GetPaginatedUtxosByAddressesRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetPaginatedUtxosByAddressesRequest)
 	if !ok {
 		return false
 	}
@@ -4743,8 +4741,8 @@ func (this *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) EqualVT(thatIfac
 	return true
 }
 
-func (this *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetPaginatedUtxosByAddressesResponse)
+func (this *GDAGMessage_GetPaginatedUtxosByAddressesResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetPaginatedUtxosByAddressesResponse)
 	if !ok {
 		return false
 	}
@@ -4768,8 +4766,8 @@ func (this *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) EqualVT(thatIfa
 	return true
 }
 
-func (this *HoosatdMessage_GetTransactionStatusRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetTransactionStatusRequest)
+func (this *GDAGMessage_GetTransactionStatusRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetTransactionStatusRequest)
 	if !ok {
 		return false
 	}
@@ -4793,8 +4791,8 @@ func (this *HoosatdMessage_GetTransactionStatusRequest) EqualVT(thatIface isHoos
 	return true
 }
 
-func (this *HoosatdMessage_GetTransactionStatusResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetTransactionStatusResponse)
+func (this *GDAGMessage_GetTransactionStatusResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetTransactionStatusResponse)
 	if !ok {
 		return false
 	}
@@ -4818,8 +4816,8 @@ func (this *HoosatdMessage_GetTransactionStatusResponse) EqualVT(thatIface isHoo
 	return true
 }
 
-func (this *HoosatdMessage_SubmitTransactionReplacementRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_SubmitTransactionReplacementRequest)
+func (this *GDAGMessage_SubmitTransactionReplacementRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_SubmitTransactionReplacementRequest)
 	if !ok {
 		return false
 	}
@@ -4843,8 +4841,8 @@ func (this *HoosatdMessage_SubmitTransactionReplacementRequest) EqualVT(thatIfac
 	return true
 }
 
-func (this *HoosatdMessage_SubmitTransactionReplacementResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_SubmitTransactionReplacementResponse)
+func (this *GDAGMessage_SubmitTransactionReplacementResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_SubmitTransactionReplacementResponse)
 	if !ok {
 		return false
 	}
@@ -4868,8 +4866,8 @@ func (this *HoosatdMessage_SubmitTransactionReplacementResponse) EqualVT(thatIfa
 	return true
 }
 
-func (this *HoosatdMessage_GetFeeEstimateRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetFeeEstimateRequest)
+func (this *GDAGMessage_GetFeeEstimateRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetFeeEstimateRequest)
 	if !ok {
 		return false
 	}
@@ -4893,8 +4891,8 @@ func (this *HoosatdMessage_GetFeeEstimateRequest) EqualVT(thatIface isHoosatdMes
 	return true
 }
 
-func (this *HoosatdMessage_GetFeeEstimateResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetFeeEstimateResponse)
+func (this *GDAGMessage_GetFeeEstimateResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetFeeEstimateResponse)
 	if !ok {
 		return false
 	}
@@ -4918,8 +4916,8 @@ func (this *HoosatdMessage_GetFeeEstimateResponse) EqualVT(thatIface isHoosatdMe
 	return true
 }
 
-func (this *HoosatdMessage_GetWalletUtxosRequest) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetWalletUtxosRequest)
+func (this *GDAGMessage_GetWalletUtxosRequest) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetWalletUtxosRequest)
 	if !ok {
 		return false
 	}
@@ -4943,8 +4941,8 @@ func (this *HoosatdMessage_GetWalletUtxosRequest) EqualVT(thatIface isHoosatdMes
 	return true
 }
 
-func (this *HoosatdMessage_GetWalletUtxosResponse) EqualVT(thatIface isHoosatdMessage_Payload) bool {
-	that, ok := thatIface.(*HoosatdMessage_GetWalletUtxosResponse)
+func (this *GDAGMessage_GetWalletUtxosResponse) EqualVT(thatIface isGDAGMessage_Payload) bool {
+	that, ok := thatIface.(*GDAGMessage_GetWalletUtxosResponse)
 	if !ok {
 		return false
 	}
@@ -4998,8 +4996,8 @@ func (c *p2PClient) MessageStream(ctx context.Context, opts ...grpc.CallOption) 
 }
 
 type P2P_MessageStreamClient interface {
-	Send(*HoosatdMessage) error
-	Recv() (*HoosatdMessage, error)
+	Send(*GDAGMessage) error
+	Recv() (*GDAGMessage, error)
 	grpc.ClientStream
 }
 
@@ -5007,12 +5005,12 @@ type p2PMessageStreamClient struct {
 	grpc.ClientStream
 }
 
-func (x *p2PMessageStreamClient) Send(m *HoosatdMessage) error {
+func (x *p2PMessageStreamClient) Send(m *GDAGMessage) error {
 	return x.ClientStream.SendMsg(m)
 }
 
-func (x *p2PMessageStreamClient) Recv() (*HoosatdMessage, error) {
-	m := new(HoosatdMessage)
+func (x *p2PMessageStreamClient) Recv() (*GDAGMessage, error) {
+	m := new(GDAGMessage)
 	if err := x.ClientStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
@@ -5052,8 +5050,8 @@ func _P2P_MessageStream_Handler(srv interface{}, stream grpc.ServerStream) error
 }
 
 type P2P_MessageStreamServer interface {
-	Send(*HoosatdMessage) error
-	Recv() (*HoosatdMessage, error)
+	Send(*GDAGMessage) error
+	Recv() (*GDAGMessage, error)
 	grpc.ServerStream
 }
 
@@ -5061,12 +5059,12 @@ type p2PMessageStreamServer struct {
 	grpc.ServerStream
 }
 
-func (x *p2PMessageStreamServer) Send(m *HoosatdMessage) error {
+func (x *p2PMessageStreamServer) Send(m *GDAGMessage) error {
 	return x.ServerStream.SendMsg(m)
 }
 
-func (x *p2PMessageStreamServer) Recv() (*HoosatdMessage, error) {
-	m := new(HoosatdMessage)
+func (x *p2PMessageStreamServer) Recv() (*GDAGMessage, error) {
+	m := new(GDAGMessage)
 	if err := x.ServerStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
@@ -5116,8 +5114,8 @@ func (c *rPCClient) MessageStream(ctx context.Context, opts ...grpc.CallOption) 
 }
 
 type RPC_MessageStreamClient interface {
-	Send(*HoosatdMessage) error
-	Recv() (*HoosatdMessage, error)
+	Send(*GDAGMessage) error
+	Recv() (*GDAGMessage, error)
 	grpc.ClientStream
 }
 
@@ -5125,12 +5123,12 @@ type rPCMessageStreamClient struct {
 	grpc.ClientStream
 }
 
-func (x *rPCMessageStreamClient) Send(m *HoosatdMessage) error {
+func (x *rPCMessageStreamClient) Send(m *GDAGMessage) error {
 	return x.ClientStream.SendMsg(m)
 }
 
-func (x *rPCMessageStreamClient) Recv() (*HoosatdMessage, error) {
-	m := new(HoosatdMessage)
+func (x *rPCMessageStreamClient) Recv() (*GDAGMessage, error) {
+	m := new(GDAGMessage)
 	if err := x.ClientStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
@@ -5170,8 +5168,8 @@ func _RPC_MessageStream_Handler(srv interface{}, stream grpc.ServerStream) error
 }
 
 type RPC_MessageStreamServer interface {
-	Send(*HoosatdMessage) error
-	Recv() (*HoosatdMessage, error)
+	Send(*GDAGMessage) error
+	Recv() (*GDAGMessage, error)
 	grpc.ServerStream
 }
 
@@ -5179,12 +5177,12 @@ type rPCMessageStreamServer struct {
 	grpc.ServerStream
 }
 
-func (x *rPCMessageStreamServer) Send(m *HoosatdMessage) error {
+func (x *rPCMessageStreamServer) Send(m *GDAGMessage) error {
 	return x.ServerStream.SendMsg(m)
 }
 
-func (x *rPCMessageStreamServer) Recv() (*HoosatdMessage, error) {
-	m := new(HoosatdMessage)
+func (x *rPCMessageStreamServer) Recv() (*GDAGMessage, error) {
+	m := new(GDAGMessage)
 	if err := x.ServerStream.RecvMsg(m); err != nil {
 		return nil, err
 	}
@@ -5209,7 +5207,7 @@ var RPC_ServiceDesc = grpc.ServiceDesc{
 	Metadata: "messages.proto",
 }
 
-func (m *HoosatdMessage) MarshalVT() (dAtA []byte, err error) {
+func (m *GDAGMessage) MarshalVT() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -5222,12 +5220,12 @@ func (m *HoosatdMessage) MarshalVT() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *HoosatdMessage) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -5251,12 +5249,12 @@ func (m *HoosatdMessage) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	return len(dAtA) - i, nil
 }
 
-func (m *HoosatdMessage_Addresses) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Addresses) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Addresses) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Addresses) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Addresses != nil {
 		size, err := m.Addresses.MarshalToSizedBufferVT(dAtA[:i])
@@ -5270,12 +5268,12 @@ func (m *HoosatdMessage_Addresses) MarshalToSizedBufferVT(dAtA []byte) (int, err
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Block) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Block) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Block) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Block) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Block != nil {
 		size, err := m.Block.MarshalToSizedBufferVT(dAtA[:i])
@@ -5289,12 +5287,12 @@ func (m *HoosatdMessage_Block) MarshalToSizedBufferVT(dAtA []byte) (int, error) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Transaction) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Transaction) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Transaction) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Transaction) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Transaction != nil {
 		size, err := m.Transaction.MarshalToSizedBufferVT(dAtA[:i])
@@ -5308,12 +5306,12 @@ func (m *HoosatdMessage_Transaction) MarshalToSizedBufferVT(dAtA []byte) (int, e
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockLocator) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockLocator) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockLocator != nil {
 		size, err := m.BlockLocator.MarshalToSizedBufferVT(dAtA[:i])
@@ -5327,12 +5325,12 @@ func (m *HoosatdMessage_BlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestAddresses) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAddresses) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestAddresses) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAddresses) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestAddresses != nil {
 		size, err := m.RequestAddresses.MarshalToSizedBufferVT(dAtA[:i])
@@ -5346,12 +5344,12 @@ func (m *HoosatdMessage_RequestAddresses) MarshalToSizedBufferVT(dAtA []byte) (i
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestRelayBlocks) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestRelayBlocks) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestRelayBlocks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestRelayBlocks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestRelayBlocks != nil {
 		size, err := m.RequestRelayBlocks.MarshalToSizedBufferVT(dAtA[:i])
@@ -5365,12 +5363,12 @@ func (m *HoosatdMessage_RequestRelayBlocks) MarshalToSizedBufferVT(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestTransactions) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestTransactions) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestTransactions) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestTransactions) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestTransactions != nil {
 		size, err := m.RequestTransactions.MarshalToSizedBufferVT(dAtA[:i])
@@ -5384,12 +5382,12 @@ func (m *HoosatdMessage_RequestTransactions) MarshalToSizedBufferVT(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlock) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlock) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlock) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlock) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlock != nil {
 		size, err := m.IbdBlock.MarshalToSizedBufferVT(dAtA[:i])
@@ -5403,12 +5401,12 @@ func (m *HoosatdMessage_IbdBlock) MarshalToSizedBufferVT(dAtA []byte) (int, erro
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_InvRelayBlock) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvRelayBlock) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_InvRelayBlock) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvRelayBlock) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.InvRelayBlock != nil {
 		size, err := m.InvRelayBlock.MarshalToSizedBufferVT(dAtA[:i])
@@ -5422,12 +5420,12 @@ func (m *HoosatdMessage_InvRelayBlock) MarshalToSizedBufferVT(dAtA []byte) (int,
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_InvTransactions) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvTransactions) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_InvTransactions) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvTransactions) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.InvTransactions != nil {
 		size, err := m.InvTransactions.MarshalToSizedBufferVT(dAtA[:i])
@@ -5441,12 +5439,12 @@ func (m *HoosatdMessage_InvTransactions) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Ping) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ping) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Ping) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ping) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Ping != nil {
 		size, err := m.Ping.MarshalToSizedBufferVT(dAtA[:i])
@@ -5462,12 +5460,12 @@ func (m *HoosatdMessage_Ping) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Pong) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Pong) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Pong) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Pong) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Pong != nil {
 		size, err := m.Pong.MarshalToSizedBufferVT(dAtA[:i])
@@ -5483,12 +5481,12 @@ func (m *HoosatdMessage_Pong) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Verack) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Verack) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Verack) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Verack) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Verack != nil {
 		size, err := m.Verack.MarshalToSizedBufferVT(dAtA[:i])
@@ -5504,12 +5502,12 @@ func (m *HoosatdMessage_Verack) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Version) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Version) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Version) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Version) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Version != nil {
 		size, err := m.Version.MarshalToSizedBufferVT(dAtA[:i])
@@ -5525,12 +5523,12 @@ func (m *HoosatdMessage_Version) MarshalToSizedBufferVT(dAtA []byte) (int, error
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_TransactionNotFound) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TransactionNotFound) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_TransactionNotFound) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TransactionNotFound) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.TransactionNotFound != nil {
 		size, err := m.TransactionNotFound.MarshalToSizedBufferVT(dAtA[:i])
@@ -5546,12 +5544,12 @@ func (m *HoosatdMessage_TransactionNotFound) MarshalToSizedBufferVT(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Reject) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Reject) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Reject) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Reject) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Reject != nil {
 		size, err := m.Reject.MarshalToSizedBufferVT(dAtA[:i])
@@ -5567,12 +5565,12 @@ func (m *HoosatdMessage_Reject) MarshalToSizedBufferVT(dAtA []byte) (int, error)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPointUtxoSetChunk) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUtxoSetChunk) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPointUtxoSetChunk) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUtxoSetChunk) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPointUtxoSetChunk != nil {
 		size, err := m.PruningPointUtxoSetChunk.MarshalToSizedBufferVT(dAtA[:i])
@@ -5588,12 +5586,12 @@ func (m *HoosatdMessage_PruningPointUtxoSetChunk) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestIBDBlocks) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDBlocks) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestIBDBlocks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDBlocks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestIBDBlocks != nil {
 		size, err := m.RequestIBDBlocks.MarshalToSizedBufferVT(dAtA[:i])
@@ -5609,12 +5607,12 @@ func (m *HoosatdMessage_RequestIBDBlocks) MarshalToSizedBufferVT(dAtA []byte) (i
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UnexpectedPruningPoint) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnexpectedPruningPoint) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UnexpectedPruningPoint) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnexpectedPruningPoint) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UnexpectedPruningPoint != nil {
 		size, err := m.UnexpectedPruningPoint.MarshalToSizedBufferVT(dAtA[:i])
@@ -5630,12 +5628,12 @@ func (m *HoosatdMessage_UnexpectedPruningPoint) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlockLocator != nil {
 		size, err := m.IbdBlockLocator.MarshalToSizedBufferVT(dAtA[:i])
@@ -5651,12 +5649,12 @@ func (m *HoosatdMessage_IbdBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlockLocatorHighestHash) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHash) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlockLocatorHighestHash) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHash) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlockLocatorHighestHash != nil {
 		size, err := m.IbdBlockLocatorHighestHash.MarshalToSizedBufferVT(dAtA[:i])
@@ -5672,12 +5670,12 @@ func (m *HoosatdMessage_IbdBlockLocatorHighestHash) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointUtxoSetChunk) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointUtxoSetChunk) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestNextPruningPointUtxoSetChunk != nil {
 		size, err := m.RequestNextPruningPointUtxoSetChunk.MarshalToSizedBufferVT(dAtA[:i])
@@ -5693,12 +5691,12 @@ func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DonePruningPointUtxoSetChunks) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DonePruningPointUtxoSetChunks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.DonePruningPointUtxoSetChunks != nil {
 		size, err := m.DonePruningPointUtxoSetChunks.MarshalToSizedBufferVT(dAtA[:i])
@@ -5714,12 +5712,12 @@ func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) MarshalToSizedBufferVT(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHashNotFound) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHashNotFound) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlockLocatorHighestHashNotFound != nil {
 		size, err := m.IbdBlockLocatorHighestHashNotFound.MarshalToSizedBufferVT(dAtA[:i])
@@ -5735,12 +5733,12 @@ func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) MarshalToSizedBuffer
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockWithTrustedData) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedData) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockWithTrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockWithTrustedData != nil {
 		size, err := m.BlockWithTrustedData.MarshalToSizedBufferVT(dAtA[:i])
@@ -5756,12 +5754,12 @@ func (m *HoosatdMessage_BlockWithTrustedData) MarshalToSizedBufferVT(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_DoneBlocksWithTrustedData) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneBlocksWithTrustedData) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_DoneBlocksWithTrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneBlocksWithTrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.DoneBlocksWithTrustedData != nil {
 		size, err := m.DoneBlocksWithTrustedData.MarshalToSizedBufferVT(dAtA[:i])
@@ -5777,12 +5775,12 @@ func (m *HoosatdMessage_DoneBlocksWithTrustedData) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointAndItsAnticone) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointAndItsAnticone) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestPruningPointAndItsAnticone != nil {
 		size, err := m.RequestPruningPointAndItsAnticone.MarshalToSizedBufferVT(dAtA[:i])
@@ -5798,12 +5796,12 @@ func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) MarshalToSizedBufferV
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockHeaders) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockHeaders) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockHeaders != nil {
 		size, err := m.BlockHeaders.MarshalToSizedBufferVT(dAtA[:i])
@@ -5819,12 +5817,12 @@ func (m *HoosatdMessage_BlockHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestNextHeaders) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextHeaders) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestNextHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestNextHeaders != nil {
 		size, err := m.RequestNextHeaders.MarshalToSizedBufferVT(dAtA[:i])
@@ -5840,12 +5838,12 @@ func (m *HoosatdMessage_RequestNextHeaders) MarshalToSizedBufferVT(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_DoneHeaders) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneHeaders) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_DoneHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.DoneHeaders != nil {
 		size, err := m.DoneHeaders.MarshalToSizedBufferVT(dAtA[:i])
@@ -5861,12 +5859,12 @@ func (m *HoosatdMessage_DoneHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, e
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestPruningPointUTXOSet) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointUTXOSet) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestPruningPointUTXOSet) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointUTXOSet) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestPruningPointUTXOSet != nil {
 		size, err := m.RequestPruningPointUTXOSet.MarshalToSizedBufferVT(dAtA[:i])
@@ -5882,12 +5880,12 @@ func (m *HoosatdMessage_RequestPruningPointUTXOSet) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestHeaders) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestHeaders) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestHeaders) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestHeaders != nil {
 		size, err := m.RequestHeaders.MarshalToSizedBufferVT(dAtA[:i])
@@ -5903,12 +5901,12 @@ func (m *HoosatdMessage_RequestHeaders) MarshalToSizedBufferVT(dAtA []byte) (int
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestBlockLocator != nil {
 		size, err := m.RequestBlockLocator.MarshalToSizedBufferVT(dAtA[:i])
@@ -5924,12 +5922,12 @@ func (m *HoosatdMessage_RequestBlockLocator) MarshalToSizedBufferVT(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPoints) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPoints) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPoints) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPoints) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPoints != nil {
 		size, err := m.PruningPoints.MarshalToSizedBufferVT(dAtA[:i])
@@ -5945,12 +5943,12 @@ func (m *HoosatdMessage_PruningPoints) MarshalToSizedBufferVT(dAtA []byte) (int,
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestPruningPointProof) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointProof) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestPruningPointProof) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointProof) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestPruningPointProof != nil {
 		size, err := m.RequestPruningPointProof.MarshalToSizedBufferVT(dAtA[:i])
@@ -5966,12 +5964,12 @@ func (m *HoosatdMessage_RequestPruningPointProof) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPointProof) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointProof) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPointProof) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointProof) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPointProof != nil {
 		size, err := m.PruningPointProof.MarshalToSizedBufferVT(dAtA[:i])
@@ -5987,12 +5985,12 @@ func (m *HoosatdMessage_PruningPointProof) MarshalToSizedBufferVT(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Ready) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ready) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Ready) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ready) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Ready != nil {
 		size, err := m.Ready.MarshalToSizedBufferVT(dAtA[:i])
@@ -6008,12 +6006,12 @@ func (m *HoosatdMessage_Ready) MarshalToSizedBufferVT(dAtA []byte) (int, error) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockWithTrustedDataV4) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedDataV4) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockWithTrustedDataV4) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedDataV4) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockWithTrustedDataV4 != nil {
 		size, err := m.BlockWithTrustedDataV4.MarshalToSizedBufferVT(dAtA[:i])
@@ -6029,12 +6027,12 @@ func (m *HoosatdMessage_BlockWithTrustedDataV4) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_TrustedData) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TrustedData) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_TrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.TrustedData != nil {
 		size, err := m.TrustedData.MarshalToSizedBufferVT(dAtA[:i])
@@ -6050,12 +6048,12 @@ func (m *HoosatdMessage_TrustedData) MarshalToSizedBufferVT(dAtA []byte) (int, e
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestIBDChainBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDChainBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestIBDChainBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDChainBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestIBDChainBlockLocator != nil {
 		size, err := m.RequestIBDChainBlockLocator.MarshalToSizedBufferVT(dAtA[:i])
@@ -6071,12 +6069,12 @@ func (m *HoosatdMessage_RequestIBDChainBlockLocator) MarshalToSizedBufferVT(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdChainBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdChainBlockLocator) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdChainBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdChainBlockLocator) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdChainBlockLocator != nil {
 		size, err := m.IbdChainBlockLocator.MarshalToSizedBufferVT(dAtA[:i])
@@ -6092,12 +6090,12 @@ func (m *HoosatdMessage_IbdChainBlockLocator) MarshalToSizedBufferVT(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestAnticone) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAnticone) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestAnticone) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAnticone) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestAnticone != nil {
 		size, err := m.RequestAnticone.MarshalToSizedBufferVT(dAtA[:i])
@@ -6113,12 +6111,12 @@ func (m *HoosatdMessage_RequestAnticone) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestNextPruningPointAndItsAnticoneBlocks != nil {
 		size, err := m.RequestNextPruningPointAndItsAnticoneBlocks.MarshalToSizedBufferVT(dAtA[:i])
@@ -6134,12 +6132,12 @@ func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToSi
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCurrentNetworkRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCurrentNetworkRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCurrentNetworkRequest != nil {
 		size, err := m.GetCurrentNetworkRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6155,12 +6153,12 @@ func (m *HoosatdMessage_GetCurrentNetworkRequest) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCurrentNetworkResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCurrentNetworkResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCurrentNetworkResponse != nil {
 		size, err := m.GetCurrentNetworkResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6176,12 +6174,12 @@ func (m *HoosatdMessage_GetCurrentNetworkResponse) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitBlockRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitBlockRequest != nil {
 		size, err := m.SubmitBlockRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6197,12 +6195,12 @@ func (m *HoosatdMessage_SubmitBlockRequest) MarshalToSizedBufferVT(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitBlockResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitBlockResponse != nil {
 		size, err := m.SubmitBlockResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6218,12 +6216,12 @@ func (m *HoosatdMessage_SubmitBlockResponse) MarshalToSizedBufferVT(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockTemplateRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockTemplateRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockTemplateRequest != nil {
 		size, err := m.GetBlockTemplateRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6239,12 +6237,12 @@ func (m *HoosatdMessage_GetBlockTemplateRequest) MarshalToSizedBufferVT(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockTemplateResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockTemplateResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockTemplateResponse != nil {
 		size, err := m.GetBlockTemplateResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6260,12 +6258,12 @@ func (m *HoosatdMessage_GetBlockTemplateResponse) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyBlockAddedRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyBlockAddedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyBlockAddedRequest != nil {
 		size, err := m.NotifyBlockAddedRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6281,12 +6279,12 @@ func (m *HoosatdMessage_NotifyBlockAddedRequest) MarshalToSizedBufferVT(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyBlockAddedResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyBlockAddedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyBlockAddedResponse != nil {
 		size, err := m.NotifyBlockAddedResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6302,12 +6300,12 @@ func (m *HoosatdMessage_NotifyBlockAddedResponse) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockAddedNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockAddedNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockAddedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockAddedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockAddedNotification != nil {
 		size, err := m.BlockAddedNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -6323,12 +6321,12 @@ func (m *HoosatdMessage_BlockAddedNotification) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPeerAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPeerAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPeerAddressesRequest != nil {
 		size, err := m.GetPeerAddressesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6344,12 +6342,12 @@ func (m *HoosatdMessage_GetPeerAddressesRequest) MarshalToSizedBufferVT(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPeerAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPeerAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPeerAddressesResponse != nil {
 		size, err := m.GetPeerAddressesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6365,12 +6363,12 @@ func (m *HoosatdMessage_GetPeerAddressesResponse) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSelectedTipHashRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSelectedTipHashRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSelectedTipHashRequest != nil {
 		size, err := m.GetSelectedTipHashRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6386,12 +6384,12 @@ func (m *HoosatdMessage_GetSelectedTipHashRequest) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSelectedTipHashResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSelectedTipHashResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSelectedTipHashResponse != nil {
 		size, err := m.GetSelectedTipHashResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6407,12 +6405,12 @@ func (m *HoosatdMessage_GetSelectedTipHashResponse) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntryRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntryRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntryRequest != nil {
 		size, err := m.GetMempoolEntryRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6428,12 +6426,12 @@ func (m *HoosatdMessage_GetMempoolEntryRequest) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntryResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntryResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntryResponse != nil {
 		size, err := m.GetMempoolEntryResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6449,12 +6447,12 @@ func (m *HoosatdMessage_GetMempoolEntryResponse) MarshalToSizedBufferVT(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetConnectedPeerInfoRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetConnectedPeerInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetConnectedPeerInfoRequest != nil {
 		size, err := m.GetConnectedPeerInfoRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6470,12 +6468,12 @@ func (m *HoosatdMessage_GetConnectedPeerInfoRequest) MarshalToSizedBufferVT(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetConnectedPeerInfoResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetConnectedPeerInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetConnectedPeerInfoResponse != nil {
 		size, err := m.GetConnectedPeerInfoResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6491,12 +6489,12 @@ func (m *HoosatdMessage_GetConnectedPeerInfoResponse) MarshalToSizedBufferVT(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_AddPeerRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_AddPeerRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.AddPeerRequest != nil {
 		size, err := m.AddPeerRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6512,12 +6510,12 @@ func (m *HoosatdMessage_AddPeerRequest) MarshalToSizedBufferVT(dAtA []byte) (int
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_AddPeerResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_AddPeerResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.AddPeerResponse != nil {
 		size, err := m.AddPeerResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6533,12 +6531,12 @@ func (m *HoosatdMessage_AddPeerResponse) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionRequest != nil {
 		size, err := m.SubmitTransactionRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6554,12 +6552,12 @@ func (m *HoosatdMessage_SubmitTransactionRequest) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionResponse != nil {
 		size, err := m.SubmitTransactionResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6575,12 +6573,12 @@ func (m *HoosatdMessage_SubmitTransactionResponse) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentChainChangedRequest != nil {
 		size, err := m.NotifyVirtualSelectedParentChainChangedRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6596,12 +6594,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalT
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentChainChangedResponse != nil {
 		size, err := m.NotifyVirtualSelectedParentChainChangedResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6617,12 +6615,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) Marshal
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentChainChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentChainChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.VirtualSelectedParentChainChangedNotification != nil {
 		size, err := m.VirtualSelectedParentChainChangedNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -6638,12 +6636,12 @@ func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) MarshalTo
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockRequest != nil {
 		size, err := m.GetBlockRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6659,12 +6657,12 @@ func (m *HoosatdMessage_GetBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockResponse != nil {
 		size, err := m.GetBlockResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6680,12 +6678,12 @@ func (m *HoosatdMessage_GetBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (i
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSubnetworkRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSubnetworkRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSubnetworkRequest != nil {
 		size, err := m.GetSubnetworkRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6701,12 +6699,12 @@ func (m *HoosatdMessage_GetSubnetworkRequest) MarshalToSizedBufferVT(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSubnetworkResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSubnetworkResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSubnetworkResponse != nil {
 		size, err := m.GetSubnetworkResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6722,12 +6720,12 @@ func (m *HoosatdMessage_GetSubnetworkResponse) MarshalToSizedBufferVT(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentChainFromBlockRequest != nil {
 		size, err := m.GetVirtualSelectedParentChainFromBlockRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6743,12 +6741,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalTo
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentChainFromBlockResponse != nil {
 		size, err := m.GetVirtualSelectedParentChainFromBlockResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6764,12 +6762,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalT
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlocksRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlocksRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlocksRequest != nil {
 		size, err := m.GetBlocksRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6785,12 +6783,12 @@ func (m *HoosatdMessage_GetBlocksRequest) MarshalToSizedBufferVT(dAtA []byte) (i
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlocksResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlocksResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlocksResponse != nil {
 		size, err := m.GetBlocksResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6806,12 +6804,12 @@ func (m *HoosatdMessage_GetBlocksResponse) MarshalToSizedBufferVT(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockCountRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockCountRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockCountRequest != nil {
 		size, err := m.GetBlockCountRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6827,12 +6825,12 @@ func (m *HoosatdMessage_GetBlockCountRequest) MarshalToSizedBufferVT(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockCountResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockCountResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockCountResponse != nil {
 		size, err := m.GetBlockCountResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6848,12 +6846,12 @@ func (m *HoosatdMessage_GetBlockCountResponse) MarshalToSizedBufferVT(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockDagInfoRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockDagInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockDagInfoRequest != nil {
 		size, err := m.GetBlockDagInfoRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6869,12 +6867,12 @@ func (m *HoosatdMessage_GetBlockDagInfoRequest) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockDagInfoResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockDagInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockDagInfoResponse != nil {
 		size, err := m.GetBlockDagInfoResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6890,12 +6888,12 @@ func (m *HoosatdMessage_GetBlockDagInfoResponse) MarshalToSizedBufferVT(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ResolveFinalityConflictRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ResolveFinalityConflictRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ResolveFinalityConflictRequest != nil {
 		size, err := m.ResolveFinalityConflictRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6911,12 +6909,12 @@ func (m *HoosatdMessage_ResolveFinalityConflictRequest) MarshalToSizedBufferVT(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ResolveFinalityConflictResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ResolveFinalityConflictResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ResolveFinalityConflictResponse != nil {
 		size, err := m.ResolveFinalityConflictResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6932,12 +6930,12 @@ func (m *HoosatdMessage_ResolveFinalityConflictResponse) MarshalToSizedBufferVT(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyFinalityConflictsRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyFinalityConflictsRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyFinalityConflictsRequest != nil {
 		size, err := m.NotifyFinalityConflictsRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -6953,12 +6951,12 @@ func (m *HoosatdMessage_NotifyFinalityConflictsRequest) MarshalToSizedBufferVT(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyFinalityConflictsResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyFinalityConflictsResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyFinalityConflictsResponse != nil {
 		size, err := m.NotifyFinalityConflictsResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -6974,12 +6972,12 @@ func (m *HoosatdMessage_NotifyFinalityConflictsResponse) MarshalToSizedBufferVT(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_FinalityConflictNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_FinalityConflictNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.FinalityConflictNotification != nil {
 		size, err := m.FinalityConflictNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -6995,12 +6993,12 @@ func (m *HoosatdMessage_FinalityConflictNotification) MarshalToSizedBufferVT(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_FinalityConflictResolvedNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictResolvedNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_FinalityConflictResolvedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictResolvedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.FinalityConflictResolvedNotification != nil {
 		size, err := m.FinalityConflictResolvedNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -7016,12 +7014,12 @@ func (m *HoosatdMessage_FinalityConflictResolvedNotification) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesRequest != nil {
 		size, err := m.GetMempoolEntriesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7037,12 +7035,12 @@ func (m *HoosatdMessage_GetMempoolEntriesRequest) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesResponse != nil {
 		size, err := m.GetMempoolEntriesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7058,12 +7056,12 @@ func (m *HoosatdMessage_GetMempoolEntriesResponse) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ShutDownRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ShutDownRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ShutDownRequest != nil {
 		size, err := m.ShutDownRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7079,12 +7077,12 @@ func (m *HoosatdMessage_ShutDownRequest) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ShutDownResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ShutDownResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ShutDownResponse != nil {
 		size, err := m.ShutDownResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7100,12 +7098,12 @@ func (m *HoosatdMessage_ShutDownResponse) MarshalToSizedBufferVT(dAtA []byte) (i
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetHeadersRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetHeadersRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetHeadersRequest != nil {
 		size, err := m.GetHeadersRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7121,12 +7119,12 @@ func (m *HoosatdMessage_GetHeadersRequest) MarshalToSizedBufferVT(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetHeadersResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetHeadersResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetHeadersResponse != nil {
 		size, err := m.GetHeadersResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7142,12 +7140,12 @@ func (m *HoosatdMessage_GetHeadersResponse) MarshalToSizedBufferVT(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyUtxosChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyUtxosChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyUtxosChangedRequest != nil {
 		size, err := m.NotifyUtxosChangedRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7163,12 +7161,12 @@ func (m *HoosatdMessage_NotifyUtxosChangedRequest) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyUtxosChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyUtxosChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyUtxosChangedResponse != nil {
 		size, err := m.NotifyUtxosChangedResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7184,12 +7182,12 @@ func (m *HoosatdMessage_NotifyUtxosChangedResponse) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UtxosChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UtxosChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UtxosChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UtxosChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UtxosChangedNotification != nil {
 		size, err := m.UtxosChangedNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -7205,12 +7203,12 @@ func (m *HoosatdMessage_UtxosChangedNotification) MarshalToSizedBufferVT(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUtxosByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUtxosByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUtxosByAddressesRequest != nil {
 		size, err := m.GetUtxosByAddressesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7226,12 +7224,12 @@ func (m *HoosatdMessage_GetUtxosByAddressesRequest) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUtxosByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUtxosByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUtxosByAddressesResponse != nil {
 		size, err := m.GetUtxosByAddressesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7247,12 +7245,12 @@ func (m *HoosatdMessage_GetUtxosByAddressesResponse) MarshalToSizedBufferVT(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentBlueScoreRequest != nil {
 		size, err := m.GetVirtualSelectedParentBlueScoreRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7268,12 +7266,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToSized
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentBlueScoreResponse != nil {
 		size, err := m.GetVirtualSelectedParentBlueScoreResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7289,12 +7287,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToSize
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentBlueScoreChangedRequest != nil {
 		size, err := m.NotifyVirtualSelectedParentBlueScoreChangedRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7310,12 +7308,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) Mars
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentBlueScoreChangedResponse != nil {
 		size, err := m.NotifyVirtualSelectedParentBlueScoreChangedResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7331,12 +7329,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) Mar
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.VirtualSelectedParentBlueScoreChangedNotification != nil {
 		size, err := m.VirtualSelectedParentBlueScoreChangedNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -7352,12 +7350,12 @@ func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) Marsh
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BanRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BanRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BanRequest != nil {
 		size, err := m.BanRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7373,12 +7371,12 @@ func (m *HoosatdMessage_BanRequest) MarshalToSizedBufferVT(dAtA []byte) (int, er
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BanResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BanResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BanResponse != nil {
 		size, err := m.BanResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7394,12 +7392,12 @@ func (m *HoosatdMessage_BanResponse) MarshalToSizedBufferVT(dAtA []byte) (int, e
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UnbanRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UnbanRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UnbanRequest != nil {
 		size, err := m.UnbanRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7415,12 +7413,12 @@ func (m *HoosatdMessage_UnbanRequest) MarshalToSizedBufferVT(dAtA []byte) (int, 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UnbanResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UnbanResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UnbanResponse != nil {
 		size, err := m.UnbanResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7436,12 +7434,12 @@ func (m *HoosatdMessage_UnbanResponse) MarshalToSizedBufferVT(dAtA []byte) (int,
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetInfoRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetInfoRequest != nil {
 		size, err := m.GetInfoRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7457,12 +7455,12 @@ func (m *HoosatdMessage_GetInfoRequest) MarshalToSizedBufferVT(dAtA []byte) (int
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetInfoResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetInfoResponse != nil {
 		size, err := m.GetInfoResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7478,12 +7476,12 @@ func (m *HoosatdMessage_GetInfoResponse) MarshalToSizedBufferVT(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingUtxosChangedRequest != nil {
 		size, err := m.StopNotifyingUtxosChangedRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7499,12 +7497,12 @@ func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) MarshalToSizedBufferVT
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingUtxosChangedResponse != nil {
 		size, err := m.StopNotifyingUtxosChangedResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7520,12 +7518,12 @@ func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) MarshalToSizedBufferV
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyPruningPointUTXOSetOverrideRequest != nil {
 		size, err := m.NotifyPruningPointUTXOSetOverrideRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7541,12 +7539,12 @@ func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToSized
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyPruningPointUTXOSetOverrideResponse != nil {
 		size, err := m.NotifyPruningPointUTXOSetOverrideResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7562,12 +7560,12 @@ func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToSize
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUTXOSetOverrideNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUTXOSetOverrideNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPointUTXOSetOverrideNotification != nil {
 		size, err := m.PruningPointUTXOSetOverrideNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -7583,12 +7581,12 @@ func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) MarshalToSizedB
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingPruningPointUTXOSetOverrideRequest != nil {
 		size, err := m.StopNotifyingPruningPointUTXOSetOverrideRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7604,12 +7602,12 @@ func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) Marshal
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingPruningPointUTXOSetOverrideResponse != nil {
 		size, err := m.StopNotifyingPruningPointUTXOSetOverrideResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7625,12 +7623,12 @@ func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) Marsha
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.EstimateNetworkHashesPerSecondRequest != nil {
 		size, err := m.EstimateNetworkHashesPerSecondRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7646,12 +7644,12 @@ func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) MarshalToSizedBuf
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.EstimateNetworkHashesPerSecondResponse != nil {
 		size, err := m.EstimateNetworkHashesPerSecondResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7667,12 +7665,12 @@ func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) MarshalToSizedBu
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualDaaScoreChangedRequest != nil {
 		size, err := m.NotifyVirtualDaaScoreChangedRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7688,12 +7686,12 @@ func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualDaaScoreChangedResponse != nil {
 		size, err := m.NotifyVirtualDaaScoreChangedResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7709,12 +7707,12 @@ func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualDaaScoreChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualDaaScoreChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.VirtualDaaScoreChangedNotification != nil {
 		size, err := m.VirtualDaaScoreChangedNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -7730,12 +7728,12 @@ func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) MarshalToSizedBuffer
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalanceByAddressRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalanceByAddressRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalanceByAddressRequest != nil {
 		size, err := m.GetBalanceByAddressRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7751,12 +7749,12 @@ func (m *HoosatdMessage_GetBalanceByAddressRequest) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalanceByAddressResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalanceByAddressResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalanceByAddressResponse != nil {
 		size, err := m.GetBalanceByAddressResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7772,12 +7770,12 @@ func (m *HoosatdMessage_GetBalanceByAddressResponse) MarshalToSizedBufferVT(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalancesByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalancesByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalancesByAddressesRequest != nil {
 		size, err := m.GetBalancesByAddressesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7793,12 +7791,12 @@ func (m *HoosatdMessage_GetBalancesByAddressesRequest) MarshalToSizedBufferVT(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalancesByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalancesByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalancesByAddressesResponse != nil {
 		size, err := m.GetBalancesByAddressesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7814,12 +7812,12 @@ func (m *HoosatdMessage_GetBalancesByAddressesResponse) MarshalToSizedBufferVT(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyNewBlockTemplateRequest != nil {
 		size, err := m.NotifyNewBlockTemplateRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7835,12 +7833,12 @@ func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) MarshalToSizedBufferVT(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyNewBlockTemplateResponse != nil {
 		size, err := m.NotifyNewBlockTemplateResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7856,12 +7854,12 @@ func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) MarshalToSizedBufferVT(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NewBlockTemplateNotification) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NewBlockTemplateNotification) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NewBlockTemplateNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NewBlockTemplateNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NewBlockTemplateNotification != nil {
 		size, err := m.NewBlockTemplateNotification.MarshalToSizedBufferVT(dAtA[:i])
@@ -7877,12 +7875,12 @@ func (m *HoosatdMessage_NewBlockTemplateNotification) MarshalToSizedBufferVT(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesByAddressesRequest != nil {
 		size, err := m.GetMempoolEntriesByAddressesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7898,12 +7896,12 @@ func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesByAddressesResponse != nil {
 		size, err := m.GetMempoolEntriesByAddressesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7919,12 +7917,12 @@ func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCoinSupplyRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCoinSupplyRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCoinSupplyRequest != nil {
 		size, err := m.GetCoinSupplyRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7940,12 +7938,12 @@ func (m *HoosatdMessage_GetCoinSupplyRequest) MarshalToSizedBufferVT(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCoinSupplyResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCoinSupplyResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCoinSupplyResponse != nil {
 		size, err := m.GetCoinSupplyResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -7961,12 +7959,12 @@ func (m *HoosatdMessage_GetCoinSupplyResponse) MarshalToSizedBufferVT(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockByTransactionIdRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockByTransactionIdRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockByTransactionIdRequest != nil {
 		size, err := m.GetBlockByTransactionIdRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -7982,12 +7980,12 @@ func (m *HoosatdMessage_GetBlockByTransactionIdRequest) MarshalToSizedBufferVT(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockByTransactionIdResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockByTransactionIdResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockByTransactionIdResponse != nil {
 		size, err := m.GetBlockByTransactionIdResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8003,12 +8001,12 @@ func (m *HoosatdMessage_GetBlockByTransactionIdResponse) MarshalToSizedBufferVT(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUsableAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUsableAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUsableAddressesRequest != nil {
 		size, err := m.GetUsableAddressesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -8024,12 +8022,12 @@ func (m *HoosatdMessage_GetUsableAddressesRequest) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUsableAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUsableAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUsableAddressesResponse != nil {
 		size, err := m.GetUsableAddressesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8045,12 +8043,12 @@ func (m *HoosatdMessage_GetUsableAddressesResponse) MarshalToSizedBufferVT(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPaginatedUtxosByAddressesRequest != nil {
 		size, err := m.GetPaginatedUtxosByAddressesRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -8066,12 +8064,12 @@ func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPaginatedUtxosByAddressesResponse != nil {
 		size, err := m.GetPaginatedUtxosByAddressesResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8087,12 +8085,12 @@ func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetTransactionStatusRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetTransactionStatusRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetTransactionStatusRequest != nil {
 		size, err := m.GetTransactionStatusRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -8108,12 +8106,12 @@ func (m *HoosatdMessage_GetTransactionStatusRequest) MarshalToSizedBufferVT(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetTransactionStatusResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetTransactionStatusResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetTransactionStatusResponse != nil {
 		size, err := m.GetTransactionStatusResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8129,12 +8127,12 @@ func (m *HoosatdMessage_GetTransactionStatusResponse) MarshalToSizedBufferVT(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionReplacementRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionReplacementRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionReplacementRequest != nil {
 		size, err := m.SubmitTransactionReplacementRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -8150,12 +8148,12 @@ func (m *HoosatdMessage_SubmitTransactionReplacementRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionReplacementResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionReplacementResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionReplacementResponse != nil {
 		size, err := m.SubmitTransactionReplacementResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8171,12 +8169,12 @@ func (m *HoosatdMessage_SubmitTransactionReplacementResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetFeeEstimateRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetFeeEstimateRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetFeeEstimateRequest != nil {
 		size, err := m.GetFeeEstimateRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -8192,12 +8190,12 @@ func (m *HoosatdMessage_GetFeeEstimateRequest) MarshalToSizedBufferVT(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetFeeEstimateResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetFeeEstimateResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetFeeEstimateResponse != nil {
 		size, err := m.GetFeeEstimateResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8213,12 +8211,12 @@ func (m *HoosatdMessage_GetFeeEstimateResponse) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetWalletUtxosRequest) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosRequest) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetWalletUtxosRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetWalletUtxosRequest != nil {
 		size, err := m.GetWalletUtxosRequest.MarshalToSizedBufferVT(dAtA[:i])
@@ -8234,12 +8232,12 @@ func (m *HoosatdMessage_GetWalletUtxosRequest) MarshalToSizedBufferVT(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetWalletUtxosResponse) MarshalToVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosResponse) MarshalToVT(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVT(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetWalletUtxosResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetWalletUtxosResponse != nil {
 		size, err := m.GetWalletUtxosResponse.MarshalToSizedBufferVT(dAtA[:i])
@@ -8255,7 +8253,7 @@ func (m *HoosatdMessage_GetWalletUtxosResponse) MarshalToSizedBufferVT(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage) MarshalVTStrict() (dAtA []byte, err error) {
+func (m *GDAGMessage) MarshalVTStrict() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
 	}
@@ -8268,12 +8266,12 @@ func (m *HoosatdMessage) MarshalVTStrict() (dAtA []byte, err error) {
 	return dAtA[:n], nil
 }
 
-func (m *HoosatdMessage) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	if m == nil {
 		return 0, nil
 	}
@@ -8285,1008 +8283,1008 @@ func (m *HoosatdMessage) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) 
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetWalletUtxosResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetWalletUtxosResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetWalletUtxosRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetWalletUtxosRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetFeeEstimateResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetFeeEstimateResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetFeeEstimateRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetFeeEstimateRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_SubmitTransactionReplacementResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_SubmitTransactionReplacementResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_SubmitTransactionReplacementRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_SubmitTransactionReplacementRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetTransactionStatusResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetTransactionStatusResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetTransactionStatusRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetTransactionStatusRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetPaginatedUtxosByAddressesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetPaginatedUtxosByAddressesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetUsableAddressesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetUsableAddressesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetUsableAddressesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetUsableAddressesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockByTransactionIdResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockByTransactionIdResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockByTransactionIdRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockByTransactionIdRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetCoinSupplyResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetCoinSupplyResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetCoinSupplyRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetCoinSupplyRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesByAddressesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesByAddressesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NewBlockTemplateNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NewBlockTemplateNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyNewBlockTemplateResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyNewBlockTemplateResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyNewBlockTemplateRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyNewBlockTemplateRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBalancesByAddressesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBalancesByAddressesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBalancesByAddressesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBalancesByAddressesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBalanceByAddressResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBalanceByAddressResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBalanceByAddressRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBalanceByAddressRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_VirtualDaaScoreChangedNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_VirtualDaaScoreChangedNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyVirtualDaaScoreChangedResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyVirtualDaaScoreChangedRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_EstimateNetworkHashesPerSecondResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_EstimateNetworkHashesPerSecondRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_PruningPointUTXOSetOverrideNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_PruningPointUTXOSetOverrideNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_StopNotifyingUtxosChangedResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_StopNotifyingUtxosChangedResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_StopNotifyingUtxosChangedRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_StopNotifyingUtxosChangedRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetInfoResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetInfoResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetInfoRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetInfoRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_UnbanResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_UnbanResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_UnbanRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_UnbanRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BanResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BanResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BanRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BanRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetUtxosByAddressesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetUtxosByAddressesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetUtxosByAddressesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetUtxosByAddressesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_UtxosChangedNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_UtxosChangedNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyUtxosChangedResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyUtxosChangedResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyUtxosChangedRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyUtxosChangedRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetHeadersResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetHeadersResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetHeadersRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetHeadersRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_ShutDownResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_ShutDownResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_ShutDownRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_ShutDownRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_FinalityConflictResolvedNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_FinalityConflictResolvedNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_FinalityConflictNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_FinalityConflictNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyFinalityConflictsResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyFinalityConflictsResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyFinalityConflictsRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyFinalityConflictsRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_ResolveFinalityConflictResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_ResolveFinalityConflictResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_ResolveFinalityConflictRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_ResolveFinalityConflictRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockDagInfoResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockDagInfoResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockDagInfoRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockDagInfoRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockCountResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockCountResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockCountRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockCountRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlocksResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlocksResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlocksRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlocksRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetSubnetworkResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetSubnetworkResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetSubnetworkRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetSubnetworkRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_VirtualSelectedParentChainChangedNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_VirtualSelectedParentChainChangedNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_SubmitTransactionResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_SubmitTransactionResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_SubmitTransactionRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_SubmitTransactionRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_AddPeerResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_AddPeerResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_AddPeerRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_AddPeerRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetConnectedPeerInfoResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetConnectedPeerInfoResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetConnectedPeerInfoRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetConnectedPeerInfoRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetMempoolEntryResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetMempoolEntryResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetMempoolEntryRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetMempoolEntryRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetSelectedTipHashResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetSelectedTipHashResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetSelectedTipHashRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetSelectedTipHashRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetPeerAddressesResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetPeerAddressesResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetPeerAddressesRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetPeerAddressesRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BlockAddedNotification); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BlockAddedNotification); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyBlockAddedResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyBlockAddedResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_NotifyBlockAddedRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_NotifyBlockAddedRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockTemplateResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockTemplateResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetBlockTemplateRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetBlockTemplateRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_SubmitBlockResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_SubmitBlockResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_SubmitBlockRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_SubmitBlockRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetCurrentNetworkResponse); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetCurrentNetworkResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_GetCurrentNetworkRequest); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_GetCurrentNetworkRequest); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestAnticone); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestAnticone); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_IbdChainBlockLocator); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_IbdChainBlockLocator); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestIBDChainBlockLocator); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestIBDChainBlockLocator); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_TrustedData); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_TrustedData); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BlockWithTrustedDataV4); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BlockWithTrustedDataV4); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Ready); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Ready); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_PruningPointProof); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_PruningPointProof); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestPruningPointProof); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestPruningPointProof); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_PruningPoints); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_PruningPoints); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestBlockLocator); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestBlockLocator); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestHeaders); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestHeaders); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestPruningPointUTXOSet); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestPruningPointUTXOSet); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_DoneHeaders); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_DoneHeaders); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestNextHeaders); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestNextHeaders); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BlockHeaders); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BlockHeaders); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestPruningPointAndItsAnticone); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestPruningPointAndItsAnticone); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_DoneBlocksWithTrustedData); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_DoneBlocksWithTrustedData); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BlockWithTrustedData); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BlockWithTrustedData); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_IbdBlockLocatorHighestHashNotFound); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_IbdBlockLocatorHighestHashNotFound); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_DonePruningPointUtxoSetChunks); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_DonePruningPointUtxoSetChunks); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestNextPruningPointUtxoSetChunk); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestNextPruningPointUtxoSetChunk); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_IbdBlockLocatorHighestHash); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_IbdBlockLocatorHighestHash); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_IbdBlockLocator); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_IbdBlockLocator); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_UnexpectedPruningPoint); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_UnexpectedPruningPoint); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestIBDBlocks); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestIBDBlocks); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_PruningPointUtxoSetChunk); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_PruningPointUtxoSetChunk); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Reject); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Reject); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_TransactionNotFound); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_TransactionNotFound); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Version); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Version); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Verack); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Verack); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Pong); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Pong); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Ping); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Ping); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_InvTransactions); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_InvTransactions); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_InvRelayBlock); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_InvRelayBlock); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_IbdBlock); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_IbdBlock); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestTransactions); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestTransactions); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestRelayBlocks); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestRelayBlocks); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_RequestAddresses); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_RequestAddresses); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_BlockLocator); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_BlockLocator); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Transaction); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Transaction); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Block); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Block); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
 		}
 		i -= size
 	}
-	if msg, ok := m.Payload.(*HoosatdMessage_Addresses); ok {
+	if msg, ok := m.Payload.(*GDAGMessage_Addresses); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
 		if err != nil {
 			return 0, err
@@ -9296,12 +9294,12 @@ func (m *HoosatdMessage) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) 
 	return len(dAtA) - i, nil
 }
 
-func (m *HoosatdMessage_Addresses) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Addresses) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Addresses) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Addresses) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Addresses != nil {
 		size, err := m.Addresses.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9315,12 +9313,12 @@ func (m *HoosatdMessage_Addresses) MarshalToSizedBufferVTStrict(dAtA []byte) (in
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Block) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Block) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Block) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Block) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Block != nil {
 		size, err := m.Block.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9334,12 +9332,12 @@ func (m *HoosatdMessage_Block) MarshalToSizedBufferVTStrict(dAtA []byte) (int, e
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Transaction) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Transaction) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Transaction) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Transaction) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Transaction != nil {
 		size, err := m.Transaction.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9353,12 +9351,12 @@ func (m *HoosatdMessage_Transaction) MarshalToSizedBufferVTStrict(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockLocator != nil {
 		size, err := m.BlockLocator.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9372,12 +9370,12 @@ func (m *HoosatdMessage_BlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestAddresses) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAddresses) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestAddresses) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAddresses) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestAddresses != nil {
 		size, err := m.RequestAddresses.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9391,12 +9389,12 @@ func (m *HoosatdMessage_RequestAddresses) MarshalToSizedBufferVTStrict(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestRelayBlocks) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestRelayBlocks) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestRelayBlocks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestRelayBlocks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestRelayBlocks != nil {
 		size, err := m.RequestRelayBlocks.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9410,12 +9408,12 @@ func (m *HoosatdMessage_RequestRelayBlocks) MarshalToSizedBufferVTStrict(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestTransactions) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestTransactions) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestTransactions) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestTransactions) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestTransactions != nil {
 		size, err := m.RequestTransactions.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9429,12 +9427,12 @@ func (m *HoosatdMessage_RequestTransactions) MarshalToSizedBufferVTStrict(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlock) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlock) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlock) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlock) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlock != nil {
 		size, err := m.IbdBlock.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9448,12 +9446,12 @@ func (m *HoosatdMessage_IbdBlock) MarshalToSizedBufferVTStrict(dAtA []byte) (int
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_InvRelayBlock) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvRelayBlock) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_InvRelayBlock) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvRelayBlock) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.InvRelayBlock != nil {
 		size, err := m.InvRelayBlock.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9467,12 +9465,12 @@ func (m *HoosatdMessage_InvRelayBlock) MarshalToSizedBufferVTStrict(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_InvTransactions) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvTransactions) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_InvTransactions) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_InvTransactions) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.InvTransactions != nil {
 		size, err := m.InvTransactions.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9486,12 +9484,12 @@ func (m *HoosatdMessage_InvTransactions) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Ping) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ping) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Ping) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ping) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Ping != nil {
 		size, err := m.Ping.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9507,12 +9505,12 @@ func (m *HoosatdMessage_Ping) MarshalToSizedBufferVTStrict(dAtA []byte) (int, er
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Pong) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Pong) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Pong) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Pong) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Pong != nil {
 		size, err := m.Pong.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9528,12 +9526,12 @@ func (m *HoosatdMessage_Pong) MarshalToSizedBufferVTStrict(dAtA []byte) (int, er
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Verack) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Verack) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Verack) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Verack) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Verack != nil {
 		size, err := m.Verack.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9549,12 +9547,12 @@ func (m *HoosatdMessage_Verack) MarshalToSizedBufferVTStrict(dAtA []byte) (int, 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Version) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Version) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Version) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Version) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Version != nil {
 		size, err := m.Version.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9570,12 +9568,12 @@ func (m *HoosatdMessage_Version) MarshalToSizedBufferVTStrict(dAtA []byte) (int,
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_TransactionNotFound) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TransactionNotFound) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_TransactionNotFound) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TransactionNotFound) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.TransactionNotFound != nil {
 		size, err := m.TransactionNotFound.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9591,12 +9589,12 @@ func (m *HoosatdMessage_TransactionNotFound) MarshalToSizedBufferVTStrict(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Reject) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Reject) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Reject) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Reject) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Reject != nil {
 		size, err := m.Reject.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9612,12 +9610,12 @@ func (m *HoosatdMessage_Reject) MarshalToSizedBufferVTStrict(dAtA []byte) (int, 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPointUtxoSetChunk) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUtxoSetChunk) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPointUtxoSetChunk) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUtxoSetChunk) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPointUtxoSetChunk != nil {
 		size, err := m.PruningPointUtxoSetChunk.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9633,12 +9631,12 @@ func (m *HoosatdMessage_PruningPointUtxoSetChunk) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestIBDBlocks) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDBlocks) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestIBDBlocks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDBlocks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestIBDBlocks != nil {
 		size, err := m.RequestIBDBlocks.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9654,12 +9652,12 @@ func (m *HoosatdMessage_RequestIBDBlocks) MarshalToSizedBufferVTStrict(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UnexpectedPruningPoint) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnexpectedPruningPoint) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UnexpectedPruningPoint) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnexpectedPruningPoint) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UnexpectedPruningPoint != nil {
 		size, err := m.UnexpectedPruningPoint.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9675,12 +9673,12 @@ func (m *HoosatdMessage_UnexpectedPruningPoint) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlockLocator != nil {
 		size, err := m.IbdBlockLocator.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9696,12 +9694,12 @@ func (m *HoosatdMessage_IbdBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlockLocatorHighestHash) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHash) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlockLocatorHighestHash) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHash) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlockLocatorHighestHash != nil {
 		size, err := m.IbdBlockLocatorHighestHash.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9717,12 +9715,12 @@ func (m *HoosatdMessage_IbdBlockLocatorHighestHash) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointUtxoSetChunk) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointUtxoSetChunk) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestNextPruningPointUtxoSetChunk != nil {
 		size, err := m.RequestNextPruningPointUtxoSetChunk.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9738,12 +9736,12 @@ func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DonePruningPointUtxoSetChunks) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DonePruningPointUtxoSetChunks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.DonePruningPointUtxoSetChunks != nil {
 		size, err := m.DonePruningPointUtxoSetChunks.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9759,12 +9757,12 @@ func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) MarshalToSizedBufferVTStr
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHashNotFound) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHashNotFound) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdBlockLocatorHighestHashNotFound != nil {
 		size, err := m.IbdBlockLocatorHighestHashNotFound.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9780,12 +9778,12 @@ func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) MarshalToSizedBuffer
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockWithTrustedData) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedData) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockWithTrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockWithTrustedData != nil {
 		size, err := m.BlockWithTrustedData.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9801,12 +9799,12 @@ func (m *HoosatdMessage_BlockWithTrustedData) MarshalToSizedBufferVTStrict(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_DoneBlocksWithTrustedData) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneBlocksWithTrustedData) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_DoneBlocksWithTrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneBlocksWithTrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.DoneBlocksWithTrustedData != nil {
 		size, err := m.DoneBlocksWithTrustedData.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9822,12 +9820,12 @@ func (m *HoosatdMessage_DoneBlocksWithTrustedData) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointAndItsAnticone) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointAndItsAnticone) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestPruningPointAndItsAnticone != nil {
 		size, err := m.RequestPruningPointAndItsAnticone.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9843,12 +9841,12 @@ func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) MarshalToSizedBufferV
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockHeaders != nil {
 		size, err := m.BlockHeaders.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9864,12 +9862,12 @@ func (m *HoosatdMessage_BlockHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestNextHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestNextHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestNextHeaders != nil {
 		size, err := m.RequestNextHeaders.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9885,12 +9883,12 @@ func (m *HoosatdMessage_RequestNextHeaders) MarshalToSizedBufferVTStrict(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_DoneHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_DoneHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_DoneHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.DoneHeaders != nil {
 		size, err := m.DoneHeaders.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9906,12 +9904,12 @@ func (m *HoosatdMessage_DoneHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestPruningPointUTXOSet) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointUTXOSet) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestPruningPointUTXOSet) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointUTXOSet) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestPruningPointUTXOSet != nil {
 		size, err := m.RequestPruningPointUTXOSet.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9927,12 +9925,12 @@ func (m *HoosatdMessage_RequestPruningPointUTXOSet) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestHeaders) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestHeaders) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestHeaders != nil {
 		size, err := m.RequestHeaders.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9948,12 +9946,12 @@ func (m *HoosatdMessage_RequestHeaders) MarshalToSizedBufferVTStrict(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestBlockLocator != nil {
 		size, err := m.RequestBlockLocator.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9969,12 +9967,12 @@ func (m *HoosatdMessage_RequestBlockLocator) MarshalToSizedBufferVTStrict(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPoints) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPoints) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPoints) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPoints) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPoints != nil {
 		size, err := m.PruningPoints.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -9990,12 +9988,12 @@ func (m *HoosatdMessage_PruningPoints) MarshalToSizedBufferVTStrict(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestPruningPointProof) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointProof) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestPruningPointProof) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestPruningPointProof) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestPruningPointProof != nil {
 		size, err := m.RequestPruningPointProof.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10011,12 +10009,12 @@ func (m *HoosatdMessage_RequestPruningPointProof) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPointProof) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointProof) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPointProof) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointProof) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPointProof != nil {
 		size, err := m.PruningPointProof.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10032,12 +10030,12 @@ func (m *HoosatdMessage_PruningPointProof) MarshalToSizedBufferVTStrict(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_Ready) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ready) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_Ready) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_Ready) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.Ready != nil {
 		size, err := m.Ready.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10053,12 +10051,12 @@ func (m *HoosatdMessage_Ready) MarshalToSizedBufferVTStrict(dAtA []byte) (int, e
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockWithTrustedDataV4) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedDataV4) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockWithTrustedDataV4) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockWithTrustedDataV4) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockWithTrustedDataV4 != nil {
 		size, err := m.BlockWithTrustedDataV4.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10074,12 +10072,12 @@ func (m *HoosatdMessage_BlockWithTrustedDataV4) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_TrustedData) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TrustedData) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_TrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_TrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.TrustedData != nil {
 		size, err := m.TrustedData.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10095,12 +10093,12 @@ func (m *HoosatdMessage_TrustedData) MarshalToSizedBufferVTStrict(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestIBDChainBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDChainBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestIBDChainBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestIBDChainBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestIBDChainBlockLocator != nil {
 		size, err := m.RequestIBDChainBlockLocator.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10116,12 +10114,12 @@ func (m *HoosatdMessage_RequestIBDChainBlockLocator) MarshalToSizedBufferVTStric
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_IbdChainBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdChainBlockLocator) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_IbdChainBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_IbdChainBlockLocator) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.IbdChainBlockLocator != nil {
 		size, err := m.IbdChainBlockLocator.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10137,12 +10135,12 @@ func (m *HoosatdMessage_IbdChainBlockLocator) MarshalToSizedBufferVTStrict(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestAnticone) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAnticone) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestAnticone) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestAnticone) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestAnticone != nil {
 		size, err := m.RequestAnticone.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10158,12 +10156,12 @@ func (m *HoosatdMessage_RequestAnticone) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.RequestNextPruningPointAndItsAnticoneBlocks != nil {
 		size, err := m.RequestNextPruningPointAndItsAnticoneBlocks.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10179,12 +10177,12 @@ func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) MarshalToSi
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCurrentNetworkRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCurrentNetworkRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCurrentNetworkRequest != nil {
 		size, err := m.GetCurrentNetworkRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10200,12 +10198,12 @@ func (m *HoosatdMessage_GetCurrentNetworkRequest) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCurrentNetworkResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCurrentNetworkResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCurrentNetworkResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCurrentNetworkResponse != nil {
 		size, err := m.GetCurrentNetworkResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10221,12 +10219,12 @@ func (m *HoosatdMessage_GetCurrentNetworkResponse) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitBlockRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitBlockRequest != nil {
 		size, err := m.SubmitBlockRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10242,12 +10240,12 @@ func (m *HoosatdMessage_SubmitBlockRequest) MarshalToSizedBufferVTStrict(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitBlockResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitBlockResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitBlockResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitBlockResponse != nil {
 		size, err := m.SubmitBlockResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10263,12 +10261,12 @@ func (m *HoosatdMessage_SubmitBlockResponse) MarshalToSizedBufferVTStrict(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockTemplateRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockTemplateRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockTemplateRequest != nil {
 		size, err := m.GetBlockTemplateRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10284,12 +10282,12 @@ func (m *HoosatdMessage_GetBlockTemplateRequest) MarshalToSizedBufferVTStrict(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockTemplateResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockTemplateResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockTemplateResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockTemplateResponse != nil {
 		size, err := m.GetBlockTemplateResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10305,12 +10303,12 @@ func (m *HoosatdMessage_GetBlockTemplateResponse) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyBlockAddedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyBlockAddedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyBlockAddedRequest != nil {
 		size, err := m.NotifyBlockAddedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10326,12 +10324,12 @@ func (m *HoosatdMessage_NotifyBlockAddedRequest) MarshalToSizedBufferVTStrict(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyBlockAddedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyBlockAddedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyBlockAddedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyBlockAddedResponse != nil {
 		size, err := m.NotifyBlockAddedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10347,12 +10345,12 @@ func (m *HoosatdMessage_NotifyBlockAddedResponse) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BlockAddedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockAddedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BlockAddedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BlockAddedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BlockAddedNotification != nil {
 		size, err := m.BlockAddedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10368,12 +10366,12 @@ func (m *HoosatdMessage_BlockAddedNotification) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPeerAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPeerAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPeerAddressesRequest != nil {
 		size, err := m.GetPeerAddressesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10389,12 +10387,12 @@ func (m *HoosatdMessage_GetPeerAddressesRequest) MarshalToSizedBufferVTStrict(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPeerAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPeerAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPeerAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPeerAddressesResponse != nil {
 		size, err := m.GetPeerAddressesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10410,12 +10408,12 @@ func (m *HoosatdMessage_GetPeerAddressesResponse) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSelectedTipHashRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSelectedTipHashRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSelectedTipHashRequest != nil {
 		size, err := m.GetSelectedTipHashRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10431,12 +10429,12 @@ func (m *HoosatdMessage_GetSelectedTipHashRequest) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSelectedTipHashResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSelectedTipHashResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSelectedTipHashResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSelectedTipHashResponse != nil {
 		size, err := m.GetSelectedTipHashResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10452,12 +10450,12 @@ func (m *HoosatdMessage_GetSelectedTipHashResponse) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntryRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntryRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntryRequest != nil {
 		size, err := m.GetMempoolEntryRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10473,12 +10471,12 @@ func (m *HoosatdMessage_GetMempoolEntryRequest) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntryResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntryResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntryResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntryResponse != nil {
 		size, err := m.GetMempoolEntryResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10494,12 +10492,12 @@ func (m *HoosatdMessage_GetMempoolEntryResponse) MarshalToSizedBufferVTStrict(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetConnectedPeerInfoRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetConnectedPeerInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetConnectedPeerInfoRequest != nil {
 		size, err := m.GetConnectedPeerInfoRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10515,12 +10513,12 @@ func (m *HoosatdMessage_GetConnectedPeerInfoRequest) MarshalToSizedBufferVTStric
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetConnectedPeerInfoResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetConnectedPeerInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetConnectedPeerInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetConnectedPeerInfoResponse != nil {
 		size, err := m.GetConnectedPeerInfoResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10536,12 +10534,12 @@ func (m *HoosatdMessage_GetConnectedPeerInfoResponse) MarshalToSizedBufferVTStri
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_AddPeerRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_AddPeerRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.AddPeerRequest != nil {
 		size, err := m.AddPeerRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10557,12 +10555,12 @@ func (m *HoosatdMessage_AddPeerRequest) MarshalToSizedBufferVTStrict(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_AddPeerResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_AddPeerResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_AddPeerResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.AddPeerResponse != nil {
 		size, err := m.AddPeerResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10578,12 +10576,12 @@ func (m *HoosatdMessage_AddPeerResponse) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionRequest != nil {
 		size, err := m.SubmitTransactionRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10599,12 +10597,12 @@ func (m *HoosatdMessage_SubmitTransactionRequest) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionResponse != nil {
 		size, err := m.SubmitTransactionResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10620,12 +10618,12 @@ func (m *HoosatdMessage_SubmitTransactionResponse) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentChainChangedRequest != nil {
 		size, err := m.NotifyVirtualSelectedParentChainChangedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10641,12 +10639,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) MarshalT
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentChainChangedResponse != nil {
 		size, err := m.NotifyVirtualSelectedParentChainChangedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10662,12 +10660,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) Marshal
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentChainChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentChainChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.VirtualSelectedParentChainChangedNotification != nil {
 		size, err := m.VirtualSelectedParentChainChangedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10683,12 +10681,12 @@ func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) MarshalTo
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockRequest != nil {
 		size, err := m.GetBlockRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10704,12 +10702,12 @@ func (m *HoosatdMessage_GetBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockResponse != nil {
 		size, err := m.GetBlockResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10725,12 +10723,12 @@ func (m *HoosatdMessage_GetBlockResponse) MarshalToSizedBufferVTStrict(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSubnetworkRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSubnetworkRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSubnetworkRequest != nil {
 		size, err := m.GetSubnetworkRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10746,12 +10744,12 @@ func (m *HoosatdMessage_GetSubnetworkRequest) MarshalToSizedBufferVTStrict(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetSubnetworkResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetSubnetworkResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetSubnetworkResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetSubnetworkResponse != nil {
 		size, err := m.GetSubnetworkResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10767,12 +10765,12 @@ func (m *HoosatdMessage_GetSubnetworkResponse) MarshalToSizedBufferVTStrict(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentChainFromBlockRequest != nil {
 		size, err := m.GetVirtualSelectedParentChainFromBlockRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10788,12 +10786,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) MarshalTo
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentChainFromBlockResponse != nil {
 		size, err := m.GetVirtualSelectedParentChainFromBlockResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10809,12 +10807,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) MarshalT
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlocksRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlocksRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlocksRequest != nil {
 		size, err := m.GetBlocksRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10830,12 +10828,12 @@ func (m *HoosatdMessage_GetBlocksRequest) MarshalToSizedBufferVTStrict(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlocksResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlocksResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlocksResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlocksResponse != nil {
 		size, err := m.GetBlocksResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10851,12 +10849,12 @@ func (m *HoosatdMessage_GetBlocksResponse) MarshalToSizedBufferVTStrict(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockCountRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockCountRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockCountRequest != nil {
 		size, err := m.GetBlockCountRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10872,12 +10870,12 @@ func (m *HoosatdMessage_GetBlockCountRequest) MarshalToSizedBufferVTStrict(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockCountResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockCountResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockCountResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockCountResponse != nil {
 		size, err := m.GetBlockCountResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10893,12 +10891,12 @@ func (m *HoosatdMessage_GetBlockCountResponse) MarshalToSizedBufferVTStrict(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockDagInfoRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockDagInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockDagInfoRequest != nil {
 		size, err := m.GetBlockDagInfoRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10914,12 +10912,12 @@ func (m *HoosatdMessage_GetBlockDagInfoRequest) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockDagInfoResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockDagInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockDagInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockDagInfoResponse != nil {
 		size, err := m.GetBlockDagInfoResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10935,12 +10933,12 @@ func (m *HoosatdMessage_GetBlockDagInfoResponse) MarshalToSizedBufferVTStrict(dA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ResolveFinalityConflictRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ResolveFinalityConflictRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ResolveFinalityConflictRequest != nil {
 		size, err := m.ResolveFinalityConflictRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10956,12 +10954,12 @@ func (m *HoosatdMessage_ResolveFinalityConflictRequest) MarshalToSizedBufferVTSt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ResolveFinalityConflictResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ResolveFinalityConflictResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ResolveFinalityConflictResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ResolveFinalityConflictResponse != nil {
 		size, err := m.ResolveFinalityConflictResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10977,12 +10975,12 @@ func (m *HoosatdMessage_ResolveFinalityConflictResponse) MarshalToSizedBufferVTS
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyFinalityConflictsRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyFinalityConflictsRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyFinalityConflictsRequest != nil {
 		size, err := m.NotifyFinalityConflictsRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -10998,12 +10996,12 @@ func (m *HoosatdMessage_NotifyFinalityConflictsRequest) MarshalToSizedBufferVTSt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyFinalityConflictsResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyFinalityConflictsResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyFinalityConflictsResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyFinalityConflictsResponse != nil {
 		size, err := m.NotifyFinalityConflictsResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11019,12 +11017,12 @@ func (m *HoosatdMessage_NotifyFinalityConflictsResponse) MarshalToSizedBufferVTS
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_FinalityConflictNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_FinalityConflictNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.FinalityConflictNotification != nil {
 		size, err := m.FinalityConflictNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11040,12 +11038,12 @@ func (m *HoosatdMessage_FinalityConflictNotification) MarshalToSizedBufferVTStri
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_FinalityConflictResolvedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictResolvedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_FinalityConflictResolvedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_FinalityConflictResolvedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.FinalityConflictResolvedNotification != nil {
 		size, err := m.FinalityConflictResolvedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11061,12 +11059,12 @@ func (m *HoosatdMessage_FinalityConflictResolvedNotification) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesRequest != nil {
 		size, err := m.GetMempoolEntriesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11082,12 +11080,12 @@ func (m *HoosatdMessage_GetMempoolEntriesRequest) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesResponse != nil {
 		size, err := m.GetMempoolEntriesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11103,12 +11101,12 @@ func (m *HoosatdMessage_GetMempoolEntriesResponse) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ShutDownRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ShutDownRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ShutDownRequest != nil {
 		size, err := m.ShutDownRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11124,12 +11122,12 @@ func (m *HoosatdMessage_ShutDownRequest) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_ShutDownResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_ShutDownResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_ShutDownResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.ShutDownResponse != nil {
 		size, err := m.ShutDownResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11145,12 +11143,12 @@ func (m *HoosatdMessage_ShutDownResponse) MarshalToSizedBufferVTStrict(dAtA []by
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetHeadersRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetHeadersRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetHeadersRequest != nil {
 		size, err := m.GetHeadersRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11166,12 +11164,12 @@ func (m *HoosatdMessage_GetHeadersRequest) MarshalToSizedBufferVTStrict(dAtA []b
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetHeadersResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetHeadersResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetHeadersResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetHeadersResponse != nil {
 		size, err := m.GetHeadersResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11187,12 +11185,12 @@ func (m *HoosatdMessage_GetHeadersResponse) MarshalToSizedBufferVTStrict(dAtA []
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyUtxosChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyUtxosChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyUtxosChangedRequest != nil {
 		size, err := m.NotifyUtxosChangedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11208,12 +11206,12 @@ func (m *HoosatdMessage_NotifyUtxosChangedRequest) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyUtxosChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyUtxosChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyUtxosChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyUtxosChangedResponse != nil {
 		size, err := m.NotifyUtxosChangedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11229,12 +11227,12 @@ func (m *HoosatdMessage_NotifyUtxosChangedResponse) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UtxosChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UtxosChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UtxosChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UtxosChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UtxosChangedNotification != nil {
 		size, err := m.UtxosChangedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11250,12 +11248,12 @@ func (m *HoosatdMessage_UtxosChangedNotification) MarshalToSizedBufferVTStrict(d
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUtxosByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUtxosByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUtxosByAddressesRequest != nil {
 		size, err := m.GetUtxosByAddressesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11271,12 +11269,12 @@ func (m *HoosatdMessage_GetUtxosByAddressesRequest) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUtxosByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUtxosByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUtxosByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUtxosByAddressesResponse != nil {
 		size, err := m.GetUtxosByAddressesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11292,12 +11290,12 @@ func (m *HoosatdMessage_GetUtxosByAddressesResponse) MarshalToSizedBufferVTStric
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentBlueScoreRequest != nil {
 		size, err := m.GetVirtualSelectedParentBlueScoreRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11313,12 +11311,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) MarshalToSized
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetVirtualSelectedParentBlueScoreResponse != nil {
 		size, err := m.GetVirtualSelectedParentBlueScoreResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11334,12 +11332,12 @@ func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) MarshalToSize
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentBlueScoreChangedRequest != nil {
 		size, err := m.NotifyVirtualSelectedParentBlueScoreChangedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11355,12 +11353,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) Mars
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualSelectedParentBlueScoreChangedResponse != nil {
 		size, err := m.NotifyVirtualSelectedParentBlueScoreChangedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11376,12 +11374,12 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) Mar
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.VirtualSelectedParentBlueScoreChangedNotification != nil {
 		size, err := m.VirtualSelectedParentBlueScoreChangedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11397,12 +11395,12 @@ func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) Marsh
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BanRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BanRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BanRequest != nil {
 		size, err := m.BanRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11418,12 +11416,12 @@ func (m *HoosatdMessage_BanRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (i
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_BanResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_BanResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_BanResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.BanResponse != nil {
 		size, err := m.BanResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11439,12 +11437,12 @@ func (m *HoosatdMessage_BanResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UnbanRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UnbanRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UnbanRequest != nil {
 		size, err := m.UnbanRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11460,12 +11458,12 @@ func (m *HoosatdMessage_UnbanRequest) MarshalToSizedBufferVTStrict(dAtA []byte) 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_UnbanResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_UnbanResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_UnbanResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.UnbanResponse != nil {
 		size, err := m.UnbanResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11481,12 +11479,12 @@ func (m *HoosatdMessage_UnbanResponse) MarshalToSizedBufferVTStrict(dAtA []byte)
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetInfoRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetInfoRequest != nil {
 		size, err := m.GetInfoRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11502,12 +11500,12 @@ func (m *HoosatdMessage_GetInfoRequest) MarshalToSizedBufferVTStrict(dAtA []byte
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetInfoResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetInfoResponse != nil {
 		size, err := m.GetInfoResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11523,12 +11521,12 @@ func (m *HoosatdMessage_GetInfoResponse) MarshalToSizedBufferVTStrict(dAtA []byt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingUtxosChangedRequest != nil {
 		size, err := m.StopNotifyingUtxosChangedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11544,12 +11542,12 @@ func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) MarshalToSizedBufferVT
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingUtxosChangedResponse != nil {
 		size, err := m.StopNotifyingUtxosChangedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11565,12 +11563,12 @@ func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) MarshalToSizedBufferV
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyPruningPointUTXOSetOverrideRequest != nil {
 		size, err := m.NotifyPruningPointUTXOSetOverrideRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11586,12 +11584,12 @@ func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) MarshalToSized
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyPruningPointUTXOSetOverrideResponse != nil {
 		size, err := m.NotifyPruningPointUTXOSetOverrideResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11607,12 +11605,12 @@ func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) MarshalToSize
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUTXOSetOverrideNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_PruningPointUTXOSetOverrideNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.PruningPointUTXOSetOverrideNotification != nil {
 		size, err := m.PruningPointUTXOSetOverrideNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11628,12 +11626,12 @@ func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) MarshalToSizedB
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingPruningPointUTXOSetOverrideRequest != nil {
 		size, err := m.StopNotifyingPruningPointUTXOSetOverrideRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11649,12 +11647,12 @@ func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) Marshal
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.StopNotifyingPruningPointUTXOSetOverrideResponse != nil {
 		size, err := m.StopNotifyingPruningPointUTXOSetOverrideResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11670,12 +11668,12 @@ func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) Marsha
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.EstimateNetworkHashesPerSecondRequest != nil {
 		size, err := m.EstimateNetworkHashesPerSecondRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11691,12 +11689,12 @@ func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) MarshalToSizedBuf
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.EstimateNetworkHashesPerSecondResponse != nil {
 		size, err := m.EstimateNetworkHashesPerSecondResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11712,12 +11710,12 @@ func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) MarshalToSizedBu
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualDaaScoreChangedRequest != nil {
 		size, err := m.NotifyVirtualDaaScoreChangedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11733,12 +11731,12 @@ func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyVirtualDaaScoreChangedResponse != nil {
 		size, err := m.NotifyVirtualDaaScoreChangedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11754,12 +11752,12 @@ func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualDaaScoreChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_VirtualDaaScoreChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.VirtualDaaScoreChangedNotification != nil {
 		size, err := m.VirtualDaaScoreChangedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11775,12 +11773,12 @@ func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) MarshalToSizedBuffer
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalanceByAddressRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalanceByAddressRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalanceByAddressRequest != nil {
 		size, err := m.GetBalanceByAddressRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11796,12 +11794,12 @@ func (m *HoosatdMessage_GetBalanceByAddressRequest) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalanceByAddressResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalanceByAddressResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalanceByAddressResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalanceByAddressResponse != nil {
 		size, err := m.GetBalanceByAddressResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11817,12 +11815,12 @@ func (m *HoosatdMessage_GetBalanceByAddressResponse) MarshalToSizedBufferVTStric
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalancesByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalancesByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalancesByAddressesRequest != nil {
 		size, err := m.GetBalancesByAddressesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11838,12 +11836,12 @@ func (m *HoosatdMessage_GetBalancesByAddressesRequest) MarshalToSizedBufferVTStr
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBalancesByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBalancesByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBalancesByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBalancesByAddressesResponse != nil {
 		size, err := m.GetBalancesByAddressesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11859,12 +11857,12 @@ func (m *HoosatdMessage_GetBalancesByAddressesResponse) MarshalToSizedBufferVTSt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyNewBlockTemplateRequest != nil {
 		size, err := m.NotifyNewBlockTemplateRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11880,12 +11878,12 @@ func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) MarshalToSizedBufferVTStr
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NotifyNewBlockTemplateResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NotifyNewBlockTemplateResponse != nil {
 		size, err := m.NotifyNewBlockTemplateResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11901,12 +11899,12 @@ func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) MarshalToSizedBufferVTSt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_NewBlockTemplateNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NewBlockTemplateNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_NewBlockTemplateNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_NewBlockTemplateNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.NewBlockTemplateNotification != nil {
 		size, err := m.NewBlockTemplateNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11922,12 +11920,12 @@ func (m *HoosatdMessage_NewBlockTemplateNotification) MarshalToSizedBufferVTStri
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesByAddressesRequest != nil {
 		size, err := m.GetMempoolEntriesByAddressesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11943,12 +11941,12 @@ func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetMempoolEntriesByAddressesResponse != nil {
 		size, err := m.GetMempoolEntriesByAddressesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11964,12 +11962,12 @@ func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCoinSupplyRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCoinSupplyRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCoinSupplyRequest != nil {
 		size, err := m.GetCoinSupplyRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -11985,12 +11983,12 @@ func (m *HoosatdMessage_GetCoinSupplyRequest) MarshalToSizedBufferVTStrict(dAtA 
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetCoinSupplyResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetCoinSupplyResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetCoinSupplyResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetCoinSupplyResponse != nil {
 		size, err := m.GetCoinSupplyResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12006,12 +12004,12 @@ func (m *HoosatdMessage_GetCoinSupplyResponse) MarshalToSizedBufferVTStrict(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockByTransactionIdRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockByTransactionIdRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockByTransactionIdRequest != nil {
 		size, err := m.GetBlockByTransactionIdRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12027,12 +12025,12 @@ func (m *HoosatdMessage_GetBlockByTransactionIdRequest) MarshalToSizedBufferVTSt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetBlockByTransactionIdResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetBlockByTransactionIdResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetBlockByTransactionIdResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetBlockByTransactionIdResponse != nil {
 		size, err := m.GetBlockByTransactionIdResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12048,12 +12046,12 @@ func (m *HoosatdMessage_GetBlockByTransactionIdResponse) MarshalToSizedBufferVTS
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUsableAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUsableAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUsableAddressesRequest != nil {
 		size, err := m.GetUsableAddressesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12069,12 +12067,12 @@ func (m *HoosatdMessage_GetUsableAddressesRequest) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetUsableAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetUsableAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetUsableAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetUsableAddressesResponse != nil {
 		size, err := m.GetUsableAddressesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12090,12 +12088,12 @@ func (m *HoosatdMessage_GetUsableAddressesResponse) MarshalToSizedBufferVTStrict
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPaginatedUtxosByAddressesRequest != nil {
 		size, err := m.GetPaginatedUtxosByAddressesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12111,12 +12109,12 @@ func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetPaginatedUtxosByAddressesResponse != nil {
 		size, err := m.GetPaginatedUtxosByAddressesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12132,12 +12130,12 @@ func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetTransactionStatusRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetTransactionStatusRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetTransactionStatusRequest != nil {
 		size, err := m.GetTransactionStatusRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12153,12 +12151,12 @@ func (m *HoosatdMessage_GetTransactionStatusRequest) MarshalToSizedBufferVTStric
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetTransactionStatusResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetTransactionStatusResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetTransactionStatusResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetTransactionStatusResponse != nil {
 		size, err := m.GetTransactionStatusResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12174,12 +12172,12 @@ func (m *HoosatdMessage_GetTransactionStatusResponse) MarshalToSizedBufferVTStri
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionReplacementRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionReplacementRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionReplacementRequest != nil {
 		size, err := m.SubmitTransactionReplacementRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12195,12 +12193,12 @@ func (m *HoosatdMessage_SubmitTransactionReplacementRequest) MarshalToSizedBuffe
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_SubmitTransactionReplacementResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_SubmitTransactionReplacementResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_SubmitTransactionReplacementResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.SubmitTransactionReplacementResponse != nil {
 		size, err := m.SubmitTransactionReplacementResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12216,12 +12214,12 @@ func (m *HoosatdMessage_SubmitTransactionReplacementResponse) MarshalToSizedBuff
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetFeeEstimateRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetFeeEstimateRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetFeeEstimateRequest != nil {
 		size, err := m.GetFeeEstimateRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12237,12 +12235,12 @@ func (m *HoosatdMessage_GetFeeEstimateRequest) MarshalToSizedBufferVTStrict(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetFeeEstimateResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetFeeEstimateResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetFeeEstimateResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetFeeEstimateResponse != nil {
 		size, err := m.GetFeeEstimateResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12258,12 +12256,12 @@ func (m *HoosatdMessage_GetFeeEstimateResponse) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetWalletUtxosRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetWalletUtxosRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetWalletUtxosRequest != nil {
 		size, err := m.GetWalletUtxosRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12279,12 +12277,12 @@ func (m *HoosatdMessage_GetWalletUtxosRequest) MarshalToSizedBufferVTStrict(dAtA
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage_GetWalletUtxosResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
 	size := m.SizeVT()
 	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
 }
 
-func (m *HoosatdMessage_GetWalletUtxosResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+func (m *GDAGMessage_GetWalletUtxosResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	i := len(dAtA)
 	if m.GetWalletUtxosResponse != nil {
 		size, err := m.GetWalletUtxosResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12300,7 +12298,7 @@ func (m *HoosatdMessage_GetWalletUtxosResponse) MarshalToSizedBufferVTStrict(dAt
 	}
 	return len(dAtA) - i, nil
 }
-func (m *HoosatdMessage) SizeVT() (n int) {
+func (m *GDAGMessage) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12313,7 +12311,7 @@ func (m *HoosatdMessage) SizeVT() (n int) {
 	return n
 }
 
-func (m *HoosatdMessage_Addresses) SizeVT() (n int) {
+func (m *GDAGMessage_Addresses) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12325,7 +12323,7 @@ func (m *HoosatdMessage_Addresses) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Block) SizeVT() (n int) {
+func (m *GDAGMessage_Block) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12337,7 +12335,7 @@ func (m *HoosatdMessage_Block) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Transaction) SizeVT() (n int) {
+func (m *GDAGMessage_Transaction) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12349,7 +12347,7 @@ func (m *HoosatdMessage_Transaction) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_BlockLocator) SizeVT() (n int) {
+func (m *GDAGMessage_BlockLocator) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12361,7 +12359,7 @@ func (m *HoosatdMessage_BlockLocator) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestAddresses) SizeVT() (n int) {
+func (m *GDAGMessage_RequestAddresses) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12373,7 +12371,7 @@ func (m *HoosatdMessage_RequestAddresses) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestRelayBlocks) SizeVT() (n int) {
+func (m *GDAGMessage_RequestRelayBlocks) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12385,7 +12383,7 @@ func (m *HoosatdMessage_RequestRelayBlocks) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestTransactions) SizeVT() (n int) {
+func (m *GDAGMessage_RequestTransactions) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12397,7 +12395,7 @@ func (m *HoosatdMessage_RequestTransactions) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_IbdBlock) SizeVT() (n int) {
+func (m *GDAGMessage_IbdBlock) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12409,7 +12407,7 @@ func (m *HoosatdMessage_IbdBlock) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_InvRelayBlock) SizeVT() (n int) {
+func (m *GDAGMessage_InvRelayBlock) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12421,7 +12419,7 @@ func (m *HoosatdMessage_InvRelayBlock) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_InvTransactions) SizeVT() (n int) {
+func (m *GDAGMessage_InvTransactions) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12433,7 +12431,7 @@ func (m *HoosatdMessage_InvTransactions) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Ping) SizeVT() (n int) {
+func (m *GDAGMessage_Ping) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12445,7 +12443,7 @@ func (m *HoosatdMessage_Ping) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Pong) SizeVT() (n int) {
+func (m *GDAGMessage_Pong) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12457,7 +12455,7 @@ func (m *HoosatdMessage_Pong) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Verack) SizeVT() (n int) {
+func (m *GDAGMessage_Verack) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12469,7 +12467,7 @@ func (m *HoosatdMessage_Verack) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Version) SizeVT() (n int) {
+func (m *GDAGMessage_Version) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12481,7 +12479,7 @@ func (m *HoosatdMessage_Version) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_TransactionNotFound) SizeVT() (n int) {
+func (m *GDAGMessage_TransactionNotFound) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12493,7 +12491,7 @@ func (m *HoosatdMessage_TransactionNotFound) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Reject) SizeVT() (n int) {
+func (m *GDAGMessage_Reject) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12505,7 +12503,7 @@ func (m *HoosatdMessage_Reject) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_PruningPointUtxoSetChunk) SizeVT() (n int) {
+func (m *GDAGMessage_PruningPointUtxoSetChunk) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12517,7 +12515,7 @@ func (m *HoosatdMessage_PruningPointUtxoSetChunk) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestIBDBlocks) SizeVT() (n int) {
+func (m *GDAGMessage_RequestIBDBlocks) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12529,7 +12527,7 @@ func (m *HoosatdMessage_RequestIBDBlocks) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_UnexpectedPruningPoint) SizeVT() (n int) {
+func (m *GDAGMessage_UnexpectedPruningPoint) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12541,7 +12539,7 @@ func (m *HoosatdMessage_UnexpectedPruningPoint) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_IbdBlockLocator) SizeVT() (n int) {
+func (m *GDAGMessage_IbdBlockLocator) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12553,7 +12551,7 @@ func (m *HoosatdMessage_IbdBlockLocator) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_IbdBlockLocatorHighestHash) SizeVT() (n int) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHash) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12565,7 +12563,7 @@ func (m *HoosatdMessage_IbdBlockLocatorHighestHash) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) SizeVT() (n int) {
+func (m *GDAGMessage_RequestNextPruningPointUtxoSetChunk) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12577,7 +12575,7 @@ func (m *HoosatdMessage_RequestNextPruningPointUtxoSetChunk) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) SizeVT() (n int) {
+func (m *GDAGMessage_DonePruningPointUtxoSetChunks) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12589,7 +12587,7 @@ func (m *HoosatdMessage_DonePruningPointUtxoSetChunks) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) SizeVT() (n int) {
+func (m *GDAGMessage_IbdBlockLocatorHighestHashNotFound) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12601,7 +12599,7 @@ func (m *HoosatdMessage_IbdBlockLocatorHighestHashNotFound) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_BlockWithTrustedData) SizeVT() (n int) {
+func (m *GDAGMessage_BlockWithTrustedData) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12613,7 +12611,7 @@ func (m *HoosatdMessage_BlockWithTrustedData) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_DoneBlocksWithTrustedData) SizeVT() (n int) {
+func (m *GDAGMessage_DoneBlocksWithTrustedData) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12625,7 +12623,7 @@ func (m *HoosatdMessage_DoneBlocksWithTrustedData) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) SizeVT() (n int) {
+func (m *GDAGMessage_RequestPruningPointAndItsAnticone) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12637,7 +12635,7 @@ func (m *HoosatdMessage_RequestPruningPointAndItsAnticone) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_BlockHeaders) SizeVT() (n int) {
+func (m *GDAGMessage_BlockHeaders) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12649,7 +12647,7 @@ func (m *HoosatdMessage_BlockHeaders) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestNextHeaders) SizeVT() (n int) {
+func (m *GDAGMessage_RequestNextHeaders) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12661,7 +12659,7 @@ func (m *HoosatdMessage_RequestNextHeaders) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_DoneHeaders) SizeVT() (n int) {
+func (m *GDAGMessage_DoneHeaders) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12673,7 +12671,7 @@ func (m *HoosatdMessage_DoneHeaders) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestPruningPointUTXOSet) SizeVT() (n int) {
+func (m *GDAGMessage_RequestPruningPointUTXOSet) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12685,7 +12683,7 @@ func (m *HoosatdMessage_RequestPruningPointUTXOSet) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestHeaders) SizeVT() (n int) {
+func (m *GDAGMessage_RequestHeaders) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12697,7 +12695,7 @@ func (m *HoosatdMessage_RequestHeaders) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestBlockLocator) SizeVT() (n int) {
+func (m *GDAGMessage_RequestBlockLocator) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12709,7 +12707,7 @@ func (m *HoosatdMessage_RequestBlockLocator) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_PruningPoints) SizeVT() (n int) {
+func (m *GDAGMessage_PruningPoints) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12721,7 +12719,7 @@ func (m *HoosatdMessage_PruningPoints) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestPruningPointProof) SizeVT() (n int) {
+func (m *GDAGMessage_RequestPruningPointProof) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12733,7 +12731,7 @@ func (m *HoosatdMessage_RequestPruningPointProof) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_PruningPointProof) SizeVT() (n int) {
+func (m *GDAGMessage_PruningPointProof) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12745,7 +12743,7 @@ func (m *HoosatdMessage_PruningPointProof) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_Ready) SizeVT() (n int) {
+func (m *GDAGMessage_Ready) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12757,7 +12755,7 @@ func (m *HoosatdMessage_Ready) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_BlockWithTrustedDataV4) SizeVT() (n int) {
+func (m *GDAGMessage_BlockWithTrustedDataV4) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12769,7 +12767,7 @@ func (m *HoosatdMessage_BlockWithTrustedDataV4) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_TrustedData) SizeVT() (n int) {
+func (m *GDAGMessage_TrustedData) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12781,7 +12779,7 @@ func (m *HoosatdMessage_TrustedData) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestIBDChainBlockLocator) SizeVT() (n int) {
+func (m *GDAGMessage_RequestIBDChainBlockLocator) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12793,7 +12791,7 @@ func (m *HoosatdMessage_RequestIBDChainBlockLocator) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_IbdChainBlockLocator) SizeVT() (n int) {
+func (m *GDAGMessage_IbdChainBlockLocator) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12805,7 +12803,7 @@ func (m *HoosatdMessage_IbdChainBlockLocator) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestAnticone) SizeVT() (n int) {
+func (m *GDAGMessage_RequestAnticone) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12817,7 +12815,7 @@ func (m *HoosatdMessage_RequestAnticone) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) SizeVT() (n int) {
+func (m *GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12829,7 +12827,7 @@ func (m *HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks) SizeVT() (n
 	}
 	return n
 }
-func (m *HoosatdMessage_GetCurrentNetworkRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetCurrentNetworkRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12841,7 +12839,7 @@ func (m *HoosatdMessage_GetCurrentNetworkRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetCurrentNetworkResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetCurrentNetworkResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12853,7 +12851,7 @@ func (m *HoosatdMessage_GetCurrentNetworkResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_SubmitBlockRequest) SizeVT() (n int) {
+func (m *GDAGMessage_SubmitBlockRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12865,7 +12863,7 @@ func (m *HoosatdMessage_SubmitBlockRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_SubmitBlockResponse) SizeVT() (n int) {
+func (m *GDAGMessage_SubmitBlockResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12877,7 +12875,7 @@ func (m *HoosatdMessage_SubmitBlockResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockTemplateRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockTemplateRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12889,7 +12887,7 @@ func (m *HoosatdMessage_GetBlockTemplateRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockTemplateResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockTemplateResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12901,7 +12899,7 @@ func (m *HoosatdMessage_GetBlockTemplateResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyBlockAddedRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyBlockAddedRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12913,7 +12911,7 @@ func (m *HoosatdMessage_NotifyBlockAddedRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyBlockAddedResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyBlockAddedResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12925,7 +12923,7 @@ func (m *HoosatdMessage_NotifyBlockAddedResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_BlockAddedNotification) SizeVT() (n int) {
+func (m *GDAGMessage_BlockAddedNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12937,7 +12935,7 @@ func (m *HoosatdMessage_BlockAddedNotification) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetPeerAddressesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetPeerAddressesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12949,7 +12947,7 @@ func (m *HoosatdMessage_GetPeerAddressesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetPeerAddressesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetPeerAddressesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12961,7 +12959,7 @@ func (m *HoosatdMessage_GetPeerAddressesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetSelectedTipHashRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetSelectedTipHashRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12973,7 +12971,7 @@ func (m *HoosatdMessage_GetSelectedTipHashRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetSelectedTipHashResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetSelectedTipHashResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12985,7 +12983,7 @@ func (m *HoosatdMessage_GetSelectedTipHashResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetMempoolEntryRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetMempoolEntryRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -12997,7 +12995,7 @@ func (m *HoosatdMessage_GetMempoolEntryRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetMempoolEntryResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetMempoolEntryResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13009,7 +13007,7 @@ func (m *HoosatdMessage_GetMempoolEntryResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetConnectedPeerInfoRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetConnectedPeerInfoRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13021,7 +13019,7 @@ func (m *HoosatdMessage_GetConnectedPeerInfoRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetConnectedPeerInfoResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetConnectedPeerInfoResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13033,7 +13031,7 @@ func (m *HoosatdMessage_GetConnectedPeerInfoResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_AddPeerRequest) SizeVT() (n int) {
+func (m *GDAGMessage_AddPeerRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13045,7 +13043,7 @@ func (m *HoosatdMessage_AddPeerRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_AddPeerResponse) SizeVT() (n int) {
+func (m *GDAGMessage_AddPeerResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13057,7 +13055,7 @@ func (m *HoosatdMessage_AddPeerResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_SubmitTransactionRequest) SizeVT() (n int) {
+func (m *GDAGMessage_SubmitTransactionRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13069,7 +13067,7 @@ func (m *HoosatdMessage_SubmitTransactionRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_SubmitTransactionResponse) SizeVT() (n int) {
+func (m *GDAGMessage_SubmitTransactionResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13081,7 +13079,7 @@ func (m *HoosatdMessage_SubmitTransactionResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13093,7 +13091,7 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest) SizeVT()
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13105,7 +13103,7 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse) SizeVT(
 	}
 	return n
 }
-func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) SizeVT() (n int) {
+func (m *GDAGMessage_VirtualSelectedParentChainChangedNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13117,7 +13115,7 @@ func (m *HoosatdMessage_VirtualSelectedParentChainChangedNotification) SizeVT() 
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13129,7 +13127,7 @@ func (m *HoosatdMessage_GetBlockRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13141,7 +13139,7 @@ func (m *HoosatdMessage_GetBlockResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetSubnetworkRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetSubnetworkRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13153,7 +13151,7 @@ func (m *HoosatdMessage_GetSubnetworkRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetSubnetworkResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetSubnetworkResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13165,7 +13163,7 @@ func (m *HoosatdMessage_GetSubnetworkResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13177,7 +13175,7 @@ func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest) SizeVT() 
 	}
 	return n
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13189,7 +13187,7 @@ func (m *HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse) SizeVT()
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlocksRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlocksRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13201,7 +13199,7 @@ func (m *HoosatdMessage_GetBlocksRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlocksResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlocksResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13213,7 +13211,7 @@ func (m *HoosatdMessage_GetBlocksResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockCountRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockCountRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13225,7 +13223,7 @@ func (m *HoosatdMessage_GetBlockCountRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockCountResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockCountResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13237,7 +13235,7 @@ func (m *HoosatdMessage_GetBlockCountResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockDagInfoRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockDagInfoRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13249,7 +13247,7 @@ func (m *HoosatdMessage_GetBlockDagInfoRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockDagInfoResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockDagInfoResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13261,7 +13259,7 @@ func (m *HoosatdMessage_GetBlockDagInfoResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_ResolveFinalityConflictRequest) SizeVT() (n int) {
+func (m *GDAGMessage_ResolveFinalityConflictRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13273,7 +13271,7 @@ func (m *HoosatdMessage_ResolveFinalityConflictRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_ResolveFinalityConflictResponse) SizeVT() (n int) {
+func (m *GDAGMessage_ResolveFinalityConflictResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13285,7 +13283,7 @@ func (m *HoosatdMessage_ResolveFinalityConflictResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyFinalityConflictsRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyFinalityConflictsRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13297,7 +13295,7 @@ func (m *HoosatdMessage_NotifyFinalityConflictsRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyFinalityConflictsResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyFinalityConflictsResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13309,7 +13307,7 @@ func (m *HoosatdMessage_NotifyFinalityConflictsResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_FinalityConflictNotification) SizeVT() (n int) {
+func (m *GDAGMessage_FinalityConflictNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13321,7 +13319,7 @@ func (m *HoosatdMessage_FinalityConflictNotification) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_FinalityConflictResolvedNotification) SizeVT() (n int) {
+func (m *GDAGMessage_FinalityConflictResolvedNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13333,7 +13331,7 @@ func (m *HoosatdMessage_FinalityConflictResolvedNotification) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetMempoolEntriesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetMempoolEntriesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13345,7 +13343,7 @@ func (m *HoosatdMessage_GetMempoolEntriesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetMempoolEntriesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetMempoolEntriesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13357,7 +13355,7 @@ func (m *HoosatdMessage_GetMempoolEntriesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_ShutDownRequest) SizeVT() (n int) {
+func (m *GDAGMessage_ShutDownRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13369,7 +13367,7 @@ func (m *HoosatdMessage_ShutDownRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_ShutDownResponse) SizeVT() (n int) {
+func (m *GDAGMessage_ShutDownResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13381,7 +13379,7 @@ func (m *HoosatdMessage_ShutDownResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetHeadersRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetHeadersRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13393,7 +13391,7 @@ func (m *HoosatdMessage_GetHeadersRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetHeadersResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetHeadersResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13405,7 +13403,7 @@ func (m *HoosatdMessage_GetHeadersResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyUtxosChangedRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyUtxosChangedRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13417,7 +13415,7 @@ func (m *HoosatdMessage_NotifyUtxosChangedRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyUtxosChangedResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyUtxosChangedResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13429,7 +13427,7 @@ func (m *HoosatdMessage_NotifyUtxosChangedResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_UtxosChangedNotification) SizeVT() (n int) {
+func (m *GDAGMessage_UtxosChangedNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13441,7 +13439,7 @@ func (m *HoosatdMessage_UtxosChangedNotification) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetUtxosByAddressesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetUtxosByAddressesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13453,7 +13451,7 @@ func (m *HoosatdMessage_GetUtxosByAddressesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetUtxosByAddressesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetUtxosByAddressesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13465,7 +13463,7 @@ func (m *HoosatdMessage_GetUtxosByAddressesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13477,7 +13475,7 @@ func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest) SizeVT() (n in
 	}
 	return n
 }
-func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetVirtualSelectedParentBlueScoreResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13489,7 +13487,7 @@ func (m *HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse) SizeVT() (n i
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13501,7 +13499,7 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest) Size
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13513,7 +13511,7 @@ func (m *HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse) Siz
 	}
 	return n
 }
-func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) SizeVT() (n int) {
+func (m *GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13525,7 +13523,7 @@ func (m *HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification) SizeV
 	}
 	return n
 }
-func (m *HoosatdMessage_BanRequest) SizeVT() (n int) {
+func (m *GDAGMessage_BanRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13537,7 +13535,7 @@ func (m *HoosatdMessage_BanRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_BanResponse) SizeVT() (n int) {
+func (m *GDAGMessage_BanResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13549,7 +13547,7 @@ func (m *HoosatdMessage_BanResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_UnbanRequest) SizeVT() (n int) {
+func (m *GDAGMessage_UnbanRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13561,7 +13559,7 @@ func (m *HoosatdMessage_UnbanRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_UnbanResponse) SizeVT() (n int) {
+func (m *GDAGMessage_UnbanResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13573,7 +13571,7 @@ func (m *HoosatdMessage_UnbanResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetInfoRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetInfoRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13585,7 +13583,7 @@ func (m *HoosatdMessage_GetInfoRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetInfoResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetInfoResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13597,7 +13595,7 @@ func (m *HoosatdMessage_GetInfoResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) SizeVT() (n int) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13609,7 +13607,7 @@ func (m *HoosatdMessage_StopNotifyingUtxosChangedRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) SizeVT() (n int) {
+func (m *GDAGMessage_StopNotifyingUtxosChangedResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13621,7 +13619,7 @@ func (m *HoosatdMessage_StopNotifyingUtxosChangedResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13633,7 +13631,7 @@ func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest) SizeVT() (n in
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13645,7 +13643,7 @@ func (m *HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse) SizeVT() (n i
 	}
 	return n
 }
-func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) SizeVT() (n int) {
+func (m *GDAGMessage_PruningPointUTXOSetOverrideNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13657,7 +13655,7 @@ func (m *HoosatdMessage_PruningPointUTXOSetOverrideNotification) SizeVT() (n int
 	}
 	return n
 }
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) SizeVT() (n int) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13669,7 +13667,7 @@ func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest) SizeVT(
 	}
 	return n
 }
-func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) SizeVT() (n int) {
+func (m *GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13681,7 +13679,7 @@ func (m *HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse) SizeVT
 	}
 	return n
 }
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) SizeVT() (n int) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13693,7 +13691,7 @@ func (m *HoosatdMessage_EstimateNetworkHashesPerSecondRequest) SizeVT() (n int) 
 	}
 	return n
 }
-func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) SizeVT() (n int) {
+func (m *GDAGMessage_EstimateNetworkHashesPerSecondResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13705,7 +13703,7 @@ func (m *HoosatdMessage_EstimateNetworkHashesPerSecondResponse) SizeVT() (n int)
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13717,7 +13715,7 @@ func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13729,7 +13727,7 @@ func (m *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) SizeVT() (n int) {
+func (m *GDAGMessage_VirtualDaaScoreChangedNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13741,7 +13739,7 @@ func (m *HoosatdMessage_VirtualDaaScoreChangedNotification) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBalanceByAddressRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBalanceByAddressRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13753,7 +13751,7 @@ func (m *HoosatdMessage_GetBalanceByAddressRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBalanceByAddressResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBalanceByAddressResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13765,7 +13763,7 @@ func (m *HoosatdMessage_GetBalanceByAddressResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBalancesByAddressesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBalancesByAddressesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13777,7 +13775,7 @@ func (m *HoosatdMessage_GetBalancesByAddressesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBalancesByAddressesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBalancesByAddressesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13789,7 +13787,7 @@ func (m *HoosatdMessage_GetBalancesByAddressesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyNewBlockTemplateRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13801,7 +13799,7 @@ func (m *HoosatdMessage_NotifyNewBlockTemplateRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) SizeVT() (n int) {
+func (m *GDAGMessage_NotifyNewBlockTemplateResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13813,7 +13811,7 @@ func (m *HoosatdMessage_NotifyNewBlockTemplateResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_NewBlockTemplateNotification) SizeVT() (n int) {
+func (m *GDAGMessage_NewBlockTemplateNotification) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13825,7 +13823,7 @@ func (m *HoosatdMessage_NewBlockTemplateNotification) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13837,7 +13835,7 @@ func (m *HoosatdMessage_GetMempoolEntriesByAddressesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetMempoolEntriesByAddressesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13849,7 +13847,7 @@ func (m *HoosatdMessage_GetMempoolEntriesByAddressesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetCoinSupplyRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetCoinSupplyRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13861,7 +13859,7 @@ func (m *HoosatdMessage_GetCoinSupplyRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetCoinSupplyResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetCoinSupplyResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13873,7 +13871,7 @@ func (m *HoosatdMessage_GetCoinSupplyResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockByTransactionIdRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockByTransactionIdRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13885,7 +13883,7 @@ func (m *HoosatdMessage_GetBlockByTransactionIdRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetBlockByTransactionIdResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetBlockByTransactionIdResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13897,7 +13895,7 @@ func (m *HoosatdMessage_GetBlockByTransactionIdResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetUsableAddressesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetUsableAddressesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13909,7 +13907,7 @@ func (m *HoosatdMessage_GetUsableAddressesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetUsableAddressesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetUsableAddressesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13921,7 +13919,7 @@ func (m *HoosatdMessage_GetUsableAddressesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13933,7 +13931,7 @@ func (m *HoosatdMessage_GetPaginatedUtxosByAddressesRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetPaginatedUtxosByAddressesResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13945,7 +13943,7 @@ func (m *HoosatdMessage_GetPaginatedUtxosByAddressesResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetTransactionStatusRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetTransactionStatusRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13957,7 +13955,7 @@ func (m *HoosatdMessage_GetTransactionStatusRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetTransactionStatusResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetTransactionStatusResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13969,7 +13967,7 @@ func (m *HoosatdMessage_GetTransactionStatusResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_SubmitTransactionReplacementRequest) SizeVT() (n int) {
+func (m *GDAGMessage_SubmitTransactionReplacementRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13981,7 +13979,7 @@ func (m *HoosatdMessage_SubmitTransactionReplacementRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_SubmitTransactionReplacementResponse) SizeVT() (n int) {
+func (m *GDAGMessage_SubmitTransactionReplacementResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -13993,7 +13991,7 @@ func (m *HoosatdMessage_SubmitTransactionReplacementResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetFeeEstimateRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetFeeEstimateRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -14005,7 +14003,7 @@ func (m *HoosatdMessage_GetFeeEstimateRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetFeeEstimateResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetFeeEstimateResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -14017,7 +14015,7 @@ func (m *HoosatdMessage_GetFeeEstimateResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetWalletUtxosRequest) SizeVT() (n int) {
+func (m *GDAGMessage_GetWalletUtxosRequest) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -14029,7 +14027,7 @@ func (m *HoosatdMessage_GetWalletUtxosRequest) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage_GetWalletUtxosResponse) SizeVT() (n int) {
+func (m *GDAGMessage_GetWalletUtxosResponse) SizeVT() (n int) {
 	if m == nil {
 		return 0
 	}
@@ -14041,7 +14039,7 @@ func (m *HoosatdMessage_GetWalletUtxosResponse) SizeVT() (n int) {
 	}
 	return n
 }
-func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
+func (m *GDAGMessage) UnmarshalVT(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -14064,10 +14062,10 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: HoosatdMessage: wiretype end group for non-group")
+			return fmt.Errorf("proto: GDAGMessage: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: HoosatdMessage: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: GDAGMessage: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -14099,7 +14097,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Addresses); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Addresses); ok {
 				if err := oneof.Addresses.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14108,7 +14106,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Addresses{Addresses: v}
+				m.Payload = &GDAGMessage_Addresses{Addresses: v}
 			}
 			iNdEx = postIndex
 		case 2:
@@ -14140,7 +14138,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Block); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Block); ok {
 				if err := oneof.Block.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14149,7 +14147,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Block{Block: v}
+				m.Payload = &GDAGMessage_Block{Block: v}
 			}
 			iNdEx = postIndex
 		case 3:
@@ -14181,7 +14179,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Transaction); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Transaction); ok {
 				if err := oneof.Transaction.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14190,7 +14188,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Transaction{Transaction: v}
+				m.Payload = &GDAGMessage_Transaction{Transaction: v}
 			}
 			iNdEx = postIndex
 		case 5:
@@ -14222,7 +14220,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockLocator); ok {
 				if err := oneof.BlockLocator.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14231,7 +14229,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockLocator{BlockLocator: v}
+				m.Payload = &GDAGMessage_BlockLocator{BlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 6:
@@ -14263,7 +14261,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestAddresses); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestAddresses); ok {
 				if err := oneof.RequestAddresses.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14272,7 +14270,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestAddresses{RequestAddresses: v}
+				m.Payload = &GDAGMessage_RequestAddresses{RequestAddresses: v}
 			}
 			iNdEx = postIndex
 		case 10:
@@ -14304,7 +14302,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestRelayBlocks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestRelayBlocks); ok {
 				if err := oneof.RequestRelayBlocks.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14313,7 +14311,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestRelayBlocks{RequestRelayBlocks: v}
+				m.Payload = &GDAGMessage_RequestRelayBlocks{RequestRelayBlocks: v}
 			}
 			iNdEx = postIndex
 		case 12:
@@ -14345,7 +14343,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestTransactions); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestTransactions); ok {
 				if err := oneof.RequestTransactions.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14354,7 +14352,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestTransactions{RequestTransactions: v}
+				m.Payload = &GDAGMessage_RequestTransactions{RequestTransactions: v}
 			}
 			iNdEx = postIndex
 		case 13:
@@ -14386,7 +14384,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlock); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlock); ok {
 				if err := oneof.IbdBlock.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14395,7 +14393,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlock{IbdBlock: v}
+				m.Payload = &GDAGMessage_IbdBlock{IbdBlock: v}
 			}
 			iNdEx = postIndex
 		case 14:
@@ -14427,7 +14425,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_InvRelayBlock); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_InvRelayBlock); ok {
 				if err := oneof.InvRelayBlock.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14436,7 +14434,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_InvRelayBlock{InvRelayBlock: v}
+				m.Payload = &GDAGMessage_InvRelayBlock{InvRelayBlock: v}
 			}
 			iNdEx = postIndex
 		case 15:
@@ -14468,7 +14466,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_InvTransactions); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_InvTransactions); ok {
 				if err := oneof.InvTransactions.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14477,7 +14475,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_InvTransactions{InvTransactions: v}
+				m.Payload = &GDAGMessage_InvTransactions{InvTransactions: v}
 			}
 			iNdEx = postIndex
 		case 16:
@@ -14509,7 +14507,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Ping); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Ping); ok {
 				if err := oneof.Ping.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14518,7 +14516,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Ping{Ping: v}
+				m.Payload = &GDAGMessage_Ping{Ping: v}
 			}
 			iNdEx = postIndex
 		case 17:
@@ -14550,7 +14548,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Pong); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Pong); ok {
 				if err := oneof.Pong.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14559,7 +14557,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Pong{Pong: v}
+				m.Payload = &GDAGMessage_Pong{Pong: v}
 			}
 			iNdEx = postIndex
 		case 19:
@@ -14591,7 +14589,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Verack); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Verack); ok {
 				if err := oneof.Verack.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14600,7 +14598,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Verack{Verack: v}
+				m.Payload = &GDAGMessage_Verack{Verack: v}
 			}
 			iNdEx = postIndex
 		case 20:
@@ -14632,7 +14630,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Version); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Version); ok {
 				if err := oneof.Version.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14641,7 +14639,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Version{Version: v}
+				m.Payload = &GDAGMessage_Version{Version: v}
 			}
 			iNdEx = postIndex
 		case 21:
@@ -14673,7 +14671,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_TransactionNotFound); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_TransactionNotFound); ok {
 				if err := oneof.TransactionNotFound.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14682,7 +14680,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_TransactionNotFound{TransactionNotFound: v}
+				m.Payload = &GDAGMessage_TransactionNotFound{TransactionNotFound: v}
 			}
 			iNdEx = postIndex
 		case 22:
@@ -14714,7 +14712,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Reject); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Reject); ok {
 				if err := oneof.Reject.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14723,7 +14721,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Reject{Reject: v}
+				m.Payload = &GDAGMessage_Reject{Reject: v}
 			}
 			iNdEx = postIndex
 		case 25:
@@ -14755,7 +14753,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPointUtxoSetChunk); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPointUtxoSetChunk); ok {
 				if err := oneof.PruningPointUtxoSetChunk.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14764,7 +14762,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPointUtxoSetChunk{PruningPointUtxoSetChunk: v}
+				m.Payload = &GDAGMessage_PruningPointUtxoSetChunk{PruningPointUtxoSetChunk: v}
 			}
 			iNdEx = postIndex
 		case 26:
@@ -14796,7 +14794,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestIBDBlocks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestIBDBlocks); ok {
 				if err := oneof.RequestIBDBlocks.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14805,7 +14803,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestIBDBlocks{RequestIBDBlocks: v}
+				m.Payload = &GDAGMessage_RequestIBDBlocks{RequestIBDBlocks: v}
 			}
 			iNdEx = postIndex
 		case 27:
@@ -14837,7 +14835,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UnexpectedPruningPoint); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UnexpectedPruningPoint); ok {
 				if err := oneof.UnexpectedPruningPoint.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14846,7 +14844,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UnexpectedPruningPoint{UnexpectedPruningPoint: v}
+				m.Payload = &GDAGMessage_UnexpectedPruningPoint{UnexpectedPruningPoint: v}
 			}
 			iNdEx = postIndex
 		case 30:
@@ -14878,7 +14876,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlockLocator); ok {
 				if err := oneof.IbdBlockLocator.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14887,7 +14885,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlockLocator{IbdBlockLocator: v}
+				m.Payload = &GDAGMessage_IbdBlockLocator{IbdBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 31:
@@ -14919,7 +14917,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlockLocatorHighestHash); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlockLocatorHighestHash); ok {
 				if err := oneof.IbdBlockLocatorHighestHash.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14928,7 +14926,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlockLocatorHighestHash{IbdBlockLocatorHighestHash: v}
+				m.Payload = &GDAGMessage_IbdBlockLocatorHighestHash{IbdBlockLocatorHighestHash: v}
 			}
 			iNdEx = postIndex
 		case 33:
@@ -14960,7 +14958,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestNextPruningPointUtxoSetChunk); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestNextPruningPointUtxoSetChunk); ok {
 				if err := oneof.RequestNextPruningPointUtxoSetChunk.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -14969,7 +14967,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestNextPruningPointUtxoSetChunk{RequestNextPruningPointUtxoSetChunk: v}
+				m.Payload = &GDAGMessage_RequestNextPruningPointUtxoSetChunk{RequestNextPruningPointUtxoSetChunk: v}
 			}
 			iNdEx = postIndex
 		case 34:
@@ -15001,7 +14999,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_DonePruningPointUtxoSetChunks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_DonePruningPointUtxoSetChunks); ok {
 				if err := oneof.DonePruningPointUtxoSetChunks.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15010,7 +15008,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_DonePruningPointUtxoSetChunks{DonePruningPointUtxoSetChunks: v}
+				m.Payload = &GDAGMessage_DonePruningPointUtxoSetChunks{DonePruningPointUtxoSetChunks: v}
 			}
 			iNdEx = postIndex
 		case 35:
@@ -15042,7 +15040,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlockLocatorHighestHashNotFound); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlockLocatorHighestHashNotFound); ok {
 				if err := oneof.IbdBlockLocatorHighestHashNotFound.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15051,7 +15049,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlockLocatorHighestHashNotFound{IbdBlockLocatorHighestHashNotFound: v}
+				m.Payload = &GDAGMessage_IbdBlockLocatorHighestHashNotFound{IbdBlockLocatorHighestHashNotFound: v}
 			}
 			iNdEx = postIndex
 		case 36:
@@ -15083,7 +15081,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockWithTrustedData); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockWithTrustedData); ok {
 				if err := oneof.BlockWithTrustedData.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15092,7 +15090,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockWithTrustedData{BlockWithTrustedData: v}
+				m.Payload = &GDAGMessage_BlockWithTrustedData{BlockWithTrustedData: v}
 			}
 			iNdEx = postIndex
 		case 37:
@@ -15124,7 +15122,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_DoneBlocksWithTrustedData); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_DoneBlocksWithTrustedData); ok {
 				if err := oneof.DoneBlocksWithTrustedData.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15133,7 +15131,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_DoneBlocksWithTrustedData{DoneBlocksWithTrustedData: v}
+				m.Payload = &GDAGMessage_DoneBlocksWithTrustedData{DoneBlocksWithTrustedData: v}
 			}
 			iNdEx = postIndex
 		case 40:
@@ -15165,7 +15163,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestPruningPointAndItsAnticone); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestPruningPointAndItsAnticone); ok {
 				if err := oneof.RequestPruningPointAndItsAnticone.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15174,7 +15172,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestPruningPointAndItsAnticone{RequestPruningPointAndItsAnticone: v}
+				m.Payload = &GDAGMessage_RequestPruningPointAndItsAnticone{RequestPruningPointAndItsAnticone: v}
 			}
 			iNdEx = postIndex
 		case 41:
@@ -15206,7 +15204,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockHeaders); ok {
 				if err := oneof.BlockHeaders.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15215,7 +15213,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockHeaders{BlockHeaders: v}
+				m.Payload = &GDAGMessage_BlockHeaders{BlockHeaders: v}
 			}
 			iNdEx = postIndex
 		case 42:
@@ -15247,7 +15245,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestNextHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestNextHeaders); ok {
 				if err := oneof.RequestNextHeaders.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15256,7 +15254,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestNextHeaders{RequestNextHeaders: v}
+				m.Payload = &GDAGMessage_RequestNextHeaders{RequestNextHeaders: v}
 			}
 			iNdEx = postIndex
 		case 43:
@@ -15288,7 +15286,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_DoneHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_DoneHeaders); ok {
 				if err := oneof.DoneHeaders.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15297,7 +15295,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_DoneHeaders{DoneHeaders: v}
+				m.Payload = &GDAGMessage_DoneHeaders{DoneHeaders: v}
 			}
 			iNdEx = postIndex
 		case 44:
@@ -15329,7 +15327,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestPruningPointUTXOSet); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestPruningPointUTXOSet); ok {
 				if err := oneof.RequestPruningPointUTXOSet.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15338,7 +15336,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestPruningPointUTXOSet{RequestPruningPointUTXOSet: v}
+				m.Payload = &GDAGMessage_RequestPruningPointUTXOSet{RequestPruningPointUTXOSet: v}
 			}
 			iNdEx = postIndex
 		case 45:
@@ -15370,7 +15368,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestHeaders); ok {
 				if err := oneof.RequestHeaders.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15379,7 +15377,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestHeaders{RequestHeaders: v}
+				m.Payload = &GDAGMessage_RequestHeaders{RequestHeaders: v}
 			}
 			iNdEx = postIndex
 		case 46:
@@ -15411,7 +15409,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestBlockLocator); ok {
 				if err := oneof.RequestBlockLocator.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15420,7 +15418,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestBlockLocator{RequestBlockLocator: v}
+				m.Payload = &GDAGMessage_RequestBlockLocator{RequestBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 47:
@@ -15452,7 +15450,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPoints); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPoints); ok {
 				if err := oneof.PruningPoints.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15461,7 +15459,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPoints{PruningPoints: v}
+				m.Payload = &GDAGMessage_PruningPoints{PruningPoints: v}
 			}
 			iNdEx = postIndex
 		case 48:
@@ -15493,7 +15491,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestPruningPointProof); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestPruningPointProof); ok {
 				if err := oneof.RequestPruningPointProof.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15502,7 +15500,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestPruningPointProof{RequestPruningPointProof: v}
+				m.Payload = &GDAGMessage_RequestPruningPointProof{RequestPruningPointProof: v}
 			}
 			iNdEx = postIndex
 		case 49:
@@ -15534,7 +15532,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPointProof); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPointProof); ok {
 				if err := oneof.PruningPointProof.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15543,7 +15541,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPointProof{PruningPointProof: v}
+				m.Payload = &GDAGMessage_PruningPointProof{PruningPointProof: v}
 			}
 			iNdEx = postIndex
 		case 50:
@@ -15575,7 +15573,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Ready); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Ready); ok {
 				if err := oneof.Ready.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15584,7 +15582,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Ready{Ready: v}
+				m.Payload = &GDAGMessage_Ready{Ready: v}
 			}
 			iNdEx = postIndex
 		case 51:
@@ -15616,7 +15614,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockWithTrustedDataV4); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockWithTrustedDataV4); ok {
 				if err := oneof.BlockWithTrustedDataV4.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15625,7 +15623,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockWithTrustedDataV4{BlockWithTrustedDataV4: v}
+				m.Payload = &GDAGMessage_BlockWithTrustedDataV4{BlockWithTrustedDataV4: v}
 			}
 			iNdEx = postIndex
 		case 52:
@@ -15657,7 +15655,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_TrustedData); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_TrustedData); ok {
 				if err := oneof.TrustedData.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15666,7 +15664,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_TrustedData{TrustedData: v}
+				m.Payload = &GDAGMessage_TrustedData{TrustedData: v}
 			}
 			iNdEx = postIndex
 		case 53:
@@ -15698,7 +15696,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestIBDChainBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestIBDChainBlockLocator); ok {
 				if err := oneof.RequestIBDChainBlockLocator.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15707,7 +15705,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestIBDChainBlockLocator{RequestIBDChainBlockLocator: v}
+				m.Payload = &GDAGMessage_RequestIBDChainBlockLocator{RequestIBDChainBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 54:
@@ -15739,7 +15737,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdChainBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdChainBlockLocator); ok {
 				if err := oneof.IbdChainBlockLocator.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15748,7 +15746,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdChainBlockLocator{IbdChainBlockLocator: v}
+				m.Payload = &GDAGMessage_IbdChainBlockLocator{IbdChainBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 55:
@@ -15780,7 +15778,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestAnticone); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestAnticone); ok {
 				if err := oneof.RequestAnticone.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15789,7 +15787,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestAnticone{RequestAnticone: v}
+				m.Payload = &GDAGMessage_RequestAnticone{RequestAnticone: v}
 			}
 			iNdEx = postIndex
 		case 56:
@@ -15821,7 +15819,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
 				if err := oneof.RequestNextPruningPointAndItsAnticoneBlocks.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15830,7 +15828,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks{RequestNextPruningPointAndItsAnticoneBlocks: v}
+				m.Payload = &GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks{RequestNextPruningPointAndItsAnticoneBlocks: v}
 			}
 			iNdEx = postIndex
 		case 1001:
@@ -15862,7 +15860,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCurrentNetworkRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCurrentNetworkRequest); ok {
 				if err := oneof.GetCurrentNetworkRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15871,7 +15869,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCurrentNetworkRequest{GetCurrentNetworkRequest: v}
+				m.Payload = &GDAGMessage_GetCurrentNetworkRequest{GetCurrentNetworkRequest: v}
 			}
 			iNdEx = postIndex
 		case 1002:
@@ -15903,7 +15901,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCurrentNetworkResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCurrentNetworkResponse); ok {
 				if err := oneof.GetCurrentNetworkResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15912,7 +15910,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCurrentNetworkResponse{GetCurrentNetworkResponse: v}
+				m.Payload = &GDAGMessage_GetCurrentNetworkResponse{GetCurrentNetworkResponse: v}
 			}
 			iNdEx = postIndex
 		case 1003:
@@ -15944,7 +15942,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitBlockRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitBlockRequest); ok {
 				if err := oneof.SubmitBlockRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15953,7 +15951,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitBlockRequest{SubmitBlockRequest: v}
+				m.Payload = &GDAGMessage_SubmitBlockRequest{SubmitBlockRequest: v}
 			}
 			iNdEx = postIndex
 		case 1004:
@@ -15985,7 +15983,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitBlockResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitBlockResponse); ok {
 				if err := oneof.SubmitBlockResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -15994,7 +15992,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitBlockResponse{SubmitBlockResponse: v}
+				m.Payload = &GDAGMessage_SubmitBlockResponse{SubmitBlockResponse: v}
 			}
 			iNdEx = postIndex
 		case 1005:
@@ -16026,7 +16024,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockTemplateRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockTemplateRequest); ok {
 				if err := oneof.GetBlockTemplateRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16035,7 +16033,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockTemplateRequest{GetBlockTemplateRequest: v}
+				m.Payload = &GDAGMessage_GetBlockTemplateRequest{GetBlockTemplateRequest: v}
 			}
 			iNdEx = postIndex
 		case 1006:
@@ -16067,7 +16065,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockTemplateResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockTemplateResponse); ok {
 				if err := oneof.GetBlockTemplateResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16076,7 +16074,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockTemplateResponse{GetBlockTemplateResponse: v}
+				m.Payload = &GDAGMessage_GetBlockTemplateResponse{GetBlockTemplateResponse: v}
 			}
 			iNdEx = postIndex
 		case 1007:
@@ -16108,7 +16106,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyBlockAddedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyBlockAddedRequest); ok {
 				if err := oneof.NotifyBlockAddedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16117,7 +16115,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyBlockAddedRequest{NotifyBlockAddedRequest: v}
+				m.Payload = &GDAGMessage_NotifyBlockAddedRequest{NotifyBlockAddedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1008:
@@ -16149,7 +16147,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyBlockAddedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyBlockAddedResponse); ok {
 				if err := oneof.NotifyBlockAddedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16158,7 +16156,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyBlockAddedResponse{NotifyBlockAddedResponse: v}
+				m.Payload = &GDAGMessage_NotifyBlockAddedResponse{NotifyBlockAddedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1009:
@@ -16190,7 +16188,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockAddedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockAddedNotification); ok {
 				if err := oneof.BlockAddedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16199,7 +16197,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockAddedNotification{BlockAddedNotification: v}
+				m.Payload = &GDAGMessage_BlockAddedNotification{BlockAddedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1010:
@@ -16231,7 +16229,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPeerAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPeerAddressesRequest); ok {
 				if err := oneof.GetPeerAddressesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16240,7 +16238,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPeerAddressesRequest{GetPeerAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetPeerAddressesRequest{GetPeerAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1011:
@@ -16272,7 +16270,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPeerAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPeerAddressesResponse); ok {
 				if err := oneof.GetPeerAddressesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16281,7 +16279,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPeerAddressesResponse{GetPeerAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetPeerAddressesResponse{GetPeerAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1012:
@@ -16313,7 +16311,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSelectedTipHashRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSelectedTipHashRequest); ok {
 				if err := oneof.GetSelectedTipHashRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16322,7 +16320,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSelectedTipHashRequest{GetSelectedTipHashRequest: v}
+				m.Payload = &GDAGMessage_GetSelectedTipHashRequest{GetSelectedTipHashRequest: v}
 			}
 			iNdEx = postIndex
 		case 1013:
@@ -16354,7 +16352,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSelectedTipHashResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSelectedTipHashResponse); ok {
 				if err := oneof.GetSelectedTipHashResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16363,7 +16361,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSelectedTipHashResponse{GetSelectedTipHashResponse: v}
+				m.Payload = &GDAGMessage_GetSelectedTipHashResponse{GetSelectedTipHashResponse: v}
 			}
 			iNdEx = postIndex
 		case 1014:
@@ -16395,7 +16393,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntryRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntryRequest); ok {
 				if err := oneof.GetMempoolEntryRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16404,7 +16402,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntryRequest{GetMempoolEntryRequest: v}
+				m.Payload = &GDAGMessage_GetMempoolEntryRequest{GetMempoolEntryRequest: v}
 			}
 			iNdEx = postIndex
 		case 1015:
@@ -16436,7 +16434,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntryResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntryResponse); ok {
 				if err := oneof.GetMempoolEntryResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16445,7 +16443,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntryResponse{GetMempoolEntryResponse: v}
+				m.Payload = &GDAGMessage_GetMempoolEntryResponse{GetMempoolEntryResponse: v}
 			}
 			iNdEx = postIndex
 		case 1016:
@@ -16477,7 +16475,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetConnectedPeerInfoRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetConnectedPeerInfoRequest); ok {
 				if err := oneof.GetConnectedPeerInfoRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16486,7 +16484,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetConnectedPeerInfoRequest{GetConnectedPeerInfoRequest: v}
+				m.Payload = &GDAGMessage_GetConnectedPeerInfoRequest{GetConnectedPeerInfoRequest: v}
 			}
 			iNdEx = postIndex
 		case 1017:
@@ -16518,7 +16516,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetConnectedPeerInfoResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetConnectedPeerInfoResponse); ok {
 				if err := oneof.GetConnectedPeerInfoResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16527,7 +16525,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetConnectedPeerInfoResponse{GetConnectedPeerInfoResponse: v}
+				m.Payload = &GDAGMessage_GetConnectedPeerInfoResponse{GetConnectedPeerInfoResponse: v}
 			}
 			iNdEx = postIndex
 		case 1018:
@@ -16559,7 +16557,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_AddPeerRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_AddPeerRequest); ok {
 				if err := oneof.AddPeerRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16568,7 +16566,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_AddPeerRequest{AddPeerRequest: v}
+				m.Payload = &GDAGMessage_AddPeerRequest{AddPeerRequest: v}
 			}
 			iNdEx = postIndex
 		case 1019:
@@ -16600,7 +16598,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_AddPeerResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_AddPeerResponse); ok {
 				if err := oneof.AddPeerResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16609,7 +16607,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_AddPeerResponse{AddPeerResponse: v}
+				m.Payload = &GDAGMessage_AddPeerResponse{AddPeerResponse: v}
 			}
 			iNdEx = postIndex
 		case 1020:
@@ -16641,7 +16639,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionRequest); ok {
 				if err := oneof.SubmitTransactionRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16650,7 +16648,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionRequest{SubmitTransactionRequest: v}
+				m.Payload = &GDAGMessage_SubmitTransactionRequest{SubmitTransactionRequest: v}
 			}
 			iNdEx = postIndex
 		case 1021:
@@ -16682,7 +16680,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionResponse); ok {
 				if err := oneof.SubmitTransactionResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16691,7 +16689,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionResponse{SubmitTransactionResponse: v}
+				m.Payload = &GDAGMessage_SubmitTransactionResponse{SubmitTransactionResponse: v}
 			}
 			iNdEx = postIndex
 		case 1022:
@@ -16723,7 +16721,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
 				if err := oneof.NotifyVirtualSelectedParentChainChangedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16732,7 +16730,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest{NotifyVirtualSelectedParentChainChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest{NotifyVirtualSelectedParentChainChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1023:
@@ -16764,7 +16762,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
 				if err := oneof.NotifyVirtualSelectedParentChainChangedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16773,7 +16771,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse{NotifyVirtualSelectedParentChainChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse{NotifyVirtualSelectedParentChainChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1024:
@@ -16805,7 +16803,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_VirtualSelectedParentChainChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_VirtualSelectedParentChainChangedNotification); ok {
 				if err := oneof.VirtualSelectedParentChainChangedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16814,7 +16812,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_VirtualSelectedParentChainChangedNotification{VirtualSelectedParentChainChangedNotification: v}
+				m.Payload = &GDAGMessage_VirtualSelectedParentChainChangedNotification{VirtualSelectedParentChainChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1025:
@@ -16846,7 +16844,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockRequest); ok {
 				if err := oneof.GetBlockRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16855,7 +16853,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockRequest{GetBlockRequest: v}
+				m.Payload = &GDAGMessage_GetBlockRequest{GetBlockRequest: v}
 			}
 			iNdEx = postIndex
 		case 1026:
@@ -16887,7 +16885,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockResponse); ok {
 				if err := oneof.GetBlockResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16896,7 +16894,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockResponse{GetBlockResponse: v}
+				m.Payload = &GDAGMessage_GetBlockResponse{GetBlockResponse: v}
 			}
 			iNdEx = postIndex
 		case 1027:
@@ -16928,7 +16926,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSubnetworkRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSubnetworkRequest); ok {
 				if err := oneof.GetSubnetworkRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16937,7 +16935,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSubnetworkRequest{GetSubnetworkRequest: v}
+				m.Payload = &GDAGMessage_GetSubnetworkRequest{GetSubnetworkRequest: v}
 			}
 			iNdEx = postIndex
 		case 1028:
@@ -16969,7 +16967,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSubnetworkResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSubnetworkResponse); ok {
 				if err := oneof.GetSubnetworkResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -16978,7 +16976,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSubnetworkResponse{GetSubnetworkResponse: v}
+				m.Payload = &GDAGMessage_GetSubnetworkResponse{GetSubnetworkResponse: v}
 			}
 			iNdEx = postIndex
 		case 1029:
@@ -17010,7 +17008,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
 				if err := oneof.GetVirtualSelectedParentChainFromBlockRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17019,7 +17017,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest{GetVirtualSelectedParentChainFromBlockRequest: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest{GetVirtualSelectedParentChainFromBlockRequest: v}
 			}
 			iNdEx = postIndex
 		case 1030:
@@ -17051,7 +17049,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
 				if err := oneof.GetVirtualSelectedParentChainFromBlockResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17060,7 +17058,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse{GetVirtualSelectedParentChainFromBlockResponse: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse{GetVirtualSelectedParentChainFromBlockResponse: v}
 			}
 			iNdEx = postIndex
 		case 1031:
@@ -17092,7 +17090,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlocksRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlocksRequest); ok {
 				if err := oneof.GetBlocksRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17101,7 +17099,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlocksRequest{GetBlocksRequest: v}
+				m.Payload = &GDAGMessage_GetBlocksRequest{GetBlocksRequest: v}
 			}
 			iNdEx = postIndex
 		case 1032:
@@ -17133,7 +17131,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlocksResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlocksResponse); ok {
 				if err := oneof.GetBlocksResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17142,7 +17140,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlocksResponse{GetBlocksResponse: v}
+				m.Payload = &GDAGMessage_GetBlocksResponse{GetBlocksResponse: v}
 			}
 			iNdEx = postIndex
 		case 1033:
@@ -17174,7 +17172,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockCountRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockCountRequest); ok {
 				if err := oneof.GetBlockCountRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17183,7 +17181,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockCountRequest{GetBlockCountRequest: v}
+				m.Payload = &GDAGMessage_GetBlockCountRequest{GetBlockCountRequest: v}
 			}
 			iNdEx = postIndex
 		case 1034:
@@ -17215,7 +17213,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockCountResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockCountResponse); ok {
 				if err := oneof.GetBlockCountResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17224,7 +17222,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockCountResponse{GetBlockCountResponse: v}
+				m.Payload = &GDAGMessage_GetBlockCountResponse{GetBlockCountResponse: v}
 			}
 			iNdEx = postIndex
 		case 1035:
@@ -17256,7 +17254,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockDagInfoRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockDagInfoRequest); ok {
 				if err := oneof.GetBlockDagInfoRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17265,7 +17263,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockDagInfoRequest{GetBlockDagInfoRequest: v}
+				m.Payload = &GDAGMessage_GetBlockDagInfoRequest{GetBlockDagInfoRequest: v}
 			}
 			iNdEx = postIndex
 		case 1036:
@@ -17297,7 +17295,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockDagInfoResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockDagInfoResponse); ok {
 				if err := oneof.GetBlockDagInfoResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17306,7 +17304,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockDagInfoResponse{GetBlockDagInfoResponse: v}
+				m.Payload = &GDAGMessage_GetBlockDagInfoResponse{GetBlockDagInfoResponse: v}
 			}
 			iNdEx = postIndex
 		case 1037:
@@ -17338,7 +17336,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ResolveFinalityConflictRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ResolveFinalityConflictRequest); ok {
 				if err := oneof.ResolveFinalityConflictRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17347,7 +17345,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ResolveFinalityConflictRequest{ResolveFinalityConflictRequest: v}
+				m.Payload = &GDAGMessage_ResolveFinalityConflictRequest{ResolveFinalityConflictRequest: v}
 			}
 			iNdEx = postIndex
 		case 1038:
@@ -17379,7 +17377,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ResolveFinalityConflictResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ResolveFinalityConflictResponse); ok {
 				if err := oneof.ResolveFinalityConflictResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17388,7 +17386,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ResolveFinalityConflictResponse{ResolveFinalityConflictResponse: v}
+				m.Payload = &GDAGMessage_ResolveFinalityConflictResponse{ResolveFinalityConflictResponse: v}
 			}
 			iNdEx = postIndex
 		case 1039:
@@ -17420,7 +17418,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyFinalityConflictsRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyFinalityConflictsRequest); ok {
 				if err := oneof.NotifyFinalityConflictsRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17429,7 +17427,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyFinalityConflictsRequest{NotifyFinalityConflictsRequest: v}
+				m.Payload = &GDAGMessage_NotifyFinalityConflictsRequest{NotifyFinalityConflictsRequest: v}
 			}
 			iNdEx = postIndex
 		case 1040:
@@ -17461,7 +17459,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyFinalityConflictsResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyFinalityConflictsResponse); ok {
 				if err := oneof.NotifyFinalityConflictsResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17470,7 +17468,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyFinalityConflictsResponse{NotifyFinalityConflictsResponse: v}
+				m.Payload = &GDAGMessage_NotifyFinalityConflictsResponse{NotifyFinalityConflictsResponse: v}
 			}
 			iNdEx = postIndex
 		case 1041:
@@ -17502,7 +17500,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_FinalityConflictNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_FinalityConflictNotification); ok {
 				if err := oneof.FinalityConflictNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17511,7 +17509,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_FinalityConflictNotification{FinalityConflictNotification: v}
+				m.Payload = &GDAGMessage_FinalityConflictNotification{FinalityConflictNotification: v}
 			}
 			iNdEx = postIndex
 		case 1042:
@@ -17543,7 +17541,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_FinalityConflictResolvedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_FinalityConflictResolvedNotification); ok {
 				if err := oneof.FinalityConflictResolvedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17552,7 +17550,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_FinalityConflictResolvedNotification{FinalityConflictResolvedNotification: v}
+				m.Payload = &GDAGMessage_FinalityConflictResolvedNotification{FinalityConflictResolvedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1043:
@@ -17584,7 +17582,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesRequest); ok {
 				if err := oneof.GetMempoolEntriesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17593,7 +17591,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesRequest{GetMempoolEntriesRequest: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesRequest{GetMempoolEntriesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1044:
@@ -17625,7 +17623,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesResponse); ok {
 				if err := oneof.GetMempoolEntriesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17634,7 +17632,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesResponse{GetMempoolEntriesResponse: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesResponse{GetMempoolEntriesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1045:
@@ -17666,7 +17664,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ShutDownRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ShutDownRequest); ok {
 				if err := oneof.ShutDownRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17675,7 +17673,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ShutDownRequest{ShutDownRequest: v}
+				m.Payload = &GDAGMessage_ShutDownRequest{ShutDownRequest: v}
 			}
 			iNdEx = postIndex
 		case 1046:
@@ -17707,7 +17705,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ShutDownResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ShutDownResponse); ok {
 				if err := oneof.ShutDownResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17716,7 +17714,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ShutDownResponse{ShutDownResponse: v}
+				m.Payload = &GDAGMessage_ShutDownResponse{ShutDownResponse: v}
 			}
 			iNdEx = postIndex
 		case 1047:
@@ -17748,7 +17746,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetHeadersRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetHeadersRequest); ok {
 				if err := oneof.GetHeadersRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17757,7 +17755,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetHeadersRequest{GetHeadersRequest: v}
+				m.Payload = &GDAGMessage_GetHeadersRequest{GetHeadersRequest: v}
 			}
 			iNdEx = postIndex
 		case 1048:
@@ -17789,7 +17787,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetHeadersResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetHeadersResponse); ok {
 				if err := oneof.GetHeadersResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17798,7 +17796,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetHeadersResponse{GetHeadersResponse: v}
+				m.Payload = &GDAGMessage_GetHeadersResponse{GetHeadersResponse: v}
 			}
 			iNdEx = postIndex
 		case 1049:
@@ -17830,7 +17828,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyUtxosChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyUtxosChangedRequest); ok {
 				if err := oneof.NotifyUtxosChangedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17839,7 +17837,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyUtxosChangedRequest{NotifyUtxosChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyUtxosChangedRequest{NotifyUtxosChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1050:
@@ -17871,7 +17869,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyUtxosChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyUtxosChangedResponse); ok {
 				if err := oneof.NotifyUtxosChangedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17880,7 +17878,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyUtxosChangedResponse{NotifyUtxosChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyUtxosChangedResponse{NotifyUtxosChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1051:
@@ -17912,7 +17910,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UtxosChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UtxosChangedNotification); ok {
 				if err := oneof.UtxosChangedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17921,7 +17919,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UtxosChangedNotification{UtxosChangedNotification: v}
+				m.Payload = &GDAGMessage_UtxosChangedNotification{UtxosChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1052:
@@ -17953,7 +17951,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUtxosByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUtxosByAddressesRequest); ok {
 				if err := oneof.GetUtxosByAddressesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -17962,7 +17960,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUtxosByAddressesRequest{GetUtxosByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetUtxosByAddressesRequest{GetUtxosByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1053:
@@ -17994,7 +17992,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUtxosByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUtxosByAddressesResponse); ok {
 				if err := oneof.GetUtxosByAddressesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18003,7 +18001,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUtxosByAddressesResponse{GetUtxosByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetUtxosByAddressesResponse{GetUtxosByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1054:
@@ -18035,7 +18033,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
 				if err := oneof.GetVirtualSelectedParentBlueScoreRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18044,7 +18042,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest{GetVirtualSelectedParentBlueScoreRequest: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentBlueScoreRequest{GetVirtualSelectedParentBlueScoreRequest: v}
 			}
 			iNdEx = postIndex
 		case 1055:
@@ -18076,7 +18074,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
 				if err := oneof.GetVirtualSelectedParentBlueScoreResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18085,7 +18083,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse{GetVirtualSelectedParentBlueScoreResponse: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentBlueScoreResponse{GetVirtualSelectedParentBlueScoreResponse: v}
 			}
 			iNdEx = postIndex
 		case 1056:
@@ -18117,7 +18115,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
 				if err := oneof.NotifyVirtualSelectedParentBlueScoreChangedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18126,7 +18124,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest{NotifyVirtualSelectedParentBlueScoreChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest{NotifyVirtualSelectedParentBlueScoreChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1057:
@@ -18158,7 +18156,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
 				if err := oneof.NotifyVirtualSelectedParentBlueScoreChangedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18167,7 +18165,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse{NotifyVirtualSelectedParentBlueScoreChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse{NotifyVirtualSelectedParentBlueScoreChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1058:
@@ -18199,7 +18197,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
 				if err := oneof.VirtualSelectedParentBlueScoreChangedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18208,7 +18206,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification{VirtualSelectedParentBlueScoreChangedNotification: v}
+				m.Payload = &GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification{VirtualSelectedParentBlueScoreChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1059:
@@ -18240,7 +18238,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BanRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BanRequest); ok {
 				if err := oneof.BanRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18249,7 +18247,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BanRequest{BanRequest: v}
+				m.Payload = &GDAGMessage_BanRequest{BanRequest: v}
 			}
 			iNdEx = postIndex
 		case 1060:
@@ -18281,7 +18279,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BanResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BanResponse); ok {
 				if err := oneof.BanResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18290,7 +18288,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BanResponse{BanResponse: v}
+				m.Payload = &GDAGMessage_BanResponse{BanResponse: v}
 			}
 			iNdEx = postIndex
 		case 1061:
@@ -18322,7 +18320,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UnbanRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UnbanRequest); ok {
 				if err := oneof.UnbanRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18331,7 +18329,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UnbanRequest{UnbanRequest: v}
+				m.Payload = &GDAGMessage_UnbanRequest{UnbanRequest: v}
 			}
 			iNdEx = postIndex
 		case 1062:
@@ -18363,7 +18361,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UnbanResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UnbanResponse); ok {
 				if err := oneof.UnbanResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18372,7 +18370,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UnbanResponse{UnbanResponse: v}
+				m.Payload = &GDAGMessage_UnbanResponse{UnbanResponse: v}
 			}
 			iNdEx = postIndex
 		case 1063:
@@ -18404,7 +18402,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetInfoRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetInfoRequest); ok {
 				if err := oneof.GetInfoRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18413,7 +18411,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetInfoRequest{GetInfoRequest: v}
+				m.Payload = &GDAGMessage_GetInfoRequest{GetInfoRequest: v}
 			}
 			iNdEx = postIndex
 		case 1064:
@@ -18445,7 +18443,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetInfoResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetInfoResponse); ok {
 				if err := oneof.GetInfoResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18454,7 +18452,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetInfoResponse{GetInfoResponse: v}
+				m.Payload = &GDAGMessage_GetInfoResponse{GetInfoResponse: v}
 			}
 			iNdEx = postIndex
 		case 1065:
@@ -18486,7 +18484,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingUtxosChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingUtxosChangedRequest); ok {
 				if err := oneof.StopNotifyingUtxosChangedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18495,7 +18493,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingUtxosChangedRequest{StopNotifyingUtxosChangedRequest: v}
+				m.Payload = &GDAGMessage_StopNotifyingUtxosChangedRequest{StopNotifyingUtxosChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1066:
@@ -18527,7 +18525,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingUtxosChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingUtxosChangedResponse); ok {
 				if err := oneof.StopNotifyingUtxosChangedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18536,7 +18534,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingUtxosChangedResponse{StopNotifyingUtxosChangedResponse: v}
+				m.Payload = &GDAGMessage_StopNotifyingUtxosChangedResponse{StopNotifyingUtxosChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1067:
@@ -18568,7 +18566,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
 				if err := oneof.NotifyPruningPointUTXOSetOverrideRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18577,7 +18575,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest{NotifyPruningPointUTXOSetOverrideRequest: v}
+				m.Payload = &GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest{NotifyPruningPointUTXOSetOverrideRequest: v}
 			}
 			iNdEx = postIndex
 		case 1068:
@@ -18609,7 +18607,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
 				if err := oneof.NotifyPruningPointUTXOSetOverrideResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18618,7 +18616,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse{NotifyPruningPointUTXOSetOverrideResponse: v}
+				m.Payload = &GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse{NotifyPruningPointUTXOSetOverrideResponse: v}
 			}
 			iNdEx = postIndex
 		case 1069:
@@ -18650,7 +18648,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPointUTXOSetOverrideNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPointUTXOSetOverrideNotification); ok {
 				if err := oneof.PruningPointUTXOSetOverrideNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18659,7 +18657,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPointUTXOSetOverrideNotification{PruningPointUTXOSetOverrideNotification: v}
+				m.Payload = &GDAGMessage_PruningPointUTXOSetOverrideNotification{PruningPointUTXOSetOverrideNotification: v}
 			}
 			iNdEx = postIndex
 		case 1070:
@@ -18691,7 +18689,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
 				if err := oneof.StopNotifyingPruningPointUTXOSetOverrideRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18700,7 +18698,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest{StopNotifyingPruningPointUTXOSetOverrideRequest: v}
+				m.Payload = &GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest{StopNotifyingPruningPointUTXOSetOverrideRequest: v}
 			}
 			iNdEx = postIndex
 		case 1071:
@@ -18732,7 +18730,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
 				if err := oneof.StopNotifyingPruningPointUTXOSetOverrideResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18741,7 +18739,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse{StopNotifyingPruningPointUTXOSetOverrideResponse: v}
+				m.Payload = &GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse{StopNotifyingPruningPointUTXOSetOverrideResponse: v}
 			}
 			iNdEx = postIndex
 		case 1072:
@@ -18773,7 +18771,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_EstimateNetworkHashesPerSecondRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondRequest); ok {
 				if err := oneof.EstimateNetworkHashesPerSecondRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18782,7 +18780,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_EstimateNetworkHashesPerSecondRequest{EstimateNetworkHashesPerSecondRequest: v}
+				m.Payload = &GDAGMessage_EstimateNetworkHashesPerSecondRequest{EstimateNetworkHashesPerSecondRequest: v}
 			}
 			iNdEx = postIndex
 		case 1073:
@@ -18814,7 +18812,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_EstimateNetworkHashesPerSecondResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondResponse); ok {
 				if err := oneof.EstimateNetworkHashesPerSecondResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18823,7 +18821,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_EstimateNetworkHashesPerSecondResponse{EstimateNetworkHashesPerSecondResponse: v}
+				m.Payload = &GDAGMessage_EstimateNetworkHashesPerSecondResponse{EstimateNetworkHashesPerSecondResponse: v}
 			}
 			iNdEx = postIndex
 		case 1074:
@@ -18855,7 +18853,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualDaaScoreChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedRequest); ok {
 				if err := oneof.NotifyVirtualDaaScoreChangedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18864,7 +18862,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualDaaScoreChangedRequest{NotifyVirtualDaaScoreChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyVirtualDaaScoreChangedRequest{NotifyVirtualDaaScoreChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1075:
@@ -18896,7 +18894,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualDaaScoreChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedResponse); ok {
 				if err := oneof.NotifyVirtualDaaScoreChangedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18905,7 +18903,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualDaaScoreChangedResponse{NotifyVirtualDaaScoreChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyVirtualDaaScoreChangedResponse{NotifyVirtualDaaScoreChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1076:
@@ -18937,7 +18935,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_VirtualDaaScoreChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_VirtualDaaScoreChangedNotification); ok {
 				if err := oneof.VirtualDaaScoreChangedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18946,7 +18944,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_VirtualDaaScoreChangedNotification{VirtualDaaScoreChangedNotification: v}
+				m.Payload = &GDAGMessage_VirtualDaaScoreChangedNotification{VirtualDaaScoreChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1077:
@@ -18978,7 +18976,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalanceByAddressRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalanceByAddressRequest); ok {
 				if err := oneof.GetBalanceByAddressRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -18987,7 +18985,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalanceByAddressRequest{GetBalanceByAddressRequest: v}
+				m.Payload = &GDAGMessage_GetBalanceByAddressRequest{GetBalanceByAddressRequest: v}
 			}
 			iNdEx = postIndex
 		case 1078:
@@ -19019,7 +19017,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalanceByAddressResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalanceByAddressResponse); ok {
 				if err := oneof.GetBalanceByAddressResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19028,7 +19026,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalanceByAddressResponse{GetBalanceByAddressResponse: v}
+				m.Payload = &GDAGMessage_GetBalanceByAddressResponse{GetBalanceByAddressResponse: v}
 			}
 			iNdEx = postIndex
 		case 1079:
@@ -19060,7 +19058,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalancesByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalancesByAddressesRequest); ok {
 				if err := oneof.GetBalancesByAddressesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19069,7 +19067,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalancesByAddressesRequest{GetBalancesByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetBalancesByAddressesRequest{GetBalancesByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1080:
@@ -19101,7 +19099,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalancesByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalancesByAddressesResponse); ok {
 				if err := oneof.GetBalancesByAddressesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19110,7 +19108,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalancesByAddressesResponse{GetBalancesByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetBalancesByAddressesResponse{GetBalancesByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1081:
@@ -19142,7 +19140,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyNewBlockTemplateRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyNewBlockTemplateRequest); ok {
 				if err := oneof.NotifyNewBlockTemplateRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19151,7 +19149,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyNewBlockTemplateRequest{NotifyNewBlockTemplateRequest: v}
+				m.Payload = &GDAGMessage_NotifyNewBlockTemplateRequest{NotifyNewBlockTemplateRequest: v}
 			}
 			iNdEx = postIndex
 		case 1082:
@@ -19183,7 +19181,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyNewBlockTemplateResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyNewBlockTemplateResponse); ok {
 				if err := oneof.NotifyNewBlockTemplateResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19192,7 +19190,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyNewBlockTemplateResponse{NotifyNewBlockTemplateResponse: v}
+				m.Payload = &GDAGMessage_NotifyNewBlockTemplateResponse{NotifyNewBlockTemplateResponse: v}
 			}
 			iNdEx = postIndex
 		case 1083:
@@ -19224,7 +19222,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NewBlockTemplateNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NewBlockTemplateNotification); ok {
 				if err := oneof.NewBlockTemplateNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19233,7 +19231,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NewBlockTemplateNotification{NewBlockTemplateNotification: v}
+				m.Payload = &GDAGMessage_NewBlockTemplateNotification{NewBlockTemplateNotification: v}
 			}
 			iNdEx = postIndex
 		case 1084:
@@ -19265,7 +19263,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesRequest); ok {
 				if err := oneof.GetMempoolEntriesByAddressesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19274,7 +19272,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesByAddressesRequest{GetMempoolEntriesByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesByAddressesRequest{GetMempoolEntriesByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1085:
@@ -19306,7 +19304,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesResponse); ok {
 				if err := oneof.GetMempoolEntriesByAddressesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19315,7 +19313,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesByAddressesResponse{GetMempoolEntriesByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesByAddressesResponse{GetMempoolEntriesByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1086:
@@ -19347,7 +19345,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCoinSupplyRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCoinSupplyRequest); ok {
 				if err := oneof.GetCoinSupplyRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19356,7 +19354,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCoinSupplyRequest{GetCoinSupplyRequest: v}
+				m.Payload = &GDAGMessage_GetCoinSupplyRequest{GetCoinSupplyRequest: v}
 			}
 			iNdEx = postIndex
 		case 1087:
@@ -19388,7 +19386,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCoinSupplyResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCoinSupplyResponse); ok {
 				if err := oneof.GetCoinSupplyResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19397,7 +19395,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCoinSupplyResponse{GetCoinSupplyResponse: v}
+				m.Payload = &GDAGMessage_GetCoinSupplyResponse{GetCoinSupplyResponse: v}
 			}
 			iNdEx = postIndex
 		case 1088:
@@ -19429,7 +19427,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockByTransactionIdRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockByTransactionIdRequest); ok {
 				if err := oneof.GetBlockByTransactionIdRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19438,7 +19436,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockByTransactionIdRequest{GetBlockByTransactionIdRequest: v}
+				m.Payload = &GDAGMessage_GetBlockByTransactionIdRequest{GetBlockByTransactionIdRequest: v}
 			}
 			iNdEx = postIndex
 		case 1089:
@@ -19470,7 +19468,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockByTransactionIdResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockByTransactionIdResponse); ok {
 				if err := oneof.GetBlockByTransactionIdResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19479,7 +19477,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockByTransactionIdResponse{GetBlockByTransactionIdResponse: v}
+				m.Payload = &GDAGMessage_GetBlockByTransactionIdResponse{GetBlockByTransactionIdResponse: v}
 			}
 			iNdEx = postIndex
 		case 1090:
@@ -19511,7 +19509,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUsableAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUsableAddressesRequest); ok {
 				if err := oneof.GetUsableAddressesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19520,7 +19518,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUsableAddressesRequest{GetUsableAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetUsableAddressesRequest{GetUsableAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1091:
@@ -19552,7 +19550,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUsableAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUsableAddressesResponse); ok {
 				if err := oneof.GetUsableAddressesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19561,7 +19559,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUsableAddressesResponse{GetUsableAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetUsableAddressesResponse{GetUsableAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1092:
@@ -19593,7 +19591,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPaginatedUtxosByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesRequest); ok {
 				if err := oneof.GetPaginatedUtxosByAddressesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19602,7 +19600,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPaginatedUtxosByAddressesRequest{GetPaginatedUtxosByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetPaginatedUtxosByAddressesRequest{GetPaginatedUtxosByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1093:
@@ -19634,7 +19632,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPaginatedUtxosByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesResponse); ok {
 				if err := oneof.GetPaginatedUtxosByAddressesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19643,7 +19641,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPaginatedUtxosByAddressesResponse{GetPaginatedUtxosByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetPaginatedUtxosByAddressesResponse{GetPaginatedUtxosByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1094:
@@ -19675,7 +19673,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetTransactionStatusRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetTransactionStatusRequest); ok {
 				if err := oneof.GetTransactionStatusRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19684,7 +19682,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetTransactionStatusRequest{GetTransactionStatusRequest: v}
+				m.Payload = &GDAGMessage_GetTransactionStatusRequest{GetTransactionStatusRequest: v}
 			}
 			iNdEx = postIndex
 		case 1095:
@@ -19716,7 +19714,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetTransactionStatusResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetTransactionStatusResponse); ok {
 				if err := oneof.GetTransactionStatusResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19725,7 +19723,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetTransactionStatusResponse{GetTransactionStatusResponse: v}
+				m.Payload = &GDAGMessage_GetTransactionStatusResponse{GetTransactionStatusResponse: v}
 			}
 			iNdEx = postIndex
 		case 1100:
@@ -19757,7 +19755,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionReplacementRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionReplacementRequest); ok {
 				if err := oneof.SubmitTransactionReplacementRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19766,7 +19764,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionReplacementRequest{SubmitTransactionReplacementRequest: v}
+				m.Payload = &GDAGMessage_SubmitTransactionReplacementRequest{SubmitTransactionReplacementRequest: v}
 			}
 			iNdEx = postIndex
 		case 1101:
@@ -19798,7 +19796,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionReplacementResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionReplacementResponse); ok {
 				if err := oneof.SubmitTransactionReplacementResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19807,7 +19805,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionReplacementResponse{SubmitTransactionReplacementResponse: v}
+				m.Payload = &GDAGMessage_SubmitTransactionReplacementResponse{SubmitTransactionReplacementResponse: v}
 			}
 			iNdEx = postIndex
 		case 1106:
@@ -19839,7 +19837,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetFeeEstimateRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetFeeEstimateRequest); ok {
 				if err := oneof.GetFeeEstimateRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19848,7 +19846,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetFeeEstimateRequest{GetFeeEstimateRequest: v}
+				m.Payload = &GDAGMessage_GetFeeEstimateRequest{GetFeeEstimateRequest: v}
 			}
 			iNdEx = postIndex
 		case 1107:
@@ -19880,7 +19878,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetFeeEstimateResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetFeeEstimateResponse); ok {
 				if err := oneof.GetFeeEstimateResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19889,7 +19887,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetFeeEstimateResponse{GetFeeEstimateResponse: v}
+				m.Payload = &GDAGMessage_GetFeeEstimateResponse{GetFeeEstimateResponse: v}
 			}
 			iNdEx = postIndex
 		case 1108:
@@ -19921,7 +19919,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetWalletUtxosRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetWalletUtxosRequest); ok {
 				if err := oneof.GetWalletUtxosRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19930,7 +19928,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetWalletUtxosRequest{GetWalletUtxosRequest: v}
+				m.Payload = &GDAGMessage_GetWalletUtxosRequest{GetWalletUtxosRequest: v}
 			}
 			iNdEx = postIndex
 		case 1109:
@@ -19962,7 +19960,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetWalletUtxosResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetWalletUtxosResponse); ok {
 				if err := oneof.GetWalletUtxosResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -19971,7 +19969,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetWalletUtxosResponse{GetWalletUtxosResponse: v}
+				m.Payload = &GDAGMessage_GetWalletUtxosResponse{GetWalletUtxosResponse: v}
 			}
 			iNdEx = postIndex
 		default:
@@ -19996,7 +19994,7 @@ func (m *HoosatdMessage) UnmarshalVT(dAtA []byte) error {
 	}
 	return nil
 }
-func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
+func (m *GDAGMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 	l := len(dAtA)
 	iNdEx := 0
 	for iNdEx < l {
@@ -20019,10 +20017,10 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 		fieldNum := int32(wire >> 3)
 		wireType := int(wire & 0x7)
 		if wireType == 4 {
-			return fmt.Errorf("proto: HoosatdMessage: wiretype end group for non-group")
+			return fmt.Errorf("proto: GDAGMessage: wiretype end group for non-group")
 		}
 		if fieldNum <= 0 {
-			return fmt.Errorf("proto: HoosatdMessage: illegal tag %d (wire type %d)", fieldNum, wire)
+			return fmt.Errorf("proto: GDAGMessage: illegal tag %d (wire type %d)", fieldNum, wire)
 		}
 		switch fieldNum {
 		case 1:
@@ -20054,7 +20052,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Addresses); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Addresses); ok {
 				if err := oneof.Addresses.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20063,7 +20061,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Addresses{Addresses: v}
+				m.Payload = &GDAGMessage_Addresses{Addresses: v}
 			}
 			iNdEx = postIndex
 		case 2:
@@ -20095,7 +20093,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Block); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Block); ok {
 				if err := oneof.Block.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20104,7 +20102,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Block{Block: v}
+				m.Payload = &GDAGMessage_Block{Block: v}
 			}
 			iNdEx = postIndex
 		case 3:
@@ -20136,7 +20134,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Transaction); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Transaction); ok {
 				if err := oneof.Transaction.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20145,7 +20143,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Transaction{Transaction: v}
+				m.Payload = &GDAGMessage_Transaction{Transaction: v}
 			}
 			iNdEx = postIndex
 		case 5:
@@ -20177,7 +20175,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockLocator); ok {
 				if err := oneof.BlockLocator.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20186,7 +20184,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockLocator{BlockLocator: v}
+				m.Payload = &GDAGMessage_BlockLocator{BlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 6:
@@ -20218,7 +20216,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestAddresses); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestAddresses); ok {
 				if err := oneof.RequestAddresses.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20227,7 +20225,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestAddresses{RequestAddresses: v}
+				m.Payload = &GDAGMessage_RequestAddresses{RequestAddresses: v}
 			}
 			iNdEx = postIndex
 		case 10:
@@ -20259,7 +20257,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestRelayBlocks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestRelayBlocks); ok {
 				if err := oneof.RequestRelayBlocks.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20268,7 +20266,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestRelayBlocks{RequestRelayBlocks: v}
+				m.Payload = &GDAGMessage_RequestRelayBlocks{RequestRelayBlocks: v}
 			}
 			iNdEx = postIndex
 		case 12:
@@ -20300,7 +20298,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestTransactions); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestTransactions); ok {
 				if err := oneof.RequestTransactions.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20309,7 +20307,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestTransactions{RequestTransactions: v}
+				m.Payload = &GDAGMessage_RequestTransactions{RequestTransactions: v}
 			}
 			iNdEx = postIndex
 		case 13:
@@ -20341,7 +20339,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlock); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlock); ok {
 				if err := oneof.IbdBlock.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20350,7 +20348,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlock{IbdBlock: v}
+				m.Payload = &GDAGMessage_IbdBlock{IbdBlock: v}
 			}
 			iNdEx = postIndex
 		case 14:
@@ -20382,7 +20380,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_InvRelayBlock); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_InvRelayBlock); ok {
 				if err := oneof.InvRelayBlock.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20391,7 +20389,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_InvRelayBlock{InvRelayBlock: v}
+				m.Payload = &GDAGMessage_InvRelayBlock{InvRelayBlock: v}
 			}
 			iNdEx = postIndex
 		case 15:
@@ -20423,7 +20421,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_InvTransactions); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_InvTransactions); ok {
 				if err := oneof.InvTransactions.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20432,7 +20430,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_InvTransactions{InvTransactions: v}
+				m.Payload = &GDAGMessage_InvTransactions{InvTransactions: v}
 			}
 			iNdEx = postIndex
 		case 16:
@@ -20464,7 +20462,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Ping); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Ping); ok {
 				if err := oneof.Ping.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20473,7 +20471,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Ping{Ping: v}
+				m.Payload = &GDAGMessage_Ping{Ping: v}
 			}
 			iNdEx = postIndex
 		case 17:
@@ -20505,7 +20503,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Pong); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Pong); ok {
 				if err := oneof.Pong.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20514,7 +20512,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Pong{Pong: v}
+				m.Payload = &GDAGMessage_Pong{Pong: v}
 			}
 			iNdEx = postIndex
 		case 19:
@@ -20546,7 +20544,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Verack); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Verack); ok {
 				if err := oneof.Verack.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20555,7 +20553,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Verack{Verack: v}
+				m.Payload = &GDAGMessage_Verack{Verack: v}
 			}
 			iNdEx = postIndex
 		case 20:
@@ -20587,7 +20585,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Version); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Version); ok {
 				if err := oneof.Version.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20596,7 +20594,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Version{Version: v}
+				m.Payload = &GDAGMessage_Version{Version: v}
 			}
 			iNdEx = postIndex
 		case 21:
@@ -20628,7 +20626,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_TransactionNotFound); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_TransactionNotFound); ok {
 				if err := oneof.TransactionNotFound.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20637,7 +20635,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_TransactionNotFound{TransactionNotFound: v}
+				m.Payload = &GDAGMessage_TransactionNotFound{TransactionNotFound: v}
 			}
 			iNdEx = postIndex
 		case 22:
@@ -20669,7 +20667,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Reject); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Reject); ok {
 				if err := oneof.Reject.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20678,7 +20676,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Reject{Reject: v}
+				m.Payload = &GDAGMessage_Reject{Reject: v}
 			}
 			iNdEx = postIndex
 		case 25:
@@ -20710,7 +20708,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPointUtxoSetChunk); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPointUtxoSetChunk); ok {
 				if err := oneof.PruningPointUtxoSetChunk.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20719,7 +20717,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPointUtxoSetChunk{PruningPointUtxoSetChunk: v}
+				m.Payload = &GDAGMessage_PruningPointUtxoSetChunk{PruningPointUtxoSetChunk: v}
 			}
 			iNdEx = postIndex
 		case 26:
@@ -20751,7 +20749,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestIBDBlocks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestIBDBlocks); ok {
 				if err := oneof.RequestIBDBlocks.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20760,7 +20758,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestIBDBlocks{RequestIBDBlocks: v}
+				m.Payload = &GDAGMessage_RequestIBDBlocks{RequestIBDBlocks: v}
 			}
 			iNdEx = postIndex
 		case 27:
@@ -20792,7 +20790,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UnexpectedPruningPoint); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UnexpectedPruningPoint); ok {
 				if err := oneof.UnexpectedPruningPoint.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20801,7 +20799,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UnexpectedPruningPoint{UnexpectedPruningPoint: v}
+				m.Payload = &GDAGMessage_UnexpectedPruningPoint{UnexpectedPruningPoint: v}
 			}
 			iNdEx = postIndex
 		case 30:
@@ -20833,7 +20831,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlockLocator); ok {
 				if err := oneof.IbdBlockLocator.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20842,7 +20840,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlockLocator{IbdBlockLocator: v}
+				m.Payload = &GDAGMessage_IbdBlockLocator{IbdBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 31:
@@ -20874,7 +20872,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlockLocatorHighestHash); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlockLocatorHighestHash); ok {
 				if err := oneof.IbdBlockLocatorHighestHash.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20883,7 +20881,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlockLocatorHighestHash{IbdBlockLocatorHighestHash: v}
+				m.Payload = &GDAGMessage_IbdBlockLocatorHighestHash{IbdBlockLocatorHighestHash: v}
 			}
 			iNdEx = postIndex
 		case 33:
@@ -20915,7 +20913,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestNextPruningPointUtxoSetChunk); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestNextPruningPointUtxoSetChunk); ok {
 				if err := oneof.RequestNextPruningPointUtxoSetChunk.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20924,7 +20922,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestNextPruningPointUtxoSetChunk{RequestNextPruningPointUtxoSetChunk: v}
+				m.Payload = &GDAGMessage_RequestNextPruningPointUtxoSetChunk{RequestNextPruningPointUtxoSetChunk: v}
 			}
 			iNdEx = postIndex
 		case 34:
@@ -20956,7 +20954,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_DonePruningPointUtxoSetChunks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_DonePruningPointUtxoSetChunks); ok {
 				if err := oneof.DonePruningPointUtxoSetChunks.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -20965,7 +20963,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_DonePruningPointUtxoSetChunks{DonePruningPointUtxoSetChunks: v}
+				m.Payload = &GDAGMessage_DonePruningPointUtxoSetChunks{DonePruningPointUtxoSetChunks: v}
 			}
 			iNdEx = postIndex
 		case 35:
@@ -20997,7 +20995,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdBlockLocatorHighestHashNotFound); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdBlockLocatorHighestHashNotFound); ok {
 				if err := oneof.IbdBlockLocatorHighestHashNotFound.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21006,7 +21004,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdBlockLocatorHighestHashNotFound{IbdBlockLocatorHighestHashNotFound: v}
+				m.Payload = &GDAGMessage_IbdBlockLocatorHighestHashNotFound{IbdBlockLocatorHighestHashNotFound: v}
 			}
 			iNdEx = postIndex
 		case 36:
@@ -21038,7 +21036,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockWithTrustedData); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockWithTrustedData); ok {
 				if err := oneof.BlockWithTrustedData.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21047,7 +21045,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockWithTrustedData{BlockWithTrustedData: v}
+				m.Payload = &GDAGMessage_BlockWithTrustedData{BlockWithTrustedData: v}
 			}
 			iNdEx = postIndex
 		case 37:
@@ -21079,7 +21077,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_DoneBlocksWithTrustedData); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_DoneBlocksWithTrustedData); ok {
 				if err := oneof.DoneBlocksWithTrustedData.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21088,7 +21086,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_DoneBlocksWithTrustedData{DoneBlocksWithTrustedData: v}
+				m.Payload = &GDAGMessage_DoneBlocksWithTrustedData{DoneBlocksWithTrustedData: v}
 			}
 			iNdEx = postIndex
 		case 40:
@@ -21120,7 +21118,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestPruningPointAndItsAnticone); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestPruningPointAndItsAnticone); ok {
 				if err := oneof.RequestPruningPointAndItsAnticone.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21129,7 +21127,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestPruningPointAndItsAnticone{RequestPruningPointAndItsAnticone: v}
+				m.Payload = &GDAGMessage_RequestPruningPointAndItsAnticone{RequestPruningPointAndItsAnticone: v}
 			}
 			iNdEx = postIndex
 		case 41:
@@ -21161,7 +21159,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockHeaders); ok {
 				if err := oneof.BlockHeaders.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21170,7 +21168,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockHeaders{BlockHeaders: v}
+				m.Payload = &GDAGMessage_BlockHeaders{BlockHeaders: v}
 			}
 			iNdEx = postIndex
 		case 42:
@@ -21202,7 +21200,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestNextHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestNextHeaders); ok {
 				if err := oneof.RequestNextHeaders.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21211,7 +21209,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestNextHeaders{RequestNextHeaders: v}
+				m.Payload = &GDAGMessage_RequestNextHeaders{RequestNextHeaders: v}
 			}
 			iNdEx = postIndex
 		case 43:
@@ -21243,7 +21241,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_DoneHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_DoneHeaders); ok {
 				if err := oneof.DoneHeaders.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21252,7 +21250,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_DoneHeaders{DoneHeaders: v}
+				m.Payload = &GDAGMessage_DoneHeaders{DoneHeaders: v}
 			}
 			iNdEx = postIndex
 		case 44:
@@ -21284,7 +21282,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestPruningPointUTXOSet); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestPruningPointUTXOSet); ok {
 				if err := oneof.RequestPruningPointUTXOSet.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21293,7 +21291,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestPruningPointUTXOSet{RequestPruningPointUTXOSet: v}
+				m.Payload = &GDAGMessage_RequestPruningPointUTXOSet{RequestPruningPointUTXOSet: v}
 			}
 			iNdEx = postIndex
 		case 45:
@@ -21325,7 +21323,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestHeaders); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestHeaders); ok {
 				if err := oneof.RequestHeaders.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21334,7 +21332,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestHeaders{RequestHeaders: v}
+				m.Payload = &GDAGMessage_RequestHeaders{RequestHeaders: v}
 			}
 			iNdEx = postIndex
 		case 46:
@@ -21366,7 +21364,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestBlockLocator); ok {
 				if err := oneof.RequestBlockLocator.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21375,7 +21373,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestBlockLocator{RequestBlockLocator: v}
+				m.Payload = &GDAGMessage_RequestBlockLocator{RequestBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 47:
@@ -21407,7 +21405,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPoints); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPoints); ok {
 				if err := oneof.PruningPoints.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21416,7 +21414,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPoints{PruningPoints: v}
+				m.Payload = &GDAGMessage_PruningPoints{PruningPoints: v}
 			}
 			iNdEx = postIndex
 		case 48:
@@ -21448,7 +21446,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestPruningPointProof); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestPruningPointProof); ok {
 				if err := oneof.RequestPruningPointProof.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21457,7 +21455,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestPruningPointProof{RequestPruningPointProof: v}
+				m.Payload = &GDAGMessage_RequestPruningPointProof{RequestPruningPointProof: v}
 			}
 			iNdEx = postIndex
 		case 49:
@@ -21489,7 +21487,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPointProof); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPointProof); ok {
 				if err := oneof.PruningPointProof.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21498,7 +21496,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPointProof{PruningPointProof: v}
+				m.Payload = &GDAGMessage_PruningPointProof{PruningPointProof: v}
 			}
 			iNdEx = postIndex
 		case 50:
@@ -21530,7 +21528,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_Ready); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_Ready); ok {
 				if err := oneof.Ready.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21539,7 +21537,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_Ready{Ready: v}
+				m.Payload = &GDAGMessage_Ready{Ready: v}
 			}
 			iNdEx = postIndex
 		case 51:
@@ -21571,7 +21569,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockWithTrustedDataV4); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockWithTrustedDataV4); ok {
 				if err := oneof.BlockWithTrustedDataV4.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21580,7 +21578,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockWithTrustedDataV4{BlockWithTrustedDataV4: v}
+				m.Payload = &GDAGMessage_BlockWithTrustedDataV4{BlockWithTrustedDataV4: v}
 			}
 			iNdEx = postIndex
 		case 52:
@@ -21612,7 +21610,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_TrustedData); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_TrustedData); ok {
 				if err := oneof.TrustedData.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21621,7 +21619,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_TrustedData{TrustedData: v}
+				m.Payload = &GDAGMessage_TrustedData{TrustedData: v}
 			}
 			iNdEx = postIndex
 		case 53:
@@ -21653,7 +21651,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestIBDChainBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestIBDChainBlockLocator); ok {
 				if err := oneof.RequestIBDChainBlockLocator.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21662,7 +21660,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestIBDChainBlockLocator{RequestIBDChainBlockLocator: v}
+				m.Payload = &GDAGMessage_RequestIBDChainBlockLocator{RequestIBDChainBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 54:
@@ -21694,7 +21692,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_IbdChainBlockLocator); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_IbdChainBlockLocator); ok {
 				if err := oneof.IbdChainBlockLocator.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21703,7 +21701,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_IbdChainBlockLocator{IbdChainBlockLocator: v}
+				m.Payload = &GDAGMessage_IbdChainBlockLocator{IbdChainBlockLocator: v}
 			}
 			iNdEx = postIndex
 		case 55:
@@ -21735,7 +21733,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestAnticone); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestAnticone); ok {
 				if err := oneof.RequestAnticone.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21744,7 +21742,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestAnticone{RequestAnticone: v}
+				m.Payload = &GDAGMessage_RequestAnticone{RequestAnticone: v}
 			}
 			iNdEx = postIndex
 		case 56:
@@ -21776,7 +21774,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks); ok {
 				if err := oneof.RequestNextPruningPointAndItsAnticoneBlocks.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21785,7 +21783,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_RequestNextPruningPointAndItsAnticoneBlocks{RequestNextPruningPointAndItsAnticoneBlocks: v}
+				m.Payload = &GDAGMessage_RequestNextPruningPointAndItsAnticoneBlocks{RequestNextPruningPointAndItsAnticoneBlocks: v}
 			}
 			iNdEx = postIndex
 		case 1001:
@@ -21817,7 +21815,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCurrentNetworkRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCurrentNetworkRequest); ok {
 				if err := oneof.GetCurrentNetworkRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21826,7 +21824,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCurrentNetworkRequest{GetCurrentNetworkRequest: v}
+				m.Payload = &GDAGMessage_GetCurrentNetworkRequest{GetCurrentNetworkRequest: v}
 			}
 			iNdEx = postIndex
 		case 1002:
@@ -21858,7 +21856,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCurrentNetworkResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCurrentNetworkResponse); ok {
 				if err := oneof.GetCurrentNetworkResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21867,7 +21865,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCurrentNetworkResponse{GetCurrentNetworkResponse: v}
+				m.Payload = &GDAGMessage_GetCurrentNetworkResponse{GetCurrentNetworkResponse: v}
 			}
 			iNdEx = postIndex
 		case 1003:
@@ -21899,7 +21897,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitBlockRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitBlockRequest); ok {
 				if err := oneof.SubmitBlockRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21908,7 +21906,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitBlockRequest{SubmitBlockRequest: v}
+				m.Payload = &GDAGMessage_SubmitBlockRequest{SubmitBlockRequest: v}
 			}
 			iNdEx = postIndex
 		case 1004:
@@ -21940,7 +21938,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitBlockResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitBlockResponse); ok {
 				if err := oneof.SubmitBlockResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21949,7 +21947,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitBlockResponse{SubmitBlockResponse: v}
+				m.Payload = &GDAGMessage_SubmitBlockResponse{SubmitBlockResponse: v}
 			}
 			iNdEx = postIndex
 		case 1005:
@@ -21981,7 +21979,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockTemplateRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockTemplateRequest); ok {
 				if err := oneof.GetBlockTemplateRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -21990,7 +21988,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockTemplateRequest{GetBlockTemplateRequest: v}
+				m.Payload = &GDAGMessage_GetBlockTemplateRequest{GetBlockTemplateRequest: v}
 			}
 			iNdEx = postIndex
 		case 1006:
@@ -22022,7 +22020,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockTemplateResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockTemplateResponse); ok {
 				if err := oneof.GetBlockTemplateResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22031,7 +22029,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockTemplateResponse{GetBlockTemplateResponse: v}
+				m.Payload = &GDAGMessage_GetBlockTemplateResponse{GetBlockTemplateResponse: v}
 			}
 			iNdEx = postIndex
 		case 1007:
@@ -22063,7 +22061,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyBlockAddedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyBlockAddedRequest); ok {
 				if err := oneof.NotifyBlockAddedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22072,7 +22070,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyBlockAddedRequest{NotifyBlockAddedRequest: v}
+				m.Payload = &GDAGMessage_NotifyBlockAddedRequest{NotifyBlockAddedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1008:
@@ -22104,7 +22102,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyBlockAddedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyBlockAddedResponse); ok {
 				if err := oneof.NotifyBlockAddedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22113,7 +22111,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyBlockAddedResponse{NotifyBlockAddedResponse: v}
+				m.Payload = &GDAGMessage_NotifyBlockAddedResponse{NotifyBlockAddedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1009:
@@ -22145,7 +22143,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BlockAddedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BlockAddedNotification); ok {
 				if err := oneof.BlockAddedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22154,7 +22152,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BlockAddedNotification{BlockAddedNotification: v}
+				m.Payload = &GDAGMessage_BlockAddedNotification{BlockAddedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1010:
@@ -22186,7 +22184,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPeerAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPeerAddressesRequest); ok {
 				if err := oneof.GetPeerAddressesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22195,7 +22193,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPeerAddressesRequest{GetPeerAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetPeerAddressesRequest{GetPeerAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1011:
@@ -22227,7 +22225,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPeerAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPeerAddressesResponse); ok {
 				if err := oneof.GetPeerAddressesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22236,7 +22234,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPeerAddressesResponse{GetPeerAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetPeerAddressesResponse{GetPeerAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1012:
@@ -22268,7 +22266,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSelectedTipHashRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSelectedTipHashRequest); ok {
 				if err := oneof.GetSelectedTipHashRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22277,7 +22275,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSelectedTipHashRequest{GetSelectedTipHashRequest: v}
+				m.Payload = &GDAGMessage_GetSelectedTipHashRequest{GetSelectedTipHashRequest: v}
 			}
 			iNdEx = postIndex
 		case 1013:
@@ -22309,7 +22307,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSelectedTipHashResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSelectedTipHashResponse); ok {
 				if err := oneof.GetSelectedTipHashResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22318,7 +22316,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSelectedTipHashResponse{GetSelectedTipHashResponse: v}
+				m.Payload = &GDAGMessage_GetSelectedTipHashResponse{GetSelectedTipHashResponse: v}
 			}
 			iNdEx = postIndex
 		case 1014:
@@ -22350,7 +22348,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntryRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntryRequest); ok {
 				if err := oneof.GetMempoolEntryRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22359,7 +22357,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntryRequest{GetMempoolEntryRequest: v}
+				m.Payload = &GDAGMessage_GetMempoolEntryRequest{GetMempoolEntryRequest: v}
 			}
 			iNdEx = postIndex
 		case 1015:
@@ -22391,7 +22389,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntryResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntryResponse); ok {
 				if err := oneof.GetMempoolEntryResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22400,7 +22398,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntryResponse{GetMempoolEntryResponse: v}
+				m.Payload = &GDAGMessage_GetMempoolEntryResponse{GetMempoolEntryResponse: v}
 			}
 			iNdEx = postIndex
 		case 1016:
@@ -22432,7 +22430,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetConnectedPeerInfoRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetConnectedPeerInfoRequest); ok {
 				if err := oneof.GetConnectedPeerInfoRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22441,7 +22439,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetConnectedPeerInfoRequest{GetConnectedPeerInfoRequest: v}
+				m.Payload = &GDAGMessage_GetConnectedPeerInfoRequest{GetConnectedPeerInfoRequest: v}
 			}
 			iNdEx = postIndex
 		case 1017:
@@ -22473,7 +22471,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetConnectedPeerInfoResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetConnectedPeerInfoResponse); ok {
 				if err := oneof.GetConnectedPeerInfoResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22482,7 +22480,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetConnectedPeerInfoResponse{GetConnectedPeerInfoResponse: v}
+				m.Payload = &GDAGMessage_GetConnectedPeerInfoResponse{GetConnectedPeerInfoResponse: v}
 			}
 			iNdEx = postIndex
 		case 1018:
@@ -22514,7 +22512,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_AddPeerRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_AddPeerRequest); ok {
 				if err := oneof.AddPeerRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22523,7 +22521,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_AddPeerRequest{AddPeerRequest: v}
+				m.Payload = &GDAGMessage_AddPeerRequest{AddPeerRequest: v}
 			}
 			iNdEx = postIndex
 		case 1019:
@@ -22555,7 +22553,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_AddPeerResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_AddPeerResponse); ok {
 				if err := oneof.AddPeerResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22564,7 +22562,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_AddPeerResponse{AddPeerResponse: v}
+				m.Payload = &GDAGMessage_AddPeerResponse{AddPeerResponse: v}
 			}
 			iNdEx = postIndex
 		case 1020:
@@ -22596,7 +22594,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionRequest); ok {
 				if err := oneof.SubmitTransactionRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22605,7 +22603,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionRequest{SubmitTransactionRequest: v}
+				m.Payload = &GDAGMessage_SubmitTransactionRequest{SubmitTransactionRequest: v}
 			}
 			iNdEx = postIndex
 		case 1021:
@@ -22637,7 +22635,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionResponse); ok {
 				if err := oneof.SubmitTransactionResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22646,7 +22644,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionResponse{SubmitTransactionResponse: v}
+				m.Payload = &GDAGMessage_SubmitTransactionResponse{SubmitTransactionResponse: v}
 			}
 			iNdEx = postIndex
 		case 1022:
@@ -22678,7 +22676,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest); ok {
 				if err := oneof.NotifyVirtualSelectedParentChainChangedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22687,7 +22685,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentChainChangedRequest{NotifyVirtualSelectedParentChainChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentChainChangedRequest{NotifyVirtualSelectedParentChainChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1023:
@@ -22719,7 +22717,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse); ok {
 				if err := oneof.NotifyVirtualSelectedParentChainChangedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22728,7 +22726,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentChainChangedResponse{NotifyVirtualSelectedParentChainChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentChainChangedResponse{NotifyVirtualSelectedParentChainChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1024:
@@ -22760,7 +22758,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_VirtualSelectedParentChainChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_VirtualSelectedParentChainChangedNotification); ok {
 				if err := oneof.VirtualSelectedParentChainChangedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22769,7 +22767,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_VirtualSelectedParentChainChangedNotification{VirtualSelectedParentChainChangedNotification: v}
+				m.Payload = &GDAGMessage_VirtualSelectedParentChainChangedNotification{VirtualSelectedParentChainChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1025:
@@ -22801,7 +22799,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockRequest); ok {
 				if err := oneof.GetBlockRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22810,7 +22808,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockRequest{GetBlockRequest: v}
+				m.Payload = &GDAGMessage_GetBlockRequest{GetBlockRequest: v}
 			}
 			iNdEx = postIndex
 		case 1026:
@@ -22842,7 +22840,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockResponse); ok {
 				if err := oneof.GetBlockResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22851,7 +22849,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockResponse{GetBlockResponse: v}
+				m.Payload = &GDAGMessage_GetBlockResponse{GetBlockResponse: v}
 			}
 			iNdEx = postIndex
 		case 1027:
@@ -22883,7 +22881,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSubnetworkRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSubnetworkRequest); ok {
 				if err := oneof.GetSubnetworkRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22892,7 +22890,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSubnetworkRequest{GetSubnetworkRequest: v}
+				m.Payload = &GDAGMessage_GetSubnetworkRequest{GetSubnetworkRequest: v}
 			}
 			iNdEx = postIndex
 		case 1028:
@@ -22924,7 +22922,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetSubnetworkResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetSubnetworkResponse); ok {
 				if err := oneof.GetSubnetworkResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22933,7 +22931,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetSubnetworkResponse{GetSubnetworkResponse: v}
+				m.Payload = &GDAGMessage_GetSubnetworkResponse{GetSubnetworkResponse: v}
 			}
 			iNdEx = postIndex
 		case 1029:
@@ -22965,7 +22963,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest); ok {
 				if err := oneof.GetVirtualSelectedParentChainFromBlockRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -22974,7 +22972,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentChainFromBlockRequest{GetVirtualSelectedParentChainFromBlockRequest: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentChainFromBlockRequest{GetVirtualSelectedParentChainFromBlockRequest: v}
 			}
 			iNdEx = postIndex
 		case 1030:
@@ -23006,7 +23004,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse); ok {
 				if err := oneof.GetVirtualSelectedParentChainFromBlockResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23015,7 +23013,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentChainFromBlockResponse{GetVirtualSelectedParentChainFromBlockResponse: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentChainFromBlockResponse{GetVirtualSelectedParentChainFromBlockResponse: v}
 			}
 			iNdEx = postIndex
 		case 1031:
@@ -23047,7 +23045,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlocksRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlocksRequest); ok {
 				if err := oneof.GetBlocksRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23056,7 +23054,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlocksRequest{GetBlocksRequest: v}
+				m.Payload = &GDAGMessage_GetBlocksRequest{GetBlocksRequest: v}
 			}
 			iNdEx = postIndex
 		case 1032:
@@ -23088,7 +23086,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlocksResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlocksResponse); ok {
 				if err := oneof.GetBlocksResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23097,7 +23095,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlocksResponse{GetBlocksResponse: v}
+				m.Payload = &GDAGMessage_GetBlocksResponse{GetBlocksResponse: v}
 			}
 			iNdEx = postIndex
 		case 1033:
@@ -23129,7 +23127,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockCountRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockCountRequest); ok {
 				if err := oneof.GetBlockCountRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23138,7 +23136,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockCountRequest{GetBlockCountRequest: v}
+				m.Payload = &GDAGMessage_GetBlockCountRequest{GetBlockCountRequest: v}
 			}
 			iNdEx = postIndex
 		case 1034:
@@ -23170,7 +23168,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockCountResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockCountResponse); ok {
 				if err := oneof.GetBlockCountResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23179,7 +23177,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockCountResponse{GetBlockCountResponse: v}
+				m.Payload = &GDAGMessage_GetBlockCountResponse{GetBlockCountResponse: v}
 			}
 			iNdEx = postIndex
 		case 1035:
@@ -23211,7 +23209,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockDagInfoRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockDagInfoRequest); ok {
 				if err := oneof.GetBlockDagInfoRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23220,7 +23218,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockDagInfoRequest{GetBlockDagInfoRequest: v}
+				m.Payload = &GDAGMessage_GetBlockDagInfoRequest{GetBlockDagInfoRequest: v}
 			}
 			iNdEx = postIndex
 		case 1036:
@@ -23252,7 +23250,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockDagInfoResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockDagInfoResponse); ok {
 				if err := oneof.GetBlockDagInfoResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23261,7 +23259,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockDagInfoResponse{GetBlockDagInfoResponse: v}
+				m.Payload = &GDAGMessage_GetBlockDagInfoResponse{GetBlockDagInfoResponse: v}
 			}
 			iNdEx = postIndex
 		case 1037:
@@ -23293,7 +23291,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ResolveFinalityConflictRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ResolveFinalityConflictRequest); ok {
 				if err := oneof.ResolveFinalityConflictRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23302,7 +23300,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ResolveFinalityConflictRequest{ResolveFinalityConflictRequest: v}
+				m.Payload = &GDAGMessage_ResolveFinalityConflictRequest{ResolveFinalityConflictRequest: v}
 			}
 			iNdEx = postIndex
 		case 1038:
@@ -23334,7 +23332,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ResolveFinalityConflictResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ResolveFinalityConflictResponse); ok {
 				if err := oneof.ResolveFinalityConflictResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23343,7 +23341,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ResolveFinalityConflictResponse{ResolveFinalityConflictResponse: v}
+				m.Payload = &GDAGMessage_ResolveFinalityConflictResponse{ResolveFinalityConflictResponse: v}
 			}
 			iNdEx = postIndex
 		case 1039:
@@ -23375,7 +23373,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyFinalityConflictsRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyFinalityConflictsRequest); ok {
 				if err := oneof.NotifyFinalityConflictsRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23384,7 +23382,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyFinalityConflictsRequest{NotifyFinalityConflictsRequest: v}
+				m.Payload = &GDAGMessage_NotifyFinalityConflictsRequest{NotifyFinalityConflictsRequest: v}
 			}
 			iNdEx = postIndex
 		case 1040:
@@ -23416,7 +23414,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyFinalityConflictsResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyFinalityConflictsResponse); ok {
 				if err := oneof.NotifyFinalityConflictsResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23425,7 +23423,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyFinalityConflictsResponse{NotifyFinalityConflictsResponse: v}
+				m.Payload = &GDAGMessage_NotifyFinalityConflictsResponse{NotifyFinalityConflictsResponse: v}
 			}
 			iNdEx = postIndex
 		case 1041:
@@ -23457,7 +23455,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_FinalityConflictNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_FinalityConflictNotification); ok {
 				if err := oneof.FinalityConflictNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23466,7 +23464,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_FinalityConflictNotification{FinalityConflictNotification: v}
+				m.Payload = &GDAGMessage_FinalityConflictNotification{FinalityConflictNotification: v}
 			}
 			iNdEx = postIndex
 		case 1042:
@@ -23498,7 +23496,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_FinalityConflictResolvedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_FinalityConflictResolvedNotification); ok {
 				if err := oneof.FinalityConflictResolvedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23507,7 +23505,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_FinalityConflictResolvedNotification{FinalityConflictResolvedNotification: v}
+				m.Payload = &GDAGMessage_FinalityConflictResolvedNotification{FinalityConflictResolvedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1043:
@@ -23539,7 +23537,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesRequest); ok {
 				if err := oneof.GetMempoolEntriesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23548,7 +23546,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesRequest{GetMempoolEntriesRequest: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesRequest{GetMempoolEntriesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1044:
@@ -23580,7 +23578,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesResponse); ok {
 				if err := oneof.GetMempoolEntriesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23589,7 +23587,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesResponse{GetMempoolEntriesResponse: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesResponse{GetMempoolEntriesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1045:
@@ -23621,7 +23619,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ShutDownRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ShutDownRequest); ok {
 				if err := oneof.ShutDownRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23630,7 +23628,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ShutDownRequest{ShutDownRequest: v}
+				m.Payload = &GDAGMessage_ShutDownRequest{ShutDownRequest: v}
 			}
 			iNdEx = postIndex
 		case 1046:
@@ -23662,7 +23660,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_ShutDownResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_ShutDownResponse); ok {
 				if err := oneof.ShutDownResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23671,7 +23669,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_ShutDownResponse{ShutDownResponse: v}
+				m.Payload = &GDAGMessage_ShutDownResponse{ShutDownResponse: v}
 			}
 			iNdEx = postIndex
 		case 1047:
@@ -23703,7 +23701,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetHeadersRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetHeadersRequest); ok {
 				if err := oneof.GetHeadersRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23712,7 +23710,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetHeadersRequest{GetHeadersRequest: v}
+				m.Payload = &GDAGMessage_GetHeadersRequest{GetHeadersRequest: v}
 			}
 			iNdEx = postIndex
 		case 1048:
@@ -23744,7 +23742,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetHeadersResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetHeadersResponse); ok {
 				if err := oneof.GetHeadersResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23753,7 +23751,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetHeadersResponse{GetHeadersResponse: v}
+				m.Payload = &GDAGMessage_GetHeadersResponse{GetHeadersResponse: v}
 			}
 			iNdEx = postIndex
 		case 1049:
@@ -23785,7 +23783,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyUtxosChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyUtxosChangedRequest); ok {
 				if err := oneof.NotifyUtxosChangedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23794,7 +23792,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyUtxosChangedRequest{NotifyUtxosChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyUtxosChangedRequest{NotifyUtxosChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1050:
@@ -23826,7 +23824,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyUtxosChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyUtxosChangedResponse); ok {
 				if err := oneof.NotifyUtxosChangedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23835,7 +23833,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyUtxosChangedResponse{NotifyUtxosChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyUtxosChangedResponse{NotifyUtxosChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1051:
@@ -23867,7 +23865,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UtxosChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UtxosChangedNotification); ok {
 				if err := oneof.UtxosChangedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23876,7 +23874,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UtxosChangedNotification{UtxosChangedNotification: v}
+				m.Payload = &GDAGMessage_UtxosChangedNotification{UtxosChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1052:
@@ -23908,7 +23906,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUtxosByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUtxosByAddressesRequest); ok {
 				if err := oneof.GetUtxosByAddressesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23917,7 +23915,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUtxosByAddressesRequest{GetUtxosByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetUtxosByAddressesRequest{GetUtxosByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1053:
@@ -23949,7 +23947,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUtxosByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUtxosByAddressesResponse); ok {
 				if err := oneof.GetUtxosByAddressesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23958,7 +23956,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUtxosByAddressesResponse{GetUtxosByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetUtxosByAddressesResponse{GetUtxosByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1054:
@@ -23990,7 +23988,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreRequest); ok {
 				if err := oneof.GetVirtualSelectedParentBlueScoreRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -23999,7 +23997,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentBlueScoreRequest{GetVirtualSelectedParentBlueScoreRequest: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentBlueScoreRequest{GetVirtualSelectedParentBlueScoreRequest: v}
 			}
 			iNdEx = postIndex
 		case 1055:
@@ -24031,7 +24029,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetVirtualSelectedParentBlueScoreResponse); ok {
 				if err := oneof.GetVirtualSelectedParentBlueScoreResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24040,7 +24038,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetVirtualSelectedParentBlueScoreResponse{GetVirtualSelectedParentBlueScoreResponse: v}
+				m.Payload = &GDAGMessage_GetVirtualSelectedParentBlueScoreResponse{GetVirtualSelectedParentBlueScoreResponse: v}
 			}
 			iNdEx = postIndex
 		case 1056:
@@ -24072,7 +24070,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest); ok {
 				if err := oneof.NotifyVirtualSelectedParentBlueScoreChangedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24081,7 +24079,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest{NotifyVirtualSelectedParentBlueScoreChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedRequest{NotifyVirtualSelectedParentBlueScoreChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1057:
@@ -24113,7 +24111,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse); ok {
 				if err := oneof.NotifyVirtualSelectedParentBlueScoreChangedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24122,7 +24120,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse{NotifyVirtualSelectedParentBlueScoreChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyVirtualSelectedParentBlueScoreChangedResponse{NotifyVirtualSelectedParentBlueScoreChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1058:
@@ -24154,7 +24152,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification); ok {
 				if err := oneof.VirtualSelectedParentBlueScoreChangedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24163,7 +24161,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_VirtualSelectedParentBlueScoreChangedNotification{VirtualSelectedParentBlueScoreChangedNotification: v}
+				m.Payload = &GDAGMessage_VirtualSelectedParentBlueScoreChangedNotification{VirtualSelectedParentBlueScoreChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1059:
@@ -24195,7 +24193,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BanRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BanRequest); ok {
 				if err := oneof.BanRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24204,7 +24202,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BanRequest{BanRequest: v}
+				m.Payload = &GDAGMessage_BanRequest{BanRequest: v}
 			}
 			iNdEx = postIndex
 		case 1060:
@@ -24236,7 +24234,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_BanResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_BanResponse); ok {
 				if err := oneof.BanResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24245,7 +24243,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_BanResponse{BanResponse: v}
+				m.Payload = &GDAGMessage_BanResponse{BanResponse: v}
 			}
 			iNdEx = postIndex
 		case 1061:
@@ -24277,7 +24275,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UnbanRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UnbanRequest); ok {
 				if err := oneof.UnbanRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24286,7 +24284,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UnbanRequest{UnbanRequest: v}
+				m.Payload = &GDAGMessage_UnbanRequest{UnbanRequest: v}
 			}
 			iNdEx = postIndex
 		case 1062:
@@ -24318,7 +24316,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_UnbanResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_UnbanResponse); ok {
 				if err := oneof.UnbanResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24327,7 +24325,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_UnbanResponse{UnbanResponse: v}
+				m.Payload = &GDAGMessage_UnbanResponse{UnbanResponse: v}
 			}
 			iNdEx = postIndex
 		case 1063:
@@ -24359,7 +24357,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetInfoRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetInfoRequest); ok {
 				if err := oneof.GetInfoRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24368,7 +24366,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetInfoRequest{GetInfoRequest: v}
+				m.Payload = &GDAGMessage_GetInfoRequest{GetInfoRequest: v}
 			}
 			iNdEx = postIndex
 		case 1064:
@@ -24400,7 +24398,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetInfoResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetInfoResponse); ok {
 				if err := oneof.GetInfoResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24409,7 +24407,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetInfoResponse{GetInfoResponse: v}
+				m.Payload = &GDAGMessage_GetInfoResponse{GetInfoResponse: v}
 			}
 			iNdEx = postIndex
 		case 1065:
@@ -24441,7 +24439,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingUtxosChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingUtxosChangedRequest); ok {
 				if err := oneof.StopNotifyingUtxosChangedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24450,7 +24448,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingUtxosChangedRequest{StopNotifyingUtxosChangedRequest: v}
+				m.Payload = &GDAGMessage_StopNotifyingUtxosChangedRequest{StopNotifyingUtxosChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1066:
@@ -24482,7 +24480,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingUtxosChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingUtxosChangedResponse); ok {
 				if err := oneof.StopNotifyingUtxosChangedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24491,7 +24489,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingUtxosChangedResponse{StopNotifyingUtxosChangedResponse: v}
+				m.Payload = &GDAGMessage_StopNotifyingUtxosChangedResponse{StopNotifyingUtxosChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1067:
@@ -24523,7 +24521,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest); ok {
 				if err := oneof.NotifyPruningPointUTXOSetOverrideRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24532,7 +24530,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyPruningPointUTXOSetOverrideRequest{NotifyPruningPointUTXOSetOverrideRequest: v}
+				m.Payload = &GDAGMessage_NotifyPruningPointUTXOSetOverrideRequest{NotifyPruningPointUTXOSetOverrideRequest: v}
 			}
 			iNdEx = postIndex
 		case 1068:
@@ -24564,7 +24562,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse); ok {
 				if err := oneof.NotifyPruningPointUTXOSetOverrideResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24573,7 +24571,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyPruningPointUTXOSetOverrideResponse{NotifyPruningPointUTXOSetOverrideResponse: v}
+				m.Payload = &GDAGMessage_NotifyPruningPointUTXOSetOverrideResponse{NotifyPruningPointUTXOSetOverrideResponse: v}
 			}
 			iNdEx = postIndex
 		case 1069:
@@ -24605,7 +24603,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_PruningPointUTXOSetOverrideNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_PruningPointUTXOSetOverrideNotification); ok {
 				if err := oneof.PruningPointUTXOSetOverrideNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24614,7 +24612,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_PruningPointUTXOSetOverrideNotification{PruningPointUTXOSetOverrideNotification: v}
+				m.Payload = &GDAGMessage_PruningPointUTXOSetOverrideNotification{PruningPointUTXOSetOverrideNotification: v}
 			}
 			iNdEx = postIndex
 		case 1070:
@@ -24646,7 +24644,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest); ok {
 				if err := oneof.StopNotifyingPruningPointUTXOSetOverrideRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24655,7 +24653,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideRequest{StopNotifyingPruningPointUTXOSetOverrideRequest: v}
+				m.Payload = &GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideRequest{StopNotifyingPruningPointUTXOSetOverrideRequest: v}
 			}
 			iNdEx = postIndex
 		case 1071:
@@ -24687,7 +24685,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse); ok {
 				if err := oneof.StopNotifyingPruningPointUTXOSetOverrideResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24696,7 +24694,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_StopNotifyingPruningPointUTXOSetOverrideResponse{StopNotifyingPruningPointUTXOSetOverrideResponse: v}
+				m.Payload = &GDAGMessage_StopNotifyingPruningPointUTXOSetOverrideResponse{StopNotifyingPruningPointUTXOSetOverrideResponse: v}
 			}
 			iNdEx = postIndex
 		case 1072:
@@ -24728,7 +24726,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_EstimateNetworkHashesPerSecondRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondRequest); ok {
 				if err := oneof.EstimateNetworkHashesPerSecondRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24737,7 +24735,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_EstimateNetworkHashesPerSecondRequest{EstimateNetworkHashesPerSecondRequest: v}
+				m.Payload = &GDAGMessage_EstimateNetworkHashesPerSecondRequest{EstimateNetworkHashesPerSecondRequest: v}
 			}
 			iNdEx = postIndex
 		case 1073:
@@ -24769,7 +24767,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_EstimateNetworkHashesPerSecondResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_EstimateNetworkHashesPerSecondResponse); ok {
 				if err := oneof.EstimateNetworkHashesPerSecondResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24778,7 +24776,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_EstimateNetworkHashesPerSecondResponse{EstimateNetworkHashesPerSecondResponse: v}
+				m.Payload = &GDAGMessage_EstimateNetworkHashesPerSecondResponse{EstimateNetworkHashesPerSecondResponse: v}
 			}
 			iNdEx = postIndex
 		case 1074:
@@ -24810,7 +24808,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualDaaScoreChangedRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedRequest); ok {
 				if err := oneof.NotifyVirtualDaaScoreChangedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24819,7 +24817,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualDaaScoreChangedRequest{NotifyVirtualDaaScoreChangedRequest: v}
+				m.Payload = &GDAGMessage_NotifyVirtualDaaScoreChangedRequest{NotifyVirtualDaaScoreChangedRequest: v}
 			}
 			iNdEx = postIndex
 		case 1075:
@@ -24851,7 +24849,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyVirtualDaaScoreChangedResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyVirtualDaaScoreChangedResponse); ok {
 				if err := oneof.NotifyVirtualDaaScoreChangedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24860,7 +24858,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyVirtualDaaScoreChangedResponse{NotifyVirtualDaaScoreChangedResponse: v}
+				m.Payload = &GDAGMessage_NotifyVirtualDaaScoreChangedResponse{NotifyVirtualDaaScoreChangedResponse: v}
 			}
 			iNdEx = postIndex
 		case 1076:
@@ -24892,7 +24890,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_VirtualDaaScoreChangedNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_VirtualDaaScoreChangedNotification); ok {
 				if err := oneof.VirtualDaaScoreChangedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24901,7 +24899,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_VirtualDaaScoreChangedNotification{VirtualDaaScoreChangedNotification: v}
+				m.Payload = &GDAGMessage_VirtualDaaScoreChangedNotification{VirtualDaaScoreChangedNotification: v}
 			}
 			iNdEx = postIndex
 		case 1077:
@@ -24933,7 +24931,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalanceByAddressRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalanceByAddressRequest); ok {
 				if err := oneof.GetBalanceByAddressRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24942,7 +24940,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalanceByAddressRequest{GetBalanceByAddressRequest: v}
+				m.Payload = &GDAGMessage_GetBalanceByAddressRequest{GetBalanceByAddressRequest: v}
 			}
 			iNdEx = postIndex
 		case 1078:
@@ -24974,7 +24972,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalanceByAddressResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalanceByAddressResponse); ok {
 				if err := oneof.GetBalanceByAddressResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -24983,7 +24981,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalanceByAddressResponse{GetBalanceByAddressResponse: v}
+				m.Payload = &GDAGMessage_GetBalanceByAddressResponse{GetBalanceByAddressResponse: v}
 			}
 			iNdEx = postIndex
 		case 1079:
@@ -25015,7 +25013,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalancesByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalancesByAddressesRequest); ok {
 				if err := oneof.GetBalancesByAddressesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25024,7 +25022,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalancesByAddressesRequest{GetBalancesByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetBalancesByAddressesRequest{GetBalancesByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1080:
@@ -25056,7 +25054,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBalancesByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBalancesByAddressesResponse); ok {
 				if err := oneof.GetBalancesByAddressesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25065,7 +25063,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBalancesByAddressesResponse{GetBalancesByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetBalancesByAddressesResponse{GetBalancesByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1081:
@@ -25097,7 +25095,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyNewBlockTemplateRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyNewBlockTemplateRequest); ok {
 				if err := oneof.NotifyNewBlockTemplateRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25106,7 +25104,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyNewBlockTemplateRequest{NotifyNewBlockTemplateRequest: v}
+				m.Payload = &GDAGMessage_NotifyNewBlockTemplateRequest{NotifyNewBlockTemplateRequest: v}
 			}
 			iNdEx = postIndex
 		case 1082:
@@ -25138,7 +25136,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NotifyNewBlockTemplateResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NotifyNewBlockTemplateResponse); ok {
 				if err := oneof.NotifyNewBlockTemplateResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25147,7 +25145,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NotifyNewBlockTemplateResponse{NotifyNewBlockTemplateResponse: v}
+				m.Payload = &GDAGMessage_NotifyNewBlockTemplateResponse{NotifyNewBlockTemplateResponse: v}
 			}
 			iNdEx = postIndex
 		case 1083:
@@ -25179,7 +25177,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_NewBlockTemplateNotification); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_NewBlockTemplateNotification); ok {
 				if err := oneof.NewBlockTemplateNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25188,7 +25186,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_NewBlockTemplateNotification{NewBlockTemplateNotification: v}
+				m.Payload = &GDAGMessage_NewBlockTemplateNotification{NewBlockTemplateNotification: v}
 			}
 			iNdEx = postIndex
 		case 1084:
@@ -25220,7 +25218,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesRequest); ok {
 				if err := oneof.GetMempoolEntriesByAddressesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25229,7 +25227,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesByAddressesRequest{GetMempoolEntriesByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesByAddressesRequest{GetMempoolEntriesByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1085:
@@ -25261,7 +25259,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetMempoolEntriesByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetMempoolEntriesByAddressesResponse); ok {
 				if err := oneof.GetMempoolEntriesByAddressesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25270,7 +25268,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetMempoolEntriesByAddressesResponse{GetMempoolEntriesByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetMempoolEntriesByAddressesResponse{GetMempoolEntriesByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1086:
@@ -25302,7 +25300,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCoinSupplyRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCoinSupplyRequest); ok {
 				if err := oneof.GetCoinSupplyRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25311,7 +25309,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCoinSupplyRequest{GetCoinSupplyRequest: v}
+				m.Payload = &GDAGMessage_GetCoinSupplyRequest{GetCoinSupplyRequest: v}
 			}
 			iNdEx = postIndex
 		case 1087:
@@ -25343,7 +25341,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetCoinSupplyResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetCoinSupplyResponse); ok {
 				if err := oneof.GetCoinSupplyResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25352,7 +25350,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetCoinSupplyResponse{GetCoinSupplyResponse: v}
+				m.Payload = &GDAGMessage_GetCoinSupplyResponse{GetCoinSupplyResponse: v}
 			}
 			iNdEx = postIndex
 		case 1088:
@@ -25384,7 +25382,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockByTransactionIdRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockByTransactionIdRequest); ok {
 				if err := oneof.GetBlockByTransactionIdRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25393,7 +25391,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockByTransactionIdRequest{GetBlockByTransactionIdRequest: v}
+				m.Payload = &GDAGMessage_GetBlockByTransactionIdRequest{GetBlockByTransactionIdRequest: v}
 			}
 			iNdEx = postIndex
 		case 1089:
@@ -25425,7 +25423,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetBlockByTransactionIdResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetBlockByTransactionIdResponse); ok {
 				if err := oneof.GetBlockByTransactionIdResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25434,7 +25432,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetBlockByTransactionIdResponse{GetBlockByTransactionIdResponse: v}
+				m.Payload = &GDAGMessage_GetBlockByTransactionIdResponse{GetBlockByTransactionIdResponse: v}
 			}
 			iNdEx = postIndex
 		case 1090:
@@ -25466,7 +25464,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUsableAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUsableAddressesRequest); ok {
 				if err := oneof.GetUsableAddressesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25475,7 +25473,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUsableAddressesRequest{GetUsableAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetUsableAddressesRequest{GetUsableAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1091:
@@ -25507,7 +25505,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetUsableAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetUsableAddressesResponse); ok {
 				if err := oneof.GetUsableAddressesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25516,7 +25514,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetUsableAddressesResponse{GetUsableAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetUsableAddressesResponse{GetUsableAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1092:
@@ -25548,7 +25546,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPaginatedUtxosByAddressesRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesRequest); ok {
 				if err := oneof.GetPaginatedUtxosByAddressesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25557,7 +25555,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPaginatedUtxosByAddressesRequest{GetPaginatedUtxosByAddressesRequest: v}
+				m.Payload = &GDAGMessage_GetPaginatedUtxosByAddressesRequest{GetPaginatedUtxosByAddressesRequest: v}
 			}
 			iNdEx = postIndex
 		case 1093:
@@ -25589,7 +25587,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetPaginatedUtxosByAddressesResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetPaginatedUtxosByAddressesResponse); ok {
 				if err := oneof.GetPaginatedUtxosByAddressesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25598,7 +25596,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetPaginatedUtxosByAddressesResponse{GetPaginatedUtxosByAddressesResponse: v}
+				m.Payload = &GDAGMessage_GetPaginatedUtxosByAddressesResponse{GetPaginatedUtxosByAddressesResponse: v}
 			}
 			iNdEx = postIndex
 		case 1094:
@@ -25630,7 +25628,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetTransactionStatusRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetTransactionStatusRequest); ok {
 				if err := oneof.GetTransactionStatusRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25639,7 +25637,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetTransactionStatusRequest{GetTransactionStatusRequest: v}
+				m.Payload = &GDAGMessage_GetTransactionStatusRequest{GetTransactionStatusRequest: v}
 			}
 			iNdEx = postIndex
 		case 1095:
@@ -25671,7 +25669,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetTransactionStatusResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetTransactionStatusResponse); ok {
 				if err := oneof.GetTransactionStatusResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25680,7 +25678,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetTransactionStatusResponse{GetTransactionStatusResponse: v}
+				m.Payload = &GDAGMessage_GetTransactionStatusResponse{GetTransactionStatusResponse: v}
 			}
 			iNdEx = postIndex
 		case 1100:
@@ -25712,7 +25710,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionReplacementRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionReplacementRequest); ok {
 				if err := oneof.SubmitTransactionReplacementRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25721,7 +25719,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionReplacementRequest{SubmitTransactionReplacementRequest: v}
+				m.Payload = &GDAGMessage_SubmitTransactionReplacementRequest{SubmitTransactionReplacementRequest: v}
 			}
 			iNdEx = postIndex
 		case 1101:
@@ -25753,7 +25751,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_SubmitTransactionReplacementResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_SubmitTransactionReplacementResponse); ok {
 				if err := oneof.SubmitTransactionReplacementResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25762,7 +25760,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_SubmitTransactionReplacementResponse{SubmitTransactionReplacementResponse: v}
+				m.Payload = &GDAGMessage_SubmitTransactionReplacementResponse{SubmitTransactionReplacementResponse: v}
 			}
 			iNdEx = postIndex
 		case 1106:
@@ -25794,7 +25792,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetFeeEstimateRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetFeeEstimateRequest); ok {
 				if err := oneof.GetFeeEstimateRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25803,7 +25801,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetFeeEstimateRequest{GetFeeEstimateRequest: v}
+				m.Payload = &GDAGMessage_GetFeeEstimateRequest{GetFeeEstimateRequest: v}
 			}
 			iNdEx = postIndex
 		case 1107:
@@ -25835,7 +25833,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetFeeEstimateResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetFeeEstimateResponse); ok {
 				if err := oneof.GetFeeEstimateResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25844,7 +25842,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetFeeEstimateResponse{GetFeeEstimateResponse: v}
+				m.Payload = &GDAGMessage_GetFeeEstimateResponse{GetFeeEstimateResponse: v}
 			}
 			iNdEx = postIndex
 		case 1108:
@@ -25876,7 +25874,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetWalletUtxosRequest); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetWalletUtxosRequest); ok {
 				if err := oneof.GetWalletUtxosRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25885,7 +25883,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetWalletUtxosRequest{GetWalletUtxosRequest: v}
+				m.Payload = &GDAGMessage_GetWalletUtxosRequest{GetWalletUtxosRequest: v}
 			}
 			iNdEx = postIndex
 		case 1109:
@@ -25917,7 +25915,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 			if postIndex > l {
 				return io.ErrUnexpectedEOF
 			}
-			if oneof, ok := m.Payload.(*HoosatdMessage_GetWalletUtxosResponse); ok {
+			if oneof, ok := m.Payload.(*GDAGMessage_GetWalletUtxosResponse); ok {
 				if err := oneof.GetWalletUtxosResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
@@ -25926,7 +25924,7 @@ func (m *HoosatdMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
 					return err
 				}
-				m.Payload = &HoosatdMessage_GetWalletUtxosResponse{GetWalletUtxosResponse: v}
+				m.Payload = &GDAGMessage_GetWalletUtxosResponse{GetWalletUtxosResponse: v}
 			}
 			iNdEx = postIndex
 		default:

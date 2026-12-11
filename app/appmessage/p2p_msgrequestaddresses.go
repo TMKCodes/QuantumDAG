@@ -5,10 +5,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgRequestAddresses implements the Message interface and represents a hoosat
+// MsgRequestAddresses implements the Message interface and represents a quantumdag
 // RequestAddresses message. It is used to request a list of known active peers on the
 // network from a peer to help identify potential nodes. The list is returned
 // via one or more addr messages (MsgAddresses).
@@ -26,7 +26,7 @@ func (msg *MsgRequestAddresses) Command() MessageCommand {
 	return CmdRequestAddresses
 }
 
-// NewMsgRequestAddresses returns a new hoosat RequestAddresses message that conforms to the
+// NewMsgRequestAddresses returns a new quantumdag RequestAddresses message that conforms to the
 // Message interface. See MsgRequestAddresses for details.
 func NewMsgRequestAddresses(includeAllSubnetworks bool, subnetworkID *externalapi.DomainSubnetworkID) *MsgRequestAddresses {
 	return &MsgRequestAddresses{

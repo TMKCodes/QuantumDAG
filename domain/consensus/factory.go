@@ -9,57 +9,57 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockwindowheapslicestore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/daawindowstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/mergedepthrootstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/blockparentbuilder"
-	parentssanager "github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/parentsmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/pruningproofmanager"
-	"github.com/HoosatNetwork/HTND/v2/util/staging"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockwindowheapslicestore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/daawindowstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/mergedepthrootstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/blockparentbuilder"
+	parentssanager "github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/parentsmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningproofmanager"
+	"github.com/QuantumDAG/GDAG/v2/util/staging"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	"github.com/HoosatNetwork/HTND/v2/util/txmass"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/GDAG/v2/util/txmass"
 
-	consensusdatabase "github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/acceptancedatastore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockheaderstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockrelationstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockstatusstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/blockstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/consensusstatestore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/daablocksstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/finalitystore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/ghostdagdatastore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/headersselectedchainstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/headersselectedtipstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/multisetstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/reachabilitydatastore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/utxodiffstore"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/blockbuilder"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/blockprocessor"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/blockvalidator"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/consensusstatemanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/dagtopologymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/dagtraversalmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/difficultymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/finalitymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/ghostdagmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/headersselectedtipmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/mergedepthmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/pastmediantimemanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/pruningmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/reachabilitymanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/syncmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/processes/transactionvalidator"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	infrastructuredatabase "github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
+	consensusdatabase "github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/acceptancedatastore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockheaderstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockrelationstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockstatusstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/blockstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/consensusstatestore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/daablocksstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/finalitystore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/headersselectedchainstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/headersselectedtipstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/multisetstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/reachabilitydatastore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/utxodiffstore"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/blockbuilder"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/blockprocessor"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/blockvalidator"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/coinbasemanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/consensusstatemanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/dagtopologymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/dagtraversalmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/difficultymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/finalitymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/ghostdagmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/headersselectedtipmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/mergedepthmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pastmediantimemanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/reachabilitymanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/syncmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/processes/transactionvalidator"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	infrastructuredatabase "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
 )
 
 const (
@@ -191,7 +191,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	dbManager := consensusdatabase.New(db)
 	prefixBucket := consensusdatabase.MakeBucket(dbPrefix.Serialize())
 
-	largeCacheDivisor := parseLargeCacheDivisor(os.Getenv("HTND_LARGE_CACHE_DIVISOR"))
+	largeCacheDivisor := parseLargeCacheDivisor(os.Getenv("GDAG_LARGE_CACHE_DIVISOR"))
 
 	pruningDepth := config.PruningDepth()
 	if pruningDepth > uint64(math.MaxInt) {
@@ -220,7 +220,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	mergeDepthRootStore := mergedepthrootstore.New(prefixBucket, 1000, preallocateCaches)
 	daaWindowStore := daawindowstore.New(prefixBucket, 50_000, preallocateCaches)
 	acceptanceDataStore := acceptancedatastore.New(prefixBucket, 1000, acceptanceDataCacheBytes, preallocateCaches)
-	blockCacheBytes := parseBlockCacheBytes(os.Getenv("HTND_BLOCK_CACHE_MB"))
+	blockCacheBytes := parseBlockCacheBytes(os.Getenv("GDAG_BLOCK_CACHE_MB"))
 	blockStore, err := blockstore.New(dbManager, prefixBucket, 10_000, blockCacheBytes, preallocateCaches)
 	if err != nil {
 		return nil, false, err
@@ -811,10 +811,10 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	return c, false, nil
 }
 
-// maxLargeCacheDivisor caps HTND_LARGE_CACHE_DIVISOR so a typo can't shrink the large caches to nothing.
+// maxLargeCacheDivisor caps GDAG_LARGE_CACHE_DIVISOR so a typo can't shrink the large caches to nothing.
 const maxLargeCacheDivisor = 50
 
-// parseLargeCacheDivisor returns the factor HTND_LARGE_CACHE_DIVISOR divides the pruning- and
+// parseLargeCacheDivisor returns the factor GDAG_LARGE_CACHE_DIVISOR divides the pruning- and
 // finality-window cache sizes by: 1 when unset or invalid, otherwise the value capped at
 // maxLargeCacheDivisor. The value is used as-is - it once went through a leftover `<< 20` from when
 // the variable was a size in MiB, which made any setting divide the caches by over a million.
@@ -841,7 +841,7 @@ const defaultBlockCacheMB = 256
 // cache held decoded values, and that alone came to ~300 MB on an ML-DSA testnet.
 const acceptanceDataCacheBytes = 128 << 20
 
-// parseBlockCacheBytes returns the block cache budget in bytes from HTND_BLOCK_CACHE_MB: the default
+// parseBlockCacheBytes returns the block cache budget in bytes from GDAG_BLOCK_CACHE_MB: the default
 // when unset or invalid, otherwise the value in MiB.
 func parseBlockCacheBytes(value string) int {
 	megabytes, err := strconv.Atoi(value)

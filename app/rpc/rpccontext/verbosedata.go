@@ -6,17 +6,17 @@ import (
 	"math/big"
 	"strconv"
 
-	difficultyPackage "github.com/HoosatNetwork/HTND/v2/util/difficulty"
+	difficultyPackage "github.com/QuantumDAG/GDAG/v2/util/difficulty"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 // ErrBuildBlockVerboseDataInvalidBlock indicates that a block that was given to BuildBlockVerboseData is invalid.

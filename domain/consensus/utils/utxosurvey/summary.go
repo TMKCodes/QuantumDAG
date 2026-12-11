@@ -705,7 +705,7 @@ func (s *Summary) String() string {
 	}
 	if s.Records == 0 {
 		b.WriteString("  Nothing recorded. Either no block failed, or the survey was not enabled for the run\n" +
-			"  (HTND_UTXO_SURVEY) - those are very different findings, so check the node's log for the\n" +
+			"  (GDAG_UTXO_SURVEY) - those are very different findings, so check the node's log for the\n" +
 			"  line naming the survey file before concluding the sync was clean.\n")
 		return b.String()
 	}
@@ -790,7 +790,7 @@ func (s *Summary) String() string {
 		if s.SpendHistoryIncomplete {
 			b.WriteString("  NOTE: at least one record hit its accepted-spends cap, so some coins counted as\n" +
 				"  never-spent may have been spent by a transaction the survey did not record. Treat the\n" +
-				"  first number as an upper bound and re-run with HTND_UTXO_SURVEY_MAX_TXIDS=0 to settle it.\n")
+				"  first number as an upper bound and re-run with GDAG_UTXO_SURVEY_MAX_TXIDS=0 to settle it.\n")
 		}
 		for i, coin := range s.CreatedThenLost {
 			if i == 20 {

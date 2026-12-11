@@ -1,14 +1,14 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_RequestIBDChainBlockLocator) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_RequestIBDChainBlockLocator) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_RequestIBDChainBlockLocator is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_RequestIBDChainBlockLocator is nil")
 	}
 	return x.RequestIBDChainBlockLocator.toAppMessage()
 }
@@ -37,7 +37,7 @@ func (x *RequestIBDChainBlockLocatorMessage) toAppMessage() (appmessage.Message,
 	}, nil
 }
 
-func (x *HoosatdMessage_RequestIBDChainBlockLocator) fromAppMessage(msgGetBlockLocator *appmessage.MsgRequestIBDChainBlockLocator) error {
+func (x *GDAGMessage_RequestIBDChainBlockLocator) fromAppMessage(msgGetBlockLocator *appmessage.MsgRequestIBDChainBlockLocator) error {
 	var highHash, lowHash *Hash
 	if msgGetBlockLocator.HighHash != nil {
 		highHash = domainHashToProto(msgGetBlockLocator.HighHash)

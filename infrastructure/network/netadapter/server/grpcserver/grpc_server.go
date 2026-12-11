@@ -8,8 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server"
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -52,7 +52,7 @@ type gRPCServer struct {
 // init installs the tiered buffer pool as gRPC's process-wide default. grpc documents SetDefaultBufferPool as
 // init-time only and not thread-safe, but it used to run in newGRPCServer - for every P2P and RPC server, and for
 // every in-process node a test starts - while clients created earlier were reading the same global. Every binary
-// that builds a gRPC server links this package, including the htnwallet daemon, so setting it here covers them all.
+// that builds a gRPC server links this package, including the gdagwallet daemon, so setting it here covers them all.
 func init() {
 	tieredPool := mem.NewTieredBufferPool(
 		1024,         // 1 KiB

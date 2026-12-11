@@ -1,6 +1,6 @@
 package appmessage
 
-// MsgTrustedData represents a hoosat TrustedData message
+// MsgTrustedData represents a quantumdag TrustedData message
 type MsgTrustedData struct {
 	baseMessage
 

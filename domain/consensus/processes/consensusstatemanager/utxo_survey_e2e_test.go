@@ -8,14 +8,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxosurvey"
-	"github.com/HoosatNetwork/HTND/v2/util/staging"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/GDAG/v2/util/staging"
 )
 
 // chainLength is how many blocks after genesis each fixture builds. The first is the one whose
@@ -89,8 +89,8 @@ func offsetChainFixture(t *testing.T, consensusConfig *consensus.Config, name st
 	consensusConfig.BlockCoinbaseMaturity = 0
 
 	surveyPath := filepath.Join(t.TempDir(), "survey.jsonl")
-	t.Setenv("HTND_UTXO_SURVEY", surveyPath)
-	t.Setenv("HTND_UTXO_SURVEY_MAX", "0")
+	t.Setenv("GDAG_UTXO_SURVEY", surveyPath)
+	t.Setenv("GDAG_UTXO_SURVEY_MAX", "0")
 	utxosurvey.Reset()
 	t.Cleanup(utxosurvey.Reset)
 

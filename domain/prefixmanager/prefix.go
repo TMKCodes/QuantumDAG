@@ -1,8 +1,8 @@
 package prefixmanager
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 var (

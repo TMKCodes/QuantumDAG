@@ -1,4 +1,4 @@
-// Copyright (c) 2024 The HoosatNetwork developers
+// Copyright (c) 2024 The QuantumDAG developers
 // Use of this source code is governed by an ISC
 // license that can be found in the LICENSE file.
 
@@ -63,7 +63,7 @@ func NewGitHubClient(owner, repo string) *GitHubClient {
 		},
 		owner:          owner,
 		repo:           repo,
-		userAgent:      fmt.Sprintf("HTND-AutoUpdater/%s-%s", runtime.GOOS, runtime.GOARCH),
+		userAgent:      fmt.Sprintf("GDAG-AutoUpdater/%s-%s", runtime.GOOS, runtime.GOARCH),
 		rateLimiter:    NewRateLimiter(1 * time.Second),
 		errorReports:   make(map[string]time.Time),
 		reportCooldown: 24 * time.Hour,
@@ -235,7 +235,7 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 	arch := runtime.GOARCH
 
 	// Map GOOS and GOARCH to the naming convention used in releases
-	// HTND releases use: linux, osx, windows for OS and amd64, aarch64 for architecture
+	// GDAG releases use: linux, osx, windows for OS and amd64, aarch64 for architecture
 	osName := platform
 	archName := arch
 
@@ -261,12 +261,12 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 	version := release.TagName
 
 	// Try different naming patterns with full version (including v prefix)
-	// Pattern: HTND-{version}-{os}-{arch}.zip or .tar.gz
+	// Pattern: GDAG-{version}-{os}-{arch}.zip or .tar.gz
 	patterns := []string{
-		fmt.Sprintf("HTND-%%s-%s-%s.zip", osName, archName),
-		fmt.Sprintf("HTND-%%s-%s-%s.tar.gz", osName, archName),
-		fmt.Sprintf("htnd-%%s-%s-%s.zip", osName, archName),
-		fmt.Sprintf("htnd-%%s-%s-%s.tar.gz", osName, archName),
+		fmt.Sprintf("GDAG-%%s-%s-%s.zip", osName, archName),
+		fmt.Sprintf("GDAG-%%s-%s-%s.tar.gz", osName, archName),
+		fmt.Sprintf("gdag-%%s-%s-%s.zip", osName, archName),
+		fmt.Sprintf("gdag-%%s-%s-%s.tar.gz", osName, archName),
 	}
 
 	for _, pattern := range patterns {
@@ -289,12 +289,12 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 		}
 	}
 
-	// Try patterns without architecture (e.g., HTND-v2.12.0-osx.zip)
+	// Try patterns without architecture (e.g., GDAG-v2.12.0-osx.zip)
 	osOnlyPatterns := []string{
-		fmt.Sprintf("HTND-%%s-%s.zip", osName),
-		fmt.Sprintf("HTND-%%s-%s.tar.gz", osName),
-		fmt.Sprintf("htnd-%%s-%s.zip", osName),
-		fmt.Sprintf("htnd-%%s-%s.tar.gz", osName),
+		fmt.Sprintf("GDAG-%%s-%s.zip", osName),
+		fmt.Sprintf("GDAG-%%s-%s.tar.gz", osName),
+		fmt.Sprintf("gdag-%%s-%s.zip", osName),
+		fmt.Sprintf("gdag-%%s-%s.tar.gz", osName),
 	}
 
 	for _, pattern := range osOnlyPatterns {
@@ -343,7 +343,7 @@ func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
 func GetCurrentVersion() string {
 	// Try to read version from embedded variable
 	// This will be populated at build time with -ldflags
-	return os.Getenv("HTND_VERSION")
+	return os.Getenv("GDAG_VERSION")
 }
 
 // CompareVersions compares two version strings (simple semantic version comparison)
@@ -447,7 +447,7 @@ func (gc *GitHubClient) generateIssueTitle(err error) string {
 
 // generateIssueBody creates detailed error report
 func (gc *GitHubClient) generateIssueBody(err error, nodeVersion, nodeOS, nodeArch string) string {
-	return fmt.Sprintf(`**Automatically reported by HTND node via auto-updater**
+	return fmt.Sprintf(`**Automatically reported by GDAG node via auto-updater**
 
 **Node Information:**
 - Version: %s

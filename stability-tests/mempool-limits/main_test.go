@@ -4,11 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/rpcclient"
-	"github.com/HoosatNetwork/HTND/v2/internal/ci"
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common"
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
-	"github.com/HoosatNetwork/HTND/v2/util/profiling"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/GDAG/v2/internal/ci"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/util/profiling"
 )
 
 const (
@@ -76,9 +76,9 @@ func TestMempoolLimits(t *testing.T) {
 }
 
 func buildRPCClient(t *testing.T) *rpcclient.RPCClient {
-	client, err := rpcclient.NewRPCClient(activeConfig().HoosatdRPCAddress)
+	client, err := rpcclient.NewRPCClient(activeConfig().GDAGRPCAddress)
 	if err != nil {
-		t.Fatalf("error connecting to %s: %s", activeConfig().HoosatdRPCAddress, err)
+		t.Fatalf("error connecting to %s: %s", activeConfig().GDAGRPCAddress, err)
 	}
 	return client
 }

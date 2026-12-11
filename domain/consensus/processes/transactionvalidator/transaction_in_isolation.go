@@ -10,11 +10,11 @@ import (
 	"math"
 	"strings"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
 	"github.com/pkg/errors"
 )
 
@@ -91,8 +91,8 @@ func (v *transactionValidator) checkTransactionAmountRanges(tx *externalapi.Doma
 	// output must not be negative or more than the max allowed per
 	// transaction. Also, the total of all outputs must abide by the same
 	// restrictions. All amounts in a transaction are in a unit value known
-	// as a sompi. One hoosat is a quantity of sompi as defined by the
-	// sompiPerHoosat constant.
+	// as a sompi. One quantumdag is a quantity of sompi as defined by the
+	// sompiPerQuantumDAG constant.
 	var totalSompi uint64
 	for _, txOut := range tx.Outputs {
 		sompi := txOut.Value
@@ -106,7 +106,7 @@ func (v *transactionValidator) checkTransactionAmountRanges(tx *externalapi.Doma
 		}
 
 		// Binary arithmetic guarantees that any overflow is detected and reported.
-		// This is impossible for Hoosat, but perhaps possible if an alt increases
+		// This is impossible for QuantumDAG, but perhaps possible if an alt increases
 		// the total money supply.
 		newTotalSompi := totalSompi + sompi
 		if newTotalSompi < totalSompi {

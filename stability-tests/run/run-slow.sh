@@ -14,9 +14,9 @@ echo "Running infra-level-garbage"
 cd "${PROJECT_ROOT}/infra-level-garbage/run" && ./run.sh || failedTests+=("infra-level-garbage")
 echo "Done running infra-level-garbage"
 
-echo "Running htndsanity"
-cd "${PROJECT_ROOT}/htndsanity/run" && ./run.sh || failedTests+=("htndsanity")
-echo "Done running htndsanity"
+echo "Running gdagsanity"
+cd "${PROJECT_ROOT}/gdagsanity/run" && ./run.sh || failedTests+=("gdagsanity")
+echo "Done running gdagsanity"
 
 echo "Running rpc-stability"
 cd "${PROJECT_ROOT}/rpc-stability/run" && ./run.sh || failedTests+=("rpc-stability")

@@ -7,13 +7,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/binaryserialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/serialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/lrucacheuint64tohash"
-	"github.com/HoosatNetwork/HTND/v2/util/staging"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/lrucacheuint64tohash"
+	"github.com/QuantumDAG/GDAG/v2/util/staging"
 	"github.com/pkg/errors"
 )
 

@@ -1,17 +1,17 @@
 package blockbuilder
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/merkle"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 )
 
 type blockBuilder struct {

@@ -4,11 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/binaryserialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
 )
 
 // TestUTXOsSizesFromTheMaintainedCountNotAScan is HTN-214: UTXOs used to size its buffer with a

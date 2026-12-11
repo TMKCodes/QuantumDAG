@@ -4,19 +4,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/cmd/htnwallet/libhtnwallet"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/cmd/gdagwallet/libgdagwallet"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 func newTestExtendedPublicKey(t *testing.T, params *dagconfig.Params) string {
 	t.Helper()
-	mnemonic, err := libhtnwallet.CreateMnemonic()
+	mnemonic, err := libgdagwallet.CreateMnemonic()
 	if err != nil {
 		t.Fatalf("CreateMnemonic: %+v", err)
 	}
-	extendedPublicKey, err := libhtnwallet.MasterPublicKeyFromMnemonic(params, mnemonic, false)
+	extendedPublicKey, err := libgdagwallet.MasterPublicKeyFromMnemonic(params, mnemonic, false)
 	if err != nil {
 		t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 	}
@@ -30,7 +30,7 @@ func (w fundedWallet) fund(t *testing.T, params *dagconfig.Params, extendedPubli
 	path string, form int, amount uint64,
 ) string {
 	t.Helper()
-	addresses, err := libhtnwallet.WalletAddressesAtPath(params, extendedPublicKeys, minimumSignatures, path, false)
+	addresses, err := libgdagwallet.WalletAddressesAtPath(params, extendedPublicKeys, minimumSignatures, path, false)
 	if err != nil {
 		t.Fatalf("WalletAddressesAtPath(%s): %+v", path, err)
 	}

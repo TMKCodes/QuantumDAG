@@ -4,10 +4,10 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
 )
 
 type difficultyBlock struct {

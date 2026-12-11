@@ -7,9 +7,9 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common"
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common/rpc"
-	"github.com/HoosatNetwork/HTND/v2/util/profiling"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/rpc"
+	"github.com/QuantumDAG/GDAG/v2/util/profiling"
 )
 
 var timeout = 10 * time.Minute
@@ -53,7 +53,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	// Wait a second to let htnd process orphans
+	// Wait a second to let gdag process orphans
 	<-time.After(1 * time.Second)
 
 	err = checkTopBlockIsTip(rpcClient, topBlock)

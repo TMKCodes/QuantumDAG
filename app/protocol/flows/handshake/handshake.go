@@ -4,18 +4,18 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/HoosatNetwork/HTND/v2/domain"
+	"github.com/QuantumDAG/GDAG/v2/domain"
 
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/common"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/protocolerrors"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/addressmanager"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	routerpkg "github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 

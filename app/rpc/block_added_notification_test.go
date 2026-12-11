@@ -4,13 +4,13 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/rpc/rpccontext"
-	"github.com/HoosatNetwork/HTND/v2/domain"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/GDAG/v2/domain"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // missingBlockConsensus reports every block as absent, which is what the live consensus does for a

@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flowcontext"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flowcontext"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // TestCloseWaitsForARouterInitializedBeforeIt runs a router initializer, holds its flows goroutine back as the

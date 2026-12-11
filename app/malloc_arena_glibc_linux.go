@@ -4,11 +4,11 @@ package app
 
 /*
 #ifdef __GLIBC__
-static int htndIsGlibc(void) { return 1; }
+static int gdagIsGlibc(void) { return 1; }
 #else
-static int htndIsGlibc(void) { return 0; }
+static int gdagIsGlibc(void) { return 0; }
 #endif
 */
 import "C"
 
-func isGlibc() bool { return C.htndIsGlibc() == 1 }
+func isGlibc() bool { return C.gdagIsGlibc() == 1 }

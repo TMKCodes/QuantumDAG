@@ -14,7 +14,7 @@ the top.
 
 ## Source-document gap
 
-`docs/HTND_Remediation_and_HardFork_Plan.pdf` **does not exist** — not in `docs/`, not anywhere on
+`docs/GDAG_Remediation_and_HardFork_Plan.pdf` **does not exist** — not in `docs/`, not anywhere on
 this host, and not in any commit on any branch (`git log --all --diff-filter=A`). The plan was
 therefore reconstructed from the task prompt (which enumerates every workstream, hard rule and
 ticket ID) plus `ISSUES.md` and `AGENT_STATE.md`.
@@ -47,7 +47,7 @@ already warned that `ISSUES.md` status fields go stale, and this pass found **ei
 | HTN-007 | open | **Open, confirmed** — `StageDAAData` stages but never compares to `header.Bits()`; the comment above it claims a check that does not exist; `ErrUnexpectedDifficulty` is declared and unused in production code | `blockvalidator/pruning_violation_proof_of_work_and_difficulty.go:78-83`; `ruleerrors/rule_error.go:45` | Workstream C-3 (gated) |
 | HTN-115 | needs_human | **Fixed** — capped at `4*495`, enforced both directions with tests | `app/appmessage/p2p_msgrequestibdblocks.go:16`; `protowire/p2p_request_ibd_blocks.go:19,31` | correct stale status |
 | HTN-146 | needs_human | **Fixed** — priority propagated into the promoted tx | `mempool/orphan_pool.go:242`; `unorphan_priority_test.go` | correct stale status |
-| HTN-153 | needs_human | **Fixed** — temp file + fsync + rename + dir fsync, with the Windows split from HTN-223 | `cmd/htnwallet/keys/keys.go:293-346`; `syncdir_unix.go`, `syncdir_windows.go` | verify *every* save path; add crash test if a path is uncovered |
+| HTN-153 | needs_human | **Fixed** — temp file + fsync + rename + dir fsync, with the Windows split from HTN-223 | `cmd/gdagwallet/keys/keys.go:293-346`; `syncdir_unix.go`, `syncdir_windows.go` | verify *every* save path; add crash test if a path is uncovered |
 | HTN-159 | needs_human | **Fixed** — appends to the default list and validates with `DecodeAddress` at startup | `app/component_manager.go:mergedAndValidatedFrozenAddresses` (called :176) | correct stale status |
 | HTN-162 | needs_human | **OPEN — confirmed security defect.** `VerifyChecksum` and `VerifyFileSize` exist but have **zero callers**. The download→install path verifies nothing, and there is no signature verification of any kind | `infrastructure/autoupdate/downloader.go:159,195` (dead); `updater.go:233 downloadUpdate` → `:306 installUpdate` | Workstream A — implement |
 | HTN-164 | needs_human | **OPEN** — `os.Exit(0)` in `RestartNode`, bypassing app shutdown | `infrastructure/autoupdate/updater.go:721` | Workstream A — implement |
@@ -64,7 +64,7 @@ already warned that `ISSUES.md` status fields go stale, and this pass found **ei
 | HTN-221 | fixed | **Fixed** — `actualTimeSpan` clamped to 4× expected; ungated by explicit user decision | `difficultymanager/timespan_clamp_test.go` | none |
 | HTN-226 | fixed | **Fixed** — the four remaining tables go through clamped helpers | `dagconfig/params.go:231-249` | none |
 | HTN-227 | fixed | **Fixed** — repair passes disabled on staging consensus | `domain/domain.go:82-83` | none |
-| HTN-229 | (stratum bridge) | **Not in this repo** — `htn-stratum-bridge` is a separate repository, absent here | — | Workstream F — write `docs/bridge-HTN-229.md`, do not guess at its code |
+| HTN-229 | (stratum bridge) | **Not in this repo** — `gdag-stratum-bridge` is a separate repository, absent here | — | Workstream F — write `docs/bridge-HTN-229.md`, do not guess at its code |
 
 ### Workstream B / E / F items (not ticket-numbered)
 
@@ -76,7 +76,7 @@ already warned that `ISSUES.md` status fields go stale, and this pass found **ei
 | systemd unit | **Absent** | — | Workstream B — add sample |
 | `docs/runbooks/` | **Absent** | — | Workstream B — write 4 runbooks |
 | `utxoforensics` canonical artefact tool | **Done** — `-canonical` / `-canonical-out` | `cmd/utxoforensics/canonical/`, `canonical_artifact.go` | see Workstream E below |
-| README docs URL | **Broken** — `https://github.com//Hoosat-Oy/docs` (double slash) | `README.md:99` | Workstream F — fix |
+| README docs URL | **Broken** — `https://github.com//QuantumDAG-Oy/docs` (double slash) | `README.md:99` | Workstream F — fix |
 | README Discord link | **Empty** | `README.md:88-90` | Workstream F — TODO, do not invent a link |
 | `letfhook.yml` typo file | **Present**, 75 bytes, alongside the real `lefthook.yml` | `letfhook.yml` | Workstream F — remove |
 | CI: two-node construction test + `-race` grpcclient | **Not in CI** | `.github/workflows/tests.yaml` | Workstream F — add |

@@ -3,7 +3,7 @@ package app
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // TestMergedAndValidatedFrozenAddresses is HTN-159's regression test.
@@ -13,12 +13,12 @@ import (
 // multiple times") reading as additive. Addresses were also never decoded, so a mistyped, differently
 // cased, or wrong-network address froze nothing with no warning.
 func TestMergedAndValidatedFrozenAddresses(t *testing.T) {
-	defaultAddress := "hoosat:qpkcfshjeazmwex3t7x7qlctmhhratqauhkd5j254vfnmnuec7k6q4yzppn5q"
+	defaultAddress := "quantumdag:qpkcfshjeazmwex3t7x7qlctmhhratqauhkd5j254vfnmnuec7k6q336nkt6y"
 
 	t.Run("appends to the defaults instead of replacing them", func(t *testing.T) {
-		operatorAddress := "hoosat:qqu3e723wll2v7wcn0ppkskeu5k24ev6k052mxtlkkq7dulh9aas72fh57pt4"
+		operatorAddress := "quantumdag:qqu3e723wll2v7wcn0ppkskeu5k24ev6k052mxtlkkq7dulh9aas7wu0xfe93"
 		merged, err := mergedAndValidatedFrozenAddresses(
-			[]string{defaultAddress}, []string{operatorAddress}, util.Bech32PrefixHoosat)
+			[]string{defaultAddress}, []string{operatorAddress}, util.Bech32PrefixQuantumDAG)
 		if err != nil {
 			t.Fatalf("mergedAndValidatedFrozenAddresses: %+v", err)
 		}
@@ -29,23 +29,23 @@ func TestMergedAndValidatedFrozenAddresses(t *testing.T) {
 
 	t.Run("rejects a malformed address instead of silently freezing nothing", func(t *testing.T) {
 		_, err := mergedAndValidatedFrozenAddresses(
-			[]string{defaultAddress}, []string{"not-a-real-address"}, util.Bech32PrefixHoosat)
+			[]string{defaultAddress}, []string{"not-a-real-address"}, util.Bech32PrefixQuantumDAG)
 		if err == nil {
 			t.Fatalf("expected an error for a malformed --freeze-address, got none")
 		}
 	})
 
 	t.Run("rejects an address from the wrong network", func(t *testing.T) {
-		testnetAddress := "hoosattest:qqu3e723wll2v7wcn0ppkskeu5k24ev6k052mxtlkkq7dulh9aas72fh57pt4"
+		testnetAddress := "quantumdagtest:qqu3e723wll2v7wcn0ppkskeu5k24ev6k052mxtlkkq7dulh9aas7pmaxcgk7"
 		_, err := mergedAndValidatedFrozenAddresses(
-			[]string{defaultAddress}, []string{testnetAddress}, util.Bech32PrefixHoosat)
+			[]string{defaultAddress}, []string{testnetAddress}, util.Bech32PrefixQuantumDAG)
 		if err == nil {
 			t.Fatalf("expected an error for a --freeze-address from the wrong network, got none")
 		}
 	})
 
 	t.Run("no extra addresses leaves the defaults untouched", func(t *testing.T) {
-		merged, err := mergedAndValidatedFrozenAddresses([]string{defaultAddress}, nil, util.Bech32PrefixHoosat)
+		merged, err := mergedAndValidatedFrozenAddresses([]string{defaultAddress}, nil, util.Bech32PrefixQuantumDAG)
 		if err != nil {
 			t.Fatalf("mergedAndValidatedFrozenAddresses: %+v", err)
 		}

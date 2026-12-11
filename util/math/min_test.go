@@ -4,7 +4,7 @@ import (
 	"math"
 	"testing"
 
-	utilMath "github.com/HoosatNetwork/HTND/v2/util/math"
+	utilMath "github.com/QuantumDAG/GDAG/v2/util/math"
 )
 
 const (

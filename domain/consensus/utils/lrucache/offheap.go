@@ -4,8 +4,8 @@ import (
 	"runtime"
 	"sync"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
 	"github.com/pkg/errors"
 )
 

@@ -5,25 +5,25 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 // TestPastUTXOReconstructionDoesNotDependOnReorgHistory is the HTN-004 repro attempt: nodes holding the same blocks,
 // received in orders that switch the selected tip a different number of times, must rebuild the same past UTXO set
 // for every block they can rebuild. The same transaction is merged at different heights on two branches (so its
 // output carries a different DAA stamp on each) and its output is spent on both, which is the shape the diff-algebra
-// tolerances were written for. HTND_REORG_REPRO_ATTEMPTS scales the number of attempts (block hashes vary).
+// tolerances were written for. GDAG_REORG_REPRO_ATTEMPTS scales the number of attempts (block hashes vary).
 func TestPastUTXOReconstructionDoesNotDependOnReorgHistory(t *testing.T) {
 
-	attempts := envInt("HTND_REORG_REPRO_ATTEMPTS", 6)
+	attempts := envInt("GDAG_REORG_REPRO_ATTEMPTS", 6)
 	var failures []string
 	for attempt := 0; attempt < attempts; attempt++ {
 		failures = append(failures, reorgReconstructionScenario(t, attempt)...)

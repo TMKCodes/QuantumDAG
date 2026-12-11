@@ -4,11 +4,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/standalone"
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common"
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
-	"github.com/HoosatNetwork/HTND/v2/util/profiling"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/standalone"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/util/profiling"
 )
 
 func main() {
@@ -25,10 +25,10 @@ func main() {
 		profiling.Start(cfg.Profile, log)
 	}
 
-	htndConfig := config.DefaultConfig()
-	htndConfig.NetworkFlags = cfg.NetworkFlags
+	gdagConfig := config.DefaultConfig()
+	gdagConfig.NetworkFlags = cfg.NetworkFlags
 
-	minimalNetAdapter, err := standalone.NewMinimalNetAdapter(htndConfig)
+	minimalNetAdapter, err := standalone.NewMinimalNetAdapter(gdagConfig)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "Error creating minimalNetAdapter: %+v", err)
 		backendLog.Close()

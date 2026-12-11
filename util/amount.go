@@ -8,17 +8,17 @@ import (
 	"math"
 	"strconv"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 )
 
 // AmountUnit describes a method of converting an Amount to something
-// other than the base unit of a hoosat. The value of the AmountUnit
+// other than the base unit of a quantumdag. The value of the AmountUnit
 // is the exponent component of the decadic multiple to convert from
-// an amount in hoosat to an amount counted in units.
+// an amount in quantumdag to an amount counted in units.
 type AmountUnit int
 
-// These constants define various units used when describing a hoosat
+// These constants define various units used when describing a quantumdag
 // monetary amount.
 const (
 	AmountMegaHSAT  AmountUnit = 6
@@ -31,7 +31,7 @@ const (
 
 // String returns the unit as a string. For recognized units, the SI
 // prefix is used, or "Sompi" for the base unit. For all unrecognized
-// units, "1eN HTN" is returned, where N is the AmountUnit.
+// units, "1eN GDAG" is returned, where N is the AmountUnit.
 func (u AmountUnit) String() string {
 	switch u {
 	case AmountMegaHSAT:
@@ -39,7 +39,7 @@ func (u AmountUnit) String() string {
 	case AmountKiloHSAT:
 		return "kHSAT"
 	case AmountHSAT:
-		return "HTN"
+		return "GDAG"
 	case AmountMilliHSAT:
 		return "mHSAT"
 	case AmountMicroHSAT:
@@ -47,12 +47,12 @@ func (u AmountUnit) String() string {
 	case AmountSompi:
 		return "Sompi"
 	default:
-		return "1e" + strconv.FormatInt(int64(u), 10) + " HTN"
+		return "1e" + strconv.FormatInt(int64(u), 10) + " GDAG"
 	}
 }
 
-// Amount represents the base hoosat monetary unit (colloquially referred
-// to as a `Sompi'). A single Amount is equal to 1e-8 of a hoosat.
+// Amount represents the base quantumdag monetary unit (colloquially referred
+// to as a `Sompi'). A single Amount is equal to 1e-8 of a quantumdag.
 type Amount uint64
 
 // round converts a floating point number, which may or may not be representable
@@ -67,14 +67,14 @@ func round(f float64) Amount {
 }
 
 // NewAmount creates an Amount from a floating point value representing
-// some value in hoosat. NewAmount errors if f is NaN or +-Infinity, but
-// does not check that the amount is within the total amount of hoosat
+// some value in quantumdag. NewAmount errors if f is NaN or +-Infinity, but
+// does not check that the amount is within the total amount of quantumdag
 // producible as f may not refer to an amount at a single moment in time.
 //
-// NewAmount is for specifically for converting HTN to Sompi.
+// NewAmount is for specifically for converting GDAG to Sompi.
 // For creating a new Amount with an int64 value which denotes a quantity of Sompi,
 // do a simple type conversion from type int64 to Amount.
-// TODO: Refactor NewAmount. When amounts are more than 1e9 HTN, the precision
+// TODO: Refactor NewAmount. When amounts are more than 1e9 GDAG, the precision
 // can be higher than one sompi (1e9 and 1e9+1e-8 will result as the same number)
 func NewAmount(f float64) (Amount, error) {
 	// The amount is only considered invalid if it cannot be represented
@@ -85,14 +85,14 @@ func NewAmount(f float64) (Amount, error) {
 	case math.IsInf(f, 1):
 		fallthrough
 	case math.IsInf(f, -1):
-		return 0, errors.New("invalid hoosat amount")
+		return 0, errors.New("invalid quantumdag amount")
 	}
 
-	return round(f * constants.SompiPerHoosat), nil
+	return round(f * constants.SompiPerQuantumDAG), nil
 }
 
-// ToUnit converts a monetary amount counted in hoosat base units to a
-// floating point value representing an amount of hoosat.
+// ToUnit converts a monetary amount counted in quantumdag base units to a
+// floating point value representing an amount of quantumdag.
 func (a Amount) ToUnit(u AmountUnit) float64 {
 	return float64(a) / math.Pow10(int(u+8))
 }
@@ -102,7 +102,7 @@ func (a Amount) ToHSAT() float64 {
 	return a.ToUnit(AmountHSAT)
 }
 
-// Format formats a monetary amount counted in hoosat base units as a
+// Format formats a monetary amount counted in quantumdag base units as a
 // string for a given unit. The conversion will succeed for any unit,
 // however, known units will be formated with an appended label describing
 // the units with SI notation, or "Sompi" for the base unit.
@@ -118,7 +118,7 @@ func (a Amount) String() string {
 
 // MulF64 multiplies an Amount by a floating point value. While this is not
 // an operation that must typically be done by a full node or wallet, it is
-// useful for services that build on top of hoosat (for example, calculating
+// useful for services that build on top of quantumdag (for example, calculating
 // a fee by multiplying by a percentage).
 func (a Amount) MulF64(f float64) Amount {
 	return round(float64(a) * f)

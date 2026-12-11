@@ -10,5 +10,5 @@
 
 To generate `rpc.md`:
 
-1. `go install -u github.com/hoosatnet/protoc-gen-doc/cmd/protoc-gen-doc`
+1. `go install -u github.com/quantumdagnet/protoc-gen-doc/cmd/protoc-gen-doc`
 2. In the protowire directory: `protoc --doc_out=. --doc_opt=markdown,rpc.md rpc.proto`

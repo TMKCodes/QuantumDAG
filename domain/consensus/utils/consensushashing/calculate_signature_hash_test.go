@@ -5,17 +5,17 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
 
 	"github.com/kaspanet/go-secp256k1"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // shortened versions of SigHash types to fit in single line of test case
@@ -111,140 +111,140 @@ func TestCalculateSignatureHashSchnorr(t *testing.T) {
 		// sigHashAll
 		{
 			name: "native-all-0", tx: nativeTx, hashType: all, inputIndex: 0,
-			expectedSignatureHash: "4b0e8ac00fc2af0281d72990ad512a45339d836cad6bb0131ba8c3ff64ccf570",
+			expectedSignatureHash: "eba41a9d0042076a559089eb2f4151771848664b9c12e93c49592ae6b2d1c08d",
 		},
 		{
 			name: "native-all-0-modify-input-1", tx: nativeTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyInput(1), // should change the hash
-			expectedSignatureHash: "ca1ca79804f21967c4992d27a611361d95c6b17f7f3d4b499bfb7fe73ad5db2f",
+			expectedSignatureHash: "29f015cc33085067395dcb397a5c4e77f95441e16f409a13818feab1db1fb237",
 		},
 		{
 			name: "native-all-0-modify-output-1", tx: nativeTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyOutput(1), // should change the hash
-			expectedSignatureHash: "868c7c40c4de84abdd37abf0d70d9c5c3ea9bdc8d8f31b54ea4261dbe3fce2d2",
+			expectedSignatureHash: "6bc4b01962eb6c52c806b55c1eb431e22cd895921f7c484d615c7ab57e42d2d3",
 		},
 		{
 			name: "native-all-0-modify-sequence-1", tx: nativeTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // should change the hash
-			expectedSignatureHash: "99c647d176db247a58d5c94b00b511724fac4eb43fe4e7e97271dc6458195caa",
+			expectedSignatureHash: "65af758709cd782cfc22d823f09e8ab9f5757f93386f30ef29cdd512d6422493",
 		},
 		{
 			name: "native-all-anyonecanpay-0", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
-			expectedSignatureHash: "da849a43588e1340683500f7ca3cf04870866de4d7e4fa466695bfdd5869b579",
+			expectedSignatureHash: "c5ad8d5a01e37eb8436471ad3ebc1ffe0ac56369a2ab38de7b499f8985062b8c",
 		},
 		{
 			name: "native-all-anyonecanpay-0-modify-input-0", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyInput(0), // should change the hash
-			expectedSignatureHash: "5d0365a39914e58cfd3673b563a818ba3ea9087d841c2cc5e203f4bbd26dd41e",
+			expectedSignatureHash: "3466b193bb4cb853ffc4619e483d786cc49bd4c0aaf84d76faf2328ad4802ad8",
 		},
 		{
 			name: "native-all-anyonecanpay-0-modify-input-1", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyInput(1), // shouldn't change the hash
-			expectedSignatureHash: "da849a43588e1340683500f7ca3cf04870866de4d7e4fa466695bfdd5869b579",
+			expectedSignatureHash: "c5ad8d5a01e37eb8436471ad3ebc1ffe0ac56369a2ab38de7b499f8985062b8c",
 		},
 		{
 			name: "native-all-anyonecanpay-0-modify-sequence", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // shouldn't change the hash
-			expectedSignatureHash: "da849a43588e1340683500f7ca3cf04870866de4d7e4fa466695bfdd5869b579",
+			expectedSignatureHash: "c5ad8d5a01e37eb8436471ad3ebc1ffe0ac56369a2ab38de7b499f8985062b8c",
 		},
 
 		// sigHashNone
 		{
 			name: "native-none-0", tx: nativeTx, hashType: none, inputIndex: 0,
-			expectedSignatureHash: "34c9273d26181e27e9294348c4edf783161a3f692da9b3303e534763d0473df2",
+			expectedSignatureHash: "0a7d0bc1d9b1bb30433a8384cd9cf57c1a289bb27b5dd6db5f19e18721834e0b",
 		},
 		{
 			name: "native-none-0-modify-output-1", tx: nativeTx, hashType: none, inputIndex: 0,
 			modificationFunction:  modifyOutput(1), // shouldn't change the hash
-			expectedSignatureHash: "34c9273d26181e27e9294348c4edf783161a3f692da9b3303e534763d0473df2",
+			expectedSignatureHash: "0a7d0bc1d9b1bb30433a8384cd9cf57c1a289bb27b5dd6db5f19e18721834e0b",
 		},
 		{
 			name: "native-none-0-modify-sequence-0", tx: nativeTx, hashType: none, inputIndex: 0,
 			modificationFunction:  modifySequence(0), // should change the hash
-			expectedSignatureHash: "b298c95679d3273ec04708f530113a35f4c9fe534a594671ddb30d6149e729b5",
+			expectedSignatureHash: "c5e669d320e675cbcfbbdce56b3c73e2e2dfee33ff9f57224e0ab5a7388e2d50",
 		},
 		{
 			name: "native-none-0-modify-sequence-1", tx: nativeTx, hashType: none, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // shouldn't change the hash
-			expectedSignatureHash: "34c9273d26181e27e9294348c4edf783161a3f692da9b3303e534763d0473df2",
+			expectedSignatureHash: "0a7d0bc1d9b1bb30433a8384cd9cf57c1a289bb27b5dd6db5f19e18721834e0b",
 		},
 		{
 			name: "native-none-anyonecanpay-0", tx: nativeTx, hashType: noneAnyoneCanPay, inputIndex: 0,
-			expectedSignatureHash: "4b1463c35df8c5c978c333a4c9bfcdb6dfa3b857300c198484897710b83d35b6",
+			expectedSignatureHash: "f9e84cb70ef507cd198c4afd9c707d86d2670594b65e76b1949d8d49c7c4c65b",
 		},
 		{
 			name: "native-none-anyonecanpay-0-modify-amount-spent", tx: nativeTx, hashType: noneAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyAmountSpent(0), // should change the hash
-			expectedSignatureHash: "91617f0037cf6609c3e8819c69497b98ae38b8de473193e803e606619696e600",
+			expectedSignatureHash: "433011b3a5ae2101a7252048883ad1e93b7120b65c16f4deeca90b1bc37a04cc",
 		},
 		{
 			name: "native-none-anyonecanpay-0-modify-script-public-key", tx: nativeTx, hashType: noneAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyScriptPublicKey(0), // should change the hash
-			expectedSignatureHash: "7bef0b761dd7322ecf13869e0daad2711c8730453723a552e7294ed456b010de",
+			expectedSignatureHash: "0639848419c7d16dff1c53b6f6097f5f1f9f2dc215b90e6f042724fe96f1f2b4",
 		},
 
 		// sigHashSingle
 		{
 			name: "native-single-0", tx: nativeTx, hashType: single, inputIndex: 0,
-			expectedSignatureHash: "482ac74d723c6e7941e511a9d01705b09e90d7c4da39dcb6c9f8906db843d867",
+			expectedSignatureHash: "e86d683ed9ecc768ef462d1c949007ac2d89851452694e80d094c52a1dd96df0",
 		},
 		{
 			name: "native-single-0-modify-output-0", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifyOutput(0), // should change the hash
-			expectedSignatureHash: "bea83eced0180f3004c34774083bc7361983a362c5041c781ca18e6c62d7c98d",
+			expectedSignatureHash: "0f954b269c53d3e2af750712d5489fe12af3b7cb2df16f881c88e0bd66932c1b",
 		},
 		{
 			name: "native-single-0-modify-output-1", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifyOutput(1), // shouldn't change the hash
-			expectedSignatureHash: "482ac74d723c6e7941e511a9d01705b09e90d7c4da39dcb6c9f8906db843d867",
+			expectedSignatureHash: "e86d683ed9ecc768ef462d1c949007ac2d89851452694e80d094c52a1dd96df0",
 		},
 		{
 			name: "native-single-0-modify-sequence-0", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifySequence(0), // should change the hash
-			expectedSignatureHash: "b13e7ab9e8074877c79080f1848dbbefeeaaaf8bfcc26c64b358c41a9ac77078",
+			expectedSignatureHash: "b117a7d9fdc832dcd521ec78683a7b4ddd4767d2b170398c4fcb9203a321e450",
 		},
 		{
 			name: "native-single-0-modify-sequence-1", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // shouldn't change the hash
-			expectedSignatureHash: "482ac74d723c6e7941e511a9d01705b09e90d7c4da39dcb6c9f8906db843d867",
+			expectedSignatureHash: "e86d683ed9ecc768ef462d1c949007ac2d89851452694e80d094c52a1dd96df0",
 		},
 		{
 			name: "native-single-2-no-corresponding-output", tx: nativeTx, hashType: single, inputIndex: 2,
-			expectedSignatureHash: "791ce0dc850b8d7118ed730f51b894869f43fa8d832ff324ae0e4f5e7b045e6e",
+			expectedSignatureHash: "13677a2606db7f4fd66ed4bfaaf3221e431ef592d10b0611a7df081fadebc067",
 		},
 		{
 			name: "native-single-2-no-corresponding-output-modify-output-1", tx: nativeTx, hashType: single, inputIndex: 2,
 			modificationFunction:  modifyOutput(1), // shouldn't change the hash
-			expectedSignatureHash: "791ce0dc850b8d7118ed730f51b894869f43fa8d832ff324ae0e4f5e7b045e6e",
+			expectedSignatureHash: "13677a2606db7f4fd66ed4bfaaf3221e431ef592d10b0611a7df081fadebc067",
 		},
 		{
 			name: "native-single-anyonecanpay-0", tx: nativeTx, hashType: singleAnyoneCanPay, inputIndex: 0,
-			expectedSignatureHash: "5ff3ae51dca855c1ac0589cfd40229da436050065bd8c051fc730f3d053d78ca",
+			expectedSignatureHash: "a3e7c4335eaf7f1b5afe61e26a25f7aa37369a1a3d1a6c2023df8379a5bc011d",
 		},
 		{
 			name: "native-single-anyonecanpay-2-no-corresponding-output", tx: nativeTx, hashType: singleAnyoneCanPay, inputIndex: 2,
-			expectedSignatureHash: "22db4f8d21d3f1f70afb514c315abfac58884790b1ad9d32ddd7fcfd37078b08",
+			expectedSignatureHash: "9468a2cca45ee94b9c8e4ee0d4a3e5557f3dbdc1ec5bee2239b27a28cb2a9f90",
 		},
 
 		// subnetwork transaction
 		{
 			name: "subnetwork-all-0", tx: subnetworkTx, hashType: all, inputIndex: 0,
-			expectedSignatureHash: "2ec3d3f236c01c26c0eb9174838659aa494320f4497eb3acb22f4bad7c267069",
+			expectedSignatureHash: "c9d85f1509f1a729c41acea94307e1aa8d87c959314b3a0e61081e457d8907aa",
 		},
 		{
 			name: "subnetwork-all-modify-payload", tx: subnetworkTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyPayload, // should change the hash
-			expectedSignatureHash: "780d9a3091d6a00759020096a88a78cb7cb4f74f1f00036b9d72cec45e2ea13a",
+			expectedSignatureHash: "5e560026a41c3ec6afcf756d7fe64cc21cb2b6a394034e1583cb8b9f9efea3ef",
 		},
 		{
 			name: "subnetwork-all-modify-gas", tx: subnetworkTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyGas, // should change the hash
-			expectedSignatureHash: "0ff74d414fa53ae1387e70a5e63d937a22a11898792ea81b471011ccd50050de",
+			expectedSignatureHash: "3916ae96b832026474a3e448594ea73c207974b8f15a82beda373073baf7d94f",
 		},
 		{
 			name: "subnetwork-all-subnetwork-id", tx: subnetworkTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifySubnetworkID, // should change the hash
-			expectedSignatureHash: "056f80c4cf9663cd133610d54d4efb31455a3c517084cfd2703ff4393ee66a1d",
+			expectedSignatureHash: "5448fdb0f1620f4b4c8e6b05a82693bfd3296ea98a86098bb474ac807b2d1c2a",
 		},
 	}
 
@@ -289,140 +289,140 @@ func TestCalculateSignatureHashECDSA(t *testing.T) {
 		// sigHashAll
 		{
 			name: "native-all-0", tx: nativeTx, hashType: all, inputIndex: 0,
-			expectedSignatureHash: "154f1d35cf4c0d4ca8979b2be0a6d9640e4038ef9537be50ec76196bf2089fbf",
+			expectedSignatureHash: "3c58949170435f3d902c6fdf5546c52733367988ac0110fcee39e89ca0e68661",
 		},
 		{
 			name: "native-all-0-modify-input-1", tx: nativeTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyInput(1), // should change the hash
-			expectedSignatureHash: "1c56e65e2d92b056ae1fdd194a218c585ffdf5416c9bca20d696fa6bccd8a83f",
+			expectedSignatureHash: "dd63e77eec2147a4288ae1961788065ace340c6c35de59e182da4db465a29d56",
 		},
 		{
 			name: "native-all-0-modify-output-1", tx: nativeTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyOutput(1), // should change the hash
-			expectedSignatureHash: "31066d89c8498b69927597ba2b5466879aff0d073b8191bbf4209746e348cc38",
+			expectedSignatureHash: "725a66451cf840d46beb3cdb565aeb22f6225a6b51c928b5d917d25cb237cddc",
 		},
 		{
 			name: "native-all-0-modify-sequence-1", tx: nativeTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // should change the hash
-			expectedSignatureHash: "01f229c6158b884fd210cdffd687ba99cd60b7ed559ead265243e88671909856",
+			expectedSignatureHash: "1a6d7edf2a6989694e3b4f09fbf83d05086e01be9e1ccab1090831dcef5b9cfa",
 		},
 		{
 			name: "native-all-anyonecanpay-0", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
-			expectedSignatureHash: "a7cec68af70697e2ec40472e1a392f49d77f6bf47c6c9b38c1bfcf7bd63b8795",
+			expectedSignatureHash: "168dea07ce35507c8d0e7a2cb9830b49f484eb02bc08ae2c760bf6dafb5472a7",
 		},
 		{
 			name: "native-all-anyonecanpay-0-modify-input-0", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyInput(0), // should change the hash
-			expectedSignatureHash: "4b66af08eea8739da66850ba91af20b68459d30377ce9beeb781889cd394e531",
+			expectedSignatureHash: "a2cde85840107f9814a3ce6d956fbb68f59c79b76a86b8b838315cc8d2409dc9",
 		},
 		{
 			name: "native-all-anyonecanpay-0-modify-input-1", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyInput(1), // shouldn't change the hash
-			expectedSignatureHash: "a7cec68af70697e2ec40472e1a392f49d77f6bf47c6c9b38c1bfcf7bd63b8795",
+			expectedSignatureHash: "168dea07ce35507c8d0e7a2cb9830b49f484eb02bc08ae2c760bf6dafb5472a7",
 		},
 		{
 			name: "native-all-anyonecanpay-0-modify-sequence", tx: nativeTx, hashType: allAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // shouldn't change the hash
-			expectedSignatureHash: "a7cec68af70697e2ec40472e1a392f49d77f6bf47c6c9b38c1bfcf7bd63b8795",
+			expectedSignatureHash: "168dea07ce35507c8d0e7a2cb9830b49f484eb02bc08ae2c760bf6dafb5472a7",
 		},
 
 		// sigHashNone
 		{
 			name: "native-none-0", tx: nativeTx, hashType: none, inputIndex: 0,
-			expectedSignatureHash: "3a97a246eff3d10b6153a8dab5773080fdd13357a3f9e1b63d95364ce48467ad",
+			expectedSignatureHash: "f1161a2766e4cf1efec5bd64916cf991ef4eba0440a3353ad14329a33d5308e4",
 		},
 		{
 			name: "native-none-0-modify-output-1", tx: nativeTx, hashType: none, inputIndex: 0,
 			modificationFunction:  modifyOutput(1), // shouldn't change the hash
-			expectedSignatureHash: "3a97a246eff3d10b6153a8dab5773080fdd13357a3f9e1b63d95364ce48467ad",
+			expectedSignatureHash: "f1161a2766e4cf1efec5bd64916cf991ef4eba0440a3353ad14329a33d5308e4",
 		},
 		{
 			name: "native-none-0-modify-sequence-0", tx: nativeTx, hashType: none, inputIndex: 0,
 			modificationFunction:  modifySequence(0), // should change the hash
-			expectedSignatureHash: "8aa5391274595c98f517428a59206d70a5038f9dda5bf655e1f5328cd0ac5bed",
+			expectedSignatureHash: "8bbee3c16582194949cf51371404fd9c31884550adc4e85b3790516110e66aa8",
 		},
 		{
 			name: "native-none-0-modify-sequence-1", tx: nativeTx, hashType: none, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // shouldn't change the hash
-			expectedSignatureHash: "3a97a246eff3d10b6153a8dab5773080fdd13357a3f9e1b63d95364ce48467ad",
+			expectedSignatureHash: "f1161a2766e4cf1efec5bd64916cf991ef4eba0440a3353ad14329a33d5308e4",
 		},
 		{
 			name: "native-none-anyonecanpay-0", tx: nativeTx, hashType: noneAnyoneCanPay, inputIndex: 0,
-			expectedSignatureHash: "a6a841f3b502fc773a8dc37be97908634e5a45209589853f1937a63f3dc63e00",
+			expectedSignatureHash: "2509f380e2afa9822493ba472e8eab3ec04590ef4e0315adc53c0094690b7dc9",
 		},
 		{
 			name: "native-none-anyonecanpay-0-modify-amount-spent", tx: nativeTx, hashType: noneAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyAmountSpent(0), // should change the hash
-			expectedSignatureHash: "3ce3ffed046a2df9894c86cc94b9eca432a611dfd589f90c2b9a38b668a1d012",
+			expectedSignatureHash: "3c8317d40acd61e2fa40b8d9cce4512ce4a91f185adfb4558b532faa6d978039",
 		},
 		{
 			name: "native-none-anyonecanpay-0-modify-script-public-key", tx: nativeTx, hashType: noneAnyoneCanPay, inputIndex: 0,
 			modificationFunction:  modifyScriptPublicKey(0), // should change the hash
-			expectedSignatureHash: "6d60ed9c4c96d8bac8e8703078f1281af515ba2f42ae0ee738921a66443ff683",
+			expectedSignatureHash: "0402e6b045844627295c5121731b605cc61e357f471f845cf2bf0e0a9fb595ba",
 		},
 
 		// sigHashSingle
 		{
 			name: "native-single-0", tx: nativeTx, hashType: single, inputIndex: 0,
-			expectedSignatureHash: "77159e64fe9ab57588176433e4b45b94a2859958625b80a4df5843683addb80b",
+			expectedSignatureHash: "b661cc8577480470decca7d4d081daa2529d2a5b47c85bf7290238a36dc7c143",
 		},
 		{
 			name: "native-single-0-modify-output-0", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifyOutput(0), // should change the hash
-			expectedSignatureHash: "0b8ec539cc1e98b6b2144e9998e9fde1de6c2c88cd56215e1bc27f473b637539",
+			expectedSignatureHash: "b254ddf63a2cffc0f4a0274837564e52654c1018d6b3ccd1a09874fc74c0a56f",
 		},
 		{
 			name: "native-single-0-modify-output-1", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifyOutput(1), // shouldn't change the hash
-			expectedSignatureHash: "77159e64fe9ab57588176433e4b45b94a2859958625b80a4df5843683addb80b",
+			expectedSignatureHash: "b661cc8577480470decca7d4d081daa2529d2a5b47c85bf7290238a36dc7c143",
 		},
 		{
 			name: "native-single-0-modify-sequence-0", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifySequence(0), // should change the hash
-			expectedSignatureHash: "fa41d1b6024ec2221967a39d71f3cb2a2e114916ed419e61ee49c2e754fd233d",
+			expectedSignatureHash: "cb5d9b87debd9a9f272738490c44a2d605aaf2e56573d3cc8a7393d3bae1bf93",
 		},
 		{
 			name: "native-single-0-modify-sequence-1", tx: nativeTx, hashType: single, inputIndex: 0,
 			modificationFunction:  modifySequence(1), // shouldn't change the hash
-			expectedSignatureHash: "77159e64fe9ab57588176433e4b45b94a2859958625b80a4df5843683addb80b",
+			expectedSignatureHash: "b661cc8577480470decca7d4d081daa2529d2a5b47c85bf7290238a36dc7c143",
 		},
 		{
 			name: "native-single-2-no-corresponding-output", tx: nativeTx, hashType: single, inputIndex: 2,
-			expectedSignatureHash: "91c16b36b419dff9fd090a90299974941b0003dd42d6a61c2b38558719c4adb6",
+			expectedSignatureHash: "5605a6fb9a50b8512d46cebc9d77f638da9f27fae72fb3d6a5c765808e3eadb2",
 		},
 		{
 			name: "native-single-2-no-corresponding-output-modify-output-1", tx: nativeTx, hashType: single, inputIndex: 2,
 			modificationFunction:  modifyOutput(1), // shouldn't change the hash
-			expectedSignatureHash: "91c16b36b419dff9fd090a90299974941b0003dd42d6a61c2b38558719c4adb6",
+			expectedSignatureHash: "5605a6fb9a50b8512d46cebc9d77f638da9f27fae72fb3d6a5c765808e3eadb2",
 		},
 		{
 			name: "native-single-anyonecanpay-0", tx: nativeTx, hashType: singleAnyoneCanPay, inputIndex: 0,
-			expectedSignatureHash: "dd2783fdcee7251178d2ae7282bf004885e209597cac145ac7e9425eb722ff59",
+			expectedSignatureHash: "1b09ff74f7c3334fa2b0295b2b3640e5618b27319a7599ba2b2cdfd66fa7dc7c",
 		},
 		{
 			name: "native-single-anyonecanpay-2-no-corresponding-output", tx: nativeTx, hashType: singleAnyoneCanPay, inputIndex: 2,
-			expectedSignatureHash: "b04759a39b9638977dfcfc640ee38ef7cd194b37edcf577648c6d2b5e9a606e7",
+			expectedSignatureHash: "fcbb17716ffca3f6c155c571820c65c2ad53e7a0fc0e874f3409df87faf8974b",
 		},
 
 		// subnetwork transaction
 		{
 			name: "subnetwork-all-0", tx: subnetworkTx, hashType: all, inputIndex: 0,
-			expectedSignatureHash: "c04d8205244f9897de9332d685130e76fcab81c064ce574a15834ffd3b777d20",
+			expectedSignatureHash: "01c5a316a60d2736552f558bd41b03edb83be61a21f15e712d789625ae4f21b1",
 		},
 		{
 			name: "subnetwork-all-modify-payload", tx: subnetworkTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyPayload, // should change the hash
-			expectedSignatureHash: "0ac7a5e904a7b47ff7eb57aed733adc85cc6502cd741935644eccef8a989cbd6",
+			expectedSignatureHash: "7b45883d93b3f6819d9d30e31223b56b7caa231ffbc759c94c1285bf4e9c0ad4",
 		},
 		{
 			name: "subnetwork-all-modify-gas", tx: subnetworkTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifyGas, // should change the hash
-			expectedSignatureHash: "2de44043824131c654f802c138f715b9631ee12f2c0b205683e5dc05170c6b38",
+			expectedSignatureHash: "0fb9d8bb1c7d10abbfbe911f900013881f941d997dc3d84f672ead2b95e3395d",
 		},
 		{
 			name: "subnetwork-all-subnetwork-id", tx: subnetworkTx, hashType: all, inputIndex: 0,
 			modificationFunction:  modifySubnetworkID, // should change the hash
-			expectedSignatureHash: "c81dfc0b3faab953ea90e384a018b67319232ffbc722fc279cc49b4fcba965b2",
+			expectedSignatureHash: "dc3dcf29d0712670ea0ee65a7a794dd6b3aa7071cc92c533bac54a39998df4e7",
 		},
 	}
 
@@ -451,8 +451,8 @@ func TestSignatureHash(t *testing.T) {
 	genesisCoinbaseTransactionID := consensushashing.TransactionID(genesisCoinbase)
 	t.Logf("genesis coinbase txid: %s", genesisCoinbaseTransactionID)
 
-	address1Str := "hoosat:qzdz9t3j5pmrmqwzj3htquk82kxj77uqdh47ucq23wv00evkxnff6sefjdrg4"
-	address1, err := util.DecodeAddress(address1Str, util.Bech32PrefixHoosat)
+	address1Str := "quantumdag:qzdz9t3j5pmrmqwzj3htquk82kxj77uqdh47ucq23wv00evkxnff65v3q6mx3"
+	address1, err := util.DecodeAddress(address1Str, util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Errorf("error decoding address1: %+v", err)
 	}
@@ -461,8 +461,8 @@ func TestSignatureHash(t *testing.T) {
 		t.Errorf("error generating script: %+v", err)
 	}
 
-	address2Str := "hoosat:qrt7lyuplddukhjnm8wlu9dy3npz2j58a6qhpm9cmdawfw5ymmhxgpvmwfnsp"
-	address2, err := util.DecodeAddress(address2Str, util.Bech32PrefixHoosat)
+	address2Str := "quantumdag:qrt7lyuplddukhjnm8wlu9dy3npz2j58a6qhpm9cmdawfw5ymmhxg9eru7t79"
+	address2, err := util.DecodeAddress(address2Str, util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Errorf("error decoding address2: %+v", err)
 	}
@@ -504,8 +504,8 @@ func generateTxs() (nativeTx, subnetworkTx *externalapi.DomainTransaction, err e
 	// Keep this available for local debugging without polluting test output.
 	_ = genesisCoinbaseTransactionID
 
-	address1Str := "hoosat:qrt7lyuplddukhjnm8wlu9dy3npz2j58a6qhpm9cmdawfw5ymmhxgpvmwfnsp"
-	address1, err := util.DecodeAddress(address1Str, util.Bech32PrefixHoosat)
+	address1Str := "quantumdag:qrt7lyuplddukhjnm8wlu9dy3npz2j58a6qhpm9cmdawfw5ymmhxg9eru7t79"
+	address1, err := util.DecodeAddress(address1Str, util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error decoding address1: %+v", err)
 	}
@@ -514,8 +514,8 @@ func generateTxs() (nativeTx, subnetworkTx *externalapi.DomainTransaction, err e
 		return nil, nil, fmt.Errorf("error generating script: %+v", err)
 	}
 
-	address2Str := "hoosat:qrt7lyuplddukhjnm8wlu9dy3npz2j58a6qhpm9cmdawfw5ymmhxgpvmwfnsp"
-	address2, err := util.DecodeAddress(address2Str, util.Bech32PrefixHoosat)
+	address2Str := "quantumdag:qrt7lyuplddukhjnm8wlu9dy3npz2j58a6qhpm9cmdawfw5ymmhxg9eru7t79"
+	address2, err := util.DecodeAddress(address2Str, util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		return nil, nil, fmt.Errorf("error decoding address2: %+v", err)
 	}
@@ -660,9 +660,9 @@ func generateInputs(size int, sourceScript *externalapi.ScriptPublicKey) []*exte
 }
 
 func getSourceScript(b *testing.B) *externalapi.ScriptPublicKey {
-	sourceAddressStr := "hoosatsim:qz6f9z6l3x4v3lf9mgf0t934th4nx5kgzu663x9yjh"
+	sourceAddressStr := "quantumdagsim:qz6f9z6l3x4v3lf9mgf0t934th4nx5kgzu84k9mxnk"
 
-	sourceAddress, err := util.DecodeAddress(sourceAddressStr, util.Bech32PrefixHoosatSim)
+	sourceAddress, err := util.DecodeAddress(sourceAddressStr, util.Bech32PrefixQuantumDAGSim)
 	if err != nil {
 		b.Fatalf("Error from DecodeAddress: %+v", err)
 	}

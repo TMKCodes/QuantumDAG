@@ -5,10 +5,10 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/limits"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/limits"
 )
 
-// Initialize initializes the execution environment required to run htnd
+// Initialize initializes the execution environment required to run gdag
 func Initialize(desiredLimits *limits.DesiredLimits) {
 	// Use all processor cores.
 	runtime.GOMAXPROCS(runtime.NumCPU())

@@ -4,7 +4,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
 )
 
 // Config is a descriptor which specifies the AddressManager instance configuration.

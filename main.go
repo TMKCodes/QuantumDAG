@@ -16,11 +16,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/autoupdate"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/rlimit"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/app"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/autoupdate"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/rlimit"
+	"github.com/QuantumDAG/GDAG/v2/version"
 	"github.com/shirou/gopsutil/v3/mem"
 )
 
@@ -56,7 +56,7 @@ func applyDefaultMemoryLimit(
 
 	gogc, hasGOGC := lookupEnv("GOGC")
 	gomemlimit, hasMemoryLimit := lookupEnv("GOMEMLIMIT")
-	pebbleCache, hasPebbleCache := lookupEnv("HTND_PEBBLE_CACHE_MB")
+	pebbleCache, hasPebbleCache := lookupEnv("GDAG_PEBBLE_CACHE_MB")
 
 	explicitMemoryLimit := hasMemoryLimit && gomemlimit != ""
 	explicitPebbleCache := hasPebbleCache && pebbleCache != ""
@@ -114,21 +114,21 @@ func applyDefaultMemoryLimit(
 
 		activePebbleCacheBytes = int64(pebbleCacheMB) * 1024 * 1024
 		if err := os.Setenv(
-			"HTND_PEBBLE_CACHE_MB",
+			"GDAG_PEBBLE_CACHE_MB",
 			strconv.Itoa(pebbleCacheMB),
 		); err != nil {
 			earlyInfof(
-				"WARNING: unable to set HTND_PEBBLE_CACHE_MB: %v",
+				"WARNING: unable to set GDAG_PEBBLE_CACHE_MB: %v",
 				err,
 			)
 		} else {
 			earlyInfof(
-				" -> HTND_PEBBLE_CACHE_MB set to: %d MB",
+				" -> GDAG_PEBBLE_CACHE_MB set to: %d MB",
 				pebbleCacheMB,
 			)
 		}
 	} else { // Explicitly set already
-		if envVal, err := strconv.Atoi(os.Getenv("HTND_PEBBLE_CACHE_MB")); err == nil {
+		if envVal, err := strconv.Atoi(os.Getenv("GDAG_PEBBLE_CACHE_MB")); err == nil {
 			activePebbleCacheBytes = int64(envVal) * 1024 * 1024
 		} else {
 			activePebbleCacheBytes = 2048 * 1024 * 1024 // Default
@@ -226,7 +226,7 @@ func reportPanicToGitHub(githubClient *autoupdate.GitHubClient, panicMsg any, st
 		return
 	}
 	go func() {
-		title := fmt.Sprintf("[PANIC] HTND v%s", version.Version())
+		title := fmt.Sprintf("[PANIC] GDAG v%s", version.Version())
 		body := fmt.Sprintf(`**Node Crashed with Panic**
 
 **Node Information:**
@@ -267,7 +267,7 @@ func main() {
 	autoUpdateCfg.AutoReportIssues = bool(cfg.AutoReportIssues)
 
 	// Initialize GitHub client for error reporting
-	githubClient := autoupdate.NewGitHubClient("HoosatNetwork", "HTND")
+	githubClient := autoupdate.NewGitHubClient("QuantumDAG", "GDAG")
 	if autoUpdateCfg.GitHubToken != "" {
 		githubClient.SetToken(autoUpdateCfg.GitHubToken)
 	}
@@ -282,14 +282,14 @@ func main() {
 		}
 	}()
 
-	// HTND_PROFILER turns on block and mutex profiling. It also serves pprof on 127.0.0.1:6060, unless
+	// GDAG_PROFILER turns on block and mutex profiling. It also serves pprof on 127.0.0.1:6060, unless
 	// --profile names the address, in which case the server --profile starts serves these profiles
 	// and a second node on the same machine is not left without a profiler by the fixed port.
-	if os.Getenv("HTND_PROFILER") != "" {
+	if os.Getenv("GDAG_PROFILER") != "" {
 		runtime.SetBlockProfileRate(1)
 		runtime.SetMutexProfileFraction(1)
 	}
-	if os.Getenv("HTND_PROFILER") != "" && cfg.Profile == "" {
+	if os.Getenv("GDAG_PROFILER") != "" && cfg.Profile == "" {
 		go func() {
 			mux := http.NewServeMux()
 			mux.Handle("/", http.RedirectHandler("/debug/pprof", http.StatusSeeOther))

@@ -6,12 +6,12 @@ import (
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // TestMissingInputPathUsesActivatedScriptFlags: the missing-input path must count sigops and run
@@ -23,7 +23,7 @@ import (
 func TestMissingInputPathUsesActivatedScriptFlags(t *testing.T) {
 	var seed [mldsa44.SeedSize]byte
 	pub, priv := mldsa44.NewKeyFromSeed(&seed)
-	addr, err := util.NewAddressPublicKeyHashMLDSA44(pub.Bytes(), util.Bech32PrefixHoosat)
+	addr, err := util.NewAddressPublicKeyHashMLDSA44(pub.Bytes(), util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Fatal(err)
 	}

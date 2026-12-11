@@ -40,9 +40,9 @@ else
   cd "${PROJECT_ROOT}/orphans/run" && ./run.sh || failedTests+=("orphans")
   echo "Done running orphans"
   
-  echo "Running htndsanity"
-  cd "${PROJECT_ROOT}/htndsanity/run" && ./run.sh || failedTests+=("htndsanity")
-  echo "Done running htndsanity"
+  echo "Running gdagsanity"
+  cd "${PROJECT_ROOT}/gdagsanity/run" && ./run.sh || failedTests+=("gdagsanity")
+  echo "Done running gdagsanity"
   
   echo "Running simple-sync"
   cd "${PROJECT_ROOT}/simple-sync/run" && ./run.sh || failedTests+=("simple-sync")

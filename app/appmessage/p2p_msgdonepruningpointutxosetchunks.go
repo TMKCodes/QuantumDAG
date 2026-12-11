@@ -1,6 +1,6 @@
 package appmessage
 
-// MsgDonePruningPointUTXOSetChunks represents a hoosat DonePruningPointUTXOSetChunks message
+// MsgDonePruningPointUTXOSetChunks represents a quantumdag DonePruningPointUTXOSetChunks message
 type MsgDonePruningPointUTXOSetChunks struct {
 	baseMessage
 }

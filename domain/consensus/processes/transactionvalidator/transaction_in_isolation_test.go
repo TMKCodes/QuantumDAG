@@ -3,13 +3,13 @@ package transactionvalidator_test
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
 	"github.com/pkg/errors"
 )
 
@@ -110,7 +110,7 @@ func TestValidateTransactionInIsolationAndPopulateMass(t *testing.T) {
 				ruleerrors.ErrBadCoinbasePayloadLen, 0,
 			},
 			{
-				"non-zero gas in Hoosat", 1, 1, 1,
+				"non-zero gas in QuantumDAG", 1, 1, 1,
 				subnetworks.SubnetworkIDNative,
 				nil,
 				func(tx *externalapi.DomainTransaction) {
@@ -126,7 +126,7 @@ func TestValidateTransactionInIsolationAndPopulateMass(t *testing.T) {
 				ruleerrors.ErrInvalidGas, 0,
 			},
 			{
-				"non-zero payload in Hoosat", 1, 1, 1,
+				"non-zero payload in QuantumDAG", 1, 1, 1,
 				subnetworks.SubnetworkIDNative,
 				nil,
 				func(tx *externalapi.DomainTransaction) {

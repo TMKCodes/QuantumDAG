@@ -10,7 +10,7 @@ import (
 	"net"
 	"strconv"
 
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 )
 
 func checkedPortUint16(port int) uint16 {

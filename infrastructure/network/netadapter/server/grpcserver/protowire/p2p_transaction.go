@@ -3,18 +3,18 @@ package protowire
 import (
 	"math"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_Transaction) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_Transaction) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_Transaction is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_Transaction is nil")
 	}
 	return x.Transaction.toAppMessage()
 }
 
-func (x *HoosatdMessage_Transaction) fromAppMessage(msgTx *appmessage.MsgTx) error {
+func (x *GDAGMessage_Transaction) fromAppMessage(msgTx *appmessage.MsgTx) error {
 	x.Transaction = new(TransactionMessage)
 	x.Transaction.fromAppMessage(msgTx)
 	return nil

@@ -3,10 +3,10 @@ package rpchandlers
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/utxoindex"
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/utxoindex"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
 )
 
 // indexListing answers as the UTXO index would for one address, and records the limit of each read.
@@ -77,7 +77,7 @@ func TestHoldsSpendableCoinProbesBeforeReadingEverything(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			listing, consensus := usabilityFixture(test.coinCount, test.held...)
-			usable, err := holdsSpendableCoin(listing, consensus, script, "hoosat:test")
+			usable, err := holdsSpendableCoin(listing, consensus, script, "quantumdag:test")
 			if err != nil {
 				t.Fatalf("holdsSpendableCoin: %+v", err)
 			}

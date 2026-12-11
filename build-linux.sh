@@ -1,5 +1,5 @@
 #!/bin/sh
 set -eu
 cd "$(dirname "$0")"
-go build -o htnd .
-./htnd --version || true
+go build -o gdag .
+./gdag --version || true

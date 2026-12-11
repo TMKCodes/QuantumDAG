@@ -1,30 +1,30 @@
 /*
-Package appmessage implements the hoosat appmessage protocol.
+Package appmessage implements the quantumdag appmessage protocol.
 
 At a high level, this package provides support for marshalling and unmarshalling
-supported hoosat messages to and from the appmessage. This package does not deal
+supported quantumdag messages to and from the appmessage. This package does not deal
 with the specifics of message handling such as what to do when a message is
 received. This provides the caller with a high level of flexibility.
 
-# Hoosat Message Overview
+# QuantumDAG Message Overview
 
-The hoosat protocol consists of exchanging messages between peers. Each
+The quantumdag protocol consists of exchanging messages between peers. Each
 message is preceded by a header which identifies information about it such as
-which hoosat network it is a part of, its type, how big it is, and a checksum
+which quantumdag network it is a part of, its type, how big it is, and a checksum
 to verify validity. All encoding and decoding of message headers is handled by
 this package.
 
-To accomplish this, there is a generic interface for hoosat messages named
+To accomplish this, there is a generic interface for quantumdag messages named
 Message which allows messages of any type to be read, written, or passed around
 through channels, functions, etc. In addition, concrete implementations of most
-of the currently supported hoosat messages are provided. For these supported
+of the currently supported quantumdag messages are provided. For these supported
 messages, all of the details of marshalling and unmarshalling to and from the
-appmessage using hoosat encoding are handled so the caller doesn't have to concern
+appmessage using quantumdag encoding are handled so the caller doesn't have to concern
 themselves with the specifics.
 
 # Message Interaction
 
-The following provides a quick summary of how the hoosat messages are intended
+The following provides a quick summary of how the quantumdag messages are intended
 to interact with one another. As stated above, these interactions are not
 directly handled by this package.
 
@@ -48,7 +48,7 @@ interactions in no particular order.
 # Common Parameters
 
 There are several common parameters that arise when using this package to read
-and write hoosat messages. The following sections provide a quick overview of
+and write quantumdag messages. The following sections provide a quick overview of
 these parameters so the next sections can build on them.
 
 # Protocol Version
@@ -60,10 +60,10 @@ latest protocol version this package supports and is typically the value to use
 for all outbound connections before a potentially lower protocol version is
 negotiated.
 
-# Hoosat Network
+# QuantumDAG
 
-The hoosat network is a magic number which is used to identify the start of a
-message and which hoosat network the message applies to. This package provides
+The quantumdag network is a magic number which is used to identify the start of a
+message and which quantumdag network the message applies to. This package provides
 the following constants:
 
 	appmessage.Mainnet
@@ -73,8 +73,8 @@ the following constants:
 
 # Determining Message Type
 
-As discussed in the hoosat message overview section, this package reads
-and writes hoosat messages using a generic interface named Message. In
+As discussed in the quantumdag message overview section, this package reads
+and writes quantumdag messages using a generic interface named Message. In
 order to determine the actual concrete type of the message, use a type
 switch or type assertion. An example of a type switch follows:
 
@@ -91,33 +91,33 @@ switch or type assertion. An example of a type switch follows:
 
 # Reading Messages
 
-In order to unmarshall hoosat messages from the appmessage, use the ReadMessage
+In order to unmarshall quantumdag messages from the appmessage, use the ReadMessage
 function. It accepts any io.Reader, but typically this will be a net.Conn to
-a remote node running a hoosat peer. Example syntax is:
+a remote node running a quantumdag peer. Example syntax is:
 
-	// Reads and validates the next hoosat message from conn using the
-	// protocol version pver and the hoosat network hoosatNet. The returns
+	// Reads and validates the next quantumdag message from conn using the
+	// protocol version pver and the quantumdag network quantumdagNet. The returns
 	// are a appmessage.Message, a []byte which contains the unmarshalled
 	// raw payload, and a possible error.
-	msg, rawPayload, err := appmessage.ReadMessage(conn, pver, hoosatNet)
+	msg, rawPayload, err := appmessage.ReadMessage(conn, pver, quantumdagNet)
 	if err != nil {
 		// Log and handle the error
 	}
 
 # Writing Messages
 
-In order to marshall hoosat messages to the appmessage, use the WriteMessage
+In order to marshall quantumdag messages to the appmessage, use the WriteMessage
 function. It accepts any io.Writer, but typically this will be a net.Conn to
-a remote node running a hoosat peer. Example syntax to request addresses
+a remote node running a quantumdag peer. Example syntax to request addresses
 from a remote peer is:
 
-	// Create a new getaddr hoosat message.
+	// Create a new getaddr quantumdag message.
 	msg := appmessage.NewMsgRequestAddresses()
 
-	// Writes a hoosat message msg to conn using the protocol version
-	// pver, and the hoosat network hoosatNet. The return is a possible
+	// Writes a quantumdag message msg to conn using the protocol version
+	// pver, and the quantumdag network quantumdagNet. The return is a possible
 	// error.
-	err := appmessage.WriteMessage(conn, msg, pver, hoosatNet)
+	err := appmessage.WriteMessage(conn, msg, pver, quantumdagNet)
 	if err != nil {
 		// Log and handle the error
 	}

@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_GetFeeEstimateRequest) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_GetFeeEstimateRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_GetFeeEstimateRequest is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetFeeEstimateRequest is nil")
 	}
 	return x.GetFeeEstimateRequest.toAppMessage()
 }
 
-func (x *HoosatdMessage_GetFeeEstimateRequest) fromAppMessage(_ *appmessage.GetFeeEstimateRequestMessage) error {
+func (x *GDAGMessage_GetFeeEstimateRequest) fromAppMessage(_ *appmessage.GetFeeEstimateRequestMessage) error {
 	x.GetFeeEstimateRequest = &GetFeeEstimateRequestMessage{}
 	return nil
 }
@@ -24,14 +24,14 @@ func (x *GetFeeEstimateRequestMessage) toAppMessage() (appmessage.Message, error
 	return &appmessage.GetFeeEstimateRequestMessage{}, nil
 }
 
-func (x *HoosatdMessage_GetFeeEstimateResponse) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_GetFeeEstimateResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_GetFeeEstimateResponse is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_GetFeeEstimateResponse is nil")
 	}
 	return x.GetFeeEstimateResponse.toAppMessage()
 }
 
-func (x *HoosatdMessage_GetFeeEstimateResponse) fromAppMessage(message *appmessage.GetFeeEstimateResponseMessage) error {
+func (x *GDAGMessage_GetFeeEstimateResponse) fromAppMessage(message *appmessage.GetFeeEstimateResponseMessage) error {
 	var estimate *RpcFeeEstimate
 	if message.Estimate != nil {
 		estimate = &RpcFeeEstimate{}

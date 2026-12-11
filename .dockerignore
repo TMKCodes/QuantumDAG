@@ -10,8 +10,8 @@ Dockerfile*
 LICENSE*
 
 # local node / wallet state (this is usually the 13GB)
-.htnd
-**/.htnd
+.gdag
+**/.gdag
 datadir
 data
 *.ldb
@@ -25,11 +25,11 @@ data
 /c5-runs
 
 # build outputs
-HTND
-htnd
-htnwallet
-htnminer
-htnctl
+GDAG
+gdag
+gdagwallet
+gdagminer
+gdagctl
 genkeypair
 /out
 /bin

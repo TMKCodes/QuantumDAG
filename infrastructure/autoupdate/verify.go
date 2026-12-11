@@ -1,4 +1,4 @@
-// Copyright (c) 2024 The HoosatNetwork developers
+// Copyright (c) 2024 The QuantumDAG developers
 // Use of this source code is governed by an ISC
 // license that can be found in the LICENSE file.
 
@@ -211,7 +211,7 @@ func readSignature(path string) ([]byte, error) {
 
 // checksumForAsset finds assetName's SHA-256 in a sha256sum-style list ("<hex>  <name>" per line).
 //
-// The name is compared on its base only. Some release tooling writes "./HTND-v1-linux-amd64.zip"
+// The name is compared on its base only. Some release tooling writes "./GDAG-v1-linux-amd64.zip"
 // or a path prefix, and treating that as a different file would reject a correctly signed release.
 func checksumForAsset(checksumList []byte, assetName string) (string, error) {
 	wanted := strings.ToLower(filepath.Base(assetName))

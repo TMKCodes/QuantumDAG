@@ -4,9 +4,9 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
-	miningmanagermodel "github.com/HoosatNetwork/HTND/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
+	miningmanagermodel "github.com/QuantumDAG/GDAG/v2/domain/miningmanager/model"
 )
 
 // MiningManager creates block templates for mining as well as maintaining

@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/serialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionid"
 	"github.com/pkg/errors"
 )
 

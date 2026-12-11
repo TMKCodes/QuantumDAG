@@ -1,8 +1,8 @@
 package app
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
 	"github.com/jessevdk/go-flags"
 	"testing"
 )

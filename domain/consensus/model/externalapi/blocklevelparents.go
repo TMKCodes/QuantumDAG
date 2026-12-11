@@ -3,7 +3,7 @@ package externalapi
 import "slices"
 
 // BlockLevelParents represent the parents within a single super-block level
-// See https://github.com/hoosatnet/research/issues/3 for further details
+// See https://github.com/quantumdagnet/research/issues/3 for further details
 type BlockLevelParents []*DomainHash
 
 // Equal returns true if this BlockLevelParents is equal to `other`

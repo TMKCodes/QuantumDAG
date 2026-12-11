@@ -1,11 +1,11 @@
 package flowcontext
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/common"
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/connmanager"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/connmanager"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
 	"github.com/pkg/errors"
 )
 

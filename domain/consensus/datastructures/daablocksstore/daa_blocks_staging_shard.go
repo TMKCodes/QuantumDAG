@@ -1,9 +1,9 @@
 package daablocksstore
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/binaryserialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 type daaBlocksStagingShard struct {

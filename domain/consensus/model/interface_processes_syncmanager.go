@@ -1,8 +1,8 @@
 package model
 
-import "github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 
-// SyncManager exposes functions to support sync between htnd nodes
+// SyncManager exposes functions to support sync between gdag nodes
 type SyncManager interface {
 	GetHashesBetween(stagingArea *StagingArea, lowHash, highHash *externalapi.DomainHash, maxBlocks uint64, brute bool) (
 		hashes []*externalapi.DomainHash, actualHighHash *externalapi.DomainHash, err error)

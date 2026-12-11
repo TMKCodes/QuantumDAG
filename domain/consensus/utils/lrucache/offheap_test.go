@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
 )
 
 // TestOffHeapStaysWithinBudgetAndAccountsWeight pins that the cache evicts least-recently-used

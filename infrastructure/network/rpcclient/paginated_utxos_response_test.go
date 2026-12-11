@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/GDAG/v2/version"
 	"google.golang.org/grpc"
 )
 
@@ -32,7 +32,7 @@ func (s *paginatedUTXOsRPCServer) MessageStream(stream protowire.RPC_MessageStre
 			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
 		case *appmessage.GetPaginatedUTXOsByAddressesRequestMessage:
 			response = appmessage.NewGetPaginatedUTXOsByAddressesResponseMessage([]*appmessage.UTXOsByAddressesEntry{{
-				Address:   "hoosat:test",
+				Address:   "quantumdag:test",
 				Outpoint:  &appmessage.RPCOutpoint{TransactionID: "00", Index: 1},
 				UTXOEntry: &appmessage.RPCUTXOEntry{Amount: 7, ScriptPublicKey: &appmessage.RPCScriptPublicKey{}},
 			}})
@@ -69,7 +69,7 @@ func TestGetPaginatedUTXOsByAddressesResponseType(t *testing.T) {
 	defer client.Close()
 	client.SetTimeout(5 * time.Second)
 
-	response, err := client.GetPaginatedUTXOsByAddresses([]string{"hoosat:test"}, 0, 10)
+	response, err := client.GetPaginatedUTXOsByAddresses([]string{"quantumdag:test"}, 0, 10)
 	if err != nil {
 		t.Fatalf("GetPaginatedUTXOsByAddresses: %+v", err)
 	}

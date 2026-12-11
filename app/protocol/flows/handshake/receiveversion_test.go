@@ -3,7 +3,7 @@ package handshake
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/protocolerrors"
 	"github.com/pkg/errors"
 )
 
@@ -17,26 +17,26 @@ func TestExtractUserAgentVersion(t *testing.T) {
 		wantOK    bool
 	}{
 		{
-			name:      "plain htnd agent",
-			userAgent: "/htnd:1.2.3/",
+			name:      "plain gdag agent",
+			userAgent: "/gdag:1.2.3/",
 			want:      "1.2.3",
 			wantOK:    true,
 		},
 		{
-			name:      "htnd agent with comments",
-			userAgent: "/htnd:1.2.3(arm64; pruned)/other:9.9.9/",
+			name:      "gdag agent with comments",
+			userAgent: "/gdag:1.2.3(arm64; pruned)/other:9.9.9/",
 			want:      "1.2.3",
 			wantOK:    true,
 		},
 		{
-			name:      "missing htnd agent",
+			name:      "missing gdag agent",
 			userAgent: "/other:1.2.3/",
 			want:      "",
 			wantOK:    false,
 		},
 		{
-			name:      "empty htnd version",
-			userAgent: "/htnd:/",
+			name:      "empty gdag version",
+			userAgent: "/gdag:/",
 			want:      "",
 			wantOK:    false,
 		},
@@ -69,24 +69,24 @@ func TestValidatePeerVersion(t *testing.T) {
 		{
 			name:      "disabled ignores mismatches",
 			force:     false,
-			userAgent: "/htnd:0.0.1/",
+			userAgent: "/gdag:0.0.1/",
 		},
 		{
 			name:      "same version allowed",
 			force:     true,
-			userAgent: "/htnd:" + userAgentVersion + "/htnd:" + userAgentVersion + "(comment)/",
+			userAgent: "/gdag:" + userAgentVersion + "/gdag:" + userAgentVersion + "(comment)/",
 		},
 		{
 			name:      "different version rejected",
 			force:     true,
-			userAgent: "/htnd:0.0.1/",
+			userAgent: "/gdag:0.0.1/",
 			wantErr:   "peer version 0.0.1 does not match local version " + userAgentVersion,
 		},
 		{
-			name:      "missing htnd version rejected",
+			name:      "missing gdag version rejected",
 			force:     true,
 			userAgent: "/other:1.2.3/",
-			wantErr:   "peer is not advertising an htnd version",
+			wantErr:   "peer is not advertising a gdag version",
 		},
 	}
 

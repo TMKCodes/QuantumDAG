@@ -14,19 +14,19 @@ import (
 func TestDecodeAddressMultiSigPKHPayloadLength(t *testing.T) {
 	for _, length := range []int{0, 1, 20, blake2b.Size256 - 1, blake2b.Size256 + 1, 40} {
 		payload := bytes.Repeat([]byte{0xab}, length)
-		encoded := encodeAddress(Bech32PrefixHoosat, payload, multiSigPKHAddrID)
-		if addr, err := DecodeAddress(encoded, Bech32PrefixHoosat); err == nil {
+		encoded := encodeAddress(Bech32PrefixQuantumDAG, payload, multiSigPKHAddrID)
+		if addr, err := DecodeAddress(encoded, Bech32PrefixQuantumDAG); err == nil {
 			t.Fatalf("DecodeAddress accepted a %d-byte multisig-PKH payload as %x", length, addr.ScriptAddress())
 		}
 	}
 
 	var hash [blake2b.Size256]byte
 	copy(hash[:], bytes.Repeat([]byte{0xcd}, blake2b.Size256))
-	valid, err := NewAddressMultiSigPKH(&hash, Bech32PrefixHoosat)
+	valid, err := NewAddressMultiSigPKH(&hash, Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Fatalf("NewAddressMultiSigPKH: %s", err)
 	}
-	decoded, err := DecodeAddress(valid.EncodeAddress(), Bech32PrefixHoosat)
+	decoded, err := DecodeAddress(valid.EncodeAddress(), Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Fatalf("DecodeAddress rejected a valid multisig-PKH address: %s", err)
 	}

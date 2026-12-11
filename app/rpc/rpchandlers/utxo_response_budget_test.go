@@ -4,15 +4,15 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"google.golang.org/protobuf/proto"
 )
 
 // utxoEntryWireOverhead must be an upper bound, or a response sized by it can still exceed the message
 // limit. Encode an entry with every number at its widest and check it fits.
 func TestUTXOEntryWireOverheadBoundsTheEncodedEntry(t *testing.T) {
-	address := "hoosat:" + strings.Repeat("q", 63)
+	address := "quantumdag:" + strings.Repeat("q", 63)
 	scriptHex := strings.Repeat("ab", 35)
 	entry := &appmessage.UTXOsByAddressesEntry{
 		Address:  address,
@@ -40,7 +40,7 @@ func TestUTXOEntryWireOverheadBoundsTheEncodedEntry(t *testing.T) {
 }
 
 func TestUTXOResponseBudgetCapsTheResponse(t *testing.T) {
-	address, scriptHex := "hoosat:addr", "51"
+	address, scriptHex := "quantumdag:addr", "51"
 	entrySize := utxoEntryWireSize(address, scriptHex)
 	budget := newUTXOResponseBudgetOfSize(80 * entrySize) // 70 entries after the eighth kept back
 
@@ -63,7 +63,7 @@ func TestUTXOResponseBudgetCapsTheResponse(t *testing.T) {
 }
 
 func TestUTXOResponseBudgetDoesNotReportASmallResponseTruncated(t *testing.T) {
-	address, scriptHex := "hoosat:addr", "51"
+	address, scriptHex := "quantumdag:addr", "51"
 	budget := newUTXOResponseBudgetOfSize(1 << 20)
 	limit, _ := budget.limitFor(address, scriptHex, 0)
 	budget.spend(address, scriptHex, 0, limit, 3, 3)

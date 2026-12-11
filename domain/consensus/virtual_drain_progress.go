@@ -3,7 +3,7 @@ package consensus
 import (
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 )
 
 // virtualDrainProgressInterval is how often a pending-virtual drain reports its progress.

@@ -4,22 +4,22 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/internal/ci"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/internal/ci"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionid"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/util"
 	"github.com/kaspanet/go-secp256k1"
 )
 
 func TestUTXOIndex(t *testing.T) {
 	ci.SkipLongTest(t, "Skipping IBD test (Takes way too long to execute in CI)")
-	// Setup a single htnd instance
+	// Setup a single gdag instance
 	harnessParams := &harnessParams{
 		p2pAddress:              p2pAddress1,
 		rpcAddress:              rpcAddress1,
@@ -27,18 +27,18 @@ func TestUTXOIndex(t *testing.T) {
 		miningAddressPrivateKey: miningAddress1PrivateKey,
 		utxoIndex:               true,
 	}
-	htnd, teardown := setupHarness(t, harnessParams)
+	gdag, teardown := setupHarness(t, harnessParams)
 	defer teardown()
 
 	// skip the first block because it's paying to genesis script,
 	// which contains no outputs
-	mineNextBlock(t, htnd)
+	mineNextBlock(t, gdag)
 
-	coinSupplyBefore, err := htnd.rpcClient.GetCoinSupply()
+	coinSupplyBefore, err := gdag.rpcClient.GetCoinSupply()
 	if err != nil {
 		t.Fatalf("Error retrieving coin supply before mining: %s", err)
 	}
-	blockCountBefore, err := htnd.rpcClient.GetBlockCount()
+	blockCountBefore, err := gdag.rpcClient.GetBlockCount()
 	if err != nil {
 		t.Fatalf("Error retrieving block count before mining: %s", err)
 	}
@@ -46,7 +46,7 @@ func TestUTXOIndex(t *testing.T) {
 	// Register for UTXO changes
 	const blockAmountToMine = 100
 	onUTXOsChangedChan := make(chan *appmessage.UTXOsChangedNotificationMessage, blockAmountToMine)
-	err = htnd.rpcClient.RegisterForUTXOsChangedNotifications([]string{miningAddress1}, func(
+	err = gdag.rpcClient.RegisterForUTXOsChangedNotifications([]string{miningAddress1}, func(
 		notification *appmessage.UTXOsChangedNotificationMessage,
 	) {
 		onUTXOsChangedChan <- notification
@@ -57,14 +57,14 @@ func TestUTXOIndex(t *testing.T) {
 
 	// Mine some blocks
 	for range blockAmountToMine {
-		mineNextBlock(t, htnd)
+		mineNextBlock(t, gdag)
 	}
 
-	coinSupplyAfter, err := htnd.rpcClient.GetCoinSupply()
+	coinSupplyAfter, err := gdag.rpcClient.GetCoinSupply()
 	if err != nil {
 		t.Fatalf("Error retrieving coin supply after mining: %s", err)
 	}
-	blockCountAfter, err := htnd.rpcClient.GetBlockCount()
+	blockCountAfter, err := gdag.rpcClient.GetBlockCount()
 	if err != nil {
 		t.Fatalf("Error retrieving block count after mining: %s", err)
 	}
@@ -104,14 +104,14 @@ func TestUTXOIndex(t *testing.T) {
 	const transactionAmountToSpend = 5
 	for i := range transactionAmountToSpend {
 		rpcTransaction, transactionID := buildTransactionForUTXOIndexTest(t, notificationEntries[i])
-		_, err = htnd.rpcClient.SubmitTransaction(rpcTransaction, transactionID, false)
+		_, err = gdag.rpcClient.SubmitTransaction(rpcTransaction, transactionID, false)
 		if err != nil {
 			t.Fatalf("Error submitting transaction: %s", err)
 		}
 	}
 
 	// Mine a block to include the above transactions
-	mineNextBlock(t, htnd)
+	mineNextBlock(t, gdag)
 
 	// Make sure this block removed the UTXOs we spent
 	notification := <-onUTXOsChangedChan
@@ -141,7 +141,7 @@ func TestUTXOIndex(t *testing.T) {
 
 	// Get all the UTXOs and make sure the response is equivalent
 	// to the data collected via notifications
-	utxosByAddressesResponse, err := htnd.rpcClient.GetUTXOsByAddresses([]string{miningAddress1}, 0)
+	utxosByAddressesResponse, err := gdag.rpcClient.GetUTXOsByAddresses([]string{miningAddress1}, 0)
 	if err != nil {
 		t.Fatalf("Failed to get UTXOs: %s", err)
 	}
@@ -197,7 +197,7 @@ func buildTransactionForUTXOIndexTest(t *testing.T, entry *appmessage.UTXOsByAdd
 	txIns := make([]*appmessage.TxIn, 1)
 	txIns[0] = appmessage.NewTxIn(appmessage.NewOutpoint(transactionID, entry.Outpoint.Index), []byte{}, 0, 1)
 
-	payeeAddress, err := util.DecodeAddress(miningAddress1, util.Bech32PrefixHoosatSim)
+	payeeAddress, err := util.DecodeAddress(miningAddress1, util.Bech32PrefixQuantumDAGSim)
 	if err != nil {
 		t.Fatalf("Error decoding payeeAddress: %+v", err)
 	}

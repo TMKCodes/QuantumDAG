@@ -1,6 +1,6 @@
-# Faithfulness Analysis: Hoosat DAGKnight Implementation vs. DAGKnight Paper (ePrint 2022/1494)
+# Faithfulness Analysis: QuantumDAG DAGKnight Implementation vs. DAGKnight Paper (ePrint 2022/1494)
 
-**Repository context**: This analysis by Grok evaluates the `ghostdagmanager` package (specifically the `OrderDAG` and related procedures) in the Hoosat blockchain codebase against the algorithms described in the paper:
+**Repository context**: This analysis by Grok evaluates the `ghostdagmanager` package (specifically the `OrderDAG` and related procedures) in the QuantumDAG blockchain codebase against the algorithms described in the paper:
 
 > Yonatan Sompolinsky, Shai Wyborski, Aviv Zohar  
 > "The DAG KNIGHT Protocol: A Parameterless Generalization of Nakamoto Consensus"  
@@ -14,7 +14,7 @@
 
 **~90–92% faithful** — production-grade, semantically correct translation of DAGKnight (KNIGHT) ordering logic into an existing GHOSTDAG-based consensus engine.
 
-The implementation faithfully captures the **core security and ordering semantics** of the DAGKnight protocol while making several pragmatic engineering trade-offs required to integrate into a live, high-performance block-DAG system (Hoosat / Kaspa lineage).
+The implementation faithfully captures the **core security and ordering semantics** of the DAGKnight protocol while making several pragmatic engineering trade-offs required to integrate into a live, high-performance block-DAG system (QuantumDAG / Kaspa lineage).
 
 ## Strong Alignments with the Paper
 
@@ -30,7 +30,7 @@ The implementation faithfully captures the **core security and ordering semantic
 
 ## Main Differences / Engineering Adaptations
 
-| Aspect                        | Paper (2022/1494)                                   | Hoosat Implementation                                          | Impact / Rationale                                                       |
+| Aspect                        | Paper (2022/1494)                                   | QuantumDAG Implementation                                          | Impact / Rationale                                                       |
 | ----------------------------- | --------------------------------------------------- | -------------------------------------------------------------- | ------------------------------------------------------------------------ |
 | Anchor point for recursion    | tips(G) of current sub-DAG                          | Always uses global consensus tips                              | Optimization: full DAG always available; avoids recomputing sub-DAG tips |
 | g(k) function                 | g(k) = ⌊√k⌋                                         | g(k) = k (implicit)                                            | Simplification; still parameterless, but more conservative               |
@@ -50,7 +50,7 @@ The implementation faithfully captures the **core security and ordering semantic
 
 ## Conclusion
 
-The Hoosat DAGKnight implementation is a **correct, pragmatic, and production-ready** realization of the DAGKnight protocol as described in ePrint 2022/1494.
+The QuantumDAG DAGKnight implementation is a **correct, pragmatic, and production-ready** realization of the DAGKnight protocol as described in ePrint 2022/1494.
 
 It preserves the essential ordering logic, blue-set semantics, rank-based selection, and tie-breaking criteria that provide the protocol’s parameterless liveness under dynamic latency bounds.
 

@@ -1,7 +1,7 @@
 package pebble
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 )
 
-var log = logger.RegisterSubSystem("HTNDB")
+var log = logger.RegisterSubSystem("GDAGB")

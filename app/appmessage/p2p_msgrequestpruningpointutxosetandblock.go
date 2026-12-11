@@ -1,10 +1,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgRequestPruningPointUTXOSet represents a hoosat RequestPruningPointUTXOSet message
+// MsgRequestPruningPointUTXOSet represents a quantumdag RequestPruningPointUTXOSet message
 type MsgRequestPruningPointUTXOSet struct {
 	baseMessage
 	PruningPointHash *externalapi.DomainHash

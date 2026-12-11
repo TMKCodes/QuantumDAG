@@ -28,7 +28,7 @@ func (w *bufferWriteCloser) String() string {
 }
 
 // TestLoggingAfterCloseDoesNotPanic logs through a backend after it was closed, and closes it twice. Goroutines that
-// are still running when htnd closes its log backend - all of them, when a shutdown timed out and panics.Exit closes
+// are still running when gdag closes its log backend - all of them, when a shutdown timed out and panics.Exit closes
 // it - can still log. That must not panic.
 func TestLoggingAfterCloseDoesNotPanic(t *testing.T) {
 	backend := NewBackend()

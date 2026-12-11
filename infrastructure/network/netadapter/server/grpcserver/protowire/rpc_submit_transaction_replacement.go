@@ -1,18 +1,18 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_SubmitTransactionReplacementRequest) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_SubmitTransactionReplacementRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_SubmitTransactionReplacementRequest is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_SubmitTransactionReplacementRequest is nil")
 	}
 	return x.SubmitTransactionReplacementRequest.toAppMessage()
 }
 
-func (x *HoosatdMessage_SubmitTransactionReplacementRequest) fromAppMessage(message *appmessage.SubmitTransactionReplacementRequestMessage) error {
+func (x *GDAGMessage_SubmitTransactionReplacementRequest) fromAppMessage(message *appmessage.SubmitTransactionReplacementRequestMessage) error {
 	x.SubmitTransactionReplacementRequest = &SubmitTransactionReplacementRequestMessage{
 		Transaction:    &RpcTransaction{},
 		IsHighPriority: message.IsHighPriority,
@@ -37,14 +37,14 @@ func (x *SubmitTransactionReplacementRequestMessage) toAppMessage() (appmessage.
 	}, nil
 }
 
-func (x *HoosatdMessage_SubmitTransactionReplacementResponse) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_SubmitTransactionReplacementResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_SubmitTransactionReplacementResponse is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_SubmitTransactionReplacementResponse is nil")
 	}
 	return x.SubmitTransactionReplacementResponse.toAppMessage()
 }
 
-func (x *HoosatdMessage_SubmitTransactionReplacementResponse) fromAppMessage(message *appmessage.SubmitTransactionReplacementResponseMessage) error {
+func (x *GDAGMessage_SubmitTransactionReplacementResponse) fromAppMessage(message *appmessage.SubmitTransactionReplacementResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}

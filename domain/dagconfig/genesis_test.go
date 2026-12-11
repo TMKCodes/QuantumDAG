@@ -12,7 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/merkle"
 )
 
 // TestGenesisBlock tests the genesis block of the main network for validity by
@@ -70,6 +71,18 @@ func TestDevnetGenesisBlock(t *testing.T) {
 }
 
 // CompactToBig converts compact bits to target big.Int
+// TestGenesisMerkleRoots pins that each genesis header commits to its own coinbase. The block-hash tests
+// above hash only the header, so a payload edit with a stale merkle-root constant would still pass them.
+func TestGenesisMerkleRoots(t *testing.T) {
+	for _, params := range []*Params{&MainnetParams, &TestnetParams, &SimnetParams, &DevnetParams} {
+		calculated := merkle.CalculateHashMerkleRoot(params.GenesisBlock.Transactions)
+		if !params.GenesisBlock.Header.HashMerkleRoot().Equal(calculated) {
+			t.Errorf("%s: genesis header merkle root %s, but its transactions hash to %s",
+				params.Name, params.GenesisBlock.Header.HashMerkleRoot(), calculated)
+		}
+	}
+}
+
 func CompactToBig(compact uint32) *big.Int {
 	size := compact >> 24
 	mant := compact & 0x007fffff

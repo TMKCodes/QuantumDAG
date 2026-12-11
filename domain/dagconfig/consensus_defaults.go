@@ -3,7 +3,7 @@ package dagconfig
 import (
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 )
 
 // The documentation refers to the following constants which aren't explicated in the code:
@@ -48,9 +48,9 @@ const (
 	// (Higher values make pruning attacks easier by a constant, lower values make merging after a split or a spike
 	// in block take longer)
 	defaultMergeSetSizeLimit                       = defaultGHOSTDAGK * 10
-	defaultSubsidyGenesisReward                    = 1 * constants.SompiPerHoosat
-	defaultPreDeflationaryPhaseBaseSubsidy         = 1160 * 24 * 10 * constants.SompiPerHoosat
-	defaultDeflationaryPhaseBaseSubsidy            = 100 * constants.SompiPerHoosat
+	defaultSubsidyGenesisReward                    = 1 * constants.SompiPerQuantumDAG
+	defaultPreDeflationaryPhaseBaseSubsidy         = 1160 * 24 * 10 * constants.SompiPerQuantumDAG
+	defaultDeflationaryPhaseBaseSubsidy            = 100 * constants.SompiPerQuantumDAG
 	defaultDeflationaryPhaseCurveFactor            = 2
 	defaultCoinbasePayloadScriptPublicKeyMaxLength = 150
 	// defaultDifficultyAdjustmentWindowSize is the number of blocks in a block's past used to calculate its difficulty

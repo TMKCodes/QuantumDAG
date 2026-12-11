@@ -1,31 +1,31 @@
 #!/bin/bash
-rm -rf /tmp/htnd-temp
+rm -rf /tmp/gdag-temp
 
-HTND --devnet --appdir=/tmp/htnd-temp --profile=6061 --loglevel=debug &
-HOOSATD_PID=$!
-HOOSATD_KILLED=0
-function killHoosatdIfNotKilled() {
-    if [ $HOOSATD_KILLED -eq 0 ]; then
-      kill $HOOSATD_PID
+GDAG --devnet --appdir=/tmp/gdag-temp --profile=6061 --loglevel=debug &
+GDAG_PID=$!
+GDAG_KILLED=0
+function killGDAGIfNotKilled() {
+    if [ $GDAG_KILLED -eq 0 ]; then
+      kill $GDAG_PID
     fi
 }
-trap "killHoosatdIfNotKilled" EXIT
+trap "killGDAGIfNotKilled" EXIT
 
 sleep 1
 
 application-level-garbage --devnet -alocalhost:42421 -b blocks.dat --profile=7000
 TEST_EXIT_CODE=$?
 
-kill $HOOSATD_PID
+kill $GDAG_PID
 
-wait $HOOSATD_PID
-HOOSATD_KILLED=1
-HOOSATD_EXIT_CODE=$?
+wait $GDAG_PID
+GDAG_KILLED=1
+GDAG_EXIT_CODE=$?
 
 echo "Exit code: $TEST_EXIT_CODE"
-echo "Hoosatd exit code: $HOOSATD_EXIT_CODE"
+echo "GDAG exit code: $GDAG_EXIT_CODE"
 
-if [ $TEST_EXIT_CODE -eq 0 ] && [ $HOOSATD_EXIT_CODE -eq 0 ]; then
+if [ $TEST_EXIT_CODE -eq 0 ] && [ $GDAG_EXIT_CODE -eq 0 ]; then
   echo "application-level-garbage test: PASSED"
   exit 0
 fi

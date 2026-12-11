@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"google.golang.org/grpc/metadata"
 )
 
@@ -30,13 +30,13 @@ func (s *overlapDetectingStream) enterSendFamily() {
 	s.busy.Store(false)
 }
 
-func (s *overlapDetectingStream) Send(*protowire.HoosatdMessage) error {
+func (s *overlapDetectingStream) Send(*protowire.GDAGMessage) error {
 	s.enterSendFamily()
 	return nil
 }
 
-func (s *overlapDetectingStream) Recv() (*protowire.HoosatdMessage, error) {
-	return &protowire.HoosatdMessage{}, nil
+func (s *overlapDetectingStream) Recv() (*protowire.GDAGMessage, error) {
+	return &protowire.GDAGMessage{}, nil
 }
 
 func (s *overlapDetectingStream) CloseSend() error {
@@ -70,7 +70,7 @@ func TestPostAndDisconnectNeverOverlapOnTheUnderlyingStream(t *testing.T) {
 	go func() {
 		defer wg.Done()
 		for i := 0; i < iterations; i++ {
-			_, _ = client.Post(&protowire.HoosatdMessage{})
+			_, _ = client.Post(&protowire.GDAGMessage{})
 		}
 	}()
 	go func() {

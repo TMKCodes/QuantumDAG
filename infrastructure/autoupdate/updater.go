@@ -1,4 +1,4 @@
-// Copyright (c) 2024 The HoosatNetwork developers
+// Copyright (c) 2024 The QuantumDAG developers
 // Use of this source code is governed by an ISC
 // license that can be found in the LICENSE file.
 
@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/signal"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/GDAG/v2/version"
 	"github.com/pkg/errors"
 )
 
@@ -288,7 +288,7 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	log.Infof("Found asset URL: %s", assetURL)
 
 	// Create download path
-	downloadPath := filepath.Join(u.updateDir, fmt.Sprintf("HTND-%s.tar.gz", release.TagName))
+	downloadPath := filepath.Join(u.updateDir, fmt.Sprintf("GDAG-%s.tar.gz", release.TagName))
 
 	// Download the file
 	_, err = u.downloader.DownloadFile(u.ctx, assetURL, downloadPath)
@@ -795,7 +795,7 @@ const restartRequestTimeout = 30 * time.Second
 // RestartNode asks the node to shut down gracefully so that whatever supervises it can start the
 // replacement binary, which installBinary has already put in place.
 //
-// HTN-164: this used to exec a second htnd and then call os.Exit(0). Both halves were wrong. The
+// HTN-164: this used to exec a second gdag and then call os.Exit(0). Both halves were wrong. The
 // new process started while this one still held the database lock, so the replacement raced the
 // incumbent for a datadir that was still open; and os.Exit(0) skipped every deferred shutdown in
 // app.main - componentManager.Stop and, critically, databaseContext.Close - so the database was
@@ -807,13 +807,13 @@ const restartRequestTimeout = 30 * time.Second
 // The listener accepts repeated requests, so this cannot panic the way closing a channel directly
 // did before HTN-141.
 //
-// htnd deliberately does not start its own replacement. A process cannot hand its database lock to
+// gdag deliberately does not start its own replacement. A process cannot hand its database lock to
 // a child it spawns before exiting, and any attempt to sequence that is a race. The supervisor owns
 // the new process: systemd's Restart=always, a docker restart policy, or an equivalent.
 func (u *Updater) RestartNode() error {
 	log.Info("Update installed. Requesting a graceful shutdown so this node's supervisor can start " +
 		"the new binary.")
-	log.Warn("htnd does not start its replacement itself - it cannot hand over the database lock " +
+	log.Warn("gdag does not start its replacement itself - it cannot hand over the database lock " +
 		"safely. If this node is not running under a supervisor that restarts it, it will now stop " +
 		"and stay stopped until it is started again.")
 

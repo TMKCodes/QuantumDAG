@@ -1,23 +1,23 @@
 #!/bin/bash
-rm -rf /tmp/htnd-temp
+rm -rf /tmp/gdag-temp
 
-HTND --simnet --appdir=/tmp/htnd-temp --rpclisten 127.0.0.1:42420 --listen 127.0.0.1:42421 --profile=6061 &
-HOOSATD_PID=$!
+GDAG --simnet --appdir=/tmp/gdag-temp --rpclisten 127.0.0.1:42420 --listen 127.0.0.1:42421 --profile=6061 &
+GDAG_PID=$!
 
 sleep 1
 
 orphans --simnet --rpcserver 127.0.0.1:42420 -a127.0.0.1:42421 -n20 --profile=7000
 TEST_EXIT_CODE=$?
 
-kill $HOOSATD_PID
+kill $GDAG_PID
 
-wait $HOOSATD_PID
-HOOSATD_EXIT_CODE=$?
+wait $GDAG_PID
+GDAG_EXIT_CODE=$?
 
 echo "Exit code: $TEST_EXIT_CODE"
-echo "Hoosatd exit code: $HOOSATD_EXIT_CODE"
+echo "GDAG exit code: $GDAG_EXIT_CODE"
 
-if [ $TEST_EXIT_CODE -eq 0 ] && [ $HOOSATD_EXIT_CODE -eq 0 ]; then
+if [ $TEST_EXIT_CODE -eq 0 ] && [ $GDAG_EXIT_CODE -eq 0 ]; then
   echo "orphans test: PASSED"
   exit 0
 fi

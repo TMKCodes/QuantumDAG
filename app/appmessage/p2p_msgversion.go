@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/version"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/id"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 )
 
 // MaxUserAgentLen is the maximum allowed length for the user agent field in a
@@ -20,9 +20,9 @@ import (
 const MaxUserAgentLen = 256
 
 // DefaultUserAgent for appmessage in the stack
-var DefaultUserAgent = fmt.Sprintf("/htnd:%s/", version.Version())
+var DefaultUserAgent = fmt.Sprintf("/gdag:%s/", version.Version())
 
-// MsgVersion implements the Message interface and represents a hoosat version
+// MsgVersion implements the Message interface and represents a quantumdag version
 // message. It is used for a peer to advertise itself as soon as an outbound
 // connection is made. The remote peer then uses this information along with
 // its own to negotiate. The remote peer must then respond with a version
@@ -78,7 +78,7 @@ func (msg *MsgVersion) Command() MessageCommand {
 	return CmdVersion
 }
 
-// NewMsgVersion returns a new hoosat version message that conforms to the
+// NewMsgVersion returns a new quantumdag version message that conforms to the
 // Message interface using the passed parameters and defaults for the remaining
 // fields.
 func NewMsgVersion(addr *NetAddress, id *id.ID, network string,

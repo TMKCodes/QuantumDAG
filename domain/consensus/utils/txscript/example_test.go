@@ -8,14 +8,14 @@ import (
 	"encoding/hex"
 	"fmt"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
-// This example demonstrates creating a script which pays to a hoosat address.
+// This example demonstrates creating a script which pays to a quantumdag address.
 // It also prints the created script hex and uses the DisasmString function to
 // display the disassembled script.
 func ExamplePayToAddrScript() {
@@ -23,8 +23,8 @@ func ExamplePayToAddrScript() {
 	// which is useful to ensure the accuracy of the address and determine
 	// the address type. It is also required for the upcoming call to
 	// PayToAddrScript.
-	addressStr := "hoosat:qz5wslcq847pdf7v9muc6zyf4uurkqfehmhuc0mklr9gq764vy2sjl483gpnj"
-	address, err := util.DecodeAddress(addressStr, util.Bech32PrefixHoosat)
+	addressStr := "quantumdag:qz5wslcq847pdf7v9muc6zyf4uurkqfehmhuc0mklr9gq764vy2sjmqlrleak"
+	address, err := util.DecodeAddress(addressStr, util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		fmt.Println(err)
 		return
@@ -76,5 +76,5 @@ func ExampleExtractScriptPubKeyAddress() {
 
 	// Output:
 	// Script Class: pubkey
-	// Address: hoosat:qzy6cf82zzah2xh5jwtz8nx9u4gdj6zzke8gljs0v055ksmnl424uucxz5fdv
+	// Address: quantumdag:qzy6cf82zzah2xh5jwtz8nx9u4gdj6zzke8gljs0v055ksmnl424ucd7sr3rg
 }

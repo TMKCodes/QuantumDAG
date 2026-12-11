@@ -1,7 +1,7 @@
 # HTN-229: the stratum bridge drops block submissions
 
-**This defect is not in HTND.** It is in `htn-stratum-bridge`, a separate project (observed as image
-`eritonica/htn-stratum-bridge:latest`, `htn_bridge_v1.7.0`). HTND contains no stratum code.
+**This defect is not in GDAG.** It is in `gdag-stratum-bridge`, a separate project (observed as image
+`eritonica/gdag-stratum-bridge:latest`, `gdag_bridge_v1.7.0`). GDAG contains no stratum code.
 
 This document exists because the bug was diagnosed from the node side while answering "the node
 isn't mining", and because the bridge repository is not present here — so the analysis is recorded
@@ -33,8 +33,8 @@ bytes are `mining.submit` messages truncated at arbitrary offsets:
 {"id":4,"metho
 {"id":4,"method":"min
 {"id":4,"method":"mining.submit",
-{"id":4,"method":"mining.submit","params":["hoosat:qr3zp82q
-{"id":4,"method":"mining.submit","params":["hoosat:qr3zp8...RETRO10__101","1559","dda97ddc55ddc415","3e7e8b02...d71b68
+{"id":4,"method":"mining.submit","params":["quantumdag:qr3zp82q
+{"id":4,"method":"mining.submit","params":["quantumdag:qr3zp8...RETRO10__101","1559","dda97ddc55ddc415","3e7e8b02...d71b68
 ```
 
 Cutting at *every possible* offset — mid-token, mid-hash, mid-string — is the signature of a reader

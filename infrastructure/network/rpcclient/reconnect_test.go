@@ -7,9 +7,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/GDAG/v2/version"
 	"google.golang.org/grpc"
 )
 
@@ -83,7 +83,7 @@ func startGetInfoRPCServer(t *testing.T) (string, *atomic.Int32) {
 
 // TestReconnectReleasesPreviousConnection pins that reconnecting closes the connection it replaces, and
 // that the replaced connection's loops, which report errors once it is closed, do not tear down the new
-// one. Reconnect used to only half-close the old stream, so every reconnect (htnminer reconnects on each
+// one. Reconnect used to only half-close the old stream, so every reconnect (gdagminer reconnects on each
 // request timeout) leaked a TCP connection and its transport goroutines, and the old stream's
 // end-of-stream callback closed the current router and started another reconnect.
 func TestReconnectReleasesPreviousConnection(t *testing.T) {

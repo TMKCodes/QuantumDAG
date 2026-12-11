@@ -1,16 +1,16 @@
 // RPC-related types. Request messages, response messages, and dependant types.
 //
-// Clients are expected to build RequestMessages and wrap them in HoosatdMessage. (see messages.proto)
+// Clients are expected to build RequestMessages and wrap them in GDAGMessage. (see messages.proto)
 //
-// Having received a RequestMessage, (wrapped in a HoosatdMessage) the RPC server will respond with a
-// ResponseMessage (likewise wrapped in a HoosatdMessage) respective to the original RequestMessage.
+// Having received a RequestMessage, (wrapped in a GDAGMessage) the RPC server will respond with a
+// ResponseMessage (likewise wrapped in a GDAGMessage) respective to the original RequestMessage.
 //
 // **IMPORTANT:** This API is a work in progress and is subject to break between versions.
 //
 syntax = "proto3";
 package protowire;
 
-option go_package = "github.com/HoosatNetwork/HTND/v2/protowire";
+option go_package = "github.com/QuantumDAG/GDAG/v2/protowire";
 
 // RPCError represents a generic non-internal error.
 //
@@ -115,7 +115,7 @@ message RpcTransactionOutputVerboseData{
   string scriptPublicKeyAddress = 6;
 }
 
-// GetCurrentNetworkRequestMessage requests the network htnd is currently running against.
+// GetCurrentNetworkRequestMessage requests the network gdag is currently running against.
 //
 // Possible networks are: Mainnet, Testnet, Simnet, Devnet
 message GetCurrentNetworkRequestMessage{
@@ -151,7 +151,7 @@ message SubmitBlockResponseMessage{
 //
 // See: SubmitBlockRequestMessage
 message GetBlockTemplateRequestMessage{
-  // Which hoosat address should the coinbase block reward transaction pay into
+  // Which quantumdag address should the coinbase block reward transaction pay into
   string payAddress = 1;
   string extraData = 2;
 }
@@ -159,9 +159,9 @@ message GetBlockTemplateRequestMessage{
 message GetBlockTemplateResponseMessage{
   RpcBlock block = 3;
 
-  // Whether htnd thinks that it's synced.
-  // Callers are discouraged (but not forbidden) from solving blocks when htnd is not synced.
-  // That is because when htnd isn't in sync with the rest of the network there's a high
+  // Whether gdag thinks that it's synced.
+  // Callers are discouraged (but not forbidden) from solving blocks when gdag is not synced.
+  // That is because when gdag isn't in sync with the rest of the network there's a high
   // chance the block will never be accepted, thus the solving effort would have been wasted.
   bool isSynced = 2;
 
@@ -186,7 +186,7 @@ message BlockAddedNotificationMessage{
   RpcBlock block = 3;
 }
 
-// GetPeerAddressesRequestMessage requests the list of known htnd addresses in the
+// GetPeerAddressesRequestMessage requests the list of known gdag addresses in the
 // current network. (mainnet, testnet, etc.)
 message GetPeerAddressesRequestMessage{
 }
@@ -246,7 +246,7 @@ message MempoolEntry{
 }
 
 // GetConnectedPeerInfoRequestMessage requests information about all the p2p peers
-// currently connected to this htnd.
+// currently connected to this gdag.
 message GetConnectedPeerInfoRequestMessage{
 }
 
@@ -262,7 +262,7 @@ message GetConnectedPeerInfoMessage{
   // How long did the last ping/pong exchange take
   int64 lastPingDuration = 3;
 
-  // Whether this htnd initiated the connection
+  // Whether this gdag initiated the connection
   bool isOutbound = 6;
   int64 timeOffset = 7;
   string userAgent = 8;
@@ -270,15 +270,15 @@ message GetConnectedPeerInfoMessage{
   // The protocol version that this peer claims to support
   uint32 advertisedProtocolVersion = 9;
 
-  // The timestamp of when this peer connected to this htnd
+  // The timestamp of when this peer connected to this gdag
   int64 timeConnected = 10;
 
   // Whether this peer is the IBD peer (if IBD is running)
   bool isIbdPeer = 11;
 }
 
-// AddPeerRequestMessage adds a peer to htnd's outgoing connection list.
-// This will, in most cases, result in htnd connecting to said peer.
+// AddPeerRequestMessage adds a peer to gdag's outgoing connection list.
+// This will, in most cases, result in gdag connecting to said peer.
 message AddPeerRequestMessage{
   string address = 1;
 
@@ -411,7 +411,7 @@ message GetSubnetworkResponseMessage{
 }
 
 // GetVirtualSelectedParentChainFromBlockRequestMessage requests the virtual selected
-// parent chain from some startHash to this htnd's current virtual
+// parent chain from some startHash to this gdag's current virtual
 message GetVirtualSelectedParentChainFromBlockRequestMessage{
   string startHash = 1;
   bool includeAcceptedTransactionIds = 2;
@@ -437,7 +437,7 @@ message GetVirtualSelectedParentChainFromBlockResponseMessage{
 }
 
 // GetBlocksRequestMessage requests blocks between a certain block lowHash up to this
-// htnd's current virtual.
+// gdag's current virtual.
 message GetBlocksRequestMessage{
   string lowHash = 1;
   bool includeBlocks = 2;
@@ -450,7 +450,7 @@ message GetBlocksResponseMessage{
   RPCError error = 1000;
 }
 
-// GetBlockCountRequestMessage requests the current number of blocks in this htnd.
+// GetBlockCountRequestMessage requests the current number of blocks in this gdag.
 // Note that this number may decrease as pruning occurs.
 message GetBlockCountRequestMessage{
 }
@@ -462,7 +462,7 @@ message GetBlockCountResponseMessage{
 }
 
 // GetBlockDagInfoRequestMessage requests general information about the current state
-// of this htnd's DAG.
+// of this gdag's DAG.
 message GetBlockDagInfoRequestMessage{
 }
 
@@ -502,7 +502,7 @@ message FinalityConflictResolvedNotificationMessage{
   string finalityBlockHash = 1;
 }
 
-// ShutDownRequestMessage shuts down this htnd.
+// ShutDownRequestMessage shuts down this gdag.
 message ShutDownRequestMessage{
 }
 
@@ -526,7 +526,7 @@ message GetHeadersResponseMessage{
 // NotifyUtxosChangedRequestMessage registers this connection for utxoChanged notifications
 // for the given addresses.
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 //
 // See: UtxosChangedNotificationMessage
 message NotifyUtxosChangedRequestMessage {
@@ -554,7 +554,7 @@ message UtxosByAddressesEntry {
 // StopNotifyingUtxosChangedRequestMessage unregisters this connection for utxoChanged notifications
 // for the given addresses.
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 //
 // See: UtxosChangedNotificationMessage
 message StopNotifyingUtxosChangedRequestMessage {
@@ -565,9 +565,9 @@ message StopNotifyingUtxosChangedResponseMessage {
   RPCError error = 1000;
 }
 
-// GetUtxosByAddressesRequestMessage requests all current UTXOs for the given htnd addresses
+// GetUtxosByAddressesRequestMessage requests all current UTXOs for the given gdag addresses
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 message GetUtxosByAddressesRequestMessage {
   repeated string addresses = 1;
   optional uint32 limit     = 2;
@@ -579,9 +579,9 @@ message GetUtxosByAddressesResponseMessage {
   RPCError error = 1000;
 }
 
-// GetPaginatedUtxosByAddressesRequestMessage requests all current UTXOs for the given htnd addresses
+// GetPaginatedUtxosByAddressesRequestMessage requests all current UTXOs for the given gdag addresses
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 message GetPaginatedUtxosByAddressesRequestMessage {
   repeated string addresses = 1;
   uint32 offset             = 2;
@@ -605,7 +605,7 @@ message GetPaginatedUtxosByAddressesResponseMessage {
 // The index only knows current coins, so an address that was used and emptied counts as unused. Set
 // gapLimit above the longest run of emptied addresses the wallet may have; it defaults to 100.
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 message GetWalletUtxosRequestMessage {
   repeated string extendedPublicKeys = 1;
   uint32 minimumSignatures           = 2;
@@ -634,7 +634,7 @@ message GetWalletUtxosResponseMessage {
 
 // GetBalanceByAddressRequest returns the total balance in unspent transactions towards a given address
 // 
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 message GetBalanceByAddressRequestMessage {
   string address = 1;
 }
@@ -725,7 +725,7 @@ message VirtualDaaScoreChangedNotificationMessage {
 // NotifyPruningPointUTXOSetOverrideRequestMessage registers this connection for
 // pruning point UTXO set override notifications.
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 //
 // See: NotifyPruningPointUTXOSetOverrideResponseMessage
 message NotifyPruningPointUTXOSetOverrideRequestMessage {
@@ -746,7 +746,7 @@ message PruningPointUTXOSetOverrideNotificationMessage {
 // StopNotifyingPruningPointUTXOSetOverrideRequestMessage unregisters this connection for
 // pruning point UTXO set override notifications.
 //
-// This call is only available when this htnd was started with `--utxoindex`
+// This call is only available when this gdag was started with `--utxoindex`
 //
 // See: PruningPointUTXOSetOverrideNotificationMessage
 message StopNotifyingPruningPointUTXOSetOverrideRequestMessage {

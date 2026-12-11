@@ -1,32 +1,32 @@
 #!/bin/bash
-rm -rf /tmp/htnd-temp
+rm -rf /tmp/gdag-temp
 
 NUM_CLIENTS=128
-HTND --devnet --appdir=/tmp/htnd-temp --profile=6061 --rpcmaxwebsockets=$NUM_CLIENTS &
-HOOSATD_PID=$!
-HOOSATD_KILLED=0
-function killHoosatdIfNotKilled() {
-  if [ $HOOSATD_KILLED -eq 0 ]; then
-    kill $HOOSATD_PID
+GDAG --devnet --appdir=/tmp/gdag-temp --profile=6061 --rpcmaxwebsockets=$NUM_CLIENTS &
+GDAG_PID=$!
+GDAG_KILLED=0
+function killGDAGIfNotKilled() {
+  if [ $GDAG_KILLED -eq 0 ]; then
+    kill $GDAG_PID
   fi
 }
-trap "killHoosatdIfNotKilled" EXIT
+trap "killGDAGIfNotKilled" EXIT
 
 sleep 1
 
 rpc-idle-clients --devnet --profile=7000 -n=$NUM_CLIENTS
 TEST_EXIT_CODE=$?
 
-kill $HOOSATD_PID
+kill $GDAG_PID
 
-wait $HOOSATD_PID
-HOOSATD_EXIT_CODE=$?
-HOOSATD_KILLED=1
+wait $GDAG_PID
+GDAG_EXIT_CODE=$?
+GDAG_KILLED=1
 
 echo "Exit code: $TEST_EXIT_CODE"
-echo "Hoosatd exit code: $HOOSATD_EXIT_CODE"
+echo "GDAG exit code: $GDAG_EXIT_CODE"
 
-if [ $TEST_EXIT_CODE -eq 0 ] && [ $HOOSATD_EXIT_CODE -eq 0 ]; then
+if [ $TEST_EXIT_CODE -eq 0 ] && [ $GDAG_EXIT_CODE -eq 0 ]; then
   echo "rpc-idle-clients test: PASSED"
   exit 0
 fi

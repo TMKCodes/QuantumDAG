@@ -1,4 +1,4 @@
-# HTND v2.16.0 Release Notes
+# GDAG v2.16.0 Release Notes
 
 Release date: 2026-09-01
 

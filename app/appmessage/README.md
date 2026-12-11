@@ -2,43 +2,43 @@ wire
 ====
 
 [![ISC License](http://img.shields.io/badge/license-ISC-blue.svg)](https://choosealicense.com/licenses/isc/)
-[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/HoosatNetwork/HTND/wire)
+[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/QuantumDAG/GDAG/wire)
 =======
 
-Package wire implements the hoosat wire protocol.
+Package wire implements the quantumdag wire protocol.
 
-## Hoosat Message Overview
+## QuantumDAG Message Overview
 
-The hoosat protocol consists of exchanging messages between peers. Each message
+The quantumdag protocol consists of exchanging messages between peers. Each message
 is preceded by a header which identifies information about it such as which
-hoosat network it is a part of, its type, how big it is, and a checksum to
+quantumdag network it is a part of, its type, how big it is, and a checksum to
 verify validity. All encoding and decoding of message headers is handled by this
 package.
 
-To accomplish this, there is a generic interface for hoosat messages named
+To accomplish this, there is a generic interface for quantumdag messages named
 `Message` which allows messages of any type to be read, written, or passed
 around through channels, functions, etc. In addition, concrete implementations
-of most all hoosat messages are provided. All of the details of marshalling and 
-unmarshalling to and from the wire using hoosat encoding are handled so the 
+of most all quantumdag messages are provided. All of the details of marshalling and 
+unmarshalling to and from the wire using quantumdag encoding are handled so the 
 caller doesn't have to concern themselves with the specifics.
 
 ## Reading Messages Example
 
-In order to unmarshal hoosat messages from the wire, use the `ReadMessage`
+In order to unmarshal quantumdag messages from the wire, use the `ReadMessage`
 function. It accepts any `io.Reader`, but typically this will be a `net.Conn`
-to a remote node running a hoosat peer. Example syntax is:
+to a remote node running a quantumdag peer. Example syntax is:
 
 ```Go
 	// Use the most recent protocol version supported by the package and the
-	// main hoosat network.
+	// main quantumdag network.
 	pver := wire.ProtocolVersion
-	hoosatnet := wire.Mainnet
+	quantumdagnet := wire.Mainnet
 
-	// Reads and validates the next hoosat message from conn using the
-	// protocol version pver and the hoosat network hoosatnet. The returns
+	// Reads and validates the next quantumdag message from conn using the
+	// protocol version pver and the quantumdag network quantumdagnet. The returns
 	// are a appmessage.Message, a []byte which contains the unmarshalled
 	// raw payload, and a possible error.
-	msg, rawPayload, err := wire.ReadMessage(conn, pver, hoosatnet)
+	msg, rawPayload, err := wire.ReadMessage(conn, pver, quantumdagnet)
 	if err != nil {
 		// Log and handle the error
 	}
@@ -48,24 +48,24 @@ See the package documentation for details on determining the message type.
 
 ## Writing Messages Example
 
-In order to marshal hoosat messages to the wire, use the `WriteMessage`
+In order to marshal quantumdag messages to the wire, use the `WriteMessage`
 function. It accepts any `io.Writer`, but typically this will be a `net.Conn`
-to a remote node running a hoosat peer. Example syntax to request addresses
+to a remote node running a quantumdag peer. Example syntax to request addresses
 from a remote peer is:
 
 ```Go
 	// Use the most recent protocol version supported by the package and the
 	// main bitcoin network.
 	pver := wire.ProtocolVersion
-	hoosatnet := wire.Mainnet
+	quantumdagnet := wire.Mainnet
 
-	// Create a new getaddr hoosat message.
+	// Create a new getaddr quantumdag message.
 	msg := wire.NewMsgGetAddr()
 
-	// Writes a hoosat message msg to conn using the protocol version
-	// pver, and the hoosat network hoosatnet. The return is a possible
+	// Writes a quantumdag message msg to conn using the protocol version
+	// pver, and the quantumdag network quantumdagnet. The return is a possible
 	// error.
-	err := wire.WriteMessage(conn, msg, pver, hoosatnet)
+	err := wire.WriteMessage(conn, msg, pver, quantumdagnet)
 	if err != nil {
 		// Log and handle the error
 	}

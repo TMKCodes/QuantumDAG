@@ -4,8 +4,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 func hashesForRequestIBDBlocksTest(count int) []*externalapi.DomainHash {
@@ -52,7 +52,7 @@ func TestRequestIBDBlocksHashesCap(t *testing.T) {
 			}
 
 			appMsg := &appmessage.MsgRequestIBDBlocks{Hashes: hashes}
-			wireMsg := &HoosatdMessage_RequestIBDBlocks{}
+			wireMsg := &GDAGMessage_RequestIBDBlocks{}
 			err = wireMsg.fromAppMessage(appMsg)
 			if test.expectErr && err == nil {
 				t.Fatalf("fromAppMessage: expected an error for %d hashes, got none", test.count)

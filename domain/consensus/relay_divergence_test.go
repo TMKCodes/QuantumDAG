@@ -8,19 +8,19 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 )
 
 // TestRelayedBlockVerdictsAgree simulates a small network in one process to catch a node
@@ -39,13 +39,13 @@ import (
 //
 // This is how reconcileWinningBranchUTXO was found: it split this network in 7 of 24 seeds and none
 // once removed. The block version is pinned at 6 for the whole run, so a disagreement is not a version
-// effect. Scale with HTND_RELAY_SIM_SEEDS, HTND_RELAY_SIM_ROUNDS and HTND_RELAY_SIM_SEED_START;
-// HTND_RELAY_SIM_LOG=1 prints consensus warnings.
+// effect. Scale with GDAG_RELAY_SIM_SEEDS, GDAG_RELAY_SIM_ROUNDS and GDAG_RELAY_SIM_SEED_START;
+// GDAG_RELAY_SIM_LOG=1 prints consensus warnings.
 func TestRelayedBlockVerdictsAgree(t *testing.T) {
-	seeds := envInt("HTND_RELAY_SIM_SEEDS", 4)
-	rounds := envInt("HTND_RELAY_SIM_ROUNDS", 40)
-	seedStart := envInt("HTND_RELAY_SIM_SEED_START", 1)
-	if os.Getenv("HTND_RELAY_SIM_LOG") != "" {
+	seeds := envInt("GDAG_RELAY_SIM_SEEDS", 4)
+	rounds := envInt("GDAG_RELAY_SIM_ROUNDS", 40)
+	seedStart := envInt("GDAG_RELAY_SIM_SEED_START", 1)
+	if os.Getenv("GDAG_RELAY_SIM_LOG") != "" {
 		logger.SetLogLevels(logger.LevelWarn)
 		logger.InitLogStdout(logger.LevelWarn)
 	}
@@ -269,9 +269,9 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	// A shared prefix, mined by one miner and delivered to everyone at once, so that every later fork
 	// happens above a common chain the way it does on a running network - not straight off genesis,
 	// which restorePastUTXO special-cases and which no mainnet reorg can reach.
-	// HTND_RELAY_SIM_PREFIX=0 forks from genesis instead.
+	// GDAG_RELAY_SIM_PREFIX=0 forks from genesis instead.
 	prefix := 12
-	if value, err := strconv.Atoi(os.Getenv("HTND_RELAY_SIM_PREFIX")); err == nil && value >= 0 {
+	if value, err := strconv.Atoi(os.Getenv("GDAG_RELAY_SIM_PREFIX")); err == nil && value >= 0 {
 		prefix = value
 	}
 	for i := 0; i < prefix; i++ {

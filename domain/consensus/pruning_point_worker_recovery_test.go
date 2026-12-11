@@ -8,11 +8,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
 )
 
 // Compare real worker moves with the unchanged synchronous reference, including
@@ -25,8 +25,8 @@ func TestPruningWorkerRecoveryAndDowngrade(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-				t.Setenv("HTND_TEST_MODE", "0")
-				t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+				t.Setenv("GDAG_TEST_MODE", "0")
+				t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 				cfg.IsArchival = archival
 				cfg.DisableDifficultyAdjustment = true
 				raw, err := pebble.OpenPebbleDB(t.TempDir(), 8)
@@ -164,8 +164,8 @@ func TestPruningWorkerReserveRecovery(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-				t.Setenv("HTND_TEST_MODE", "0")
-				t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+				t.Setenv("GDAG_TEST_MODE", "0")
+				t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 				cfg.IsArchival = archival
 				cfg.DisableDifficultyAdjustment = true
 				raw, err := pebble.OpenPebbleDB(t.TempDir(), 8)
@@ -210,8 +210,8 @@ func TestPruningWorkerReserveRecovery(t *testing.T) {
 
 func TestPruningWorkerCloseJoinsWriter(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, cfg *consensus.Config) {
-		t.Setenv("HTND_TEST_MODE", "0")
-		t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+		t.Setenv("GDAG_TEST_MODE", "0")
+		t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 		cfg.DisableDifficultyAdjustment = true
 		raw, err := pebble.OpenPebbleDB(t.TempDir(), 8)
 		if err != nil {

@@ -3,7 +3,7 @@ package lrucachehashandwindowsizetoblockghostdagdatahashpairs
 import (
 	// "sync"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 type lruKey struct {

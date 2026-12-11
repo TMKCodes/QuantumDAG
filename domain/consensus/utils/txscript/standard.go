@@ -8,12 +8,12 @@ import (
 	"fmt"
 	"strconv"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // ScriptClass is an enumeration for the list of standard types of script.
@@ -90,7 +90,7 @@ func isPayToPubkeyECDSA(pops []parsedOpcode) bool {
 // isPayToPubkeyHash returns true if the script passed is a pay-to-pubkey-hash
 // transaction, false otherwise.
 //
-// Hoosat P2PKH (Schnorr) template:
+// QuantumDAG P2PKH (Schnorr) template:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIG
 func isPayToPubkeyHash(pops []parsedOpcode) bool {
 	return len(pops) == 5 &&
@@ -104,7 +104,7 @@ func isPayToPubkeyHash(pops []parsedOpcode) bool {
 // isPayToPubkeyHashECDSA returns true if the script passed is an ECDSA
 // pay-to-pubkey-hash transaction, false otherwise.
 //
-// Hoosat P2PKH (ECDSA) template:
+// QuantumDAG P2PKH (ECDSA) template:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGECDSA
 func isPayToPubkeyHashECDSA(pops []parsedOpcode) bool {
 	return len(pops) == 5 &&
@@ -118,7 +118,7 @@ func isPayToPubkeyHashECDSA(pops []parsedOpcode) bool {
 // isPayToPubkeyHashMLDSA44 returns true if the script passed is an ML-DSA-44
 // pay-to-pubkey-hash transaction, false otherwise.
 //
-// Hoosat P2PKH (ML-DSA-44) template:
+// QuantumDAG P2PKH (ML-DSA-44) template:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44
 func isPayToPubkeyHashMLDSA44(pops []parsedOpcode) bool {
 	return len(pops) == 5 &&

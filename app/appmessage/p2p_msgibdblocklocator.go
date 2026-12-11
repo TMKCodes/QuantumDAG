@@ -1,10 +1,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgIBDBlockLocator represents a hoosat ibdBlockLocator message
+// MsgIBDBlockLocator represents a quantumdag ibdBlockLocator message
 type MsgIBDBlockLocator struct {
 	baseMessage
 	TargetHash         *externalapi.DomainHash
@@ -16,7 +16,7 @@ func (msg *MsgIBDBlockLocator) Command() MessageCommand {
 	return CmdIBDBlockLocator
 }
 
-// NewMsgIBDBlockLocator returns a new hoosat ibdBlockLocator message
+// NewMsgIBDBlockLocator returns a new quantumdag ibdBlockLocator message
 func NewMsgIBDBlockLocator(targetHash *externalapi.DomainHash,
 	blockLocatorHashes []*externalapi.DomainHash,
 ) *MsgIBDBlockLocator {

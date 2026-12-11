@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/HoosatNetwork/HTND/v2/cmd/htnwallet/libhtnwallet"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/cmd/gdagwallet/libgdagwallet"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 func main() {
@@ -13,7 +13,7 @@ func main() {
 		panic(err)
 	}
 
-	privateKey, publicKey, err := libhtnwallet.CreateKeyPair(false)
+	privateKey, publicKey, err := libgdagwallet.CreateKeyPair(false)
 	if err != nil {
 		panic(err)
 	}

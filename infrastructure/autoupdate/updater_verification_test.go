@@ -1,4 +1,4 @@
-// Copyright (c) 2024 The HoosatNetwork developers
+// Copyright (c) 2024 The QuantumDAG developers
 // Use of this source code is governed by an ISC
 // license that can be found in the LICENSE file.
 
@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/signal"
 )
 
 // newTestUpdater builds an Updater without touching the network or the running binary's directory.
@@ -36,7 +36,7 @@ func TestInstallUpdateRefusesAnArchiveThatWasNeverVerified(t *testing.T) {
 	cfg.AutoDownload = true
 	updater := newTestUpdater(t, cfg)
 
-	archivePath := filepath.Join(t.TempDir(), "HTND-v9.9.9-linux-amd64.tar.gz")
+	archivePath := filepath.Join(t.TempDir(), "GDAG-v9.9.9-linux-amd64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("unverified payload"), 0644); err != nil {
 		t.Fatalf("writing archive: %+v", err)
 	}
@@ -118,13 +118,13 @@ func TestVerifyDownloadedArchiveRefusesWhenTheKeyIsMalformed(t *testing.T) {
 		t.Fatal("a malformed release key was accepted at construction")
 	}
 
-	archivePath := filepath.Join(t.TempDir(), "HTND-v9.9.9-linux-amd64.tar.gz")
+	archivePath := filepath.Join(t.TempDir(), "GDAG-v9.9.9-linux-amd64.tar.gz")
 	if err := os.WriteFile(archivePath, []byte("payload"), 0644); err != nil {
 		t.Fatalf("writing archive: %+v", err)
 	}
 
 	err := updater.verifyDownloadedArchive(&GitHubRelease{TagName: "v9.9.9"},
-		"HTND-v9.9.9-linux-amd64.tar.gz", archivePath)
+		"GDAG-v9.9.9-linux-amd64.tar.gz", archivePath)
 	if err == nil {
 		t.Fatal("verifyDownloadedArchive passed although the configured key is unusable")
 	}
@@ -174,7 +174,7 @@ func TestInstallUpdateDoesNotLeakAWaitGroupCount(t *testing.T) {
 
 // TestRestartNodeRequestsShutdownInsteadOfExiting is HTN-164.
 //
-// RestartNode used to exec a second htnd and then call os.Exit(0): the replacement raced the
+// RestartNode used to exec a second gdag and then call os.Exit(0): the replacement raced the
 // incumbent for a datadir that was still open, and os.Exit skipped app.main's deferred
 // componentManager.Stop and databaseContext.Close entirely.
 //

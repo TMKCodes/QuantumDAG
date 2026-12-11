@@ -7,12 +7,12 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/id"
-	routerpkg "github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
+	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver"
 	"github.com/pkg/errors"
 )
 

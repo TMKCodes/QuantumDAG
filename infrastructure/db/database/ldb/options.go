@@ -11,7 +11,7 @@ import (
 // Options returns a leveldb opt.Options struct optimized for Kaspa's high block rate (33 blocks/s, 1000 tx/block).
 func Options() opt.Options {
 	bloomFilterLevel := int(16)
-	if v := os.Getenv("HTND_BLOOM_FILTER_LEVEL"); v != "" {
+	if v := os.Getenv("GDAG_BLOOM_FILTER_LEVEL"); v != "" {
 		if levl, err := strconv.Atoi(v); err == nil && levl > 0 {
 			bloomFilterLevel = int(levl)
 		}

@@ -1,6 +1,6 @@
 package connmanager
 
-import "github.com/HoosatNetwork/HTND/v2/app/appmessage"
+import "github.com/QuantumDAG/GDAG/v2/app/appmessage"
 
 // checkOutgoingConnections goes over all activeOutgoing and makes sure they are still active.
 // Then it opens connections so that we have targetOutgoing active connections

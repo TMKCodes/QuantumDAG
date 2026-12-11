@@ -1,6 +1,6 @@
 package appmessage
 
-// MsgRequestPruningPointAndItsAnticone represents a hoosat RequestPruningPointAndItsAnticone message
+// MsgRequestPruningPointAndItsAnticone represents a quantumdag RequestPruningPointAndItsAnticone message
 type MsgRequestPruningPointAndItsAnticone struct {
 	baseMessage
 }

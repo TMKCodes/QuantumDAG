@@ -1,6 +1,6 @@
 package winservice
 
-import "github.com/HoosatNetwork/HTND/v2/infrastructure/config"
+import "github.com/QuantumDAG/GDAG/v2/infrastructure/config"
 
 // ServiceDescription contains information about a service, needed to administer it
 type ServiceDescription struct {
@@ -12,6 +12,6 @@ type ServiceDescription struct {
 // MainFunc specifies the signature of an application's main function to be able to run as a windows service
 type MainFunc func(startedChan chan<- struct{}) error
 
-// WinServiceMain is only invoked on Windows. It detects when htnd is running
+// WinServiceMain is only invoked on Windows. It detects when gdag is running
 // as a service and reacts accordingly.
 var WinServiceMain = func(MainFunc, *ServiceDescription, *config.Config) (bool, error) { return false, nil }

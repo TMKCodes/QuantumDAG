@@ -1,4 +1,4 @@
-// Copyright (c) 2024 The HoosatNetwork developers
+// Copyright (c) 2024 The QuantumDAG developers
 // Use of this source code is governed by an ISC
 // license that can be found in the LICENSE file.
 
@@ -238,7 +238,7 @@ func GetFileHash(filePath, hashAlgorithm string) (string, error) {
 // FindBinaryInDirectory searches for an executable binary in a directory
 func FindBinaryInDirectory(dir string) (string, error) {
 	// Check common binary names
-	binaryNames := []string{"HTND", "htnd"}
+	binaryNames := []string{"GDAG", "gdag"}
 
 	for _, name := range binaryNames {
 		binaryPath := filepath.Join(dir, name)
@@ -287,7 +287,7 @@ func isExecutableFile(entry os.DirEntry, fullPath string) bool {
 	if !entry.IsDir() {
 		// Check file extension or name
 		name := strings.ToLower(entry.Name())
-		if strings.HasPrefix(name, "htnd") || strings.HasPrefix(name, "HTND") {
+		if strings.HasPrefix(name, "gdag") || strings.HasPrefix(name, "GDAG") {
 			// Check if it's executable
 			if fileInfo, err := os.Stat(fullPath); err == nil {
 				return fileInfo.Mode().IsRegular() && (fileInfo.Mode()&0111) != 0

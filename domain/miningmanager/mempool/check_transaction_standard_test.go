@@ -9,17 +9,17 @@ import (
 	"math"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/util"
 	"github.com/pkg/errors"
 )
 
@@ -209,7 +209,7 @@ func TestCheckTransactionStandardInIsolation(t *testing.T) {
 		Sequence:         constants.MaxTxInSequenceNum,
 	}
 	addrHash := [32]byte{0x01}
-	addr, err := util.NewAddressPublicKey(addrHash[:], util.Bech32PrefixHoosatTest)
+	addr, err := util.NewAddressPublicKey(addrHash[:], util.Bech32PrefixQuantumDAGTest)
 	if err != nil {
 		t.Fatalf("NewAddressPublicKey: unexpected error: %v", err)
 	}
@@ -218,7 +218,7 @@ func TestCheckTransactionStandardInIsolation(t *testing.T) {
 		t.Fatalf("PayToAddrScript: unexpected error: %v", err)
 	}
 	dummyTxOut := externalapi.DomainTransactionOutput{
-		Value:           100000000, // 1 HTN
+		Value:           100000000, // 1 GDAG
 		ScriptPublicKey: dummyScriptPublicKey,
 	}
 

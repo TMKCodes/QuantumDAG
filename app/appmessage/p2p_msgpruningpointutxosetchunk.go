@@ -1,8 +1,8 @@
 package appmessage
 
-import "github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 
-// MsgPruningPointUTXOSetChunk represents a hoosat PruningPointUTXOSetChunk message
+// MsgPruningPointUTXOSetChunk represents a quantumdag PruningPointUTXOSetChunk message
 type MsgPruningPointUTXOSetChunk struct {
 	baseMessage
 	OutpointAndUTXOEntryPairs []*OutpointAndUTXOEntryPair

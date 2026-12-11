@@ -5,12 +5,12 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 func TestPP42SnapshotPinsReadsAndReopenedCursors(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	db, e := OpenPebbleDB(t.TempDir(), 8)
 	if e != nil {
 		t.Fatal(e)
@@ -56,7 +56,7 @@ func TestPP42SnapshotPinsReadsAndReopenedCursors(t *testing.T) {
 
 // WAL is irrelevant to process-local visibility, and is not a recovery promise.
 func TestPP05SnapshotWithoutWALAndLifetime(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "1")
+	t.Setenv("GDAG_TEST_MODE", "1")
 	db, err := OpenPebbleDB(t.TempDir(), 8)
 	if err != nil {
 		t.Fatal(err)
@@ -123,7 +123,7 @@ func TestPP05SnapshotWithoutWALAndLifetime(t *testing.T) {
 }
 
 func TestPP05SnapshotConcurrentLiveMutation(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "1")
+	t.Setenv("GDAG_TEST_MODE", "1")
 	db, err := OpenPebbleDB(t.TempDir(), 8)
 	if err != nil {
 		t.Fatal(err)

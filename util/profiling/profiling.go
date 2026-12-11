@@ -13,10 +13,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
 )
 
 // heapDumpFileName is the name of the heap dump file. We want every run to have its own

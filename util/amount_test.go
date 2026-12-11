@@ -8,8 +8,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 func TestAmountCreation(t *testing.T) {
@@ -36,7 +36,7 @@ func TestAmountCreation(t *testing.T) {
 			name:     "one hundred",
 			amount:   100,
 			valid:    true,
-			expected: util.Amount(100 * constants.SompiPerHoosat),
+			expected: util.Amount(100 * constants.SompiPerQuantumDAG),
 		},
 		{
 			name:     "fraction",
@@ -48,13 +48,13 @@ func TestAmountCreation(t *testing.T) {
 			name:     "rounding up",
 			amount:   54.999999999999943157,
 			valid:    true,
-			expected: util.Amount(55 * constants.SompiPerHoosat),
+			expected: util.Amount(55 * constants.SompiPerQuantumDAG),
 		},
 		{
 			name:     "rounding down",
 			amount:   55.000000000000056843,
 			valid:    true,
-			expected: util.Amount(55 * constants.SompiPerHoosat),
+			expected: util.Amount(55 * constants.SompiPerQuantumDAG),
 		},
 
 		// Negative tests.
@@ -116,11 +116,11 @@ func TestAmountUnitConversions(t *testing.T) {
 			s:         "444.333222111 kHSAT",
 		},
 		{
-			name:      "HTN",
+			name:      "GDAG",
 			amount:    util.Amount(44433322211100),
 			unit:      util.AmountHSAT,
 			converted: 444333.22211100,
-			s:         "444333.222111 HTN",
+			s:         "444333.222111 GDAG",
 		},
 		{
 			name:      "mHSAT",
@@ -148,7 +148,7 @@ func TestAmountUnitConversions(t *testing.T) {
 			amount:    util.Amount(44433322211100),
 			unit:      util.AmountUnit(-1),
 			converted: 4443332.2211100,
-			s:         "4443332.22111 1e-1 HTN",
+			s:         "4443332.22111 1e-1 GDAG",
 		},
 	}
 
@@ -189,16 +189,16 @@ func TestAmountMulF64(t *testing.T) {
 		res  util.Amount
 	}{
 		{
-			name: "Multiply 0.1 HTN by 2",
-			amt:  util.Amount(100e5), // 0.1 HTN
+			name: "Multiply 0.1 GDAG by 2",
+			amt:  util.Amount(100e5), // 0.1 GDAG
 			mul:  2,
-			res:  util.Amount(200e5), // 0.2 HTN
+			res:  util.Amount(200e5), // 0.2 GDAG
 		},
 		{
-			name: "Multiply 0.2 HTN by 0.02",
-			amt:  util.Amount(200e5), // 0.2 HTN
+			name: "Multiply 0.2 GDAG by 0.02",
+			amt:  util.Amount(200e5), // 0.2 GDAG
 			mul:  1.02,
-			res:  util.Amount(204e5), // 0.204 HTN
+			res:  util.Amount(204e5), // 0.204 GDAG
 		},
 		{
 			name: "Round down",
@@ -214,9 +214,9 @@ func TestAmountMulF64(t *testing.T) {
 		},
 		{
 			name: "Multiply by 0.",
-			amt:  util.Amount(1e8), // 1 HTN
+			amt:  util.Amount(1e8), // 1 GDAG
 			mul:  0,
-			res:  util.Amount(0), // 0 HTN
+			res:  util.Amount(0), // 0 GDAG
 		},
 		{
 			name: "Multiply 1 by 0.5.",

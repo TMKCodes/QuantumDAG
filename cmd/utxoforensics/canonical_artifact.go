@@ -6,8 +6,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/HoosatNetwork/HTND/v2/cmd/utxoforensics/canonical"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/cmd/utxoforensics/canonical"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 )
 
 // canonicalArtifact enumerates the pruning-point UTXO bucket and reports the canonical artefact:
@@ -98,7 +98,7 @@ func canonicalArtifact(s *stores, sa *model.StagingArea, encodingPath string) {
 	fmt.Printf("  entries:       %d\n", artifact.EntryCount)
 	fmt.Printf("  muhash:        %s\n", artifact.MuHash)
 	fmt.Printf("  encoding-sha256: %x\n", artifact.EncodingSHA256)
-	fmt.Printf("  encoding-format: %s v%d\n", "HTNUTXO", canonical.FormatVersion)
+	fmt.Printf("  encoding-format: %s v%d\n", "GDAGUTXO", canonical.FormatVersion)
 	if encodingPath != "" {
 		fmt.Printf("  encoding written to: %s\n", encodingPath)
 	}

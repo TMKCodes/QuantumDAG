@@ -1,4 +1,4 @@
-// Command muhashjournal analyzes the MuHash journals htnd writes with --muhash-journal=<path>: a
+// Command muhashjournal analyzes the MuHash journals gdag writes with --muhash-journal=<path>: a
 // record per multiset computation, listing every element added to or removed from the block's UTXO
 // multiset. See package muhashjournal for what is recorded and why.
 //
@@ -26,7 +26,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/muhashjournal"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/muhashjournal"
 )
 
 func main() {

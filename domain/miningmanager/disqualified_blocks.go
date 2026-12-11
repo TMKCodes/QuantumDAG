@@ -3,10 +3,10 @@ package miningmanager
 import (
 	"sync"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
-	mempoolpkg "github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
+	mempoolpkg "github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
 	"github.com/pkg/errors"
 )
 

@@ -10,16 +10,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/serialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/domain"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
 )
 
 // TestC4BlockCountReconciliation (PREP B7) requires Count() to equal the stored bodies
@@ -172,8 +172,8 @@ func TestC4StagingConsensusWithOwnersBusy(t *testing.T) {
 	for _, name := range []string{"commit/journal-released-first", "commit/history-released-first", "discard"} {
 		commit := name != "discard"
 		t.Run(name, func(t *testing.T) {
-			t.Setenv("HTND_TEST_MODE", "0")
-			t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+			t.Setenv("GDAG_TEST_MODE", "0")
+			t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 
 			raw, e := pebble.OpenPebbleDB(t.TempDir(), 8)
 			if e != nil {

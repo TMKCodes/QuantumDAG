@@ -4,11 +4,11 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/blockheader"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
 )
 
 // TestBlockCacheStaysWithinByteBudget pins that the block cache is bounded by the size of what it

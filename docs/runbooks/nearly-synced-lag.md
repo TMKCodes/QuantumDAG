@@ -15,7 +15,7 @@ minutes behind wall clock.
 These need completely different responses, and the difference is one grep.
 
 ```sh
-docker logs htnd --since 5m 2>&1 | grep "Estimated progress"
+docker logs gdag --since 5m 2>&1 | grep "Estimated progress"
 ```
 
 If "Resolving virtual. Estimated progress: N%" is **climbing**, the node is working through a
@@ -45,9 +45,9 @@ strictly more work per block once it is close to the tip.
 Take a CPU profile from the live node. This is read-only and does not disturb it:
 
 ```sh
-# Requires HTND_PROFILER=1 (see deploy/htnd.service)
-curl -o /tmp/htnd.prof http://127.0.0.1:6060/debug/pprof/profile?seconds=20
-go tool pprof -top /tmp/htnd.prof | head -30
+# Requires GDAG_PROFILER=1 (see deploy/gdag.service)
+curl -o /tmp/gdag.prof http://127.0.0.1:6060/debug/pprof/profile?seconds=20
+go tool pprof -top /tmp/gdag.prof | head -30
 ```
 
 In the investigated incident, **GC background marking alone was 52.88% of all sampled CPU**, at 341%

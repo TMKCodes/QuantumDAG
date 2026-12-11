@@ -20,7 +20,7 @@
 //   - The elements are exact preimages, so "what if this one coin had a different DAA score, or
 //     were not there" can be tested against the header offline (see WhatIf).
 //
-// Enabled by htnd's --muhash-journal=<path> flag (SetPath), which appends JSONL to that file. Off,
+// Enabled by gdag's --muhash-journal=<path> flag (SetPath), which appends JSONL to that file. Off,
 // it costs one comparison per block. Templates and virtual are recorded along with validated
 // blocks, because the miner's template records are what a validating node's records are compared
 // against. Recording stops after MaxRecords records so a journal left on cannot fill the disk.
@@ -35,7 +35,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
 )
 
 // Operation names as they appear in the journal.
@@ -193,7 +193,7 @@ func (wr *writer) log(format string, args ...any) {
 	}
 }
 
-// SetPath turns the journal on, appending to path, or off when path is empty. htnd calls it once at
+// SetPath turns the journal on, appending to path, or off when path is empty. gdag calls it once at
 // startup from --muhash-journal, before consensus is built.
 func SetPath(path string) {
 	w.mu.Lock()

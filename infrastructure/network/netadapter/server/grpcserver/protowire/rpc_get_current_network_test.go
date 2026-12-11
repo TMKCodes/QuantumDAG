@@ -7,11 +7,11 @@ import (
 	"runtime/debug"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"google.golang.org/protobuf/proto"
 )
 
-const getCurrentNetworkChildEnv = "HTND_TEST_GET_CURRENT_NETWORK_CHILD"
+const getCurrentNetworkChildEnv = "GDAG_TEST_GET_CURRENT_NETWORK_CHILD"
 
 // TestGetCurrentNetworkResponseToAppMessage converts a GetCurrentNetworkResponse received from the
 // wire. The P2P and RPC receive loops (and rpcclient) call ToAppMessage on every incoming message,
@@ -36,13 +36,13 @@ func TestGetCurrentNetworkResponseToAppMessage(t *testing.T) {
 }
 
 func convertGetCurrentNetworkResponse(t *testing.T) {
-	wire, err := proto.Marshal(&HoosatdMessage{Payload: &HoosatdMessage_GetCurrentNetworkResponse{
-		GetCurrentNetworkResponse: &GetCurrentNetworkResponseMessage{CurrentNetwork: "hoosat-mainnet"},
+	wire, err := proto.Marshal(&GDAGMessage{Payload: &GDAGMessage_GetCurrentNetworkResponse{
+		GetCurrentNetworkResponse: &GetCurrentNetworkResponseMessage{CurrentNetwork: "quantumdag-mainnet"},
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
-	received := &HoosatdMessage{}
+	received := &GDAGMessage{}
 	if err := proto.Unmarshal(wire, received); err != nil {
 		t.Fatal(err)
 	}
@@ -51,7 +51,7 @@ func convertGetCurrentNetworkResponse(t *testing.T) {
 		t.Fatalf("ToAppMessage: %+v", err)
 	}
 	response, ok := message.(*appmessage.GetCurrentNetworkResponseMessage)
-	if !ok || response.CurrentNetwork != "hoosat-mainnet" {
-		t.Fatalf("got %#v, want a GetCurrentNetworkResponseMessage for hoosat-mainnet", message)
+	if !ok || response.CurrentNetwork != "quantumdag-mainnet" {
+		t.Fatalf("got %#v, want a GetCurrentNetworkResponseMessage for quantumdag-mainnet", message)
 	}
 }

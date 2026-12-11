@@ -5,13 +5,13 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server"
 	"google.golang.org/grpc"
 )
 
@@ -43,8 +43,8 @@ type gRPCConnection struct {
 }
 
 type grpcStream interface {
-	Send(*protowire.HoosatdMessage) error
-	Recv() (*protowire.HoosatdMessage, error)
+	Send(*protowire.GDAGMessage) error
+	Recv() (*protowire.GDAGMessage, error)
 }
 
 func newConnection(server *gRPCServer, address *net.TCPAddr, stream grpcStream,
@@ -166,7 +166,7 @@ func (c *gRPCConnection) Address() *net.TCPAddr {
 	return c.address
 }
 
-func (c *gRPCConnection) receive() (*protowire.HoosatdMessage, error) {
+func (c *gRPCConnection) receive() (*protowire.GDAGMessage, error) {
 	// We use RLock here and in send() because they can work
 	// in parallel. closeSend(), however, must not have either
 	// receive() nor send() running while it's running.
@@ -179,7 +179,7 @@ func (c *gRPCConnection) receive() (*protowire.HoosatdMessage, error) {
 	return c.stream.Recv()
 }
 
-func (c *gRPCConnection) send(message *protowire.HoosatdMessage) error {
+func (c *gRPCConnection) send(message *protowire.GDAGMessage) error {
 	// We use RLock here and in receive() because they can work
 	// in parallel. closeSend(), however, must not have either
 	// receive() nor send() running while it's running.

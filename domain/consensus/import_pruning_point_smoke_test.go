@@ -3,18 +3,18 @@ package consensus_test
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
 )
 
 // TestImportPruningPointUTXOSetSmoke is a focused smoke test for the exact sequence of public
-// externalapi.Consensus calls `htnexodus import` uses to rebaseline a node onto a candidate
+// externalapi.Consensus calls `gdagexodus import` uses to rebaseline a node onto a candidate
 // exodus bundle (ClearImportedPruningPointData -> AppendImportedPruningPointUTXOs ->
 // ValidateAndInsertImportedPruningPoint), confirming that:
 //   - it succeeds when applied to a block the consensus already fully knows (a selected-parent-chain
 //     block deep enough below the headers tip to be a valid pruning point, which the import checks),
-//     using UTXO entries captured via IterateUTXOSetAtBlock (the same API `htnexodus create` uses to
+//     using UTXO entries captured via IterateUTXOSetAtBlock (the same API `gdagexodus create` uses to
 //     build a bundle);
 //   - after import, virtual's selected parent is forced to that block and its UTXO set matches
 //     what was imported.
@@ -44,7 +44,7 @@ func TestImportPruningPointUTXOSetSmoke(t *testing.T) {
 		}
 		blockHash := chain[len(chain)-1]
 
-		// Capture the target block's UTXO set exactly like `htnexodus create` would.
+		// Capture the target block's UTXO set exactly like `gdagexodus create` would.
 		var pairs []*externalapi.OutpointAndUTXOEntryPair
 		err = tc.IterateUTXOSetAtBlock(blockHash, func(outpoint *externalapi.DomainOutpoint, entry externalapi.UTXOEntry) error {
 			pairs = append(pairs, &externalapi.OutpointAndUTXOEntryPair{Outpoint: outpoint, UTXOEntry: entry})
@@ -65,7 +65,7 @@ func TestImportPruningPointUTXOSetSmoke(t *testing.T) {
 			}
 		}
 
-		// Exercise the exact sequence `htnexodus import` performs.
+		// Exercise the exact sequence `gdagexodus import` performs.
 		err = tc.ClearImportedPruningPointData()
 		if err != nil {
 			t.Fatalf("ClearImportedPruningPointData: %+v", err)

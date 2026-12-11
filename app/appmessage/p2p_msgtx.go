@@ -8,11 +8,11 @@ import (
 	"encoding/binary"
 	"strconv"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 const (
@@ -32,14 +32,14 @@ const (
 	MinTxOutPayload = 11
 )
 
-// Outpoint defines a hoosat data type that is used to track previous
+// Outpoint defines a quantumdag data type that is used to track previous
 // transaction outputs.
 type Outpoint struct {
 	TxID  externalapi.DomainTransactionID
 	Index uint32
 }
 
-// NewOutpoint returns a new hoosat transaction outpoint point with the
+// NewOutpoint returns a new quantumdag transaction outpoint point with the
 // provided hash and index.
 func NewOutpoint(txID *externalapi.DomainTransactionID, index uint32) *Outpoint {
 	return &Outpoint{
@@ -65,7 +65,7 @@ func (o Outpoint) String() string {
 	return string(buf)
 }
 
-// TxIn defines a hoosat transaction input.
+// TxIn defines a quantumdag transaction input.
 type TxIn struct {
 	PreviousOutpoint Outpoint
 	SignatureScript  []byte
@@ -73,7 +73,7 @@ type TxIn struct {
 	SigOpCount       byte
 }
 
-// NewTxIn returns a new hoosat transaction input with the provided
+// NewTxIn returns a new quantumdag transaction input with the provided
 // previous outpoint point and signature script with a default sequence of
 // MaxTxInSequenceNum.
 func NewTxIn(prevOut *Outpoint, signatureScript []byte, sequence uint64, sigOpCount byte) *TxIn {
@@ -85,13 +85,13 @@ func NewTxIn(prevOut *Outpoint, signatureScript []byte, sequence uint64, sigOpCo
 	}
 }
 
-// TxOut defines a hoosat transaction output.
+// TxOut defines a quantumdag transaction output.
 type TxOut struct {
 	Value        uint64
 	ScriptPubKey *externalapi.ScriptPublicKey
 }
 
-// NewTxOut returns a new hoosat transaction output with the provided
+// NewTxOut returns a new quantumdag transaction output with the provided
 // transaction value and public key script.
 func NewTxOut(value uint64, scriptPubKey *externalapi.ScriptPublicKey) *TxOut {
 	return &TxOut{
@@ -100,7 +100,7 @@ func NewTxOut(value uint64, scriptPubKey *externalapi.ScriptPublicKey) *TxOut {
 	}
 }
 
-// MsgTx implements the Message interface and represents a hoosat tx message.
+// MsgTx implements the Message interface and represents a quantumdag tx message.
 // It is used to deliver transaction information in response to a getdata
 // message (MsgGetData) for a given transaction.
 //

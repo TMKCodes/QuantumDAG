@@ -4,15 +4,15 @@ import (
 	"strconv"
 	"sync"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	miningmanagermodel "github.com/HoosatNetwork/HTND/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	miningmanagermodel "github.com/QuantumDAG/GDAG/v2/domain/miningmanager/model"
 )
 
 func checkedUint64FromExtraOutputs(value int) uint64 {
@@ -257,7 +257,7 @@ func (mp *mempool) BlockCandidateTransactions() []*externalapi.DomainTransaction
 		}
 
 		numExtraOuts := len(readyTxs[i].Outputs) - len(readyTxs[i].Inputs)
-		if !hasCoinbaseInput && numExtraOuts > 2 && readyTxs[i].LoadFee() < uint64(numExtraOuts)*constants.SompiPerHoosat {
+		if !hasCoinbaseInput && numExtraOuts > 2 && readyTxs[i].LoadFee() < uint64(numExtraOuts)*constants.SompiPerQuantumDAG {
 			log.Debugf("Filtered spam tx %s", consensushashing.TransactionID(readyTxs[i]))
 			continue
 		}
@@ -266,7 +266,7 @@ func (mp *mempool) BlockCandidateTransactions() []*externalapi.DomainTransaction
 		// count, and this runs while building a block template, so a relayed transaction with three or more
 		// outputs and more inputs than outputs crashed the node on its next GetBlockTemplate.
 		extraOuts := max(numExtraOuts, 0)
-		if hasCoinbaseInput || readyTxs[i].LoadFee() > checkedUint64FromExtraOutputs(extraOuts)*constants.SompiPerHoosat {
+		if hasCoinbaseInput || readyTxs[i].LoadFee() > checkedUint64FromExtraOutputs(extraOuts)*constants.SompiPerQuantumDAG {
 			candidateTxs = append(candidateTxs, readyTxs[i])
 		} else {
 			txNewestUTXODaaScore := readyTxs[i].Inputs[0].UTXOEntry.BlockDAAScore()

@@ -8,14 +8,14 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/util/network"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/util/network"
 
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // These variables are the DAG proof-of-work limit parameters for each default
@@ -25,15 +25,15 @@ var (
 	// the overhead of creating it multiple times.
 	bigOne = big.NewInt(1)
 
-	// mainPowMax is the highest proof of work value a Hoosat block can
+	// mainPowMax is the highest proof of work value a QuantumDAG block can
 	// have for the main network. It is the value 2^255 - 1.
 	mainPowMax = new(big.Int).Sub(new(big.Int).Lsh(bigOne, 255), bigOne)
 
-	// testnetPowMax is the highest proof of work value a Hoosat block
+	// testnetPowMax is the highest proof of work value a QuantumDAG block
 	// can have for the test network. It is the value 2^255 - 1.
 	testnetPowMax = new(big.Int).Sub(new(big.Int).Lsh(bigOne, 255), bigOne)
 
-	// simnetPowMax is the highest proof of work value a Hoosat block
+	// simnetPowMax is the highest proof of work value a QuantumDAG block
 	// can have for the simulation test network. It is the value 2^255 - 1.
 	simnetPowMax = new(big.Int).Sub(new(big.Int).Lsh(bigOne, 255), bigOne)
 )
@@ -41,8 +41,8 @@ var (
 // KType defines the size of GHOSTDAG consensus algorithm K parameter.
 type KType uint8
 
-// Params defines a Hoosat network by its parameters. These parameters may be
-// used by Hoosat applications to differentiate networks as well as addresses
+// Params defines a QuantumDAG network by its parameters. These parameters may be
+// used by QuantumDAG applications to differentiate networks as well as addresses
 // and keys for one network from those intended for use on another network.
 type Params struct {
 	// K defines the K parameter for GHOSTDAG consensus algorithm.
@@ -53,7 +53,7 @@ type Params struct {
 	Name string
 
 	// Net defines the magic bytes used to identify the network.
-	Net appmessage.HoosatNet
+	Net appmessage.QuantumDAGNet
 
 	// RPCPort defines the rpc server port
 	RPCPort string
@@ -85,7 +85,7 @@ type Params struct {
 
 	// SubsidyGenesisReward SubsidyMergeSetRewardMultiplier, and
 	// SubsidyPastRewardMultiplier are part of the block subsidy equation.
-	// Further details: https://hashdag.medium.com/hoosat-launch-plan-9a63f4d754a6
+	// Further details: https://hashdag.medium.com/quantumdag-launch-plan-9a63f4d754a6
 	SubsidyGenesisReward            uint64
 	PreDeflationaryPhaseBaseSubsidy uint64
 	DeflationaryPhaseBaseSubsidy    uint64
@@ -174,7 +174,7 @@ type Params struct {
 	// CoinbasePayloadScriptPublicKeyMaxLength is the maximum allowed script public key in the coinbase's payload
 	CoinbasePayloadScriptPublicKeyMaxLength uint8
 
-	// PruningProofM is the 'm' constant in the pruning proof. For more details see: https://github.com/hoosatnet/research/issues/3
+	// PruningProofM is the 'm' constant in the pruning proof. For more details see: https://github.com/quantumdagnet/research/issues/3
 	PruningProofM uint64
 
 	// DeflationaryPhaseDaaScore is the DAA score after which the monetary policy switches
@@ -193,7 +193,7 @@ type Params struct {
 	// PruningPointCheckpoint is a permanent, release-pinned stamp: a block, with its blue score, DAA score
 	// and UTXO commitment, that every pruning point imported by IBD must be at or descended from. nil
 	// disables the check. It is trusted, not derived; once shipped it must never be moved or removed.
-	// Foztor - validated as present on mainnet 5 October 27 and x referened to var|HTN
+	// Foztor - validated as present on mainnet 5 October 27 and x referened to var|GDAG
 	PruningPointCheckpoint *Checkpoint
 }
 
@@ -239,31 +239,31 @@ const (
 	tenBPSMaxBlockMass                   = 1_000_000
 )
 
-// MainnetParams defines the network parameters for the main Hoosat network.
+// MainnetParams defines the network parameters for the main QuantumDAG network.
 var MainnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
-	Name:        "hoosat-mainnet",
+	Name:        "quantumdag-mainnet",
 	Net:         appmessage.Mainnet,
 	RPCPort:     "42420",
 	DefaultPort: "42421",
 	DNSSeeds: []string{
 		// This DNS seeder is run by Toni Lukkaroinen
-		// "mainnet-dnsseed.hoosat.fi",
+		// "mainnet-dnsseed.quantumdag.fi",
 		// These DNS seeders are run by Cryptonoob
-		// "mainnet-node-1.hoosat.org",
-		// "mainnet-node-2.hoosat.org",
-		// "mainnet-node-3.hoosat.org",
-		// "mainnet-node-4.hoosat.org",
+		// "mainnet-node-1.quantumdag.org",
+		// "mainnet-node-2.quantumdag.org",
+		// "mainnet-node-3.quantumdag.org",
+		// "mainnet-node-4.quantumdag.org",
 		// These DNS seeders are ran by Evern00b
-		// "hoosat.seed-fi.evern00b.com",
-		"hoosat.seed-eu.evern00b.com",
-		"hoosat.seed-in.evern00b.com",
+		// "quantumdag.seed-fi.evern00b.com",
+		"quantumdag.seed-eu.evern00b.com",
+		"quantumdag.seed-in.evern00b.com",
 		// Seeder run by Foztor in the UK
-		"htn-mainnet-seed.htn.foztor.net",
+		"gdag-mainnet-seed.gdag.foztor.net",
 		// Seeder ran by QbaWr in the EU
-		"htn-mainnet-seed.qbawr.eu",
+		"gdag-mainnet-seed.qbawr.eu",
 		// Seeder ran by Chargn in NZ
-		"htn-mainnet-seed.hoosatworld.net",
+		"gdag-mainnet-seed.quantumdagworld.net",
 	},
 
 	// DAG parameters
@@ -297,7 +297,7 @@ var MainnetParams = Params{
 	AcceptUnroutable: false,
 
 	// Human-readable part for Bech32 encoded addresses
-	Prefix: util.Bech32PrefixHoosat,
+	Prefix: util.Bech32PrefixQuantumDAG,
 
 	// Address encoding magics
 	PrivateKeyID: 0x80, // starts with 5 (uncompressed) or K (compressed)
@@ -324,21 +324,21 @@ var MainnetParams = Params{
 	MergeDepth:    tenBPSMergeDepth,
 }
 
-// TestnetParams defines the network parameters for the test Hoosat network.
+// TestnetParams defines the network parameters for the test QuantumDAG network.
 var TestnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
-	Name:        "hoosat-testnet",
+	Name:        "quantumdag-testnet",
 	Net:         appmessage.Testnet,
 	RPCPort:     "42422",
 	DefaultPort: "42423",
 	DNSSeeds:    []string{
 		// This DNS seeder is run by Toni Lukkaroinen
-		// "mainnet-dnsseed.hoosat.fi",
+		// "mainnet-dnsseed.quantumdag.fi",
 		// These DNS seeders are run by Cryptonoob
-		// "mainnet-node-1.hoosat.org",
-		// "mainnet-node-2.hoosat.org",
-		// "mainnet-node-3.hoosat.org",
-		// "mainnet-node-4.hoosat.org",
+		// "mainnet-node-1.quantumdag.org",
+		// "mainnet-node-2.quantumdag.org",
+		// "mainnet-node-3.quantumdag.org",
+		// "mainnet-node-4.quantumdag.org",
 	},
 
 	// DAG parameters
@@ -372,7 +372,7 @@ var TestnetParams = Params{
 	AcceptUnroutable: false,
 
 	// Human-readable part for Bech32 encoded addresses
-	Prefix: util.Bech32PrefixHoosatTest,
+	Prefix: util.Bech32PrefixQuantumDAGTest,
 
 	// Address encoding magics
 	PrivateKeyID: 0x80, // starts with 5 (uncompressed) or K (compressed)
@@ -402,18 +402,18 @@ var TestnetParams = Params{
 // TestnetParamsB5 is a testnet variant at 5 blocks per second.
 var TestnetParamsB5 = Params{
 	K:           40,
-	Name:        "hoosat-testnet-b5",
+	Name:        "quantumdag-testnet-b5",
 	Net:         appmessage.Testnet,
 	RPCPort:     "42422",
 	DefaultPort: "42423",
 	DNSSeeds: []string{
 		// This DNS seeder is ran by Toni Lukkaroinen
-		"mainnet-dnsseed.hoosat.fi",
+		"mainnet-dnsseed.quantumdag.fi",
 		// These DNS seeders are ran by Cryptonoob
-		"mainnet-node-1.hoosat.org",
-		"mainnet-node-2.hoosat.org",
-		"mainnet-node-3.hoosat.org",
-		"mainnet-node-4.hoosat.org",
+		"mainnet-node-1.quantumdag.org",
+		"mainnet-node-2.quantumdag.org",
+		"mainnet-node-3.quantumdag.org",
+		"mainnet-node-4.quantumdag.org",
 	},
 
 	// DAG parameters
@@ -446,7 +446,7 @@ var TestnetParamsB5 = Params{
 	AcceptUnroutable: false,
 
 	// Human-readable part for Bech32 encoded addresses
-	Prefix: util.Bech32PrefixHoosatTest,
+	Prefix: util.Bech32PrefixQuantumDAGTest,
 
 	// Address encoding magics
 	PrivateKeyID: 0xef, // starts with 9 (uncompressed) or c (compressed)
@@ -473,18 +473,18 @@ var TestnetParamsB5 = Params{
 // TestnetParamsB10 is a testnet variant at 10 blocks per second with a lower K than TestnetParams.
 var TestnetParamsB10 = Params{
 	K:           40,
-	Name:        "hoosat-testnet-b10",
+	Name:        "quantumdag-testnet-b10",
 	Net:         appmessage.Testnet,
 	RPCPort:     "42422",
 	DefaultPort: "42423",
 	DNSSeeds: []string{
 		// This DNS seeder is run by Toni Lukkaroinen
-		"mainnet-dnsseed.hoosat.fi",
+		"mainnet-dnsseed.quantumdag.fi",
 		// These DNS seeders are run by Cryptonoob
-		"mainnet-node-1.hoosat.org",
-		"mainnet-node-2.hoosat.org",
-		"mainnet-node-3.hoosat.org",
-		"mainnet-node-4.hoosat.org",
+		"mainnet-node-1.quantumdag.org",
+		"mainnet-node-2.quantumdag.org",
+		"mainnet-node-3.quantumdag.org",
+		"mainnet-node-4.quantumdag.org",
 	},
 
 	// DAG parameters
@@ -517,7 +517,7 @@ var TestnetParamsB10 = Params{
 	AcceptUnroutable: false,
 
 	// Human-readable part for Bech32 encoded addresses
-	Prefix: util.Bech32PrefixHoosatTest,
+	Prefix: util.Bech32PrefixQuantumDAGTest,
 
 	// Address encoding magics
 	PrivateKeyID: 0xef, // starts with 9 (uncompressed) or c (compressed)
@@ -541,7 +541,7 @@ var TestnetParamsB10 = Params{
 	MergeDepth:    3600,
 }
 
-// SimnetParams defines the network parameters for the simulation test Hoosat
+// SimnetParams defines the network parameters for the simulation test QuantumDAG
 // network. This network is similar to the normal test network except it is
 // intended for private use within a group of individuals doing simulation
 // testing. The functionality is intended to differ in that the only nodes
@@ -550,7 +550,7 @@ var TestnetParamsB10 = Params{
 // just turn into another public testnet.
 var SimnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
-	Name:        "hoosat-simnet",
+	Name:        "quantumdag-simnet",
 	Net:         appmessage.Simnet,
 	RPCPort:     "42424",
 	DefaultPort: "42425",
@@ -587,7 +587,7 @@ var SimnetParams = Params{
 
 	PrivateKeyID: 0x64, // starts with 4 (uncompressed) or F (compressed)
 	// Human-readable part for Bech32 encoded addresses
-	Prefix: util.Bech32PrefixHoosatSim,
+	Prefix: util.Bech32PrefixQuantumDAGSim,
 
 	// EnableNonNativeSubnetworks enables non-native/coinbase transactions
 	EnableNonNativeSubnetworks: false,
@@ -608,10 +608,10 @@ var SimnetParams = Params{
 	MergeDepth:    tenBPSMergeDepth,
 }
 
-// DevnetParams defines the network parameters for the development Hoosat network.
+// DevnetParams defines the network parameters for the development QuantumDAG network.
 var DevnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
-	Name:        "hoosat-devnet",
+	Name:        "quantumdag-devnet",
 	Net:         appmessage.Devnet,
 	RPCPort:     "42426",
 	DefaultPort: "42427",
@@ -648,7 +648,7 @@ var DevnetParams = Params{
 	AcceptUnroutable: false,
 
 	// Human-readable part for Bech32 encoded addresses
-	Prefix: util.Bech32PrefixHoosat,
+	Prefix: util.Bech32PrefixQuantumDAG,
 
 	// Address encoding magics
 	PrivateKeyID: 0x80, // starts with 5 (uncompressed) or K (compressed)
@@ -675,14 +675,14 @@ var DevnetParams = Params{
 	MergeDepth:    tenBPSMergeDepth,
 }
 
-// ErrDuplicateNet describes an error where the parameters for a Hoosat
+// ErrDuplicateNet describes an error where the parameters for a QuantumDAG
 // network could not be set due to the network already being a standard
 // network or previously-registered into this package.
-var ErrDuplicateNet = errors.New("duplicate Hoosat network")
+var ErrDuplicateNet = errors.New("duplicate QuantumDAG network")
 
-var registeredNets = make(map[appmessage.HoosatNet]struct{})
+var registeredNets = make(map[appmessage.QuantumDAGNet]struct{})
 
-// Register registers the network parameters for a Hoosat network. This may
+// Register registers the network parameters for a QuantumDAG network. This may
 // error with ErrDuplicateNet if the network is already registered (either
 // due to a previous Register call, or the network being one of the default
 // networks).

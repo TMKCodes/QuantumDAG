@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 )
 
 // All crash barriers live in this database decorator. The production journal has

@@ -11,20 +11,20 @@ import (
 	"strings"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/execenv"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/limits"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/signal"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/os/winservice"
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
-	"github.com/HoosatNetwork/HTND/v2/util/profiling"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/execenv"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/limits"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/os/winservice"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/util/profiling"
+	"github.com/QuantumDAG/GDAG/v2/version"
 )
 
 const (
@@ -39,22 +39,22 @@ var desiredLimits = &limits.DesiredLimits{
 }
 
 var serviceDescription = &winservice.ServiceDescription{
-	Name:        "htndsvc",
-	DisplayName: "htnd Service",
-	Description: "Downloads and stays synchronized with the Hoosat blockDAG and " +
+	Name:        "gdagsvc",
+	DisplayName: "gdag Service",
+	Description: "Downloads and stays synchronized with the QuantumDAG blockDAG and " +
 		"provides DAG services to applications.",
 }
 
-type htndApp struct {
+type gdagApp struct {
 	cfg *config.Config
 }
 
-// StartApp starts the htnd app, and blocks until it finishes running
+// StartApp starts the gdag app, and blocks until it finishes running
 func StartApp() error {
 	return StartAppWithConfig(nil)
 }
 
-// StartAppWithConfig starts the htnd app with a pre-loaded config, and blocks until it finishes running
+// StartAppWithConfig starts the gdag app with a pre-loaded config, and blocks until it finishes running
 // If cfg is nil, it will load the config internally
 func StartAppWithConfig(cfg *config.Config) error {
 	execenv.Initialize(desiredLimits)
@@ -72,7 +72,7 @@ func StartAppWithConfig(cfg *config.Config) error {
 	defer logger.BackendLog.Close()
 	defer panics.HandlePanic(log, "MAIN", nil)
 
-	app := &htndApp{cfg: cfg}
+	app := &gdagApp{cfg: cfg}
 	// Call serviceMain on Windows to handle running as a service. When
 	// the return isService flag is true, exit now since we ran as a
 	// service. Otherwise, just fall through to normal operation.
@@ -89,7 +89,7 @@ func StartAppWithConfig(cfg *config.Config) error {
 	return app.main(nil)
 }
 
-func (app *htndApp) main(startedChan chan<- struct{}) (resultErr error) {
+func (app *gdagApp) main(startedChan chan<- struct{}) (resultErr error) {
 	// Get a channel that will be closed when a shutdown signal has been
 	// triggered either from an OS signal such as SIGINT (Ctrl+C) or from
 	// another subsystem such as the RPC server.
@@ -156,7 +156,7 @@ func (app *htndApp) main(startedChan chan<- struct{}) (resultErr error) {
 	// Create componentManager and start it.
 	componentManager, err := NewComponentManager(app.cfg, databaseContext, interrupt)
 	if err != nil {
-		log.Errorf("Unable to start htnd: %+v", err)
+		log.Errorf("Unable to start gdag: %+v", err)
 		return err
 	}
 
@@ -216,7 +216,7 @@ func prepareDowngrade(cfg *config.Config, db database.Database, interrupt <-chan
 // middle of the close. The process exits here instead, without closing the database. For the database that is the
 // same as a crash, which its write-ahead log recovers from on the next start when the WAL is enabled (the default).
 func stopComponents(stop func() bool, timeout time.Duration) {
-	log.Infof("Gracefully shutting down htnd...")
+	log.Infof("Gracefully shutting down gdag...")
 
 	stopped := make(chan bool, 1)
 	go func() {
@@ -226,12 +226,12 @@ func stopComponents(stop func() bool, timeout time.Duration) {
 	select {
 	case ok := <-stopped:
 		if !ok {
-			panics.Exit(log, "htnd did not shut down cleanly; not closing the database")
+			panics.Exit(log, "gdag did not shut down cleanly; not closing the database")
 		}
 	case <-time.After(timeout):
 		panics.Exit(log, fmt.Sprintf("graceful shutdown timed out after %s; not closing the database", timeout))
 	}
-	log.Infof("htnd shutdown complete")
+	log.Infof("gdag shutdown complete")
 }
 
 // dbPath returns the path to the block database given a database type.

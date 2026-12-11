@@ -11,15 +11,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/mining"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/mining"
+	"github.com/QuantumDAG/GDAG/v2/util"
 	"github.com/kaspanet/go-secp256k1"
 
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common"
-	"github.com/HoosatNetwork/HTND/v2/stability-tests/common/rpc"
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
-	"github.com/HoosatNetwork/HTND/v2/util/profiling"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/GDAG/v2/stability-tests/common/rpc"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/util/profiling"
 	"github.com/pkg/errors"
 )
 
@@ -109,14 +109,14 @@ func realMain() error {
 
 func startNode() (teardown func(), err error) {
 	log.Infof("Starting node")
-	dataDir, err := common.TempDir("htnd-datadir")
+	dataDir, err := common.TempDir("gdag-datadir")
 	if err != nil {
 		panic(errors.Wrapf(err, "Error in Tempdir"))
 	}
-	log.Infof("htnd datadir: %s", dataDir)
+	log.Infof("gdag datadir: %s", dataDir)
 
-	htndCmd, err := common.StartCmd("HSATD",
-		"HTND",
+	gdagCmd, err := common.StartCmd("HSATD",
+		"GDAG",
 		common.NetworkCliArgumentFromNetParams(activeConfig().NetParams()),
 		"--appdir", dataDir,
 		"--logdir", dataDir,
@@ -131,15 +131,15 @@ func startNode() (teardown func(), err error) {
 
 	processesStoppedWg := sync.WaitGroup{}
 	processesStoppedWg.Add(1)
-	spawn("startNode-htndCmd.Wait", func() {
-		err := htndCmd.Wait()
+	spawn("startNode-gdagCmd.Wait", func() {
+		err := gdagCmd.Wait()
 		if err != nil {
 			if atomic.LoadUint64(&shutdown) == 0 {
-				panics.Exit(log, fmt.Sprintf("htndCmd closed unexpectedly: %s. See logs at: %s", err, dataDir))
+				panics.Exit(log, fmt.Sprintf("gdagCmd closed unexpectedly: %s. See logs at: %s", err, dataDir))
 			}
 			if !strings.Contains(err.Error(), "signal: killed") {
-				// TODO: Panic here and check why sometimes htnd closes ungracefully
-				log.Errorf("htndCmd closed with an error: %s. See logs at: %s", err, dataDir)
+				// TODO: Panic here and check why sometimes gdag closes ungracefully
+				log.Errorf("gdagCmd closed with an error: %s. See logs at: %s", err, dataDir)
 			}
 		}
 		processesStoppedWg.Done()
@@ -147,7 +147,7 @@ func startNode() (teardown func(), err error) {
 	return func() {
 		log.Infof("defer start-node")
 		atomic.StoreUint64(&shutdown, 1)
-		killWithSigterm(htndCmd, "htndCmd")
+		killWithSigterm(gdagCmd, "gdagCmd")
 
 		processesStoppedChan := make(chan struct{})
 		spawn("startNode-processStoppedWg.Wait", func() {
@@ -235,8 +235,8 @@ func mineLoopUntilHavingOnlyOneTipInDAG(rpcClient *rpc.Client, miningAddress uti
 	}
 	numOfBlocksBeforeMining := dagInfo.BlockCount
 
-	hoosatMinerCmd, err := common.StartCmd("MINER",
-		"hoosatminer",
+	gdagMinerCmd, err := common.StartCmd("MINER",
+		"gdagminer",
 		common.NetworkCliArgumentFromNetParams(activeConfig().NetParams()),
 		"-s", rpcAddress,
 		"--mine-when-not-synced",
@@ -249,8 +249,8 @@ func mineLoopUntilHavingOnlyOneTipInDAG(rpcClient *rpc.Client, miningAddress uti
 	startMiningTime := time.Now()
 	shutdown := uint64(0)
 
-	spawn("hoosat-miner-Cmd.Wait", func() {
-		err := hoosatMinerCmd.Wait()
+	spawn("quantumdag-miner-Cmd.Wait", func() {
+		err := gdagMinerCmd.Wait()
 		if err != nil {
 			if atomic.LoadUint64(&shutdown) == 0 {
 				panics.Exit(log, fmt.Sprintf("minerCmd closed unexpectedly: %s.", err))
@@ -292,7 +292,7 @@ func mineLoopUntilHavingOnlyOneTipInDAG(rpcClient *rpc.Client, miningAddress uti
 	numOfAddedBlocks := dagInfo.BlockCount - numOfBlocksBeforeMining
 	log.Infof("Added %d blocks to reach this.", numOfAddedBlocks)
 	atomic.StoreUint64(&shutdown, 1)
-	killWithSigterm(hoosatMinerCmd, "hoosatMinerCmd")
+	killWithSigterm(gdagMinerCmd, "gdagMinerCmd")
 	return nil
 }
 

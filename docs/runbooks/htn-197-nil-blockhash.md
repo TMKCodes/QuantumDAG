@@ -15,7 +15,7 @@ the information a live occurrence would provide.
 The decisive evidence is the line **immediately before** the first `blockHash is nil`:
 
 ```sh
-docker logs htnd 2>&1 | grep -B5 "blockHash is nil" | head -40
+docker logs gdag 2>&1 | grep -B5 "blockHash is nil" | head -40
 ```
 
 You are looking for:
@@ -49,8 +49,8 @@ If your log shows the error intermittently, or sync continues afterwards, you ha
 1. The acceptance-data diff fails first — a selected-chain block between the previous and current
    pruning point has no acceptance data.
 2. The fallback, `calculateDiffBetweenPreviousAndCurrentPruningPoints`, walks `UTXODiffChild`.
-3. In HTND, `UTXODiffChild` returns `(nil, nil)` for "no child recorded" — both for the staged-nil
-   case and for `database.ErrNotFound`. This is deliberate HTND behaviour and documented in that
+3. In GDAG, `UTXODiffChild` returns `(nil, nil)` for "no child recorded" — both for the staged-nil
+   case and for `database.ErrNotFound`. This is deliberate GDAG behaviour and documented in that
    function; kaspad returns not-found instead.
 4. That `nil` is passed to `ghostdagDataStore.Get`, which returns a clean
    `errors.New("blockHash is nil")`.
@@ -85,7 +85,7 @@ Resync from scratch:
 
 ```sh
 docker compose down
-docker volume rm <project>_htnd-data     # or: rm -rf <appdir>/hoosat-mainnet/datadir
+docker volume rm <project>_gdag-data     # or: rm -rf <appdir>/quantumdag-mainnet/datadir
 docker compose up -d
 ```
 
@@ -107,7 +107,7 @@ Please capture, **before** wiping:
    remove the link directory. A plain `cp` of a live pebble datadir is torn — compaction deletes
    SSTs mid-copy and the manifest then references a missing file. **Never open the hardlinked
    directory itself**; its inodes are the live node's.
-2. **The node's exact version and commit** — `htnctl get-info`, or the `Version` line at startup.
+2. **The node's exact version and commit** — `gdagctl get-info`, or the `Version` line at startup.
    The one existing report's stack line numbers did not match HEAD, which is why its mechanism could
    only be reconstructed by reading code.
 3. **The full log from startup to the first `blockHash is nil`**, not just the repeating tail. The

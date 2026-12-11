@@ -1,7 +1,7 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MaxRequestIBDBlocksHashes is the maximum number of hashes that can be in a single
@@ -15,7 +15,7 @@ import (
 // ever changes.
 const MaxRequestIBDBlocksHashes = 4 * 495
 
-// MsgRequestIBDBlocks implements the Message interface and represents a hoosat
+// MsgRequestIBDBlocks implements the Message interface and represents a quantumdag
 // RequestIBDBlocks message. It is used to request blocks as part of the IBD
 // protocol.
 type MsgRequestIBDBlocks struct {

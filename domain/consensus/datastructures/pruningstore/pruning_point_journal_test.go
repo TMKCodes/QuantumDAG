@@ -14,12 +14,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/pebble"
-	"github.com/HoosatNetwork/HTND/v2/util/staging"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/GDAG/v2/util/staging"
 )
 
 func journalFixture(n int, restamp bool) externalapi.UTXODiff {
@@ -159,8 +159,8 @@ func journalCompareLegacy(t testing.TB, j *testJournal, n int) {
 	}
 }
 func TestPP42JournalDifferential(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	for _, n := range []int{0, 1, 9000} {
 		t.Run(strconv.Itoa(n), func(t *testing.T) {
 			j, closeDB := journalOpen(t, t.TempDir())
@@ -197,8 +197,8 @@ func TestPP42JournalCrash(t *testing.T) {
 		journalRun(t, j, 9000)
 		os.Exit(0)
 	}
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	for _, point := range []string{"preparing", "cleanup", "journal-chunk", "journal-chunk:2", "journal-chunk:3", "ready", "before-data-commit", "data-commit", "before-data-commit:2", "data-commit:2", "before-data-commit:3", "data-commit:3", "complete", "before-finish", "finish"} {
 		t.Run(point, func(t *testing.T) {
 			dir := t.TempDir()
@@ -234,8 +234,8 @@ func TestPP42JournalCrash(t *testing.T) {
 	}
 }
 func TestPP42JournalRejectsDamagedRedo(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	j, closeDB := journalOpen(t, t.TempDir())
 	defer closeDB()
 	var h externalapi.DomainHash
@@ -402,8 +402,8 @@ func (t *journalFaultTx) Commit() error {
 	return fmt.Errorf("injected uncertain commit")
 }
 func TestPP42JournalCommitAndSpaceErrors(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	for _, mode := range []string{"before", "after", "reserve"} {
 		t.Run(mode, func(t *testing.T) {
 			j, closeDB := journalOpen(t, t.TempDir())
@@ -453,8 +453,8 @@ func (t *journalFaultTx) CommitSync() error {
 // happens before the guarded write: the manifest phase and the live set are unchanged,
 // and the same job continues once space is available.
 func TestPP42JournalDiskPolicy(t *testing.T) {
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	p := JournalDiskPolicy{}.WithDefaults()
 	if p.Floor != 1<<30 || p.Margin != 4 || p.SealedFloor != 1<<30 || p.Required(10) != 1<<30+40 || p.Required(math.MaxUint64/2) != math.MaxUint64 {
 		t.Fatalf("policy arithmetic %+v", p)

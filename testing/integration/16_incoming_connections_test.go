@@ -7,14 +7,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/internal/ci"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/internal/ci"
 )
 
 func Test16IncomingConnections(t *testing.T) {
 	ci.SkipLongTest(t, "Skipping Test16IncomingConnections test (Takes way too long to execute in CI)")
-	os.Setenv("HTND_TEST_MODE", "true")
-	defer os.Unsetenv("HTND_TEST_MODE")
+	os.Setenv("GDAG_TEST_MODE", "true")
+	defer os.Unsetenv("GDAG_TEST_MODE")
 	// Much more than 16 hosts creates a risk of running out of available file descriptors for leveldb
 	const numBullies = 16
 	harnessesParams := make([]*harnessParams, numBullies+1)

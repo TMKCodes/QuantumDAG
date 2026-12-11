@@ -1,14 +1,14 @@
-ARG HOOSATD_IMAGE
-ARG HOOSATMINER_IMAGE
+ARG GDAG_IMAGE
+ARG QUANTUMDAGMINER_IMAGE
 
-FROM ${HOOSATD_IMAGE} as htnd
-FROM ${HOOSATMINER_IMAGE} as hoosatminer
+FROM ${GDAG_IMAGE} as gdag
+FROM ${QUANTUMDAGMINER_IMAGE} as gdagminer
 
 FROM golang:1.19-alpine
 
-RUN mkdir -p /go/src/github.com/HoosatNetwork/HTND
+RUN mkdir -p /go/src/github.com/QuantumDAG/GDAG
 
-WORKDIR /go/src/github.com/HoosatNetwork/HTND
+WORKDIR /go/src/github.com/QuantumDAG/GDAG
 
 RUN apk add bash build-base git
 
@@ -19,11 +19,11 @@ RUN go mod download
 
 COPY . .
 
-COPY --from=htnd /app/ /app/
-COPY --from=hoosatminer /app/ /app/
+COPY --from=gdag /app/ /app/
+COPY --from=gdagminer /app/ /app/
 ENV PATH="/app:${PATH}"
 
-WORKDIR /go/src/github.com/HoosatNetwork/HTND/stability-tests
+WORKDIR /go/src/github.com/QuantumDAG/GDAG/stability-tests
 
 RUN go install ./...
 

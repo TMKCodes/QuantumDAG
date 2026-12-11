@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 )
 
 // startLimitTestAdapter starts a net adapter on a free loopback port with the given --maxinpeers.

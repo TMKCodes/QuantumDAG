@@ -9,7 +9,7 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 func TestDatabasePut(t *testing.T) {

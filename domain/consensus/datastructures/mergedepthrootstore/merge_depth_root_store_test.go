@@ -3,8 +3,8 @@ package mergedepthrootstore
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/datastructures/testutils"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 )
 
 func TestMergeDepthRootStoreRoundTrip(t *testing.T) {

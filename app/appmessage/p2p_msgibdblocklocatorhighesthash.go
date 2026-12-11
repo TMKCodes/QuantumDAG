@@ -1,10 +1,10 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
-// MsgIBDBlockLocatorHighestHash represents a hoosat BlockLocatorHighestHash message
+// MsgIBDBlockLocatorHighestHash represents a quantumdag BlockLocatorHighestHash message
 type MsgIBDBlockLocatorHighestHash struct {
 	baseMessage
 	HighestHash *externalapi.DomainHash

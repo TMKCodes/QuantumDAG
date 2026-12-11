@@ -1,23 +1,23 @@
 #!/bin/bash
-rm -rf /tmp/htnd-temp
+rm -rf /tmp/gdag-temp
 
-HTND --devnet --appdir=/tmp/htnd-temp --profile=6061 --loglevel=debug &
-HOOSATD_PID=$!
+GDAG --devnet --appdir=/tmp/gdag-temp --profile=6061 --loglevel=debug &
+GDAG_PID=$!
 
 sleep 1
 
 rpc-stability --devnet -p commands.json --profile=7000
 TEST_EXIT_CODE=$?
 
-kill $HOOSATD_PID
+kill $GDAG_PID
 
-wait $HOOSATD_PID
-HOOSATD_EXIT_CODE=$?
+wait $GDAG_PID
+GDAG_EXIT_CODE=$?
 
 echo "Exit code: $TEST_EXIT_CODE"
-echo "Hoosatd exit code: $HOOSATD_EXIT_CODE"
+echo "GDAG exit code: $GDAG_EXIT_CODE"
 
-if [ $TEST_EXIT_CODE -eq 0 ] && [ $HOOSATD_EXIT_CODE -eq 0 ]; then
+if [ $TEST_EXIT_CODE -eq 0 ] && [ $GDAG_EXIT_CODE -eq 0 ]; then
   echo "rpc-stability test: PASSED"
   exit 0
 fi

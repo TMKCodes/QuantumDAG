@@ -1,14 +1,14 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MaxInvPerTxInvMsg is the maximum number of hashes that can
 // be in a single CmdInvTransaction message.
 const MaxInvPerTxInvMsg = MaxInvPerMsg
 
-// MsgInvTransaction implements the Message interface and represents a hoosat
+// MsgInvTransaction implements the Message interface and represents a quantumdag
 // TxInv message. It is used to notify the network about new transactions
 // by sending their ID, and let the receiving node decide if it needs it.
 type MsgInvTransaction struct {
@@ -22,7 +22,7 @@ func (msg *MsgInvTransaction) Command() MessageCommand {
 	return CmdInvTransaction
 }
 
-// NewMsgInvTransaction returns a new hoosat TxInv message that conforms to
+// NewMsgInvTransaction returns a new quantumdag TxInv message that conforms to
 // the Message interface. See MsgInvTransaction for details.
 func NewMsgInvTransaction(ids []*externalapi.DomainTransactionID) *MsgInvTransaction {
 	return &MsgInvTransaction{

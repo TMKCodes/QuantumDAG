@@ -4,8 +4,8 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 func cloneParams(params dagconfig.Params) dagconfig.Params {

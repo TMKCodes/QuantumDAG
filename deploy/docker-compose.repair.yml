@@ -10,7 +10,7 @@
 #
 #   docker compose -f docker-compose.yml down
 #   docker compose -f docker-compose.yml -f docker-compose.repair.yml \
-#       --profile repair run --rm htnd-repair-multisets
+#       --profile repair run --rm gdag-repair-multisets
 #   docker compose -f docker-compose.yml up -d
 #
 # Never run a repair against a datadir a live node has open.
@@ -22,13 +22,13 @@ services:
   # Expect exactly one line before the node starts serving:
   #   RepairMissingMultisets marked N block(s) for re-verification
   # N == 0 means this was not the problem. Do not re-run it hoping for a different number.
-  htnd-repair-multisets:
-    image: htnd:latest
-    container_name: htnd-repair-multisets
+  gdag-repair-multisets:
+    image: gdag:latest
+    container_name: gdag-repair-multisets
     profiles: ["repair"]
     restart: "no"
     volumes:
-      - htnd-data:/nonexistent/.htnd
+      - gdag-data:/nonexistent/.gdag
     command:
       - "--utxoindex"
       - "--saferpc"
@@ -40,15 +40,15 @@ services:
   # This one is blunt and slow. It walks every block in the store before the node serves RPC, and it
   # re-marks every block that is neither invalid nor header-only as UTXO-valid - which is what
   # leaves blocks with no stored multiset and creates the problem the service above then fixes.
-  # Prefer htnd-repair-multisets unless you know you need this. See
+  # Prefer gdag-repair-multisets unless you know you need this. See
   # docs/runbooks/htn-002-disqualification.md.
-  htnd-repair-block-statuses:
-    image: htnd:latest
-    container_name: htnd-repair-block-statuses
+  gdag-repair-block-statuses:
+    image: gdag:latest
+    container_name: gdag-repair-block-statuses
     profiles: ["repair"]
     restart: "no"
     volumes:
-      - htnd-data:/nonexistent/.htnd
+      - gdag-data:/nonexistent/.gdag
     command:
       - "--utxoindex"
       - "--saferpc"
@@ -56,5 +56,5 @@ services:
       - "--repair-block-statuses"
 
 volumes:
-  htnd-data:
+  gdag-data:
     external: false

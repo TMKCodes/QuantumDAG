@@ -1,6 +1,6 @@
 package appmessage
 
-import "github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 
 // GetBlockCountRequestMessage is an appmessage corresponding to
 // its respective RPC message

@@ -3,12 +3,12 @@ package consensushashing
 import (
 	"io"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/serialization"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/transactionhelper"
-	"github.com/HoosatNetwork/HTND/v2/util/binaryserializer"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/GDAG/v2/util/binaryserializer"
 	"github.com/pkg/errors"
 )
 
@@ -119,7 +119,7 @@ func serializeTransaction(w io.Writer, tx *externalapi.DomainTransaction, encodi
 	return writeVarBytes(w, tx.Payload)
 }
 
-// writeTransactionInput encodes ti to the hoosat protocol encoding for a transaction
+// writeTransactionInput encodes ti to the quantumdag protocol encoding for a transaction
 // input to w.
 func writeTransactionInput(w io.Writer, ti *externalapi.DomainTransactionInput, encodingFlags txEncoding) error {
 	err := writeOutpoint(w, &ti.PreviousOutpoint)

@@ -48,7 +48,7 @@ jobs:
             ARCH=amd64
           fi
 
-          archive="bin/HTND-${{ github.event.release.tag_name }}-linux-${ARCH}.zip"
+          archive="bin/GDAG-${{ github.event.release.tag_name }}-linux-${ARCH}.zip"
           zip -r "${archive}" ./bin/*
           sha1sum "${archive}" > "${archive}.sha1sum"
 
@@ -66,7 +66,7 @@ jobs:
             -trimpath \
             -o bin/ . ./cmd/...
 
-          archive="bin/HTND-${{ github.event.release.tag_name }}-windows-amd64.zip"
+          archive="bin/GDAG-${{ github.event.release.tag_name }}-windows-amd64.zip"
 
           powershell -Command "
             Compress-Archive -Path bin/* -DestinationPath '${archive}' -Force;
@@ -83,7 +83,7 @@ jobs:
         run: |
           mkdir -p bin
           go build -v -ldflags="-s -w" -tags pebblegozstd -o ./bin/ . ./cmd/...
-          archive="bin/HTND-${{ github.event.release.tag_name }}-osx.zip"
+          archive="bin/GDAG-${{ github.event.release.tag_name }}-osx.zip"
           zip -r "${archive}" ./bin/*
           sha1sum "${archive}" > "${archive}.sha1sum"
           echo "archive=${archive}" >> $GITHUB_ENV

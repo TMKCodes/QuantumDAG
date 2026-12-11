@@ -5,11 +5,11 @@ import (
 
 	"os"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/app/rpc/rpccontext"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 
@@ -64,8 +64,8 @@ func shouldRetryError(err error) bool {
 func HandleGetBlock(context *rpccontext.Context, _ *router.Router, request appmessage.Message) (appmessage.Message, error) {
 	getBlockRequest := request.(*appmessage.GetBlockRequestMessage)
 
-	// Skip the nearly synced check if HTND_TEST_MODE is set to true (for testing)
-	if os.Getenv("HTND_TEST_MODE") != "true" {
+	// Skip the nearly synced check if GDAG_TEST_MODE is set to true (for testing)
+	if os.Getenv("GDAG_TEST_MODE") != "true" {
 		isNearlySynced, err := context.Domain.Consensus().IsNearlySynced()
 		if err != nil {
 			return nil, err

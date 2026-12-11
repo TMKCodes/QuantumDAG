@@ -4,5 +4,5 @@
 
 package appmessage
 
-// MaxInvPerMsg is the maximum number of inventory vectors that can be in any type of hoosat inv message.
+// MaxInvPerMsg is the maximum number of inventory vectors that can be in any type of quantumdag inv message.
 const MaxInvPerMsg = 1 << 17

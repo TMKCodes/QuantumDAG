@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/testapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/testutils"
 )
 
 // HTN-204 end to end.
@@ -234,14 +234,14 @@ func TestHeadersProofNodeComputesTheSameDifficultyAsItsSyncer(t *testing.T) {
 		htn204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
-		syncer, teardownSyncer, err := factory.NewTestConsensus(consensusConfig, "HTN204OneHopSyncer")
+		syncer, teardownSyncer, err := factory.NewTestConsensus(consensusConfig, "GDAG204OneHopSyncer")
 		if err != nil {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
 		defer teardownSyncer(false)
 		buildSyncerChain(t, syncer, consensusConfig.GenesisHash)
 
-		syncee, teardownSyncee := headersProofSync(t, factory, consensusConfig, syncer, "HTN204OneHopSyncee")
+		syncee, teardownSyncee := headersProofSync(t, factory, consensusConfig, syncer, "GDAG204OneHopSyncee")
 		defer teardownSyncee(false)
 
 		assertSameDifficulty(t, "one hop", syncer, syncee, consensusConfig)
@@ -257,17 +257,17 @@ func TestTwoHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 		htn204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
-		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "HTN204TwoHopOrigin")
+		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "GDAG204TwoHopOrigin")
 		if err != nil {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
 		defer teardownOrigin(false)
 		buildSyncerChain(t, origin, consensusConfig.GenesisHash)
 
-		middle, teardownMiddle := headersProofSync(t, factory, consensusConfig, origin, "HTN204TwoHopMiddle")
+		middle, teardownMiddle := headersProofSync(t, factory, consensusConfig, origin, "GDAG204TwoHopMiddle")
 		defer teardownMiddle(false)
 
-		last, teardownLast := headersProofSync(t, factory, consensusConfig, middle, "HTN204TwoHopLast")
+		last, teardownLast := headersProofSync(t, factory, consensusConfig, middle, "GDAG204TwoHopLast")
 		defer teardownLast(false)
 
 		assertSameDifficulty(t, "origin vs middle", origin, middle, consensusConfig)
@@ -283,7 +283,7 @@ func TestThreeHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 		htn204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
-		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "HTN204ThreeHopOrigin")
+		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "GDAG204ThreeHopOrigin")
 		if err != nil {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
@@ -293,7 +293,7 @@ func TestThreeHopHeadersProofNodeComputesTheSameDifficulty(t *testing.T) {
 		previous := origin
 		for hop := 1; hop <= 3; hop++ {
 			next, teardown := headersProofSync(t, factory, consensusConfig, previous,
-				"HTN204ThreeHop"+string(rune('0'+hop)))
+				"GDAG204ThreeHop"+string(rune('0'+hop)))
 			defer teardown(false)
 			assertSameDifficulty(t, "origin vs hop "+string(rune('0'+hop)), origin, next, consensusConfig)
 			previous = next
@@ -314,14 +314,14 @@ func TestServingStillWorksAfterThePruningPointAdvances(t *testing.T) {
 		htn204Config(consensusConfig)
 		factory := consensus.NewFactory()
 
-		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "HTN204AdvanceOrigin")
+		origin, teardownOrigin, err := factory.NewTestConsensus(consensusConfig, "GDAG204AdvanceOrigin")
 		if err != nil {
 			t.Fatalf("NewTestConsensus: %+v", err)
 		}
 		defer teardownOrigin(false)
 		buildSyncerChain(t, origin, consensusConfig.GenesisHash)
 
-		synced, teardownSynced := headersProofSync(t, factory, consensusConfig, origin, "HTN204AdvanceSynced")
+		synced, teardownSynced := headersProofSync(t, factory, consensusConfig, origin, "GDAG204AdvanceSynced")
 		defer teardownSynced(false)
 
 		pruningPointBefore, err := synced.PruningPoint()
@@ -360,7 +360,7 @@ func TestServingStillWorksAfterThePruningPointAdvances(t *testing.T) {
 		assertSameDifficulty(t, "origin vs synced, after its pruning point advanced", origin, synced, consensusConfig)
 
 		// And the synced node must still be able to SERVE a new node correctly.
-		next, teardownNext := headersProofSync(t, factory, consensusConfig, synced, "HTN204AdvanceNext")
+		next, teardownNext := headersProofSync(t, factory, consensusConfig, synced, "GDAG204AdvanceNext")
 		defer teardownNext(false)
 		assertSameDifficulty(t, "origin vs a node synced from it after the advance", origin, next, consensusConfig)
 	})

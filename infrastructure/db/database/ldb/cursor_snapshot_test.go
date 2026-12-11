@@ -3,7 +3,7 @@ package ldb
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 	"github.com/syndtr/goleveldb/leveldb/util"
 )
 

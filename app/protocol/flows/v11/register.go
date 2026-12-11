@@ -1,17 +1,17 @@
 package v11
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/common"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flowcontext"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flows/v11/addressexchange"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flows/v11/blockrelay"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flows/v11/ping"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flows/v11/rejects"
-	"github.com/HoosatNetwork/HTND/v2/app/protocol/flows/v11/transactionrelay"
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
-	routerpkg "github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flowcontext"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/addressexchange"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/blockrelay"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/ping"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/rejects"
+	"github.com/QuantumDAG/GDAG/v2/app/protocol/flows/v11/transactionrelay"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	routerpkg "github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 )
 
 type protocolManager interface {

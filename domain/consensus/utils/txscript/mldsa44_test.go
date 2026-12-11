@@ -7,11 +7,11 @@ import (
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // mldsa44TestKey derives a fixed key so failures reproduce.
@@ -28,7 +28,7 @@ func mldsa44TestKey(t *testing.T, seedByte byte) (*mldsa44.PublicKey, *mldsa44.P
 // to publicKey, together with that output's script.
 func newMLDSA44SpendTx(t *testing.T, publicKey *mldsa44.PublicKey) (*externalapi.DomainTransaction, *externalapi.ScriptPublicKey) {
 	t.Helper()
-	address, err := util.NewAddressPublicKeyHashMLDSA44(publicKey.Bytes(), util.Bech32PrefixHoosat)
+	address, err := util.NewAddressPublicKeyHashMLDSA44(publicKey.Bytes(), util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Fatalf("NewAddressPublicKeyHashMLDSA44: %v", err)
 	}
@@ -258,7 +258,7 @@ func TestMLDSA44AddressRoundTrip(t *testing.T) {
 	if class != PubKeyHashMLDSA44Ty {
 		t.Fatalf("script class: got %s, want %s", class, PubKeyHashMLDSA44Ty)
 	}
-	decoded, err := util.DecodeAddress(address.EncodeAddress(), util.Bech32PrefixHoosat)
+	decoded, err := util.DecodeAddress(address.EncodeAddress(), util.Bech32PrefixQuantumDAG)
 	if err != nil {
 		t.Fatalf("DecodeAddress(%s): %v", address.EncodeAddress(), err)
 	}
@@ -291,7 +291,7 @@ func TestMLDSA44InteropWithStandardLibrary(t *testing.T) {
 		t.Fatalf("CIRCL and crypto/mldsa derive different public keys from the same seed")
 	}
 
-	message := []byte("hoosat ML-DSA-44 interop")
+	message := []byte("quantumdag ML-DSA-44 interop")
 	stdSignature, err := stdPrivateKey.Sign(nil, message, nil)
 	if err != nil {
 		t.Fatalf("crypto/mldsa Sign: %v", err)

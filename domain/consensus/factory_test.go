@@ -4,10 +4,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 )
 
 func TestNewConsensus(t *testing.T) {
@@ -35,7 +35,7 @@ func TestNewConsensus(t *testing.T) {
 	}
 }
 
-// TestParseLargeCacheDivisor pins that HTND_LARGE_CACHE_DIVISOR divides the large caches by the value
+// TestParseLargeCacheDivisor pins that GDAG_LARGE_CACHE_DIVISOR divides the large caches by the value
 // given, not by that value shifted into the millions.
 func TestParseLargeCacheDivisor(t *testing.T) {
 	tests := []struct {

@@ -1,16 +1,16 @@
-# Normal, steady-state htnd node.
+# Normal, steady-state gdag node.
 #
 # There is deliberately NO repair flag anywhere in this file. --repair-block-statuses and
 # --repair-missing-multisets are one-shot recovery steps; see docker-compose.repair.yml for how to
 # run one, and deploy/README.md for why leaving one in a launch command caused a live outage.
 
 services:
-  htnd:
-    image: htnd:latest
+  gdag:
+    image: gdag:latest
     # build: .. # uncomment to build from this checkout instead of a published image
-    container_name: htnd
+    container_name: gdag
 
-    # htnd no longer restarts itself after an automatic update (HTN-164): a process cannot hand its
+    # gdag no longer restarts itself after an automatic update (HTN-164): a process cannot hand its
     # database lock to a child it spawns. The restart policy is what brings the new binary up.
     restart: unless-stopped
 
@@ -23,7 +23,7 @@ services:
       - "127.0.0.1:42420:42420"
 
     volumes:
-      - htnd-data:/nonexistent/.htnd
+      - gdag-data:/nonexistent/.gdag
 
     command:
       - "--utxoindex"
@@ -44,4 +44,4 @@ services:
         max-file: "5"
 
 volumes:
-  htnd-data:
+  gdag-data:

@@ -4,11 +4,11 @@ import (
 	"os"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 )
 
 func TestMain(m *testing.M) {
-	logLevel := os.Getenv("HTND_TEST_LOGLEVEL")
+	logLevel := os.Getenv("GDAG_TEST_LOGLEVEL")
 	if logLevel == "" {
 		logLevel = "error"
 	}

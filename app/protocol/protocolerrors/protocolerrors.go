@@ -1,7 +1,7 @@
 package protocolerrors
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/ruleerrors"
 	"github.com/pkg/errors"
 )
 

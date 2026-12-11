@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 
 // TestAddressRequestsTimeOut pins that GetMempoolEntriesByAddresses and GetBalancesByAddresses give up after
-// the client's timeout when the node does not answer. Both waited without one; htnwallet refreshes its UTXOs
+// the client's timeout when the node does not answer. Both waited without one; gdagwallet refreshes its UTXOs
 // with GetMempoolEntriesByAddresses while holding its server lock, so a stalled node hung the wallet.
 func TestAddressRequestsTimeOut(t *testing.T) {
 	// This server answers GetInfo, so the client connects, and ignores every other request.
@@ -21,7 +21,7 @@ func TestAddressRequestsTimeOut(t *testing.T) {
 	defer client.Close()
 	client.SetTimeout(500 * time.Millisecond)
 
-	addresses := []string{"hoosattest:unused"}
+	addresses := []string{"quantumdagtest:unused"}
 	requests := map[string]func() error{
 		"GetMempoolEntriesByAddresses": func() error {
 			_, err := client.GetMempoolEntriesByAddresses(addresses, true, false)

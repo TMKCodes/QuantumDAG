@@ -3,9 +3,9 @@ package flowcontext
 import (
 	"testing"
 
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/id"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/id"
 )
 
 // TestBroadcastExceptLeavesOutExcludedPeer pins the connections a broadcast goes to: every ready peer for

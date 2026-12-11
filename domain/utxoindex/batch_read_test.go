@@ -4,11 +4,11 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/database/binaryserialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database/ldb"
-	"github.com/HoosatNetwork/HTND/v2/util/memory"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/GDAG/v2/util/memory"
 )
 
 func TestBatchedUTXOReadsSurviveGC(t *testing.T) {

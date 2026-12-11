@@ -4,17 +4,17 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/standalone"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/standalone"
 )
 
 func connectToNode() *standalone.Routes {
 	cfg := activeConfig()
 
-	htndConfig := config.DefaultConfig()
-	htndConfig.NetworkFlags = cfg.NetworkFlags
+	gdagConfig := config.DefaultConfig()
+	gdagConfig.NetworkFlags = cfg.NetworkFlags
 
-	minimalNetAdapter, err := standalone.NewMinimalNetAdapter(htndConfig)
+	minimalNetAdapter, err := standalone.NewMinimalNetAdapter(gdagConfig)
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "error creating minimalNetAdapter: %+v", err)
 		os.Exit(1)

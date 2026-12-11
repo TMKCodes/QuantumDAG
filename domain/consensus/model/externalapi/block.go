@@ -2,7 +2,7 @@ package externalapi
 
 import "math/big"
 
-// DomainBlock represents a Hoosat block
+// DomainBlock represents a QuantumDAG block
 type DomainBlock struct {
 	Header       BlockHeader
 	Transactions []*DomainTransaction

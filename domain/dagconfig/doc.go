@@ -1,7 +1,7 @@
 /*
 Package dagconfig defines DAG configuration parameters.
 
-In addition to the main Hoosat network, which is intended for the transfer
+In addition to the main QuantumDAG network, which is intended for the transfer
 of monetary value, there also exists the following standard networks:
   - testnet
   - simnet
@@ -27,11 +27,11 @@ variable (either directly, or hidden in a library call).
 		"fmt"
 		"log"
 
-		"github.com/HoosatNetwork/HTND/v2/util"
-		"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
+		"github.com/QuantumDAG/GDAG/v2/util"
+		"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
 	)
 
-	var testnet = flag.Bool("testnet", false, "operate on the testnet Hoosat network")
+	var testnet = flag.Bool("testnet", false, "operate on the testnet QuantumDAG network")
 
 	// By default (without --testnet), use mainnet.
 	var dagParams = &dagconfig.MainnetParams
@@ -55,7 +55,7 @@ variable (either directly, or hidden in a library call).
 		fmt.Println(addr)
 	}
 
-If an application does not use one of the standard Hoosat networks, a new
+If an application does not use one of the standard QuantumDAG networks, a new
 Params struct may be created which defines the parameters for the non-
 standard network. As a general rule of thumb, all network parameters
 should be unique to the network, but parameter collisions can still occur.

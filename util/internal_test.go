@@ -12,7 +12,7 @@ interface. The functions are only exported while the tests are being run.
 package util
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/util/bech32"
+	"github.com/QuantumDAG/GDAG/v2/util/bech32"
 	"golang.org/x/crypto/blake2b"
 )
 
@@ -60,35 +60,35 @@ func TstAddressScriptHash(prefix Bech32Prefix, hash [blake2b.Size256]byte) *Addr
 }
 
 // TstAddressSAddr returns the expected script address bytes for
-// P2PK hoosat addresses.
+// P2PK quantumdag addresses.
 func TstAddressSAddrP2PK(addr string) []byte {
 	_, decoded, _, _ := bech32.Decode(addr)
 	return decoded[:PublicKeySize]
 }
 
 // TstAddressSAddr returns the expected script address bytes for
-// ECDSA P2PK hoosat addresses.
+// ECDSA P2PK quantumdag addresses.
 func TstAddressSAddrP2PKECDSA(addr string) []byte {
 	_, decoded, _, _ := bech32.Decode(addr)
 	return decoded[:PublicKeySizeECDSA]
 }
 
 // TstAddressSAddrP2PKH returns the expected script address bytes for
-// P2PKH hoosat addresses.
+// P2PKH quantumdag addresses.
 func TstAddressSAddrP2PKH(addr string) []byte {
 	_, decoded, _, _ := bech32.Decode(addr)
 	return decoded[:blake2b.Size256]
 }
 
 // TstAddressSAddrP2PKHECDSA returns the expected script address bytes for
-// P2PKH ECDSA hoosat addresses.
+// P2PKH ECDSA quantumdag addresses.
 func TstAddressSAddrP2PKHECDSA(addr string) []byte {
 	_, decoded, _, _ := bech32.Decode(addr)
 	return decoded[:blake2b.Size256]
 }
 
 // TstAddressSAddrP2SH returns the expected script address bytes for
-// P2SH hoosat addresses.
+// P2SH quantumdag addresses.
 func TstAddressSAddrP2SH(addr string) []byte {
 	_, decoded, _, _ := bech32.Decode(addr)
 	return decoded[:blake2b.Size256]

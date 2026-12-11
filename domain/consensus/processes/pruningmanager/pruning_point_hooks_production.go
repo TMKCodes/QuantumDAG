@@ -2,7 +2,7 @@
 
 package pruningmanager
 
-import "github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+import "github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 
 type pruningJournalHooks struct{}
 

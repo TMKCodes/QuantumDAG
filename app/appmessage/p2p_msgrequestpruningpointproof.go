@@ -1,6 +1,6 @@
 package appmessage
 
-// MsgRequestPruningPointProof represents a hoosat RequestPruningPointProof message
+// MsgRequestPruningPointProof represents a quantumdag RequestPruningPointProof message
 type MsgRequestPruningPointProof struct {
 	baseMessage
 }

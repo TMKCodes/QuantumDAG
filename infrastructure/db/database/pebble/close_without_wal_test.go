@@ -3,14 +3,14 @@ package pebble
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 )
 
 // TestCloseKeepsWritesWithoutWAL closes a database opened with the write-ahead log disabled
-// (HTND_PEBBLE_DISABLE_WAL, or HTND_TEST_MODE) and opens it again. A write acknowledged before a clean
+// (GDAG_PEBBLE_DISABLE_WAL, or GDAG_TEST_MODE) and opens it again. A write acknowledged before a clean
 // Close must still be there: with no WAL to replay, it survives only if Close flushed it.
 func TestCloseKeepsWritesWithoutWAL(t *testing.T) {
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "true")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "true")
 	path := t.TempDir()
 	key := database.MakeBucket([]byte("bucket")).Key([]byte("key"))
 

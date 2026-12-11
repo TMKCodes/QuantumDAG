@@ -9,10 +9,10 @@ import (
 	"sync"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
-	"github.com/HoosatNetwork/HTND/v2/util/mstime"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/util/mstime"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
@@ -79,7 +79,7 @@ func netAddressKey(netAddress *appmessage.NetAddress) addressKey {
 }
 
 // AddressManager provides a concurrency safe address manager for caching potential
-// peers on the Hoosat network.
+// peers on the QuantumDAG network.
 type AddressManager struct {
 	store          *addressStore
 	localAddresses *localAddressManager
@@ -88,7 +88,7 @@ type AddressManager struct {
 	random         addressRandomizer
 }
 
-// New returns a new Hoosat address manager.
+// New returns a new QuantumDAG address manager.
 func New(cfg *Config, database database.Database) (*AddressManager, error) {
 	addressStore, err := newAddressStore(database)
 	if err != nil {

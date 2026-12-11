@@ -4,7 +4,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -20,7 +20,7 @@ func roundTripOverTheWire(t *testing.T, message appmessage.Message) appmessage.M
 	if err != nil {
 		t.Fatalf("Marshal: %+v", err)
 	}
-	received := &HoosatdMessage{}
+	received := &GDAGMessage{}
 	if err := proto.Unmarshal(serialized, received); err != nil {
 		t.Fatalf("Unmarshal: %+v", err)
 	}
@@ -40,7 +40,7 @@ func TestGetWalletUTXOsRoundTrips(t *testing.T) {
 	}
 
 	response := appmessage.NewGetWalletUTXOsResponseMessage([]*appmessage.WalletUTXOEntry{{
-		Address:  "hoosat:qq",
+		Address:  "quantumdag:qq",
 		Outpoint: &appmessage.RPCOutpoint{TransactionID: "aa", Index: 3},
 		UTXOEntry: &appmessage.RPCUTXOEntry{
 			Amount:          12345,

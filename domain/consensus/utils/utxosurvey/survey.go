@@ -9,16 +9,16 @@
 // merely disagreeing with its peers about how a coin is spelled; a whole IBD's worth of failures,
 // each carrying the outpoints involved and where else those outpoints can be found, does.
 //
-// This package is pure instrumentation: it is off unless HTND_UTXO_SURVEY names an output file, it
+// This package is pure instrumentation: it is off unless GDAG_UTXO_SURVEY names an output file, it
 // never influences validation, and a failure to write is logged and swallowed rather than
 // propagated.
 //
 // Environment:
 //
-//	HTND_UTXO_SURVEY            path of the JSONL file to append records to. Unset/empty: disabled.
-//	HTND_UTXO_SURVEY_MAX        stop after this many records (default 5000; 0 means unlimited).
-//	HTND_UTXO_SURVEY_MAX_TXIDS  cap on each per-record transaction-ID list (default 128; 0 unlimited).
-//	HTND_UTXO_SURVEY_DEEP       how many records may pay for an O(UTXO-set) recomputation of the
+//	GDAG_UTXO_SURVEY            path of the JSONL file to append records to. Unset/empty: disabled.
+//	GDAG_UTXO_SURVEY_MAX        stop after this many records (default 5000; 0 means unlimited).
+//	GDAG_UTXO_SURVEY_MAX_TXIDS  cap on each per-record transaction-ID list (default 128; 0 unlimited).
+//	GDAG_UTXO_SURVEY_DEEP       how many records may pay for an O(UTXO-set) recomputation of the
 //	                            selected parent's multiset (default 0 - those are multi-minute scans).
 package utxosurvey
 
@@ -195,7 +195,7 @@ type Record struct {
 	RejectedOrRedTxIDs []string `json:"rejectedOrRedTxIds"`
 
 	// AcceptedTxIDsTruncated/RejectedOrRedTxIDsTruncated say how many IDs were dropped by
-	// HTND_UTXO_SURVEY_MAX_TXIDS, so a clustering pass can tell a short list from a capped one.
+	// GDAG_UTXO_SURVEY_MAX_TXIDS, so a clustering pass can tell a short list from a capped one.
 	AcceptedTxIDsTruncated      int `json:"acceptedTxIdsTruncated"`
 	RejectedOrRedTxIDsTruncated int `json:"rejectedOrRedTxIdsTruncated"`
 
@@ -277,11 +277,11 @@ func (wr *writer) loadConfigLocked() {
 		return
 	}
 	wr.loaded = true
-	wr.path = os.Getenv("HTND_UTXO_SURVEY")
-	wr.max = envInt("HTND_UTXO_SURVEY_MAX", 5000)
-	wr.maxTxIDs = envInt("HTND_UTXO_SURVEY_MAX_TXIDS", 128)
-	wr.deep = envInt("HTND_UTXO_SURVEY_DEEP", 0)
-	wr.verifiedEvery = envInt("HTND_UTXO_SURVEY_VERIFIED_EVERY", 1000)
+	wr.path = os.Getenv("GDAG_UTXO_SURVEY")
+	wr.max = envInt("GDAG_UTXO_SURVEY_MAX", 5000)
+	wr.maxTxIDs = envInt("GDAG_UTXO_SURVEY_MAX_TXIDS", 128)
+	wr.deep = envInt("GDAG_UTXO_SURVEY_DEEP", 0)
+	wr.verifiedEvery = envInt("GDAG_UTXO_SURVEY_VERIFIED_EVERY", 1000)
 }
 
 func envInt(key string, fallback int) int {
@@ -353,7 +353,7 @@ func VerifiedCheckpointEvery() int {
 	return w.verifiedEvery
 }
 
-// TakeDeepBudget claims one of the HTND_UTXO_SURVEY_DEEP permits for an O(UTXO-set) recomputation,
+// TakeDeepBudget claims one of the GDAG_UTXO_SURVEY_DEEP permits for an O(UTXO-set) recomputation,
 // reporting whether one was available. Those scans take minutes on a mature chain, so they are
 // rationed rather than run per failing block.
 func TakeDeepBudget() bool {
@@ -412,7 +412,7 @@ func Write(record *Record) {
 	w.written++
 	if w.max != 0 && w.written == w.max {
 		w.log("UTXO survey reached its %d-record cap; no further records will be written. "+
-			"Raise HTND_UTXO_SURVEY_MAX to survey more of the sync.", w.max)
+			"Raise GDAG_UTXO_SURVEY_MAX to survey more of the sync.", w.max)
 	}
 }
 

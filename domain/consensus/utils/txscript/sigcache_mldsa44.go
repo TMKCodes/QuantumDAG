@@ -3,7 +3,7 @@ package txscript
 import (
 	"sync"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"golang.org/x/crypto/blake2b"
 )

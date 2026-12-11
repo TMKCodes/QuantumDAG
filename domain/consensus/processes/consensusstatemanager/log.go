@@ -1,9 +1,9 @@
 package consensusstatemanager
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/muhashjournal"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxosurvey"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/muhashjournal"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
 )
 
 var log = logger.RegisterSubSystem("BDAG")

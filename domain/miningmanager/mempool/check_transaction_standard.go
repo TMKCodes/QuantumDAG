@@ -3,13 +3,13 @@ package mempool
 import (
 	"fmt"
 
-	"github.com/HoosatNetwork/HTND/v2/util/txmass"
+	"github.com/QuantumDAG/GDAG/v2/util/txmass"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/consensushashing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/constants"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/txscript"
 )
 
 const (
@@ -54,7 +54,7 @@ func (mp *mempool) checkTransactionStandardInIsolation(transaction *externalapi.
 	// The transaction must be a currently supported version.
 	//
 	// This check is currently mirrored in consensus.
-	// However, in a later version of Hoosat the consensus-valid transaction version range might diverge from the
+	// However, in a later version of QuantumDAG the consensus-valid transaction version range might diverge from the
 	// standard transaction version range, and thus the validation should happen in both levels.
 	if transaction.Version > mp.config.MaximumStandardTransactionVersion ||
 		transaction.Version < mp.config.MinimumStandardTransactionVersion {

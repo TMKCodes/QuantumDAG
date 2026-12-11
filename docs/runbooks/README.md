@@ -1,6 +1,6 @@
-# htnd runbooks
+# gdag runbooks
 
-Operational runbooks for symptoms seen on live Hoosat nodes. Each one starts from what an operator
+Operational runbooks for symptoms seen on live QuantumDAG nodes. Each one starts from what an operator
 actually observes — a log line, a pool dashboard, a stalled sync — and works back to the mechanism.
 
 | Runbook | The symptom that sends you here |
@@ -19,12 +19,12 @@ measurement discriminates.
 **Repair flags are one-shot.** `--repair-block-statuses` and `--repair-missing-multisets` are
 recovery steps, run once, watched, and then removed from the launch command. Leaving
 `--repair-block-statuses` in a compose file is what caused the outage described in
-[stratum-zero-hashrate.md](stratum-zero-hashrate.md). Since this branch, htnd warns loudly at every
+[stratum-zero-hashrate.md](stratum-zero-hashrate.md). Since this branch, gdag warns loudly at every
 start when either flag is set. See [`deploy/`](../../deploy) for compose and systemd examples that
 keep the one-shot runs separate from the steady-state node.
 
 **Never run an offline tool against a live datadir.** `utxoforensics`, `ldbtool` and
-`htnexodus import` open datadirs directly, and pebble replays its WAL on open. Work on a copy.
+`gdagexodus import` open datadirs directly, and pebble replays its WAL on open. Work on a copy.
 Copying a live pebble datadir with a plain `cp` produces a torn copy — compaction deletes SSTs
 mid-copy and the manifest then references a missing file. Snapshot with `cp -al` into a directory on
 the same filesystem first, then copy that, then remove the link directory. Never open the

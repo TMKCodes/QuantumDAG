@@ -7,7 +7,7 @@ package bech32_test
 import (
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/util/bech32"
+	"github.com/QuantumDAG/GDAG/v2/util/bech32"
 )
 
 var checkEncodingStringTests = []struct {

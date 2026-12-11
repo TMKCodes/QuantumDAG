@@ -1,12 +1,12 @@
 # Deployment examples
 
-Reference deployment artefacts for htnd. Copy and adapt — none of these is applied automatically.
+Reference deployment artefacts for gdag. Copy and adapt — none of these is applied automatically.
 
 | File | What it is |
 |---|---|
 | [`docker-compose.yml`](docker-compose.yml) | Steady-state node. No repair flags. |
 | [`docker-compose.repair.yml`](docker-compose.repair.yml) | One-shot recovery runs, profile-gated so they cannot start by accident. |
-| [`htnd.service`](htnd.service) | Sample systemd unit. Owns restarts. |
+| [`gdag.service`](gdag.service) | Sample systemd unit. Owns restarts. |
 
 ## The one rule these files exist to enforce
 
@@ -22,7 +22,7 @@ one of them, so every `GetBlockTemplate` call failed with `Multiset <hash> does 
 The pool saw miners connected at 0 H/s, and nothing in the logs connected that to a flag set much
 earlier. Full walkthrough: [`docs/runbooks/stratum-zero-hashrate.md`](../docs/runbooks/stratum-zero-hashrate.md).
 
-Since this branch, htnd logs a warning at **every** start while either flag is set. If you see it
+Since this branch, gdag logs a warning at **every** start while either flag is set. If you see it
 during a normal run, the flag is still in your configuration and should come out.
 
 `docker-compose.repair.yml` keeps these runs in a separate file, under a `repair` profile, with
@@ -31,16 +31,16 @@ during a normal run, the flag is still in your configuration and should come out
 
 ## Restarts are the supervisor's job
 
-htnd does **not** start its own replacement after an automatic update any more (HTN-164). It used to
-`exec` a second htnd and then `os.Exit(0)`, which started the new process while the old one still
+gdag does **not** start its own replacement after an automatic update any more (HTN-164). It used to
+`exec` a second gdag and then `os.Exit(0)`, which started the new process while the old one still
 held the database lock and skipped every deferred shutdown — including closing the database.
 
 It now asks for a graceful shutdown and stops. Something has to bring it back:
 
 - Docker: `restart: unless-stopped` (set in `docker-compose.yml`).
-- systemd: `Restart=always` (set in `htnd.service`).
+- systemd: `Restart=always` (set in `gdag.service`).
 
-**If you run htnd with auto-install enabled and no supervisor, it will stop after an update and stay
+**If you run gdag with auto-install enabled and no supervisor, it will stop after an update and stay
 stopped.** It warns about this on every restart request.
 
 ## Shutdown timing

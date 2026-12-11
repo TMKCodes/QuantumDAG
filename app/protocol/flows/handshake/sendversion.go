@@ -3,21 +3,21 @@ package handshake
 import (
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
-	peerpkg "github.com/HoosatNetwork/HTND/v2/app/protocol/peer"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/logger"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/router"
-	"github.com/HoosatNetwork/HTND/v2/version"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
+	peerpkg "github.com/QuantumDAG/GDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/GDAG/v2/version"
 	"github.com/pkg/errors"
 )
 
 var (
 	// userAgentName is the user agent name and is used to help identify
-	// ourselves to other hoosat peers.
-	userAgentName = "htnd"
+	// ourselves to other quantumdag peers.
+	userAgentName = "gdag"
 
 	// userAgentVersion is the user agent version and is used to help
-	// identify ourselves to other hoosat peers.
+	// identify ourselves to other quantumdag peers.
 	userAgentVersion = version.Version()
 
 	// defaultServices describes the default services that are supported by

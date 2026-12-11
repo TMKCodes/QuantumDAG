@@ -12,9 +12,9 @@ import (
 
 	"github.com/kaspanet/go-secp256k1"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/dagconfig"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 const (
@@ -149,7 +149,7 @@ func mustSchnorrAddressFromPrivateKeyHex(privateKeyHex string) string {
 	if err != nil {
 		panic(err)
 	}
-	addr, err := util.NewAddressPublicKey(publicKeySerialized[:], util.Bech32PrefixHoosatSim)
+	addr, err := util.NewAddressPublicKey(publicKeySerialized[:], util.Bech32PrefixQuantumDAGSim)
 	if err != nil {
 		panic(err)
 	}

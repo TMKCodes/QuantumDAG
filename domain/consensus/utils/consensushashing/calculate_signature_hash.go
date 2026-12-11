@@ -1,10 +1,10 @@
 package consensushashing
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/hashes"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/serialization"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/pkg/errors"
 )
 

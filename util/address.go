@@ -8,7 +8,7 @@ import (
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/blake2b"
 
-	"github.com/HoosatNetwork/HTND/v2/util/bech32"
+	"github.com/QuantumDAG/GDAG/v2/util/bech32"
 )
 
 // ErrUnknownAddressType describes an error where an address can not
@@ -47,24 +47,24 @@ const (
 	Bech32PrefixUnknown Bech32Prefix = iota
 
 	// Prefix for the main network.
-	Bech32PrefixHoosat
+	Bech32PrefixQuantumDAG
 
 	// Prefix for the dev network.
-	Bech32PrefixHoosatDev
+	Bech32PrefixQuantumDAGDev
 
 	// Prefix for the test network.
-	Bech32PrefixHoosatTest
+	Bech32PrefixQuantumDAGTest
 
 	// Prefix for the simulation network.
-	Bech32PrefixHoosatSim
+	Bech32PrefixQuantumDAGSim
 )
 
 // Map from strings to Bech32 address prefix constants for parsing purposes.
 var stringsToBech32Prefixes = map[string]Bech32Prefix{
-	"hoosat":     Bech32PrefixHoosat,
-	"htndev":     Bech32PrefixHoosatDev,
-	"hoosattest": Bech32PrefixHoosatTest,
-	"hoosatsim":  Bech32PrefixHoosatSim,
+	"quantumdag":     Bech32PrefixQuantumDAG,
+	"quantumdagdev":  Bech32PrefixQuantumDAGDev,
+	"quantumdagtest": Bech32PrefixQuantumDAGTest,
+	"quantumdagsim":  Bech32PrefixQuantumDAGSim,
 }
 
 // ParsePrefix attempts to parse a Bech32 address prefix.
@@ -89,7 +89,7 @@ func (prefix Bech32Prefix) String() string {
 }
 
 // encodeAddress returns a human-readable payment address given a network prefix
-// and a payload which encodes the hoosat network and address type. It is used
+// and a payload which encodes the quantumdag network and address type. It is used
 // in both pay-to-pubkey (P2PK) and pay-to-script-hash (P2SH) address
 // encoding.
 func encodeAddress(prefix Bech32Prefix, payload []byte, version byte) string {
@@ -125,7 +125,7 @@ type Address interface {
 	Prefix() Bech32Prefix
 
 	// IsForPrefix returns whether or not the address is associated with the
-	// passed hoosat network.
+	// passed quantumdag network.
 	IsForPrefix(prefix Bech32Prefix) bool
 }
 
@@ -223,7 +223,7 @@ func (a *AddressPublicKey) ScriptAddress() []byte {
 }
 
 // IsForPrefix returns whether or not the pay-to-pubkey address is associated
-// with the passed hoosat network.
+// with the passed quantumdag network.
 func (a *AddressPublicKey) IsForPrefix(prefix Bech32Prefix) bool {
 	return a.prefix == prefix
 }
@@ -285,7 +285,7 @@ func (a *AddressPublicKeyECDSA) ScriptAddress() []byte {
 }
 
 // IsForPrefix returns whether or not the pay-to-pubkey address is associated
-// with the passed hoosat network.
+// with the passed quantumdag network.
 func (a *AddressPublicKeyECDSA) IsForPrefix(prefix Bech32Prefix) bool {
 	return a.prefix == prefix
 }
@@ -305,7 +305,7 @@ func (a *AddressPublicKeyECDSA) String() string {
 // AddressPublicKeyHash is an Address for a pay-to-pubkey-hash (P2PKH)
 // Schnorr transaction.
 //
-// On Hoosat, P2PKH typically corresponds to the script template:
+// On QuantumDAG, P2PKH typically corresponds to the script template:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIG
 type AddressPublicKeyHash struct {
 	prefix Bech32Prefix
@@ -365,7 +365,7 @@ func (a *AddressPublicKeyHash) HashBlake2b() *[blake2b.Size256]byte {
 // AddressPublicKeyHashECDSA is an Address for a pay-to-pubkey-hash (P2PKH)
 // ECDSA transaction.
 //
-// On Hoosat, P2PKH ECDSA typically corresponds to the script template:
+// On QuantumDAG, P2PKH ECDSA typically corresponds to the script template:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGECDSA
 type AddressPublicKeyHashECDSA struct {
 	prefix Bech32Prefix
@@ -432,7 +432,7 @@ const PublicKeySizeMLDSA44 = 1312
 // output that large, while the hash form keeps outputs at the size of any other
 // P2PKH and only the spending input carries the key.
 //
-// On Hoosat, P2PKH ML-DSA-44 corresponds to the script template:
+// On QuantumDAG, P2PKH ML-DSA-44 corresponds to the script template:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44
 type AddressPublicKeyHashMLDSA44 struct {
 	prefix Bech32Prefix
@@ -537,7 +537,7 @@ func (a *AddressScriptHash) ScriptAddress() []byte {
 }
 
 // IsForPrefix returns whether or not the pay-to-script-hash address is associated
-// with the passed hoosat network.
+// with the passed quantumdag network.
 func (a *AddressScriptHash) IsForPrefix(prefix Bech32Prefix) bool {
 	return a.prefix == prefix
 }
@@ -592,7 +592,7 @@ func (a *AddressMultiSig) ScriptAddress() []byte {
 }
 
 // IsForPrefix returns whether or not the pay-to-multisig address is associated
-// with the passed hoosat network.
+// with the passed quantumdag network.
 func (a *AddressMultiSig) IsForPrefix(prefix Bech32Prefix) bool {
 	return a.prefix == prefix
 }
@@ -640,7 +640,7 @@ func (a *AddressMultiSigPKH) ScriptAddress() []byte {
 }
 
 // IsForPrefix returns whether or not the P2PKH-style multisig address is associated
-// with the passed hoosat network.
+// with the passed quantumdag network.
 func (a *AddressMultiSigPKH) IsForPrefix(prefix Bech32Prefix) bool {
 	return a.prefix == prefix
 }

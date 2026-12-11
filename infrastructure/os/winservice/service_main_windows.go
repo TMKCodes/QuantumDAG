@@ -1,7 +1,7 @@
 package winservice
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/config"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/config"
 	"github.com/btcsuite/winsvc/svc"
 )
 

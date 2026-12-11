@@ -1,16 +1,15 @@
 # QuantumDAG (QDAG)
 
 [![ISC License](http://img.shields.io/badge/license-ISC-blue.svg)](https://choosealicense.com/licenses/isc/)
-[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/HoosatNetwork/HTND/v2)
+[![GoDoc](https://img.shields.io/badge/godoc-reference-blue.svg)](http://godoc.org/github.com/QuantumDAG/GDAG/v2)
 
 QuantumDAG (QDAG) is a research project on quantum safety in proof-of-work BlockDAG
 networks. It studies what a cryptocurrency needs to stay secure once large-scale quantum
 computers exist, and it tests the answers on a running full node and a public testnet.
 
-The code base is a full node written in Go. It descends from the Hoosat Network
-daemon (HTND), which is a fork of Kaspa (kaspad) and, further back, btcd. Many
-identifiers, binary names (`htnd`, `htnwallet`, `htnminer`, `htnctl`) and address
-prefixes still carry the HTND names.
+The code base is GDAG, a full node written in Go. It is a fork of Kaspa (kaspad)
+and, further back, btcd. The binaries are `gdag`, `gdagwallet`, `gdagminer` and
+`gdagctl`, and addresses use the `quantumdag:` prefix (`quantumdagtest:` on testnet).
 
 > **Research software.** QDAG is experimental. Consensus rules, data formats and
 > network parameters can change without notice. Don't use it to hold value you can't
@@ -22,7 +21,7 @@ prefixes still carry the HTND names.
   that protect most coins today. QDAG implements ML-DSA-44 (FIPS 204) in the script
   engine through `OP_CHECKSIGMLDSA44`, including ML-DSA-44 pay-to-public-key-hash and
   multisig scripts. The wallet can generate ML-DSA-44 addresses and move funds from
-  classical addresses to them (`htnwallet protect`). Open questions include
+  classical addresses to them (`gdagwallet protect`). Open questions include
   signature size, transaction mass and fee policy, and migration of funds whose
   public keys are already exposed.
 - **Quantum-resistant proof of work.** Grover's algorithm gives a quadratic speedup
@@ -56,8 +55,8 @@ Go 1.27.1 or later.
 3. Clone the repository and install the node and its tools:
 
    ```bash
-   git clone https://github.com/HoosatNetwork/HTND
-   cd HTND
+   git clone https://github.com/QuantumDAG/GDAG
+   cd GDAG
    go install -ldflags="-s -w" --tags="pebblegozstd" . ./cmd/...
    ```
 
@@ -77,8 +76,8 @@ your `PATH` if you haven't already.
 4. Clone the repository and install the node and its tools:
 
    ```bash
-   git clone https://github.com/HoosatNetwork/HTND
-   cd HTND
+   git clone https://github.com/QuantumDAG/GDAG
+   cd GDAG
    go install -ldflags="-s -w" --tags="deadlock pebblegozstd" . ./cmd/...
    ```
 
@@ -91,11 +90,11 @@ The node has many configuration options, but the basic operations work with no
 configuration:
 
 ```bash
-htnd
+gdag
 ```
 
-Run `htnd --help` for the full list of options. A commented example configuration is
-in [infrastructure/config/sample-htnd.conf](infrastructure/config/sample-htnd.conf).
+Run `gdag --help` for the full list of options. A commented example configuration is
+in [infrastructure/config/sample-gdag.conf](infrastructure/config/sample-gdag.conf).
 
 ## Taking part in the testnet
 
@@ -107,12 +106,12 @@ transactions.
 |---|---|---|
 | P2P port | 42421 | 42423 |
 | RPC port | 42420 | 42422 |
-| Address prefix | `hoosat:` | `hoosattest:` |
+| Address prefix | `quantumdag:` | `quantumdagtest:` |
 
 ### 1. Run a testnet node
 
 ```bash
-htnd --testnet --utxoindex
+gdag --testnet --utxoindex
 ```
 
 `--utxoindex` is needed by the wallet. The testnet has no DNS seeders yet, so tell the
@@ -120,7 +119,7 @@ node about at least one peer. Ask the maintainers for a current peer address by 
 an issue, then add it:
 
 ```bash
-htnd --testnet --utxoindex --addpeer=<testnet-peer-host>:42423
+gdag --testnet --utxoindex --addpeer=<testnet-peer-host>:42423
 ```
 
 If you run the node on a public server, open TCP port 42423 so other participants can
@@ -129,48 +128,48 @@ connect to you. Keep the RPC port (42422) on localhost: RPC has no authenticatio
 Wait until the node has synced. You can check progress with:
 
 ```bash
-htnctl --testnet GetBlockDagInfo
+gdagctl --testnet GetBlockDagInfo
 ```
 
 ### 2. Create a wallet with a post-quantum address
 
 ```bash
-htnwallet create --testnet
-htnwallet start-daemon --testnet
+gdagwallet create --testnet
+gdagwallet start-daemon --testnet
 ```
 
 In a second terminal, create ML-DSA-44 keys and a post-quantum address:
 
 ```bash
-htnwallet generate-mldsa44-keys --testnet
-htnwallet new-address --testnet --address-type=mldsa44
+gdagwallet generate-mldsa44-keys --testnet
+gdagwallet new-address --testnet --address-type=mldsa44
 ```
 
 Other address types are `p2pkh`, `p2pk`, `p2sh` and `mldsa44-p2sh`. Run
-`htnwallet <command> --help` for each command's options.
+`gdagwallet <command> --help` for each command's options.
 
 ### 3. Get testnet coins by mining
 
 There is no faucet. Mine testnet coins to your address with the CPU miner:
 
 ```bash
-htnminer --testnet --miningaddr=<your-hoosattest-address>
+gdagminer --testnet --miningaddr=<your-quantumdagtest-address>
 ```
 
-Check your balance with `htnwallet balance --testnet`.
+Check your balance with `gdagwallet balance --testnet`.
 
 ### 4. Experiment and report
 
 Things that help the research:
 
 - Send transactions between classical and ML-DSA-44 addresses, and move funds with
-  `htnwallet protect --testnet`.
+  `gdagwallet protect --testnet`.
 - Try ML-DSA-44 multisig (`export-mldsa44-keys` and `import-mldsa44-keys`).
 - Keep a node running for a long time and watch its sync, pruning and memory use.
 - Restart nodes, resync from scratch, and try odd network conditions.
 
-Report anything unexpected as a [GitHub issue](https://github.com/HoosatNetwork/HTND/issues).
-Include the node version (`htnd --version`), the operating system, the command you ran,
+Report anything unexpected as a [GitHub issue](https://github.com/QuantumDAG/GDAG/issues).
+Include the node version (`gdag --version`), the operating system, the command you ran,
 and the relevant log lines. Logs are in the `logs` folder of the node's data
 directory.
 
@@ -181,7 +180,7 @@ Contributions of code, tests, analysis and testnet reports are welcome. See also
 
 ### Before you start
 
-- Look for an existing [issue](https://github.com/HoosatNetwork/HTND/issues), or open
+- Look for an existing [issue](https://github.com/QuantumDAG/GDAG/issues), or open
   one. For larger changes, and for anything that touches consensus, describe the idea
   in an issue first so it can be discussed before you write the code.
 - Consensus changes can split the network. Measure and log first, and explain the
@@ -220,7 +219,7 @@ fix(p2p): disconnect a silent outbound peer without waiting for it to send
 
 - **Actions:** `fix`, `feat`, `perf`, `test`, `refactor`, `docs`, `chore`.
 - **Areas:** for example `consensus`, `p2p`, `rpc`, `db`, `mempool`, `mining`,
-  `pruning`, `ibd`, `utxoindex`, `config`, `htnwallet`, `htnctl`.
+  `pruning`, `ibd`, `utxoindex`, `config`, `gdagwallet`, `gdagctl`.
 
 In the body, explain the cause of the problem, why you chose this fix, and what you
 deliberately left alone. Wrap lines at about 80 columns.
@@ -228,7 +227,7 @@ deliberately left alone. Wrap lines at about 80 columns.
 ### Reporting issues
 
 If you find a problem but don't plan to fix it yourself, open a
-[GitHub issue](https://github.com/HoosatNetwork/HTND/issues) with steps to reproduce it.
+[GitHub issue](https://github.com/QuantumDAG/GDAG/issues) with steps to reproduce it.
 Report security vulnerabilities privately to the maintainers rather than in a public
 issue.
 
@@ -237,7 +236,7 @@ issue.
 - [docs/](docs/) holds design notes, investigations and runbooks, including the
   [script engine](docs/script-engine.md) and
   [running a node on Ubuntu](docs/running-a-node-in-ubuntu.md).
-- The [Hoosat documentation](https://github.com/Hoosat-Oy/docs) covers the upstream
+- The [QuantumDAG documentation](https://github.com/QuantumDAG-Oy/docs) covers the upstream
   network.
 
 ## License

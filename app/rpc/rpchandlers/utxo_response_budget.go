@@ -3,7 +3,7 @@ package rpchandlers
 import (
 	"math"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver"
 )
 
 // utxoEntryWireOverhead bounds the encoded size of one UtxosByAddressesEntry beyond its address and

@@ -10,7 +10,7 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // hoohashV2Vectors is testdata/hoohash_v2_vectors.json, generated from the HoohashV2 C reference by
@@ -141,7 +141,7 @@ func TestHoohashV2NoFMA(t *testing.T) {
 	if err != nil {
 		t.Skip("go tool not found")
 	}
-	const pkg = "github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/pow"
+	const pkg = "github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/pow"
 	targets := []struct{ arch, env string }{
 		{"arm64", ""},
 		{"ppc64le", ""},

@@ -92,7 +92,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Install htnd
+      - name: Install gdag
         run: go install ./...
 
       - name: Run fast stability tests

@@ -5,9 +5,9 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server"
-	"github.com/HoosatNetwork/HTND/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
-	"github.com/HoosatNetwork/HTND/v2/util/panics"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/GDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/GDAG/v2/util/panics"
 )
 
 type rpcServer struct {

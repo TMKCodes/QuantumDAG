@@ -5,7 +5,7 @@ package pruningstore
 import (
 	"bytes"
 	"context"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -92,8 +92,8 @@ func TestPP42JournalClearIsLinear(t *testing.T) {
 		_ = j.Clear(context.Background())
 		os.Exit(0)
 	}
-	t.Setenv("HTND_TEST_MODE", "0")
-	t.Setenv("HTND_PEBBLE_DISABLE_WAL", "0")
+	t.Setenv("GDAG_TEST_MODE", "0")
+	t.Setenv("GDAG_PEBBLE_DISABLE_WAL", "0")
 	// Bound: every record stepped over once live and once as put + tombstone, plus slack
 	// per batch. Restarting each batch at First costs about records*records/batch.
 	bound := uint64(2*records + 8*(records/batch+1))

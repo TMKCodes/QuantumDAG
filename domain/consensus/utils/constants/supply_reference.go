@@ -2,7 +2,7 @@ package constants
 
 // ReferenceSupplySompi is the total circulating supply, in sompi, of the published balance snapshot
 // taken at 2026-08-01 00:00 UTC - the sum of every balance in
-// https://shitlist.hoosat.fi/balances-20260801-00.csv (20,523 addresses).
+// https://shitlist.quantumdag.fi/balances-20260801-00.csv (20,523 addresses).
 //
 // It exists so a node can report how far its own supply has moved from a fixed, published point.
 // That number is not a verdict on its own: coinbase emission adds supply continuously, so every

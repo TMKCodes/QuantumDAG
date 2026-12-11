@@ -1,10 +1,10 @@
 // Package exodus implements the tooling used to generate, inspect, and diff candidate
 // "exodus pruning point" bundles: community-vetted, manually authored UTXO set checkpoints
 // intended to serve as a trusted floor for nodes whose own pruning-point UTXO set
-// calculation cannot be trusted (see HoosatNetwork/HTND#21).
+// calculation cannot be trusted (see QuantumDAG/GDAG#21).
 //
 // This package intentionally does not implement any consensus behavior change, signing, or
-// import/rebaseline logic (see HoosatNetwork/HTND#20 for that). It only produces and reads a
+// import/rebaseline logic (see QuantumDAG/GDAG#20 for that). It only produces and reads a
 // self-contained, on-disk "bundle" directory that other tooling can later consume.
 //
 // # Bundle format
@@ -63,10 +63,10 @@ import (
 	"path/filepath"
 	"time"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/multiset"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/utils/utxo"
 	"github.com/pkg/errors"
 )
 
@@ -99,7 +99,7 @@ type Manifest struct {
 	ToolVersion string `json:"toolVersion"`
 	NodeVersion string `json:"nodeVersion"`
 
-	// Network is the dagconfig network name (e.g. "hoosat-mainnet") the bundle was generated
+	// Network is the dagconfig network name (e.g. "quantumdag-mainnet") the bundle was generated
 	// against.
 	Network string `json:"network"`
 

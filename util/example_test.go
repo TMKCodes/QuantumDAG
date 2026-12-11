@@ -5,9 +5,9 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/HoosatNetwork/HTND/v2/util/difficulty"
+	"github.com/QuantumDAG/GDAG/v2/util/difficulty"
 
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 func ExampleAmount() {
@@ -20,9 +20,9 @@ func ExampleAmount() {
 	a = util.Amount(1e5)
 	fmt.Println("100,000 Sompi:", a)
 	// Output:
-	// Zero Sompi: 0 HTN
-	// 100,000,000 Sompi: 1 HTN
-	// 100,000 Sompi: 0.001 HTN
+	// Zero Sompi: 0 GDAG
+	// 100,000,000 Sompi: 1 GDAG
+	// 100,000 Sompi: 0.001 GDAG
 }
 
 func ExampleNewAmount() {
@@ -54,24 +54,24 @@ func ExampleNewAmount() {
 	}
 	fmt.Println(amountNaN) // Output 4
 
-	// Output: 1 HTN
-	// 0.01234567 HTN
-	// 0 HTN
-	// invalid hoosat amount
+	// Output: 1 GDAG
+	// 0.01234567 GDAG
+	// 0 GDAG
+	// invalid quantumdag amount
 }
 
 func ExampleAmount_unitConversions() {
 	amount := util.Amount(44433322211100)
 
 	fmt.Println("Sompi to kHSAT:", amount.Format(util.AmountKiloHSAT))
-	fmt.Println("Sompi to HTN:", amount)
+	fmt.Println("Sompi to GDAG:", amount)
 	fmt.Println("Sompi to MilliHSAT:", amount.Format(util.AmountMilliHSAT))
 	fmt.Println("Sompi to MicroHSAT:", amount.Format(util.AmountMicroHSAT))
 	fmt.Println("Sompi to Sompi:", amount.Format(util.AmountSompi))
 
 	// Output:
 	// Sompi to kHSAT: 444.333222111 kHSAT
-	// Sompi to HTN: 444333.222111 HTN
+	// Sompi to GDAG: 444333.222111 GDAG
 	// Sompi to MilliHSAT: 444333222.111 mHSAT
 	// Sompi to MicroHSAT: 444333222111 μHSAT
 	// Sompi to Sompi: 44433322211100 Sompi

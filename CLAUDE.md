@@ -1,11 +1,11 @@
 # CLAUDE.md
 
-HTND is the Hoosat Network full node, written in Go (module `github.com/HoosatNetwork/HTND/v2`). It is a fork of kaspad, which descends from btcd. It is a GHOSTDAG BlockDAG with Hoohash proof-of-work. Many identifiers, comments and patterns still follow kaspad upstream, so kaspad knowledge usually applies.
+GDAG is the QuantumDAG full node, written in Go (module `github.com/QuantumDAG/GDAG/v2`). It is a fork of kaspad, which descends from btcd. It is a GHOSTDAG BlockDAG with Hoohash proof-of-work. Many identifiers, comments and patterns still follow kaspad upstream, so kaspad knowledge usually applies.
 
 ## Build, lint, test
 
 ```sh
-go build -o htnd .                          # the node (main.go -> app.StartAppWithConfig)
+go build -o gdag .                          # the node (main.go -> app.StartAppWithConfig)
 go build -o /tmp/x ./cmd/<tool>             # a single tool
 go install . ./cmd/...                      # everything
 ./build_and_test.sh                         # the CI gate: gofmt, staticcheck subset, build, go test -p 4 ./...
@@ -27,29 +27,29 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 
 | Path | What lives there |
 |---|---|
-| `main.go` | Loads config, raises rlimit, sets up panic auto-report and optional pprof (`HTND_PROFILER` → 127.0.0.1:6060, or the `--profile` address when given), then calls `app.StartAppWithConfig`. |
+| `main.go` | Loads config, raises rlimit, sets up panic auto-report and optional pprof (`GDAG_PROFILER` → 127.0.0.1:6060, or the `--profile` address when given), then calls `app.StartAppWithConfig`. |
 | `app/` | `app.go` opens the DB (pebble by default, `--dbtype=leveldb` optional). `component_manager.go` wires domain, netadapter, addressmanager, connmanager, protocol, rpc, utxoindex and autoupdate. |
 | `app/appmessage/` | Transport-agnostic message types for P2P (`p2p_*`) and RPC (`rpc_*`), plus domain converters. |
 | `app/protocol/` | P2P flows. The current protocol version is `flows/v11`; `register.go` maps message commands to flow funcs. Also contains handshake, IBD and block/tx relay. |
 | `app/rpc/` | `rpc.go` has the `handlers` map from command to `rpchandlers.HandleX`. Handlers take `(*rpccontext.Context, *router.Router, appmessage.Message)`. |
 | `domain/domain.go` | Wraps consensus, the staging consensus used for pruning-point IBD (swapped in atomically by `CommitStagingConsensus`), and the mining manager. |
 | `domain/consensus/` | The consensus engine. See the next section. |
-| `domain/dagconfig/` | Network `Params` (mainnet `hoosat-mainnet` P2P 42421 / RPC 42420; testnets use 42423 / 42422) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
-| `domain/miningmanager/` | Mempool, including Hoosat additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
+| `domain/dagconfig/` | Network `Params` (mainnet `quantumdag-mainnet` P2P 42421 / RPC 42420; testnets use 42423 / 42422) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
+| `domain/miningmanager/` | Mempool, including QuantumDAG additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
 | `domain/utxoindex/` | Optional (`--utxoindex`) address→UTXO index. It's secondary state; RPC filters its results against virtual's UTXO set. |
 | `domain/exodus/` | Exodus pruning-point bundles (create/verify/diff/import). See `docs/exodus-pruning-point.md`. |
 | `domain/prefixmanager/` | DB key prefixes that separate the active consensus from the staging one. |
-| `infrastructure/config/` | All CLI flags (`go-flags` struct tags) and defaults. `sample-htnd.conf`. |
+| `infrastructure/config/` | All CLI flags (`go-flags` struct tags) and defaults. `sample-gdag.conf`. |
 | `infrastructure/db/database/{pebble,ldb}` | Key-value backends behind the `database.Database` interface. |
 | `infrastructure/network/` | netadapter (gRPC server and router), connmanager, addressmanager, dnsseed, rpcclient. `netadapter/server/grpcserver/protowire` holds the `.proto` files and appmessage↔protowire converters. |
 | `infrastructure/logger/` | Subsystem loggers. Each package has a `log.go` with `log = logger.RegisterSubSystem("XXXX")` and `spawn = panics.GoroutineWrapperFunc(log)`. Start goroutines with `spawn`, not a bare `go`. |
 | `infrastructure/autoupdate/` | GitHub release auto-updater and panic issue reporting. |
-| `util/` | Addresses (bech32 `hoosat:` / `hoosattest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
-| `cmd/` | `htnctl` (RPC CLI), `htnwallet` (wallet plus gRPC daemon), `htnminer` (CPU miner), `genkeypair`, `htnexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
+| `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
+| `cmd/` | `gdagctl` (RPC CLI), `gdagwallet` (wallet plus gRPC daemon), `gdagminer` (CPU miner), `genkeypair`, `gdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
 | `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in HTN-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
-| `docs/` | `script-engine.md` (txscript VM), `utxo-survey.md` (`HTND_UTXO_SURVEY*` IBD failure JSONL), `exodus-pruning-point.md`, `running-a-node-in-ubuntu.md`. |
+| `docs/` | `script-engine.md` (txscript VM), `utxo-survey.md` (`GDAG_UTXO_SURVEY*` IBD failure JSONL), `exodus-pruning-point.md`, `running-a-node-in-ubuntu.md`. |
 
-Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs with copied datadirs), `utxoforensics`, and `cmd/htnctl/htnctl` binaries.
+Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs with copied datadirs), `utxoforensics`, and `cmd/gdagctl/gdagctl` binaries.
 
 ## Consensus architecture (`domain/consensus`)
 
@@ -79,7 +79,7 @@ testutils.ForAllNets(t, true /*skipPow*/, func(t *testing.T, cfg *consensus.Conf
 })
 ```
 
-- `HTND_TEST_MODE=true` bypasses the nearly-synced check in some RPC handlers.
+- `GDAG_TEST_MODE=true` bypasses the nearly-synced check in some RPC handlers.
 - Regenerate the ghostdag fixture data with `UPDATE_GHOSTDAG_FIXTURES=1 go test ./domain/consensus/processes/ghostdagmanager -run TestUpdateGHOSTDAGFixtures -count=1`.
 - `TXSCRIPT_TRACE` traces script execution.
 
@@ -91,14 +91,14 @@ Touch every layer, following an existing command such as `GetBlockCount`:
 2. `protowire/rpc_<name>.go` converters, plus the case in `protowire/wire.go`.
 3. `app/appmessage/rpc_<name>.go` and the command constant in `message.go`.
 4. `app/rpc/rpchandlers/<name>.go` and the entry in the `app/rpc/rpc.go` handlers map.
-5. `infrastructure/network/rpcclient/rpc_<name>.go`, and `cmd/htnctl/commands.go` if it should be exposed in the CLI.
+5. `infrastructure/network/rpcclient/rpc_<name>.go`, and `cmd/gdagctl/commands.go` if it should be exposed in the CLI.
 
 ## Tunables via environment
 
 - **Runtime:** `GOGC`, and `GOMEMLIMIT` (main.go defaults it to 8 GB).
-- **Profiling:** `HTND_PROFILER` turns on block and mutex profiling and serves pprof on 127.0.0.1:6060. `--profile=<port|host:port>` serves pprof on that address instead (a bare port listens on every interface), which a second node on the same machine needs.
-- **Pebble tuning:** `HTND_PEBBLE_CACHE_MB`, `HTND_MEMTABLE_SIZE_MB`, `HTND_BASE_FILE_SIZE_MB`, etc.
-- **IBD UTXO survey:** `HTND_UTXO_SURVEY*` (see `docs/utxo-survey.md`).
+- **Profiling:** `GDAG_PROFILER` turns on block and mutex profiling and serves pprof on 127.0.0.1:6060. `--profile=<port|host:port>` serves pprof on that address instead (a bare port listens on every interface), which a second node on the same machine needs.
+- **Pebble tuning:** `GDAG_PEBBLE_CACHE_MB`, `GDAG_MEMTABLE_SIZE_MB`, `GDAG_BASE_FILE_SIZE_MB`, etc.
+- **IBD UTXO survey:** `GDAG_UTXO_SURVEY*` (see `docs/utxo-survey.md`).
 - **MuHash journal:** the hidden `--muhash-journal=<path>` flag records every element added to or removed from each block's UTXO multiset (see `domain/consensus/utils/muhashjournal`); analyze with `cmd/muhashjournal`.
 
 ## Commit style
@@ -111,10 +111,10 @@ Touch every layer, following an existing command such as `GetBlockCount`:
 - **Actions:** `fix`, `feat`, `perf`, `test`, `refactor`, `docs`, `chore`.
 - **Types (scopes):** the area touched — `consensus`, `p2p`, `rpc`, `rpcclient`, `db`, `mempool`,
   `mining`, `pruning`, `ibd`, `utxoindex`, `addressmanager`, `connmanager`, `autoupdate`, `config`,
-  `app`, `main`, `util`, `htnwallet`, `htnctl`, `utxoforensics`, `ldbtool`, `exodus`.
+  `app`, `main`, `util`, `gdagwallet`, `gdagctl`, `utxoforensics`, `ldbtool`, `exodus`.
 - **Body:** explains the defect mechanism, why this fix and not an alternative, what was deliberately left alone, and any remaining tension. Wrap at about 80 columns.
 
 ## Safety notes
 
-- `utxoforensics`, `ldbtool` and `htnexodus import` open datadirs directly. Pebble replays its WAL on open, so run them on a **copy** of the datadir, never on a live node's directory. Opening a pebble datadir with the leveldb engine destroys it.
+- `utxoforensics`, `ldbtool` and `gdagexodus import` open datadirs directly. Pebble replays its WAL on open, so run them on a **copy** of the datadir, never on a live node's directory. Opening a pebble datadir with the leveldb engine destroys it.
 - Consensus changes can split the network. Prefer measuring and logging first, and include the reasoning in the commit.

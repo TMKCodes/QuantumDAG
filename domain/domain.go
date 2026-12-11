@@ -5,15 +5,15 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensusreference"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensusreference"
 
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus"
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/miningmanager/mempool"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager"
-	"github.com/HoosatNetwork/HTND/v2/domain/prefixmanager/prefix"
-	infrastructuredatabase "github.com/HoosatNetwork/HTND/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager"
+	"github.com/QuantumDAG/GDAG/v2/domain/prefixmanager/prefix"
+	infrastructuredatabase "github.com/QuantumDAG/GDAG/v2/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
 

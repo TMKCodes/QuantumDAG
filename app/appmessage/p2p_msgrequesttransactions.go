@@ -1,14 +1,14 @@
 package appmessage
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/GDAG/v2/domain/consensus/model/externalapi"
 )
 
 // MaxInvPerRequestTransactionsMsg is the maximum number of hashes that can
 // be in a single CmdInvTransaction message.
 const MaxInvPerRequestTransactionsMsg = MaxInvPerMsg
 
-// MsgRequestTransactions implements the Message interface and represents a hoosat
+// MsgRequestTransactions implements the Message interface and represents a quantumdag
 // RequestTransactions message. It is used to request transactions as part of the
 // transactions relay protocol.
 type MsgRequestTransactions struct {
@@ -22,7 +22,7 @@ func (msg *MsgRequestTransactions) Command() MessageCommand {
 	return CmdRequestTransactions
 }
 
-// NewMsgRequestTransactions returns a new hoosat RequestTransactions message that conforms to
+// NewMsgRequestTransactions returns a new quantumdag RequestTransactions message that conforms to
 // the Message interface. See MsgRequestTransactions for details.
 func NewMsgRequestTransactions(ids []*externalapi.DomainTransactionID) *MsgRequestTransactions {
 	return &MsgRequestTransactions{

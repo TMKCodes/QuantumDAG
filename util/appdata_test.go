@@ -12,7 +12,7 @@ import (
 	"testing"
 	"unicode"
 
-	"github.com/HoosatNetwork/HTND/v2/util"
+	"github.com/QuantumDAG/GDAG/v2/util"
 )
 
 // TestAppDataDir tests the API for AppDir to ensure it gives expected

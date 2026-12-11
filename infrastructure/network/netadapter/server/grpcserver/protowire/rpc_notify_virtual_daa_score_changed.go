@@ -1,30 +1,30 @@
 package protowire
 
 import (
-	"github.com/HoosatNetwork/HTND/v2/app/appmessage"
+	"github.com/QuantumDAG/GDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
 )
 
-func (x *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_NotifyVirtualDaaScoreChangedRequest is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_NotifyVirtualDaaScoreChangedRequest is nil")
 	}
 	return &appmessage.NotifyVirtualDaaScoreChangedRequestMessage{}, nil
 }
 
-func (x *HoosatdMessage_NotifyVirtualDaaScoreChangedRequest) fromAppMessage(_ *appmessage.NotifyVirtualDaaScoreChangedRequestMessage) error {
+func (x *GDAGMessage_NotifyVirtualDaaScoreChangedRequest) fromAppMessage(_ *appmessage.NotifyVirtualDaaScoreChangedRequestMessage) error {
 	x.NotifyVirtualDaaScoreChangedRequest = &NotifyVirtualDaaScoreChangedRequestMessage{}
 	return nil
 }
 
-func (x *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_NotifyVirtualDaaScoreChangedResponse is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_NotifyVirtualDaaScoreChangedResponse is nil")
 	}
 	return x.NotifyVirtualDaaScoreChangedResponse.toAppMessage()
 }
 
-func (x *HoosatdMessage_NotifyVirtualDaaScoreChangedResponse) fromAppMessage(message *appmessage.NotifyVirtualDaaScoreChangedResponseMessage) error {
+func (x *GDAGMessage_NotifyVirtualDaaScoreChangedResponse) fromAppMessage(message *appmessage.NotifyVirtualDaaScoreChangedResponseMessage) error {
 	var err *RPCError
 	if message.Error != nil {
 		err = &RPCError{Message: message.Error.Message}
@@ -49,14 +49,14 @@ func (x *NotifyVirtualDaaScoreChangedResponseMessage) toAppMessage() (appmessage
 	}, nil
 }
 
-func (x *HoosatdMessage_VirtualDaaScoreChangedNotification) toAppMessage() (appmessage.Message, error) {
+func (x *GDAGMessage_VirtualDaaScoreChangedNotification) toAppMessage() (appmessage.Message, error) {
 	if x == nil {
-		return nil, errors.Wrapf(errorNil, "HoosatdMessage_VirtualDaaScoreChangedNotification is nil")
+		return nil, errors.Wrapf(errorNil, "GDAGMessage_VirtualDaaScoreChangedNotification is nil")
 	}
 	return x.VirtualDaaScoreChangedNotification.toAppMessage()
 }
 
-func (x *HoosatdMessage_VirtualDaaScoreChangedNotification) fromAppMessage(message *appmessage.VirtualDaaScoreChangedNotificationMessage) error {
+func (x *GDAGMessage_VirtualDaaScoreChangedNotification) fromAppMessage(message *appmessage.VirtualDaaScoreChangedNotificationMessage) error {
 	x.VirtualDaaScoreChangedNotification = &VirtualDaaScoreChangedNotificationMessage{
 		VirtualDaaScore: message.VirtualDaaScore,
 	}
