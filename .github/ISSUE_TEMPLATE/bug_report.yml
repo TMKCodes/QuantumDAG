@@ -35,7 +35,6 @@ body:
         - qdagwallet
         - qdagminer
         - qdagctl
-        - qdagexodus
         - Other tool
     validations:
       required: true

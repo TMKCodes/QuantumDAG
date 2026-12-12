@@ -1,12 +1,9 @@
 package consensus
 
 import (
-	"fmt"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
-	"math"
 	"math/big"
 	"os"
-	"path/filepath"
 	"runtime"
 	"sync"
 	"time"
@@ -19,11 +16,8 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/exodus"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
-	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/pkg/errors"
 )
 
@@ -93,60 +87,6 @@ type consensus struct {
 	// historyDeletionOwner runs the history deletion jobs the pruning point updates record, with
 	// Config.DeferPruningPointUTXOSetUpdate on a backend with read snapshots.
 	historyDeletionOwner historyDeletionOwner
-}
-
-func (s *consensus) exportPruningPointExodusBundle(pruningPoint *externalapi.DomainHash, exportRoot, network string) {
-	onEnd := logger.LogAndMeasureExecutionTime(log, "[AUTO-EXODUS] exportPruningPointExodusBundle")
-	defer onEnd()
-
-	header, err := s.GetBlockHeader(pruningPoint)
-	if err != nil {
-		log.Errorf("[AUTO-EXODUS] FAILED: could not fetch header for pruning point %s: %s", pruningPoint, err)
-		return
-	}
-	daaScore := header.DAAScore()
-	bundleDir := filepath.Join(exportRoot, "pruning-point-"+fmt.Sprintf("%d-%s", daaScore, pruningPoint))
-	log.Infof("[AUTO-EXODUS] exporting pruning point %s (DAA score %d) from acceptance data to %s",
-		pruningPoint, daaScore, bundleDir)
-
-	writer, err := exodus.NewWriter(bundleDir, exodus.BundleTarget{
-		BlockHash: pruningPoint,
-		DAAScore:  daaScore,
-	}, exodus.DefaultChunkEntryCount)
-	if err != nil {
-		log.Errorf("[AUTO-EXODUS] FAILED: could not create bundle at %s: %s", bundleDir, err)
-		return
-	}
-
-	err = s.IterateUTXOSetAtBlockFromAcceptanceData(pruningPoint,
-		func(outpoint *externalapi.DomainOutpoint, entry externalapi.UTXOEntry) error {
-			return writer.AddEntry(outpoint, entry)
-		})
-	if err != nil {
-		log.Errorf("[AUTO-EXODUS] FAILED: acceptance-data UTXO walk for pruning point %s failed: %s (partial bundle: %s)",
-			pruningPoint, err, bundleDir)
-		return
-	}
-
-	commitment, err := writer.Finalize(exodus.BundleMeta{
-		ToolVersion: version.Version(),
-		NodeVersion: version.Version(),
-		Network:     network,
-	})
-	if err != nil {
-		log.Errorf("[AUTO-EXODUS] FAILED: could not finalize bundle for pruning point %s at %s: %s",
-			pruningPoint, bundleDir, err)
-		return
-	}
-
-	headerCommitment := header.UTXOCommitment()
-	if commitment.Equal(headerCommitment) {
-		log.Infof("[AUTO-EXODUS] PASS: pruning point %s (DAA score %d) exported %d UTXOs; computed commitment %s matches header commitment %s; bundle=%s",
-			pruningPoint, daaScore, writer.EntryCount(), commitment, headerCommitment, bundleDir)
-		return
-	}
-	log.Errorf("[AUTO-EXODUS] FAIL: pruning point %s (DAA score %d) exported %d UTXOs; computed commitment %s does not match header commitment %s; bundle=%s",
-		pruningPoint, daaScore, writer.EntryCount(), commitment, headerCommitment, bundleDir)
 }
 
 // In order to prevent a situation that the consensus lock is held for too much time, we
@@ -426,11 +366,11 @@ func (s *consensus) ValidateAndInsertBlock(block *externalapi.DomainBlock, updat
 
 // UpdatePruningPointIfRequired runs the pruning point UTXO set update a block insertion left pending. Callers that
 // add blocks call it after their attempt to announce them, so the block that moved the pruning point usually reaches
-// peers before the update holds the consensus lock. Other block-adding flows, IterateUTXOSetAtBlockFromAcceptanceData,
-// trusted-data insertion, ResolveVirtual and the next pruning point move run a pending update too, so it can also
-// start earlier. With deferPruningPointUTXOSetUpdate the update writes the set and returns: only the full-set hash
-// walk runs without the lock (pruningPointUTXOSetScanner). Diff derivation and application, commitment comparison,
-// and finalization (including past block deletion) still hold the lock.
+// peers before the update holds the consensus lock. Other block-adding flows, trusted-data insertion, ResolveVirtual
+// and the next pruning point move run a pending update too, so it can also start earlier. With
+// deferPruningPointUTXOSetUpdate the update writes the set and returns: only the full-set hash walk runs without the
+// lock (pruningPointUTXOSetScanner). Diff derivation and application, commitment comparison, and finalization
+// (including past block deletion) still hold the lock.
 func (s *consensus) UpdatePruningPointIfRequired() error {
 	// Checked without the lock first: this runs after every added block and is almost always a no-op.
 	pending, err := s.pruningStore.HadStartedUpdatingPruningPointUTXOSet(s.databaseContext)
@@ -1072,37 +1012,6 @@ func (s *consensus) GetVirtualUTXOs(expectedVirtualParents []*externalapi.Domain
 		return nil, err
 	}
 	return virtualUTXOs, nil
-}
-
-// IterateUTXOSetAtBlock streams the full UTXO set as of the given (past, UTXO-valid) block,
-// invoking callback once for every outpoint/entry pair, while holding the consensus lock for
-// the duration of the iteration. See externalapi.Consensus for details.
-func (s *consensus) IterateUTXOSetAtBlock(blockHash *externalapi.DomainHash,
-	callback func(outpoint *externalapi.DomainOutpoint, entry externalapi.UTXOEntry) error,
-) error {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	stagingArea := model.NewStagingArea()
-
-	utxoSetIterator, err := s.consensusStateManager.RestorePastUTXOSetIterator(stagingArea, blockHash)
-	if err != nil {
-		return err
-	}
-	defer utxoSetIterator.Close()
-
-	for ok := utxoSetIterator.First(); ok; ok = utxoSetIterator.Next() {
-		outpoint, entry, err := utxoSetIterator.Get()
-		if err != nil {
-			return err
-		}
-		err = callback(outpoint, entry)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
 }
 
 func (s *consensus) PruningPoint() (*externalapi.DomainHash, error) {
@@ -2483,179 +2392,4 @@ func (s *consensus) CheckMergeSetBluesAndIfBlockExistsInThem(searchedBlock *exte
 
 	log.Infof("CheckMergeSetBluesAndIfBlockExistsInThem complete. Total blocks: %d", totalCount)
 	return nil
-}
-
-// IterateUTXOSetAtBlockFromAcceptanceData streams the UTXO set as of blockHash the way the block
-// headers' UTXO commitments define it: the pruning point's UTXO set with every accepted
-// transaction between the pruning point and blockHash applied on top, taken from the acceptance
-// data the node recorded when it resolved each of those blocks.
-//
-// This is deliberately a second, independent derivation from IterateUTXOSetAtBlock, which reads
-// virtual's materialised UTXO table and walks the stored UTXO-diff chain back to blockHash. The
-// two are meant to be the same set, and are not: the materialised table is maintained by applying
-// UTXO diffs and never recomputed, so any diff that was mis-applied stays mis-applied forever,
-// while the acceptance data is what the per-block multiset chain - the thing block headers
-// actually commit to - is computed from. On a mainnet database idle since August the two differ
-// by seven outpoints out of 10,150,996, including a spendable 629,814 QDAG output the materialised
-// table had lost.
-//
-// For anything whose purpose is to become a trusted floor - an exodus pruning point candidate
-// above all - this is the derivation to use, because it is the one that reproduces header
-// commitments.
-//
-// Memory is bounded by activity between the pruning point and blockHash (the outputs created and
-// the outpoints spent in that window), not by the size of the UTXO set: entries surviving from the
-// pruning point are streamed straight off disk.
-//
-// The whole iteration runs under the consensus lock, so callback must not call back into this
-// Consensus instance.
-func (s *consensus) IterateUTXOSetAtBlockFromAcceptanceData(blockHash *externalapi.DomainHash,
-	callback func(outpoint *externalapi.DomainOutpoint, entry externalapi.UTXOEntry) error,
-) error {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	// The pruning point UTXO set is read below: finish an update a block insertion left pending, so a moved pruning
-	// point is never paired with its predecessor's set.
-	err := s.pruningManager.UpdatePruningPointIfRequired()
-	if err != nil {
-		return err
-	}
-	// With deferPruningPointUTXOSetUpdate the update finishes only after the set passed its commitment check, in the
-	// background. Until then the set is not read, as it is not served.
-	if s.deferPruningPointUTXOSetUpdate {
-		pending, err := s.pruningStore.HadStartedUpdatingPruningPointUTXOSet(s.databaseContext)
-		if err != nil {
-			return err
-		}
-		if pending {
-			return errors.New("the pruning point UTXO set is still being checked against its commitment; " +
-				"try again in a few minutes")
-		}
-	}
-
-	stagingArea := model.NewStagingArea()
-
-	pruningPoint, err := s.pruningStore.PruningPoint(s.databaseContext, stagingArea)
-	if err != nil {
-		return err
-	}
-
-	// Collect the selected chain from blockHash down to the pruning point, so it can be applied
-	// forwards. blockHash must be on the selected chain at or above the pruning point - anything
-	// below it no longer has the acceptance data this derivation needs.
-	var chain []*externalapi.DomainHash
-	for current := blockHash; !current.Equal(pruningPoint); {
-		chain = append(chain, current)
-		blockGHOSTDAGData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, current, false)
-		if err != nil {
-			return errors.Wrapf(err, "failed to walk the selected chain from %s down to the pruning point "+
-				"%s: no GHOSTDAG data for %s", blockHash, pruningPoint, current)
-		}
-		current = blockGHOSTDAGData.SelectedParent()
-		if current == nil || current.Equal(model.VirtualGenesisBlockHash) {
-			return errors.Errorf("block %s is not a selected chain block at or above the pruning point %s, "+
-				"so its UTXO set cannot be derived from acceptance data", blockHash, pruningPoint)
-		}
-	}
-
-	// Apply the window forwards, tracking only what it changes.
-	created := make(map[externalapi.DomainOutpoint]externalapi.UTXOEntry)
-	spentFromPruningPointSet := make(map[externalapi.DomainOutpoint]struct{})
-	for i := len(chain) - 1; i >= 0; i-- {
-		mergingBlockHash := chain[i]
-		// Every UTXO an accepted transaction creates is stamped with the DAA score of the block that
-		// merged it - see utxo.AcceptedUTXOBlockDAAScore. Stamping anything else here would produce a
-		// set that serializes differently from the one the headers commit to, even where every
-		// outpoint agrees.
-		mergingBlockDAAScore, err := s.blockOwnDAAScore(stagingArea, mergingBlockHash)
-		if err != nil {
-			return err
-		}
-		acceptanceData, err := s.acceptanceDataStore.Get(s.databaseContext, stagingArea, mergingBlockHash)
-		if err != nil {
-			return errors.Wrapf(err, "no acceptance data for chain block %s, so the UTXO set of %s cannot "+
-				"be derived from acceptance data", mergingBlockHash, blockHash)
-		}
-		for _, blockAcceptanceData := range acceptanceData {
-			for j, transactionAcceptanceData := range blockAcceptanceData.TransactionAcceptanceData {
-				if !transactionAcceptanceData.IsAccepted {
-					continue
-				}
-				transaction := transactionAcceptanceData.Transaction
-				for _, input := range transaction.Inputs {
-					if _, createdInWindow := created[input.PreviousOutpoint]; createdInWindow {
-						delete(created, input.PreviousOutpoint)
-						continue
-					}
-					spentFromPruningPointSet[input.PreviousOutpoint] = struct{}{}
-				}
-				transactionID := *consensushashing.TransactionID(transaction)
-				for outputIndex, output := range transaction.Outputs {
-					if outputIndex > math.MaxUint32 {
-						return errors.Errorf("output index %d cannot be represented as uint32", outputIndex)
-					}
-					outpoint := externalapi.DomainOutpoint{TransactionID: transactionID, Index: uint32(outputIndex)}
-					delete(spentFromPruningPointSet, outpoint)
-					// One definition of coinbase-ness, shared with the multiset and the diff - see
-					// utxo.IsAcceptedCoinbase. This derivation is what an exodus bundle is built from, so
-					// a coin stamped differently here than in the set the chain committed to would be
-					// baked into the floor every node is asked to adopt.
-					created[outpoint] = utxo.NewUTXOEntry(output.Value, output.ScriptPublicKey,
-						utxo.IsAcceptedCoinbase(transaction, j), mergingBlockDAAScore)
-				}
-			}
-		}
-	}
-
-	pruningPointUTXOIterator, err := s.pruningStore.PruningPointUTXOIterator(s.databaseContext)
-	if err != nil {
-		return err
-	}
-	defer pruningPointUTXOIterator.Close()
-
-	for ok := pruningPointUTXOIterator.First(); ok; ok = pruningPointUTXOIterator.Next() {
-		outpoint, entry, err := pruningPointUTXOIterator.Get()
-		if err != nil {
-			return err
-		}
-		if _, spent := spentFromPruningPointSet[*outpoint]; spent {
-			continue
-		}
-		// An outpoint the window re-created shadows the pruning point set's copy of it.
-		if windowEntry, ok := created[*outpoint]; ok {
-			err = callback(outpoint, windowEntry)
-			if err != nil {
-				return err
-			}
-			delete(created, *outpoint)
-			continue
-		}
-		err = callback(outpoint, entry)
-		if err != nil {
-			return err
-		}
-	}
-
-	for outpoint, entry := range created {
-		outpointCopy := outpoint
-		err = callback(&outpointCopy, entry)
-		if err != nil {
-			return err
-		}
-	}
-
-	return nil
-}
-
-// blockOwnDAAScore returns blockHash's own DAA score, preferring its header - the same lookup
-// consensusstatemanager uses when stamping the UTXO entries a block's resolution creates.
-func (s *consensus) blockOwnDAAScore(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash,
-) (uint64, error) {
-	header, err := s.blockHeaderStore.BlockHeader(s.databaseContext, stagingArea, blockHash)
-	if err != nil {
-		return s.daaBlocksStore.DAAScore(s.databaseContext, stagingArea, blockHash)
-	}
-	return header.DAAScore(), nil
 }

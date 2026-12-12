@@ -635,18 +635,11 @@ node's existing state.
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
 
-**Exodus bundles.** For networks where nodes disagree about the UTXO set at a pruning
-point (for example after a stall left some outputs unrecoverable on some nodes),
-`qdagexodus` can create, verify and compare UTXO-set bundles, and an operator can
-explicitly import an agreed bundle into their own node. This is tooling, not
-consensus: nothing is imported automatically and no checkpoint ships in the binary.
-
 **Protocol.** Nodes talk over gRPC streams. The current P2P protocol version is 11, and
 a node accepts only that version.
 
 *Source:* [`app/protocol/`](../app/protocol/), [`domain/consensus/processes/pruningproofmanager/`](../domain/consensus/processes/pruningproofmanager/),
-[`domain/consensus/processes/pruningmanager/`](../domain/consensus/processes/pruningmanager/),
-[`domain/exodus/`](../domain/exodus/).
+[`domain/consensus/processes/pruningmanager/`](../domain/consensus/processes/pruningmanager/).
 
 ## 11. Node policy outside consensus
 
@@ -816,3 +809,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-11 | 2.19.3 | The pruning point list is anchored at genesis instead of a pinned checkpoint: IBD and the startup integrity check require it to start at genesis and rise in blue score up to the pruning point. `PruningPointCheckpoint` is removed from the network parameters (section 10). |
 | 2026-12-11 | 2.19.3 | The consensus is described as DAGKnight, the successor to GHOSTDAG, rather than a GHOSTDAG–DAGKnight hybrid; section 5 is renamed "Consensus: DAGKnight". Wording only, no rule changes (sections 5.2-5.4, 12.1). |
 | 2026-12-11 | 2.19.3 | Blue work and blue score no longer decide consensus except for forks too deep for DAGKnight's rank window. Each block is colored with its own DAGKnight rank (an inherited blue whose anticone already exceeds that rank makes a candidate red instead of failing GHOSTDAG). The DAA score is the block count of a block's past; the DAA window is the 5,280 blocks with the highest DAA score; finality, merge depth and pruning measure depth in DAA score; the pruning point list must rise in DAA score. Virtual resolution with more than 24 tips uses a DAGKnight tournament instead of a blue-work preselection. The header blue-work check is enabled again. Consensus change from genesis (sections 5.2-5.6, 6.3, 10, 12.3, 13). |
+| 2026-12-12 | 2.19.3 | Exodus UTXO-set bundles are removed: the `qdagexodus` tool, `domain/exodus`, the hidden automatic export on pruning point moves and the consensus calls that read the UTXO set of a past block. Not consensus (section 10). |

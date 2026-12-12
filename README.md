@@ -306,7 +306,7 @@ flowchart LR
                 pow["HoohashV2 PoW"]
                 script["txscript<br/><sub>OP_CHECKSIGMLDSA44</sub>"]
                 utxo["UTXO set<br/><sub>MuHash commitment</sub>"]
-                pruning["Pruning<br/><sub>proofs · Exodus bundles</sub>"]
+                pruning["Pruning<br/><sub>proofs</sub>"]
             end
         end
         utxoindex["UTXO index"]
@@ -330,9 +330,8 @@ flowchart LR
 | [`domain/consensus/`](domain/consensus/) | The consensus engine: DAGKnight chain selection, coloring and tip ordering, reachability, difficulty, pruning, UTXO validation, script VM |
 | [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
-| [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([`cmd/qdagexodus`](cmd/qdagexodus/) is the CLI) |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
-| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), `genkeypair`, `qdagexodus` and forensics tools |
+| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), `genkeypair` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
 
 ## 🤝 Contributing

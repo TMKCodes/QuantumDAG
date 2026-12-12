@@ -50,7 +50,7 @@ next.
 ## Hard rules
 
 Do not invent tokenomics, addresses, or network parameters. Do not delete datadir safety checks from
-Exodus or pruning tooling. Do not add dependencies without a strong reason. Do not rewrite packages
+pruning tooling. Do not add dependencies without a strong reason. Do not rewrite packages
 to be cleaner. Do not touch wallet seeds or key paths except to fix a proven bug. Prefer correctness
 over speed. If unsure whether behavior is a bug or a protocol rule, mark `needs_human` and pick
 another issue.
@@ -63,8 +63,7 @@ another issue.
 - Check for a running node first (`pgrep -a qdag`) and check `MemAvailable`. No heavy test runs while
   a node is syncing.
 - Never start or restart the production node — I do that. You may read its logs.
-- `utxoforensics`, `pebble-tool`, `ldbtool` and `qdagexodus import` only ever on a **copy** of a
-  datadir.
+- `utxoforensics`, `pebble-tool` and `ldbtool` only ever on a **copy** of a datadir.
 - Keep the block-version policy split intact: QDAG-001 finality/pruning depths follow the chain's
   current version; QDAG-003/QDAG-010 rules and windows follow each block's own DAA-derived version;
   QDAG-009 proof colouring follows each header's own version. `constants.GetBlockVersion()` is a

@@ -56,7 +56,6 @@ type pruningManager struct {
 	dataRetentionDuration           time.Duration
 	pruningInterval                 time.Duration
 	shouldSanityCheckPruningUTXOSet bool
-	autoExodusExport                func(*externalapi.DomainHash)
 	k                               externalapi.KType
 	difficultyAdjustmentWindowSize  int
 
@@ -121,7 +120,6 @@ func New(
 	dataRetentionDuration time.Duration,
 	pruningInterval time.Duration,
 	shouldSanityCheckPruningUTXOSet bool,
-	autoExodusExport func(*externalapi.DomainHash),
 	requestUTXOSetScan func(),
 	k externalapi.KType,
 	difficultyAdjustmentWindowSize int,
@@ -156,7 +154,6 @@ func New(
 		dataRetentionDuration:           dataRetentionDuration,
 		pruningInterval:                 pruningInterval,
 		shouldSanityCheckPruningUTXOSet: shouldSanityCheckPruningUTXOSet,
-		autoExodusExport:                autoExodusExport,
 		requestUTXOSetScan:              requestUTXOSetScan,
 		k:                               k,
 		difficultyAdjustmentWindowSize:  difficultyAdjustmentWindowSize,
@@ -2536,27 +2533,10 @@ func (pm *pruningManager) finishPruningPointUTXOSetUpdate(stagingArea *model.Sta
 	pm.cachedPruningPoint = nil
 	pm.cachedPruningPointAnticone = nil
 
-	pm.triggerAutoExodusExport(pruningPoint)
 	if newPruningTime != nil && pm.historyJobsEnabled {
 		pm.scheduleHistoryDeletion()
 	}
 	return nil
-}
-
-func (pm *pruningManager) triggerAutoExodusExport(pruningPoint *externalapi.DomainHash) {
-	if pm.autoExodusExport == nil || pruningPoint.Equal(pm.genesisHash) {
-		return
-	}
-	if lastExported, err := pm.pruningStore.LastAutoExodusExportedPruningPoint(pm.databaseContext); err == nil && lastExported.Equal(pruningPoint) {
-		log.Infof("[AUTO-EXODUS] pruning point %s was already exported; skipping", pruningPoint)
-		return
-	}
-	if err := pm.pruningStore.SetLastAutoExodusExportedPruningPoint(pm.databaseContext, pruningPoint); err != nil {
-		log.Errorf("[AUTO-EXODUS] could not persist export marker for pruning point %s: %s; skipping export to prevent duplicates", pruningPoint, err)
-		return
-	}
-	log.Infof("[AUTO-EXODUS] scheduling acceptance-data Exodus export for pruning point %s", pruningPoint)
-	pm.autoExodusExport(pruningPoint)
 }
 
 func (pm *pruningManager) PruneAllBlocksBelow(stagingArea *model.StagingArea, pruningPointHash *externalapi.DomainHash) error {

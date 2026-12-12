@@ -2449,15 +2449,11 @@ func supplyHistogramByDAAScore(s *stores, sa *model.StagingArea, bucketSize uint
 // It is deliberately cheap - one stored hash against one header field per block, no UTXO set
 // iteration - so it can sweep an entire archival chain rather than sampling it.
 //
-// What it does NOT tell you, tested rather than assumed: whether a bundle can be built at an
-// agreeing block. On mainnet this scan found 18,122 agreeing blocks, and qdagexodus create at the
-// newest of them still produced a set that did not match that block's header. A block's stored
-// multiset and the set re-derived from acceptance data are two different computations, and they
-// can disagree - so an agreeing multiset is not a promise of a publishable candidate. The only way
-// to know is to run qdagexodus create and let its own header check answer.
+// What it does NOT tell you: that the UTXO set re-derived at an agreeing block matches its header.
+// A block's stored multiset and the set re-derived from acceptance data are two different
+// computations, and they can disagree.
 //
-// Read this as "where did this node's bookkeeping stop matching the chain", which is a real and
-// useful question, and not as "build the candidate here".
+// Read this as "where did this node's bookkeeping stop matching the chain".
 func scanCommitmentAgreement(s *stores, sa *model.StagingArea, depth int) {
 	fmt.Printf("\n=== per-block commitment agreement: this node's multiset vs each block's header\n")
 
@@ -2524,11 +2520,8 @@ func scanCommitmentAgreement(s *stores, sa *model.StagingArea, depth int) {
 	}
 
 	if agreeing == 0 {
-		fmt.Printf("\n  Not one block in this window reproduces its own header commitment. This node\n")
-		fmt.Printf("  cannot derive a bundle that qdagexodus will publish at ANY height here: the offset\n")
+		fmt.Printf("\n  Not one block in this window reproduces its own header commitment: the offset\n")
 		fmt.Printf("  predates the window, so it came in with the pruning point rather than arising in it.\n")
-		fmt.Printf("  A usable candidate has to come from a node whose history reaches back past the\n")
-		fmt.Printf("  point where agreement was lost.\n")
 		if firstDivergence != nil {
 			fmt.Printf("\n  oldest block examined that differs: %s\n", firstDivergence)
 			fmt.Printf("    chain index %d, DAA %d\n", firstDivergenceIndex, firstDivergenceDAA)
@@ -2548,11 +2541,8 @@ func scanCommitmentAgreement(s *stores, sa *model.StagingArea, depth int) {
 		fmt.Printf("    this node computed %s\n", firstStored)
 		fmt.Printf("    its header commits to %s\n", firstHeader)
 	}
-	fmt.Printf("\n  An agreeing multiset does NOT mean a bundle can be built at that block: the stored\n")
-	fmt.Printf("  multiset and the set re-derived from acceptance data are different computations and\n")
-	fmt.Printf("  can disagree. Only qdagexodus create's own header check settles that. To try:\n")
-	fmt.Printf("    qdagexodus create --db-path <copy>/datadir2 --network mainnet \\\n")
-	fmt.Printf("      --block %s --out ./candidate\n", newestAgreeing)
+	fmt.Printf("\n  An agreeing multiset does NOT mean the UTXO set re-derived from acceptance data at that\n")
+	fmt.Printf("  block matches its header: the two are different computations and can disagree.\n")
 }
 
 // coinHistory is what this node's own acceptance data records about one coin.

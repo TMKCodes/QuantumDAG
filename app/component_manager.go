@@ -223,8 +223,6 @@ func newConsensusConfig(cfg *config.Config) (*consensus.Config, error) {
 		RepairBlockStatuses:               cfg.RepairBlockStatuses,
 		RepairMissingMultisets:            cfg.RepairMissingMultisets,
 		DeferPruningPointUTXOSetUpdate:    true,
-		EnableAutoExodusExportOnPruning:   cfg.EnableAutoExodusExportOnPruning,
-		AutoExodusExportDir:               cfg.AutoExodusExportDir,
 		PastMedianTimeValidationTolerance: cfg.PastMedianTimeValidationTolerance,
 		MaxConsecutiveDisqualifiedBlocks:  maxConsecutiveDisqualifiedBlocks,
 		OnDisqualifiedBlockStreak:         recoverFromDisqualifiedBlockStreak,

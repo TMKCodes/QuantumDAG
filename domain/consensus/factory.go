@@ -102,10 +102,6 @@ type Config struct {
 	// it the update runs inside ValidateAndInsertBlock, as for tools and tests that use the consensus directly.
 	// Trusted-data insertion runs it itself either way.
 	DeferPruningPointUTXOSetUpdate bool
-	// EnableAutoExodusExportOnPruning exports an acceptance-data Exodus bundle after a pruning point moves.
-	// AutoExodusExportDir is the parent directory for those best-effort diagnostic bundles.
-	EnableAutoExodusExportOnPruning bool
-	AutoExodusExportDir             string
 	// OnPruningPointUTXOSetMismatch is called, with DeferPruningPointUTXOSetUpdate, when the pruning point UTXO set
 	// does not match the commitment in the pruning point's header, after the diagnostic is logged. It must stop the
 	// node. Without it the check panics instead.
@@ -397,12 +393,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	}
 
 	var c *consensus
-	var autoExodusExport func(*externalapi.DomainHash)
-	if config.EnableAutoExodusExportOnPruning {
-		autoExodusExport = func(pruningPoint *externalapi.DomainHash) {
-			go c.exportPruningPointExodusBundle(pruningPoint, config.AutoExodusExportDir, config.Name)
-		}
-	}
 	var requestPruningPointUTXOSetScan func()
 	if config.DeferPruningPointUTXOSetUpdate {
 		requestPruningPointUTXOSetScan = func() { c.requestPruningPointUTXOSetScan() }
@@ -437,7 +427,6 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		config.DataRetentionDuration,
 		config.PruningInterval,
 		config.EnableSanityCheckPruningUTXOSet,
-		autoExodusExport,
 		requestPruningPointUTXOSetScan,
 		config.K,
 		config.DifficultyAdjustmentWindowSize,

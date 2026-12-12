@@ -268,19 +268,14 @@ func (n *pruningMoveNode) insertUntilThePruningPointMoves(insert func(*externala
 // already committed for peers to fetch. Insertions that do not move the pruning point leave it pending, and so do
 // requests for the pruning point UTXO set, which are refused until it is done. The next move finishes it first, so the
 // following update starts from a set that matches its predecessor. UpdatePruningPointIfRequired, which callers run
-// after announcing, runs a pending update, and so does IterateUTXOSetAtBlockFromAcceptanceData, which refuses to read
-// the set until the update's check of it against the commitment, run in the background, has finished it.
+// after announcing, runs a pending update.
 func TestPruningPointMoveReturnsBeforeItsUTXOSetUpdate(t *testing.T) {
-	for _, finisher := range []string{"UpdatePruningPointIfRequired", "IterateUTXOSetAtBlockFromAcceptanceData"} {
-		t.Run(finisher, func(t *testing.T) {
-			testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
-				testPruningPointMoveReturnsBeforeItsUTXOSetUpdate(t, consensusConfig, finisher)
-			})
-		})
-	}
+	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
+		testPruningPointMoveReturnsBeforeItsUTXOSetUpdate(t, consensusConfig)
+	})
 }
 
-func testPruningPointMoveReturnsBeforeItsUTXOSetUpdate(t *testing.T, consensusConfig *consensus.Config, finisher string) {
+func testPruningPointMoveReturnsBeforeItsUTXOSetUpdate(t *testing.T, consensusConfig *consensus.Config) {
 	n, teardown := newPruningMoveNode(t, consensusConfig, "TestPruningPointMoveReturnsBeforeItsUTXOSetUpdate", true)
 	defer teardown()
 	insert := func(block *externalapi.DomainBlock) error { return n.node.ValidateAndInsertBlock(block, true, true) }
@@ -324,30 +319,13 @@ func testPruningPointMoveReturnsBeforeItsUTXOSetUpdate(t *testing.T, consensusCo
 		t.Fatalf("GetPruningPointUTXOs started the pending update")
 	}
 
-	iterate := func() error {
-		return n.node.IterateUTXOSetAtBlockFromAcceptanceData(pruningPoint,
-			func(*externalapi.DomainOutpoint, externalapi.UTXOEntry) error { return nil })
-	}
-	switch finisher {
-	case "UpdatePruningPointIfRequired":
-		err := n.node.UpdatePruningPointIfRequired()
-		if err != nil {
-			t.Fatalf("%s: %+v", finisher, err)
-		}
-	case "IterateUTXOSetAtBlockFromAcceptanceData":
-		// It holds the lock from the update it runs to its refusal, so the background check cannot finish between.
-		if err := iterate(); err == nil {
-			t.Fatalf("%s read the pruning point UTXO set before its check against the commitment finished", finisher)
-		}
+	err := n.node.UpdatePruningPointIfRequired()
+	if err != nil {
+		t.Fatalf("UpdatePruningPointIfRequired: %+v", err)
 	}
 	n.waitUntilUpdated()
-	if finisher == "IterateUTXOSetAtBlockFromAcceptanceData" {
-		if err := iterate(); err != nil {
-			t.Fatalf("%s after the update finished: %+v", finisher, err)
-		}
-	}
-	// The caller's own call after announcing then finds nothing to do.
-	err := n.node.UpdatePruningPointIfRequired()
+	// A second call after the update finished then finds nothing to do.
+	err = n.node.UpdatePruningPointIfRequired()
 	if err != nil {
 		t.Fatalf("UpdatePruningPointIfRequired: %+v", err)
 	}

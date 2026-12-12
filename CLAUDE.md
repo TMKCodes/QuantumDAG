@@ -39,7 +39,6 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `domain/dagconfig/` | Network `Params` (mainnet `quantumdag-mainnet` P2P 44411 / RPC 44410; testnets use 44413 / 44412) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
 | `domain/miningmanager/` | Mempool, including QuantumDAG additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
 | `domain/utxoindex/` | Optional (`--utxoindex`) address→UTXO index. It's secondary state; RPC filters its results against virtual's UTXO set. |
-| `domain/exodus/` | Exodus pruning-point bundles (create/verify/diff/import); the CLI is `cmd/qdagexodus`. |
 | `domain/prefixmanager/` | DB key prefixes that separate the active consensus from the staging one. |
 | `infrastructure/config/` | All CLI flags (`go-flags` struct tags) and defaults. `sample-qdag.conf`. |
 | `infrastructure/db/database/{pebble,ldb}` | Key-value backends behind the `database.Database` interface. |
@@ -47,7 +46,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `infrastructure/logger/` | Subsystem loggers. Each package has a `log.go` with `log = logger.RegisterSubSystem("XXXX")` and `spawn = panics.GoroutineWrapperFunc(log)`. Start goroutines with `spawn`, not a bare `go`. |
 | `infrastructure/autoupdate/` | GitHub release auto-updater and panic issue reporting. |
 | `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
-| `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `qdagstratum` (stratum bridge for GPU/ASIC miners; solo, pays each miner's own address; protocol logic in `cmd/qdagstratum/bridge`), `genkeypair`, `qdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
+| `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `qdagstratum` (stratum bridge for GPU/ASIC miners; solo, pays each miner's own address; protocol logic in `cmd/qdagstratum/bridge`), `genkeypair`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
 | `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in QDAG-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
 | `docs/` | `whitepaper.md` (the design as implemented; keep it current, see below), `script-engine.md` (txscript VM), `design/` (design notes). |
 
@@ -113,7 +112,7 @@ Touch every layer, following an existing command such as `GetBlockCount`:
 - **Actions:** `fix`, `feat`, `perf`, `test`, `refactor`, `docs`, `chore`.
 - **Types (scopes):** the area touched — `consensus`, `p2p`, `rpc`, `rpcclient`, `db`, `mempool`,
   `mining`, `pruning`, `ibd`, `utxoindex`, `addressmanager`, `connmanager`, `autoupdate`, `config`,
-  `app`, `main`, `util`, `qdagwallet`, `qdagctl`, `utxoforensics`, `ldbtool`, `exodus`.
+  `app`, `main`, `util`, `qdagwallet`, `qdagctl`, `utxoforensics`, `ldbtool`.
 - **Body:** explains the defect mechanism, why this fix and not an alternative, what was deliberately left alone, and any remaining tension. Wrap at about 80 columns.
 
 ## Whitepaper
@@ -125,5 +124,5 @@ without a table update fails.
 
 ## Safety notes
 
-- `utxoforensics`, `ldbtool` and `qdagexodus import` open datadirs directly. Pebble replays its WAL on open, so run them on a **copy** of the datadir, never on a live node's directory. Opening a pebble datadir with the leveldb engine destroys it.
+- `utxoforensics` and `ldbtool` open datadirs directly. Pebble replays its WAL on open, so run them on a **copy** of the datadir, never on a live node's directory. Opening a pebble datadir with the leveldb engine destroys it.
 - Consensus changes can split the network. Prefer measuring and logging first, and include the reasoning in the commit.
