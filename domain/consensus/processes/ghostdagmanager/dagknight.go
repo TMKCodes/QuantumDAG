@@ -100,10 +100,10 @@ func (gm *ghostdagManager) orderDAG(stagingArea *model.StagingArea, G []*externa
 	}
 
 	// Lines 4-5: order the past of every tip.
-	tips := gm.getTipsInG(stagingArea, G)
+	tips := gm.tipsInWindow(stagingArea, G, memo)
 	orders := make(map[externalapi.DomainHash][]*externalapi.DomainHash, len(tips))
 	for _, B := range tips {
-		pastB, err := gm.getPast(stagingArea, B, G)
+		pastB, err := gm.pastInWindow(stagingArea, B, G, memo)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -121,11 +121,11 @@ func (gm *ghostdagManager) orderDAG(stagingArea *model.StagingArea, G []*externa
 	}
 
 	// Line 15.
-	anticoneP, err := gm.getAnticoneInG(stagingArea, p, G)
+	anticoneP, err := gm.anticoneInWindow(stagingArea, p, G, memo)
 	if err != nil {
 		return nil, nil, err
 	}
-	anticoneP, err = gm.topoSortByHash(stagingArea, anticoneP)
+	anticoneP, err = gm.topoSortByHashInWindow(stagingArea, anticoneP, memo)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -157,7 +157,7 @@ func (gm *ghostdagManager) selectTip(stagingArea *model.StagingArea, P, G []*ext
 		if err != nil {
 			return nil, 0, err
 		}
-		futureG, err := gm.getFutureInG(stagingArea, g, G)
+		futureG, err := gm.futureInGInWindow(stagingArea, g, G, memo)
 		if err != nil {
 			return nil, 0, err
 		}
@@ -222,6 +222,15 @@ func (gm *ghostdagManager) selectTip(stagingArea *model.StagingArea, P, G []*ext
 func (gm *ghostdagManager) dagKnightChainParent(stagingArea *model.StagingArea,
 	candidates []*externalapi.DomainHash,
 ) (*externalapi.DomainHash, int, error) {
+	return gm.dagKnightChainParentWithWindowIndex(stagingArea, candidates, true)
+}
+
+// dagKnightChainParentWithWindowIndex is dagKnightChainParent, answering the rank window's topology
+// questions from a windowTopology when useWindowIndex is set and from the stores otherwise. The two
+// return the same result; tests compare them.
+func (gm *ghostdagManager) dagKnightChainParentWithWindowIndex(stagingArea *model.StagingArea,
+	candidates []*externalapi.DomainHash, useWindowIndex bool,
+) (*externalapi.DomainHash, int, error) {
 	tips, err := gm.maximalBlocks(stagingArea, candidates)
 	if err != nil {
 		return nil, 0, err
@@ -256,6 +265,16 @@ func (gm *ghostdagManager) dagKnightChainParent(stagingArea *model.StagingArea,
 	memo := newDAGKnightMemoForG(window)
 	memo.selectedParents = lcaMemo.selectedParents
 	memo.lcas = lcaMemo.lcas
+	if useWindowIndex && memo.indexByHash != nil {
+		g, err := gm.latestCommonChainAncestor(stagingArea, tips, memo)
+		if err != nil {
+			return nil, 0, err
+		}
+		memo.topology, err = gm.newWindowTopology(stagingArea, memo, g)
+		if err != nil {
+			return nil, 0, err
+		}
+	}
 	return gm.selectTip(stagingArea, tips, window, memo)
 }
 
@@ -460,12 +479,17 @@ type kColouringKey struct {
 // chain ancestor of two blocks. Sub-DAG masks use exact bit positions in the top-level G (up to
 // maxMemoizedSubDAGBlocks), so keys are collision-free and results are identical to recomputing them.
 type dagKnightMemo struct {
+	// topology, set only by dagKnightChainParent for a complete rank window, answers the window's
+	// topology questions without the stores; see windowTopology. blocks lists the indexed blocks by
+	// index.
+	topology        *windowTopology
+	blocks          []*externalapi.DomainHash
 	selectedParents map[externalapi.DomainHash]*externalapi.DomainHash
 	lcas            map[[2]externalapi.DomainHash]*externalapi.DomainHash
 	indexByHash     map[externalapi.DomainHash]int
 	kColouringMemo  map[kColouringKey]KColouringResult
 	orderDAGMemo    map[subDAGMask]orderDAGResult
-	pastMemo        map[pastKey][]*externalapi.DomainHash
+	pastMemo        map[pastKey]pastMemoEntry
 }
 
 type pastKey struct {
@@ -486,19 +510,22 @@ func newDAGKnightMemoForG(G []*externalapi.DomainHash) *dagKnightMemo {
 		return memo
 	}
 	indexByHash := make(map[externalapi.DomainHash]int, len(G))
+	blocks := make([]*externalapi.DomainHash, 0, len(G))
 	for _, h := range G {
 		if h == nil {
 			continue
 		}
 		if _, exists := indexByHash[*h]; !exists {
 			indexByHash[*h] = len(indexByHash)
+			blocks = append(blocks, h)
 		}
 	}
 	if len(indexByHash) <= maxMemoizedSubDAGBlocks {
 		memo.indexByHash = indexByHash
+		memo.blocks = blocks
 		memo.kColouringMemo = make(map[kColouringKey]KColouringResult)
 		memo.orderDAGMemo = make(map[subDAGMask]orderDAGResult)
-		memo.pastMemo = make(map[pastKey][]*externalapi.DomainHash)
+		memo.pastMemo = make(map[pastKey]pastMemoEntry)
 	}
 	return memo
 }
@@ -632,7 +659,7 @@ func (gm *ghostdagManager) agreesOver(stagingArea *model.StagingArea, a, b, g *e
 	if g.Equal(model.VirtualGenesisBlockHash) {
 		return true, nil
 	}
-	return gm.dagTopologyManager.IsAncestorOf(stagingArea, g, lca)
+	return gm.isAncestorOfInWindow(stagingArea, g, lca, memo)
 }
 
 // partitionByLCAFuture implements Algorithm 2 line 9: it partitions P into the maximal disjoint sets
@@ -711,7 +738,7 @@ func (gm *ghostdagManager) representatives(stagingArea *model.StagingArea, X, G 
 ) ([]*externalapi.DomainHash, error) {
 	inX := hashSet(X)
 	var otherTips []*externalapi.DomainHash
-	for _, tip := range gm.getTipsInG(stagingArea, G) {
+	for _, tip := range gm.tipsInWindow(stagingArea, G, memo) {
 		if _, ok := inX[*tip]; !ok {
 			otherTips = append(otherTips, tip)
 		}
@@ -723,7 +750,7 @@ func (gm *ghostdagManager) representatives(stagingArea *model.StagingArea, X, G 
 			inPastOfX = true
 		} else {
 			for _, member := range X {
-				isAncestor, err := gm.dagTopologyManager.IsAncestorOf(stagingArea, x, member)
+				isAncestor, err := gm.isAncestorOfInWindow(stagingArea, x, member, memo)
 				if err != nil {
 					return nil, err
 				}
@@ -738,7 +765,7 @@ func (gm *ghostdagManager) representatives(stagingArea *model.StagingArea, X, G 
 		}
 		inPastOfOthers := false
 		for _, other := range otherTips {
-			isAncestor, err := gm.dagTopologyManager.IsAncestorOf(stagingArea, x, other)
+			isAncestor, err := gm.isAncestorOfInWindow(stagingArea, x, other, memo)
 			if err != nil {
 				return nil, err
 			}
@@ -790,19 +817,20 @@ func (gm *ghostdagManager) calculateRank(stagingArea *model.StagingArea, P, G []
 	}
 	votingDAGs := make(map[externalapi.DomainHash]*umcVotingDAG, len(reps))
 	for _, r := range reps {
-		futureR, err := gm.getFuture(stagingArea, r, G)
+		futureR, err := gm.futureInWindow(stagingArea, r, G, memo)
 		if err != nil {
 			return 0, err
 		}
-		votingDAGs[*r], err = gm.newUMCVotingDAG(stagingArea, difference(G, futureR))
+		votingDAGs[*r], err = gm.umcVotingDAGInWindow(stagingArea, difference(G, futureR), memo)
 		if err != nil {
 			return 0, err
 		}
 	}
+	gMask := memo.setMask(G)
 	for k := 0; k < len(G); k++ {
 		for _, r := range reps {
 			// Line 4.
-			Ck, err := gm.kColouring(stagingArea, r, G, g, k, false, memo)
+			Ck, err := gm.kColouringIn(stagingArea, r, G, gMask, g, k, false, memo)
 			if err != nil {
 				return 0, err
 			}
@@ -817,7 +845,7 @@ func (gm *ghostdagManager) calculateRank(stagingArea *model.StagingArea, P, G []
 	saturated := len(G)
 	leastE := len(G)
 	for _, r := range reps {
-		Ck, err := gm.kColouring(stagingArea, r, G, g, saturated, false, memo)
+		Ck, err := gm.kColouringIn(stagingArea, r, G, gMask, g, saturated, false, memo)
 		if err != nil {
 			return 0, err
 		}
@@ -871,7 +899,7 @@ func (gm *ghostdagManager) tieBreaking(stagingArea *model.StagingArea, G []*exte
 				return nil, err
 			}
 			for _, B := range F.Blues {
-				n, err := gm.anticoneIntersectionSize(stagingArea, B, res.Chain)
+				n, err := gm.anticoneIntersectionSizeInWindow(stagingArea, B, res.Chain, memo)
 				if err != nil {
 					return nil, err
 				}
@@ -945,8 +973,9 @@ func (gm *ghostdagManager) kColouringOfVirtual(stagingArea *model.StagingArea, G
 		}
 		return gm.agreesOver(stagingArea, B, conditioning[0], g, memo)
 	}
-	return gm.kColouringStep(stagingArea, gm.getTipsInG(stagingArea, G), G, G, g, k, freeSearch, agrees,
-		rankVirtual, memo)
+	gMask := memo.setMask(G)
+	return gm.kColouringStepIn(stagingArea, gm.tipsInWindowIn(stagingArea, G, gMask, memo), G, gMask, G, gMask, g, k,
+		freeSearch, agrees, rankVirtual, memo)
 }
 
 // kColouring implements Algorithm 5 for a block C of G, G's genesis being g: the k-colouring and
@@ -954,14 +983,23 @@ func (gm *ghostdagManager) kColouringOfVirtual(stagingArea *model.StagingArea, G
 func (gm *ghostdagManager) kColouring(stagingArea *model.StagingArea, C *externalapi.DomainHash,
 	G []*externalapi.DomainHash, g *externalapi.DomainHash, k int, freeSearch bool, memo *dagKnightMemo,
 ) (KColouringResult, error) {
+	return gm.kColouringIn(stagingArea, C, G, memo.setMask(G), g, k, freeSearch, memo)
+}
+
+// kColouringIn is kColouring for a G whose mask over memo's index is already known (gMask), so the
+// recursion does not rebuild the same masks from the same lists at every level.
+func (gm *ghostdagManager) kColouringIn(stagingArea *model.StagingArea, C *externalapi.DomainHash,
+	G []*externalapi.DomainHash, gMask blockSetMask, g *externalapi.DomainHash, k int, freeSearch bool,
+	memo *dagKnightMemo,
+) (KColouringResult, error) {
 	empty := KColouringResult{Blues: []*externalapi.DomainHash{}, Chain: []*externalapi.DomainHash{}}
 	if C == nil || C.Equal(model.VirtualGenesisBlockHash) {
 		return empty, nil
 	}
 	var cacheKey kColouringKey
 	canCache := false
-	if mask, ok := memo.maskFor(G); ok {
-		cacheKey = kColouringKey{mask: mask, c: *C, g: *g, k: k, freeSearch: freeSearch}
+	if gMask.ok {
+		cacheKey = kColouringKey{mask: gMask.mask, c: *C, g: *g, k: k, freeSearch: freeSearch}
 		canCache = true
 		if cached, hit := memo.kColouringMemo[cacheKey]; hit {
 			return cached, nil
@@ -969,22 +1007,15 @@ func (gm *ghostdagManager) kColouring(stagingArea *model.StagingArea, C *externa
 	}
 
 	// Lines 2-3.
-	pastC, err := gm.getPastMemoized(stagingArea, C, G, memo)
+	pastC, pastCMask, err := gm.getPastMemoizedIn(stagingArea, C, G, gMask, memo)
 	if err != nil {
 		return KColouringResult{}, err
 	}
 	res := empty
 	if len(pastC) > 0 {
-		inG := hashSet(G)
-		parents, err := gm.dagTopologyManager.Parents(stagingArea, C)
+		parentsInG, err := gm.parentsInGIn(stagingArea, C, G, gMask, memo)
 		if err != nil {
 			return KColouringResult{}, err
-		}
-		parentsInG := make([]*externalapi.DomainHash, 0, len(parents))
-		for _, B := range parents {
-			if _, ok := inG[*B]; ok {
-				parentsInG = append(parentsInG, B)
-			}
 		}
 		rankC, err := gm.rank(stagingArea, C)
 		if err != nil {
@@ -993,7 +1024,8 @@ func (gm *ghostdagManager) kColouring(stagingArea *model.StagingArea, C *externa
 		agrees := func(B *externalapi.DomainHash) (bool, error) {
 			return gm.agreesOver(stagingArea, B, C, g, memo)
 		}
-		res, err = gm.kColouringStep(stagingArea, parentsInG, pastC, G, g, k, freeSearch, agrees, rankC, memo)
+		res, err = gm.kColouringStepIn(stagingArea, parentsInG, pastC, pastCMask, G, gMask, g, k, freeSearch,
+			agrees, rankC, memo)
 		if err != nil {
 			return KColouringResult{}, err
 		}
@@ -1010,6 +1042,15 @@ func (gm *ghostdagManager) kColouringStep(stagingArea *model.StagingArea, parent
 	G []*externalapi.DomainHash, g *externalapi.DomainHash, k int, freeSearch bool,
 	agrees func(B *externalapi.DomainHash) (bool, error), rankC int, memo *dagKnightMemo,
 ) (KColouringResult, error) {
+	return gm.kColouringStepIn(stagingArea, parents, pastC, memo.setMask(pastC), G, memo.setMask(G), g, k,
+		freeSearch, agrees, rankC, memo)
+}
+
+// kColouringStepIn is kColouringStep with the masks of pastC and G already known.
+func (gm *ghostdagManager) kColouringStepIn(stagingArea *model.StagingArea, parents, pastC []*externalapi.DomainHash,
+	pastCMask blockSetMask, G []*externalapi.DomainHash, gMask blockSetMask, g *externalapi.DomainHash, k int,
+	freeSearch bool, agrees func(B *externalapi.DomainHash) (bool, error), rankC int, memo *dagKnightMemo,
+) (KColouringResult, error) {
 	// Lines 4-11.
 	type parentResult struct {
 		blues []*externalapi.DomainHash
@@ -1025,11 +1066,11 @@ func (gm *ghostdagManager) kColouringStep(stagingArea *model.StagingArea, parent
 		if !agree && !freeSearch && k <= rankC {
 			continue
 		}
-		pastB, err := gm.getPastMemoized(stagingArea, B, G, memo)
+		pastB, pastBMask, err := gm.getPastMemoizedIn(stagingArea, B, G, gMask, memo)
 		if err != nil {
 			return KColouringResult{}, err
 		}
-		res, err := gm.kColouring(stagingArea, B, pastB, g, k, freeSearch || !agree, memo)
+		res, err := gm.kColouringIn(stagingArea, B, pastB, pastBMask, g, k, freeSearch || !agree, memo)
 		if err != nil {
 			return KColouringResult{}, err
 		}
@@ -1056,23 +1097,24 @@ func (gm *ghostdagManager) kColouringStep(stagingArea *model.StagingArea, parent
 		results[*Bmax].chain...), Bmax)
 
 	// Line 14: anticone(Bmax) within the past being coloured, in hash-based topological order.
-	anticone, err := gm.getAnticoneInG(stagingArea, Bmax, pastC)
+	anticone, anticoneMask, err := gm.anticoneInWindowIn(stagingArea, Bmax, pastC, pastCMask, memo)
 	if err != nil {
 		return KColouringResult{}, err
 	}
-	anticone, err = gm.topoSortByHash(stagingArea, anticone)
+	anticone, err = gm.topoSortByHashInWindowIn(stagingArea, anticone, anticoneMask, memo)
 	if err != nil {
 		return KColouringResult{}, err
 	}
 
 	// Lines 15-16. Every block of bluesG outside past(Bmax) came from anticone(Bmax), so
 	// |bluesG ∩ anticone(Bmax)| is the number added so far.
+	chainMask := memo.setMask(chainG)
 	added := 0
 	for _, B := range anticone {
 		if added >= k {
 			break
 		}
-		n, err := gm.anticoneIntersectionSize(stagingArea, B, chainG)
+		n, err := gm.anticoneIntersectionSizeInWindowIn(stagingArea, B, chainG, chainMask, memo)
 		if err != nil {
 			return KColouringResult{}, err
 		}
@@ -1264,20 +1306,36 @@ func (gm *ghostdagManager) rank(stagingArea *model.StagingArea, C *externalapi.D
 func (gm *ghostdagManager) getPastMemoized(stagingArea *model.StagingArea, block *externalapi.DomainHash,
 	G []*externalapi.DomainHash, memo *dagKnightMemo,
 ) ([]*externalapi.DomainHash, error) {
-	mask, ok := memo.maskFor(G)
-	if !ok {
-		return gm.getPast(stagingArea, block, G)
+	past, _, err := gm.getPastMemoizedIn(stagingArea, block, G, memo.setMask(G), memo)
+	return past, err
+}
+
+type pastMemoEntry struct {
+	past []*externalapi.DomainHash
+	mask blockSetMask
+}
+
+// getPastMemoizedIn is getPastMemoized for a G whose mask is known. It also returns the past's mask.
+func (gm *ghostdagManager) getPastMemoizedIn(stagingArea *model.StagingArea, block *externalapi.DomainHash,
+	G []*externalapi.DomainHash, gMask blockSetMask, memo *dagKnightMemo,
+) ([]*externalapi.DomainHash, blockSetMask, error) {
+	if !gMask.ok {
+		past, err := gm.getPast(stagingArea, block, G)
+		if err != nil {
+			return nil, blockSetMask{}, err
+		}
+		return past, memo.setMask(past), nil
 	}
-	key := pastKey{mask: mask, block: *block}
-	if past, hit := memo.pastMemo[key]; hit {
-		return past, nil
+	key := pastKey{mask: gMask.mask, block: *block}
+	if entry, hit := memo.pastMemo[key]; hit {
+		return entry.past, entry.mask, nil
 	}
-	past, err := gm.getPast(stagingArea, block, G)
+	past, pastMask, err := gm.pastInWindowIn(stagingArea, block, G, gMask, memo)
 	if err != nil {
-		return nil, err
+		return nil, blockSetMask{}, err
 	}
-	memo.pastMemo[key] = past
-	return past, nil
+	memo.pastMemo[key] = pastMemoEntry{past: past, mask: pastMask}
+	return past, pastMask, nil
 }
 
 func (gm *ghostdagManager) getPast(stagingArea *model.StagingArea, block *externalapi.DomainHash, G []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
