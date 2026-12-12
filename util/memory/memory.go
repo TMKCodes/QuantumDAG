@@ -3,68 +3,62 @@ package memory
 import (
 	"fmt"
 	"os"
-	"reflect"
 	"sync"
 	"sync/atomic"
 	"unsafe"
 )
 
+// Block is n elements of T in mmap'ed memory the garbage collector neither manages nor scans.
+//
+// That last part is the catch for element types that hold Go pointers (pointers, interfaces,
+// slices, strings, maps). A pointer stored in the block is invisible to the collector, so if the
+// block holds the only reference to a Go heap object, the collector frees that object while the
+// block still points at it. Copying the stale pointer back out later crashes the process with
+// "found bad pointer in Go heap", or silently reads another object's memory.
+//
+// Whoever stores a Go heap pointer in a block must therefore also hand it to Retain, which keeps
+// the object alive until the block is freed. Pointers to memory that is not Go heap (another
+// block, for instance) need nothing.
 type Block[T any] struct {
 	mem []byte         // keep the original mmap'ed slice
 	ptr unsafe.Pointer // derived pointer — only valid while mem exists
 	len int            // number of T elements
 	id  uint64
 
-	// managed backs the block with an ordinary Go slice instead of mmap'ed memory, for element
-	// types that contain pointers. mem is nil in that case and ptr is unused.
-	//
-	// This is not an optimisation choice, it is a correctness one. The mmap'ed region is invisible
-	// to the garbage collector: it is neither a GC root nor scanned for references. Storing a Go
-	// pointer there means the object it points at has no reference the collector can see, so the
-	// collector is free to reclaim it while the block still "holds" it. Reading the block later
-	// then yields a pointer into reclaimed memory.
-	//
-	// That is not theoretical. A node crashed with a nil pointer dereference deep inside
-	// DbUtxoDiff.MarshalVT, at a line guarded by an explicit nil check one frame up - the classic
-	// signature of an object that was valid when it was stored and was collected before it was
-	// read. The buffer held []*DbUtxoCollectionItem: pointers, in unscanned memory.
-	//
-	// Pointer-free element types (plain numeric structs) stay on mmap, where none of this applies.
-	managed []T
+	// retained holds, where the collector can see them, the Go heap objects this block's elements
+	// point at. See Retain.
+	retained *retainChunk
 }
 
-// pointerful caches, per element type, whether values of that type contain anything the garbage
-// collector must be able to see. Strings, slices, maps, channels, funcs and interfaces all carry
-// pointers, so they count too - not just declared pointer types.
-var pointerful sync.Map // reflect.Type -> bool
+// retainChunkLen makes a retainChunk exactly 8 KiB: small fixed-size allocations instead of one
+// slice that doubles, so retaining never copies and never asks the heap for a huge object.
+const retainChunkLen = 511
 
-func containsPointers[T any]() bool {
-	typ := reflect.TypeOf((*T)(nil)).Elem()
-	if cached, ok := pointerful.Load(typ); ok {
-		return cached.(bool)
-	}
-	result := typeContainsPointers(typ)
-	pointerful.Store(typ, result)
-	return result
+type retainChunk struct {
+	next *retainChunk
+	n    int
+	refs [retainChunkLen]any
 }
 
-func typeContainsPointers(typ reflect.Type) bool {
-	switch typ.Kind() {
-	case reflect.Pointer, reflect.UnsafePointer, reflect.Chan, reflect.Map, reflect.Func,
-		reflect.Slice, reflect.String, reflect.Interface:
-		return true
-	case reflect.Array:
-		return typeContainsPointers(typ.Elem())
-	case reflect.Struct:
-		for i := 0; i < typ.NumField(); i++ {
-			if typeContainsPointers(typ.Field(i).Type) {
-				return true
-			}
-		}
-		return false
-	default:
-		return false
+// Retain keeps the Go heap object v refers to alive until b is freed. Call it for every Go heap
+// pointer written into b's elements, before the last ordinary reference to the object goes away -
+// in practice, right before the write. v is the pointer itself, or the interface value holding it.
+//
+// It costs 16 bytes of Go heap per call and nothing for blocks that never call it, which is why
+// retention is explicit instead of moving every pointer-holding block onto the Go heap.
+//
+// A nil or freed block retains nothing: there is no off-heap memory for v to be hidden in.
+func (b *Block[T]) Retain(v any) {
+	if b == nil || b.mem == nil || v == nil {
+		return
 	}
+	chunk := b.retained
+	if chunk == nil || chunk.n == retainChunkLen {
+		chunk = &retainChunk{next: b.retained}
+		b.retained = chunk
+	}
+	chunk.refs[chunk.n] = v
+	chunk.n++
 }
 
 type allocationInfo struct {
@@ -85,14 +79,6 @@ var (
 func Malloc[T any](n int) *Block[T] {
 	if n <= 0 {
 		return nil
-	}
-
-	if containsPointers[T]() {
-		// Go-managed, so the collector can see the pointers this block will hold. See Block.managed.
-		id := atomic.AddUint64(&allocationSeq, 1)
-		block := &Block[T]{managed: make([]T, n), len: n, id: id}
-		log.Debugf("Malloc (Go-managed, element type contains pointers) id=%d type=%T len=%d", id, *new(T), n)
-		return block
 	}
 
 	elemSize := int(unsafe.Sizeof(*new(T)))
@@ -124,9 +110,6 @@ func (b *Block[T]) Slice() []T {
 	if b == nil {
 		return nil
 	}
-	if b.managed != nil {
-		return b.managed
-	}
 	if b.mem == nil {
 		return nil
 	}
@@ -147,7 +130,7 @@ func Realloc[T any](b *Block[T], n int) *Block[T] {
 		Free(b)
 		return nil
 	}
-	if b == nil || (b.mem == nil && b.managed == nil) {
+	if b == nil || b.mem == nil {
 		return Malloc[T](n)
 	}
 	if n == b.len {
@@ -157,6 +140,8 @@ func Realloc[T any](b *Block[T], n int) *Block[T] {
 	newBlock := Malloc[T](n)
 	copyLen := min(b.len, n)
 	copy(newBlock.Slice()[:copyLen], b.Slice()[:copyLen])
+	// The copied elements still point at whatever b retained for them.
+	newBlock.retained = b.retained
 	log.Debugf("Realloc old_id=%d new_id=%d type=%T old_len=%d new_len=%d old_ptr=%p new_ptr=%p", b.id, newBlock.id, *new(T), b.len, n, b.ptr, newBlock.ptr)
 	Free(b)
 
@@ -165,13 +150,6 @@ func Realloc[T any](b *Block[T], n int) *Block[T] {
 
 func Free[T any](b *Block[T]) {
 	if b == nil {
-		return
-	}
-	if b.managed != nil {
-		// Nothing to unmap: dropping the reference is what frees it, and the collector does the
-		// rest. Zeroing still matters, so a use-after-free reads as empty rather than as live data.
-		log.Debugf("Free (Go-managed) id=%d type=%T len=%d", b.id, *new(T), b.len)
-		*b = Block[T]{}
 		return
 	}
 	if b.mem == nil {
@@ -188,7 +166,7 @@ func Free[T any](b *Block[T]) {
 	}
 	unregisterAllocation(id)
 	log.Debugf("Free id=%d type=%s len=%d bytes=%d ptr=%p", id, typeName, length, byteSize, ptr)
-	*b = Block[T]{} // zero out to prevent use-after-free
+	*b = Block[T]{} // zero out to prevent use-after-free; this also lets go of everything retained
 }
 
 func LogLeaks() int {
