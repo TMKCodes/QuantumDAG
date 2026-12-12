@@ -47,7 +47,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `infrastructure/logger/` | Subsystem loggers. Each package has a `log.go` with `log = logger.RegisterSubSystem("XXXX")` and `spawn = panics.GoroutineWrapperFunc(log)`. Start goroutines with `spawn`, not a bare `go`. |
 | `infrastructure/autoupdate/` | GitHub release auto-updater and panic issue reporting. |
 | `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
-| `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `genkeypair`, `qdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
+| `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `qdagstratum` (stratum bridge for GPU/ASIC miners; solo, pays each miner's own address; protocol logic in `cmd/qdagstratum/bridge`), `genkeypair`, `qdagexodus`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
 | `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in QDAG-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
 | `docs/` | `whitepaper.md` (the design as implemented; keep it current, see below), `script-engine.md` (txscript VM), `design/` (design notes). |
 

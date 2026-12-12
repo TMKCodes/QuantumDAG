@@ -26,6 +26,7 @@ qdag
 cmd/gencerts/gencerts
 cmd/qdagctl/qdagctl
 cmd/qdagminer/qdagminer
+cmd/qdagstratum/qdagstratum
 cmd/qdagexodus/qdagexodus
 /qdagexodus
 *.exe

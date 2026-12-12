@@ -261,6 +261,14 @@ There is no faucet. Mine testnet coins to your address with the CPU miner:
 qdagminer --testnet --miningaddr=<your-quantumdagtest-address>
 ```
 
+To mine with GPU, ASIC or other stratum miners, run the stratum bridge next to the node. Then
+point the miners at `stratum+tcp://<host>:5555`, with `<address>.<rig>` as the user. See
+[`cmd/qdagstratum`](cmd/qdagstratum/README.md).
+
+```bash
+qdagstratum --testnet --listen=:5555
+```
+
 Check your balance with `qdagwallet balance --testnet`.
 
 ### 4️⃣ Experiment and report
@@ -324,7 +332,7 @@ flowchart LR
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
 | [`domain/exodus/`](domain/exodus/) | Exodus pruning-point bundles ([`cmd/qdagexodus`](cmd/qdagexodus/) is the CLI) |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
-| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `genkeypair`, `qdagexodus` and forensics tools |
+| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), `genkeypair`, `qdagexodus` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
 
 ## 🤝 Contributing

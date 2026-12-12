@@ -19,7 +19,7 @@ COPY . .
 RUN --mount=type=cache,target=/go/pkg/mod \
   --mount=type=cache,target=/root/.cache/go-build \
   go build -trimpath -ldflags="-s -w" -tags "deadlock pebblegozstd" \
-  -o /out/ . ./cmd/qdagwallet ./cmd/qdagminer ./cmd/qdagctl ./cmd/genkeypair
+  -o /out/ . ./cmd/qdagwallet ./cmd/qdagminer ./cmd/qdagstratum ./cmd/qdagctl ./cmd/genkeypair
 
 # --- Stage 2: Runtime image ---
 FROM ubuntu:24.04
