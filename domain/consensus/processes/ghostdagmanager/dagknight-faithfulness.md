@@ -108,8 +108,10 @@ truncated at |G| tied such a tip with genuine winners and left the choice to the
    that DAGKnight over it still picks the UTXO-valid selected parent, which is what GHOSTDAG recolors
    virtual with.
 5. **Coloring.** The paper does not store a per-block coloring. QDAG colors each block with its own rank
-   as k (see above). The coloring feeds blue score and blue work, the coinbase split and the deep-conflict
-   fallback; DAA, merge depth, finality and pruning no longer depend on it.
+   as k (see above). The coloring feeds blue score and blue work (header fields, the coinbase payload's
+   blue score and the deep-conflict fallback) and the merge-depth rule, under which a red block from outside
+   the merge-depth root's future must be kosherized by a blue one. The DAA, the depths of finality, merge
+   depth and pruning, and the rewards (blue and red blocks are paid alike) do not depend on it.
 6. **Block weight.** DAGKnight counts blocks. The paper (section 5.2) relies on the difficulty adjustment
    to keep blocks comparable, and notes that variable difficulty would need explicit weights. QDAG
    validates every header's difficulty against the DAA from genesis, but a private chain whose own DAA
@@ -153,10 +155,62 @@ truncated at |G| tied such a tip with genuine winners and left the choice to the
   comparison. Pairwise choices are not transitive: three tips can each beat another, and the resolve cycled
   forever. It now verifies the first usable tip in a DAGKnight total order over the tips.
 
+## Progress toward pure DAGKnight
+
+The project's goal is a pure DAGKnight node before mainnet: no consensus decision taken by blue work or blue
+score. Status as of 2026-12-12 (commits `870b1dfbb` and `48c289ebd`):
+
+**Done.** Rank alone chooses every block's chain parent, virtual's selected parent and the tip order, with a
+tournament above 24 tips. Merge sets follow the paper's hash-based topological order. Every block is colored
+with its own rank as k. The DAA score is the past size, and the DAA window is the top N of the past by DAA
+score. Finality, merge depth and pruning measure depth in DAA score. Header batches and anticones are sorted
+topologically. `checkBlueWork` validates every header again.
+
+**Still decided by the coloring.** These are QDAG rules the paper does not have:
+
+- The merge-depth kosherizing rule for red blocks (`mergedepthmanager`, and `boundedMergeBreakingParents` in
+  `consensusstatemanager/pick_virtual_parents.go`).
+- The header's blue score and blue work, which `checkBlueWork` checks, and the blue score in the coinbase
+  payload. They decide nothing apart from the blue-work uses below.
+
+**Still decided by blue work:**
+
+- Conflicts deeper than the 100-block rank window (`deepConflictChainParent`). This is the documented last
+  resort, kept on purpose (deviation 1).
+- Pruning-proof comparison and the headers-proof IBD trigger (deviation 7).
+- History deletion order. `planHistoryDeletion` (`pruningmanager/history_deletion.go`) sorts by blue work on
+  the assumption that it rises from parent to child. That no longer holds: a non-selected parent can carry
+  more blue work than its child. The DAA score does rise along every edge. This is open and not yet fixed,
+  and its impact has not been assessed.
+
+**Blue score used without deciding consensus.** The block locator steps along the selected chain by blue
+score, which still rises strictly there because the selected parent is always blue. Blue score is also used
+in reachability heuristics, pruning-proof levels, traversal heaps and RPC output. The pruning-depth formula
+still uses the configured K.
+
+**Open gaps:**
+
+- Seed 17 of `TestVirtualSelectedParentIsDAGKnightsValidChoiceOnRandomDAGs` fails. A pending tip on another
+  branch can be DAGKnight's choice until `ResolveVirtual` runs (see "Bugs fixed").
+- `TestConsensusStateManager_pickVirtualParents` takes about 10 minutes, over Go's default test timeout,
+  because of the extra tips choice in AddBlock.
+- Deviations 4, 6 and 7 have not been analyzed.
+
+**What full purity would still need:**
+
+- A rank computation cheap enough for deep conflicts, or another DAGKnight-based rule for them.
+- DAGKnight-based pruning-proof comparison and IBD trigger.
+- A merge rule that does not use the coloring.
+
+Only then could blue score and blue work leave the header.
+
 ## Tests
 
 `dagknight_rank_test.go` (`TestLowerRankWinsOverMoreBlueWork`: the lower-rank parent wins against more
 blue work, `DynamicK` equals the deciding rank and caps the blues; `TestDynamicKIsTheDecidingRankOnRandomDAGs`),
+`dynamic_k_test.go` (`TestVirtualColorsLikeABlockOnTheSameParents`: after each update a block mined on
+virtual's parents gets virtual's selected parent, rank, blue score and blues, so virtual is colored with a
+freshly computed rank rather than a stored one),
 `difficultymanager_test.go` (`TestDAAScore`: DAA score is the past size; a withheld block stays out of the
 window), `dagtraversalmanager/window_test.go` (`TestBlockWindow` against a top-N-by-DAA-score oracle),
 `ghostdag_kcluster_test.go` (production GHOSTDAG against brute-force oracles), `dagknight_equivalence_test.go`

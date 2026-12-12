@@ -37,6 +37,19 @@ computers exist, and it tests the answers on a running full node and a public te
 QuantumDAG (QDAG) has also a secondary goal: Reaching pure DAGknight implementation 
 before launching mainnet. Because there won't be any historical block's that need blue work. 
 
+**Progress (2026-12-12):**
+
+- **What DAGKnight decides now:** the DAGKnight rank alone chooses every chain parent, virtual's selected
+  parent and the tip order. Each block is colored with its own rank.
+- **Measured in DAA score:** difficulty, finality, merge depth and pruning use the DAA score (the number of
+  blocks in a block's past), not blue score.
+- **Still on blue work:** forks deeper than DAGKnight's 100-block rank window, pruning-proof comparison and
+  the headers-proof sync trigger.
+- **Still using the blue/red coloring:** the merge-depth rule for red blocks.
+
+What is left, and why, is tracked in
+[dagknight-faithfulness.md](domain/consensus/processes/ghostdagmanager/dagknight-faithfulness.md#progress-toward-pure-dagknight).
+
 The code base is **QDAG**, a full node written in Go. It is a fork of
 [Hoosat Network](https://github.com/HoosatNetwork/HTND) (which I founded and implemented partial DAGKnight/GhostDAG and ML-DSA-44 signatures) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
 [btcd](https://github.com/btcsuite/btcd).
@@ -81,8 +94,8 @@ how they hold up against quantum adversaries.
 
 The node runs **DAGKnight** ([paper](https://eprint.iacr.org/2022/1494.pdf)), the
 successor to GHOSTDAG, at 10 blocks per second. Every block takes its chain parent
-from DAGKnight and is colored with the k-cluster rule DAGKnight builds on from GHOSTDAG,
-and pending tips are resolved in DAGKnight order. Research
+from DAGKnight's rank and is colored with that rank as its k, pending tips are resolved
+in DAGKnight order, and difficulty and depths count blocks (DAA score). Research
 covers how post-quantum data sizes affect block propagation, pruning and sync.
 
 </td>
