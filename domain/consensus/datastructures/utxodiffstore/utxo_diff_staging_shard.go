@@ -33,7 +33,7 @@ func (udss *utxoDiffStagingShard) Commit(dbTx model.DBTransaction) error {
 		if err != nil {
 			return err
 		}
-		udss.store.utxoDiffCache.Add(&hash, utxoDiff)
+		udss.store.utxoDiffCache.Add(&hash, utxoDiff, utxoDiffCacheWeight(utxoDiff))
 	}
 
 	for hash, utxoDiffChild := range udss.utxoDiffChildToAdd {

@@ -239,7 +239,8 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	blockStatusStore := blockstatusstore.New(prefixBucket, pruningWindowSizePlusFinalityDepthForCache, preallocateCaches)
 	multisetStore := multisetstore.New(prefixBucket, 1000, preallocateCaches)
 	pruningStore := pruningstore.New(prefixBucket, 2, preallocateCaches)
-	utxoDiffStore := utxodiffstore.New(prefixBucket, 250_000, preallocateCaches)
+	utxoDiffCacheBytes := parseCacheBytes(os.Getenv("QDAG_UTXO_DIFF_CACHE_MB"), defaultUTXODiffCacheMB)
+	utxoDiffStore := utxodiffstore.New(prefixBucket, 250_000, utxoDiffCacheBytes, preallocateCaches)
 	consensusStateStore := consensusstatestore.New(prefixBucket, 50_000, preallocateCaches)
 
 	headersSelectedTipStore := headersselectedtipstore.New(prefixBucket)
@@ -840,12 +841,25 @@ const defaultBlockCacheMB = 256
 // cache held decoded values, and that alone came to ~300 MB on an ML-DSA testnet.
 const acceptanceDataCacheBytes = 128 << 20
 
+// defaultUTXODiffCacheMB is the default budget of the UTXO diff store's cache, in MiB of decoded
+// diffs on the Go heap, as utxodiffstore estimates them. The cache also keeps its 250,000-diff count
+// limit, which binds while diffs are small: on a network carrying a few transactions a block,
+// 250,000 diffs come to a few hundred MB. Under load the budget binds instead: at 2,500 tx/s it
+// holds about 5,500 diffs, nine minutes of chain at 10 blocks a second.
+const defaultUTXODiffCacheMB = 1024
+
 // parseBlockCacheBytes returns the block cache budget in bytes from QDAG_BLOCK_CACHE_MB: the default
 // when unset or invalid, otherwise the value in MiB.
 func parseBlockCacheBytes(value string) int {
+	return parseCacheBytes(value, defaultBlockCacheMB)
+}
+
+// parseCacheBytes returns a cache budget in bytes from an environment value in MiB: defaultMB when
+// the value is unset or invalid.
+func parseCacheBytes(value string, defaultMB int) int {
 	megabytes, err := strconv.Atoi(value)
 	if value == "" || err != nil || megabytes <= 0 {
-		megabytes = defaultBlockCacheMB
+		megabytes = defaultMB
 	}
 	return megabytes << 20
 }

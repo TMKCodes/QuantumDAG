@@ -116,7 +116,7 @@ func (pm *pruningManager) readViewWithContext(ctx context.Context, readSnapshot 
 		pruningStore:     &indexedPruningStore{privatePruning, baseIndex + 1},
 		blockHeaderStore: header, ghostdagDataStore: ghost,
 		acceptanceDataStore: acceptancedatastore.New(p, 128, 1<<20, false),
-		utxoDiffStore:       utxodiffstore.New(p, 128, false),
+		utxoDiffStore:       utxodiffstore.New(p, 128, 64<<20, false),
 		consensusStateStore: consensusstatestore.New(p, 128, false),
 		daaBlocksStore:      daablocksstore.New(p, 128, 128, false),
 		multiSetStore:       multisetstore.New(p, 128, false),

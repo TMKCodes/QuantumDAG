@@ -19,8 +19,14 @@ var (
 
 // utxoDiffStore represents a store of UTXODiffs
 type utxoDiffStore struct {
-	shardID             model.StagingShardID
-	utxoDiffCache       *lrucache.ConcurrentLRUCache[externalapi.UTXODiff]
+	shardID model.StagingShardID
+	// utxoDiffCache holds decoded diffs, weighed by utxoDiffCacheWeight. A diff holds every UTXO
+	// entry its block's merge set created or spent relative to its diff child, so its size follows
+	// the transaction rate: a few entries on an idle network, about 750 (180 KB decoded) at 2,500
+	// tx/s. Bounded by count alone, the cache's 250,000 entries could hold tens of gigabytes; a node
+	// catching up 1,600 blocks under 2,500 tx/s load kept 3.2 GB of them, which held its live heap at
+	// the 8 GB GOMEMLIMIT and left the garbage collector running continuously.
+	utxoDiffCache       *lrucache.ConcurrentWeighted[externalapi.UTXODiff]
 	utxoDiffChildCache  *lrucache.ConcurrentLRUCache[*externalapi.DomainHash]
 	utxoDiffBucket      model.DBBucket
 	utxoDiffChildBucket model.DBBucket
@@ -29,11 +35,12 @@ type utxoDiffStore struct {
 	historyMask *database.HistoryMask
 }
 
-// New instantiates a new UTXODiffStore
-func New(prefixBucket model.DBBucket, cacheSize int, preallocate bool) model.UTXODiffStore {
+// New instantiates a new UTXODiffStore. Its diff cache holds at most cacheSize diffs whose estimated
+// decoded sizes add up to at most cacheByteBudget bytes.
+func New(prefixBucket model.DBBucket, cacheSize int, cacheByteBudget int, preallocate bool) model.UTXODiffStore {
 	return &utxoDiffStore{
 		shardID:             staging.GenerateShardingID(),
-		utxoDiffCache:       lrucache.NewConcurrent[externalapi.UTXODiff](cacheSize, preallocate),
+		utxoDiffCache:       lrucache.NewConcurrentWeighted[externalapi.UTXODiff](cacheSize, cacheByteBudget, preallocate),
 		utxoDiffChildCache:  lrucache.NewConcurrent[*externalapi.DomainHash](cacheSize, preallocate),
 		utxoDiffBucket:      prefixBucket.Bucket(utxoDiffBucketName),
 		utxoDiffChildBucket: prefixBucket.Bucket(utxoDiffChildBucketName),
@@ -103,7 +110,7 @@ func (uds *utxoDiffStore) UTXODiff(dbContext model.DBReader, stagingArea *model.
 		return nil, err
 	}
 
-	uds.utxoDiffCache.Add(blockHash, utxoDiffDeserialized)
+	uds.utxoDiffCache.Add(blockHash, utxoDiffDeserialized, utxoDiffCacheWeight(utxoDiffDeserialized))
 	return utxoDiffDeserialized, nil
 }
 
@@ -173,6 +180,20 @@ func (uds *utxoDiffStore) Delete(stagingArea *model.StagingArea, blockHash *exte
 		return
 	}
 	stagingShard.toDelete[*blockHash] = struct{}{}
+}
+
+// decodedUTXOEntryBytes is about what one UTXO entry of a decoded diff costs on the heap: the
+// collection's map slot and outpoint, the entry and its script public key. A diff of 750 entries
+// with 34-byte scripts decodes to 182 KB, 243 bytes an entry.
+const decodedUTXOEntryBytes = 256
+
+// decodedUTXODiffBytes is what a decoded diff costs beyond its entries: the diff, its two
+// collections and their empty maps.
+const decodedUTXODiffBytes = 512
+
+// utxoDiffCacheWeight estimates the heap size of a decoded diff, for the cache's byte budget.
+func utxoDiffCacheWeight(utxoDiff externalapi.UTXODiff) int {
+	return decodedUTXODiffBytes + decodedUTXOEntryBytes*(utxoDiff.ToAdd().Len()+utxoDiff.ToRemove().Len())
 }
 
 func (uds *utxoDiffStore) utxoDiffHashAsKey(hash *externalapi.DomainHash) model.DBKey {

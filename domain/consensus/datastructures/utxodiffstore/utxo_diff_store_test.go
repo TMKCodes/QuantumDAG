@@ -14,7 +14,7 @@ func TestUTXODiffStoreRoundTripChildAndDelete(t *testing.T) {
 	dbManager, prefixBucket, teardown := testutils.NewTestDB(t)
 	defer teardown()
 
-	store := New(prefixBucket, 10, false)
+	store := New(prefixBucket, 10, 1<<20, false)
 
 	blockHash := testutils.Hash(1)
 	childHash := testutils.Hash(2)
@@ -83,7 +83,7 @@ func TestUTXODiffStoreStagedNilChildHidesStoredChild(t *testing.T) {
 	dbManager, prefixBucket, teardown := testutils.NewTestDB(t)
 	defer teardown()
 
-	store := New(prefixBucket, 10, false)
+	store := New(prefixBucket, 10, 1<<20, false)
 
 	blockHash := testutils.Hash(1)
 	childHash := testutils.Hash(2)

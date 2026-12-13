@@ -1027,7 +1027,7 @@ func newStores(dbManager model.DBManager, prefixBytes []byte) (*stores, error) {
 		pruning:    pruningstore.New(pb, 2, false),
 		status:     blockstatusstore.New(pb, 100, false),
 		state:      consensusstatestore.New(pb, 100, false),
-		diffs:      utxodiffstore.New(pb, 100, false),
+		diffs:      utxodiffstore.New(pb, 100, 64<<20, false),
 		headersTip: headersselectedtipstore.New(pb),
 	}, nil
 }

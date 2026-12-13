@@ -48,7 +48,7 @@ func testPrivateViewEquivalence(t *testing.T, recorded string) {
 	db := database.New(raw)
 	p := database.MakeBucket([]byte("view"))
 	store := pruningstore.New(p, 2, false)
-	diffs := utxodiffstore.New(p, 128, false)
+	diffs := utxodiffstore.New(p, 128, 64<<20, false)
 	ghost := ghostdagdatastore.New(p.Bucket([]byte{0}), 128, false)
 	base := externalapi.NewDomainHashFromByteArray(&[32]byte{1})
 	target := externalapi.NewDomainHashFromByteArray(&[32]byte{2})
