@@ -1,6 +1,7 @@
 package mempool
 
 import (
+	"fmt"
 	"sync/atomic"
 	"testing"
 
@@ -220,5 +221,44 @@ func BenchmarkBlockCandidates(b *testing.B) {
 		if transactions := mp.TransactionsForBlockTemplate(selected); len(transactions) != len(selected) {
 			b.Fatalf("%d transactions, want %d", len(transactions), len(selected))
 		}
+	}
+}
+
+// BenchmarkRevalidationAfterAdmission measures validating transactions through consensus again after
+// the mempool admitted them, as block template building and block validation do: what the signature
+// caches save once the pool holds more inputs than they do.
+func BenchmarkRevalidationAfterAdmission(b *testing.B) {
+	for _, poolSize := range []int{5_000, 20_000} {
+		b.Run(fmt.Sprintf("schnorr-pool%d", poolSize), func(b *testing.B) {
+			consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+			consensusConfig.SkipProofOfWork = true
+			tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkRevalidationAfterAdmission")
+			if err != nil {
+				b.Fatal(err)
+			}
+			defer teardown(false)
+			tcAsConsensus := tc.(externalapi.Consensus)
+			tcAsConsensusPointer := &tcAsConsensus
+			mp := New(configWithoutInputMinAge(tc.DAGParams()), consensusreference.NewConsensusReference(&tcAsConsensusPointer)).(*mempool)
+			transactions := signedAdmissionTransactions(b, func(tx *externalapi.DomainTransaction) error {
+				return testutils.StageCreatedOutputsToVirtual(tc, tx, 0)
+			}, schnorrAdmissionSigner(b, tc.DAGParams().Prefix), poolSize, 1)
+			for _, tx := range transactions {
+				if _, err := mp.ValidateAndInsertTransaction(tx, false, false, false); err != nil {
+					b.Fatal(err)
+				}
+			}
+
+			b.ResetTimer()
+			for i := range b.N {
+				tx := transactions[i%len(transactions)].Clone()
+				for _, input := range tx.Inputs {
+					input.UTXOEntry = nil
+				}
+				if err := tc.ValidateTransactionAndPopulateWithConsensusData(tx); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }

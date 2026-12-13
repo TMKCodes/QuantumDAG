@@ -9,7 +9,14 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/util/txmass"
 )
 
-const sigCacheSize = 10_000
+// sigCacheSize sizes the Schnorr and ECDSA signature caches. A transaction's signatures are checked at
+// mempool admission, again when template building validates it, when its block is validated and when
+// each chain block merges it; only the first check should verify. With 10,000 entries and random
+// eviction, a mempool holding more inputs than that - 12,000 transactions on testnet under a rothschild
+// run - had about half its signatures evicted before they were checked again, and those checks run
+// under the consensus lock. An entry holds the 32-byte hash and the serialized signature and key, about
+// 170 bytes with map overhead and no pointers, so 100,000 of them is about 17 MB per cache.
+const sigCacheSize = 100_000
 
 // mldsa44SigCacheSize and mldsa44PublicKeyCacheSize size the ML-DSA-44 cache. A verified signature
 // costs under 100 bytes, so the signature side is sized for many blocks' worth of spends; a parsed

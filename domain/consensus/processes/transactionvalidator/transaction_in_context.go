@@ -83,42 +83,26 @@ func (v *transactionValidator) ValidateTransactionInContextAndPopulateFee(
 
 	scriptFlags := v.scriptFlagsForDAAScore(povDAAScore)
 
-	// 2. The remaining checks can run in parallel.
-	type result struct {
-		idx int   // original order (optional, for debugging)
-		err error // nil on success
+	// 2. The remaining checks, in order, cheapest first. They used to run in four goroutines joined by
+	// a channel, for every transaction validated: at admission, in template building, in block
+	// validation and in every merge-set acceptance pass. Three of them take microseconds, and the
+	// script check is a cache hit for every validation after the first, so starting and waking the
+	// goroutines cost about as much as the work; callers that validate many transactions already do so
+	// in parallel. Running them in order also makes the error deterministic when several checks fail:
+	// it used to be whichever goroutine finished first.
+	err = v.checkTransactionCoinbaseMaturity(stagingArea, povBlockHash, tx, povDAAScore)
+	if err != nil {
+		return err
 	}
-
-	// channels
-	errCh := make(chan result, 4)
-
-	// launch goroutines
-	go func() {
-		err := v.checkTransactionCoinbaseMaturity(stagingArea, povBlockHash, tx, povDAAScore)
-		errCh <- result{idx: 0, err: err}
-	}()
-	go func() {
-		err := v.checkTransactionSequenceLock(stagingArea, povBlockHash, tx, povDAAScore)
-		errCh <- result{idx: 1, err: err}
-	}()
-	go func() {
-		err := v.validateTransactionSigOpCounts(tx, scriptFlags)
-		errCh <- result{idx: 2, err: err}
-	}()
-	go func() {
-		err := v.validateTransactionScripts(tx, scriptFlags)
-		errCh <- result{idx: 3, err: err}
-	}()
-
-	// collect results – return the *first* error
-	var firstErr error
-	for range 4 {
-		res := <-errCh
-		if res.err != nil && firstErr == nil {
-			firstErr = res.err // keep the first one
-		}
+	err = v.checkTransactionSequenceLock(stagingArea, povBlockHash, tx, povDAAScore)
+	if err != nil {
+		return err
 	}
-	return firstErr
+	err = v.validateTransactionSigOpCounts(tx, scriptFlags)
+	if err != nil {
+		return err
+	}
+	return v.validateTransactionScripts(tx, scriptFlags)
 }
 
 func (v *transactionValidator) checkTransactionCoinbaseMaturity(_ *model.StagingArea,

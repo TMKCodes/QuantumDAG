@@ -5,7 +5,6 @@
 package txscript
 
 import (
-	"strconv"
 	"sync"
 
 	"github.com/kaspanet/go-secp256k1"
@@ -18,8 +17,8 @@ import (
 // match. In the occasion that two sigHashes collide, the newer sigHash will
 // simply overwrite the existing entry.
 type sigCacheEntryECDSA struct {
-	sig    *secp256k1.ECDSASignature
-	pubKey *secp256k1.ECDSAPublicKey
+	sig    [secp256k1.SerializedECDSASignatureSize]byte
+	pubKey [secp256k1.SerializedECDSAPublicKeySize]byte
 }
 
 // SigCacheECDSA implements an ECDSA signature verification cache with a randomized
@@ -51,37 +50,44 @@ func NewSigCacheECDSA(maxEntries uint) *SigCacheECDSA {
 	}
 }
 
-// Exists returns true if an existing entry of 'sig' over 'sigHash' for public
-// key 'pubKey' is found within the SigCache. Otherwise, false is returned.
+// ExistsRaw reports whether the serialized signature sig over sigHash, under the serialized public
+// key pubKey, was added to the cache. It compares bytes, so a caller can ask before parsing either:
+// an entry is only ever added for bytes that parsed and verified, so a hit means these exact bytes
+// would parse and verify again, and a miss is answered by parsing and verifying as before. Parsing a
+// public key costs a cgo call, and on the cache-hit path - every validation of a transaction after
+// the first - it was the largest cost left.
 //
 // NOTE: This function is safe for concurrent access. Readers won't be blocked
-// unless there exists a writer, adding an entry to the SigCache.
-func (s *SigCacheECDSA) Exists(sigHash secp256k1.Hash, sig *secp256k1.ECDSASignature, pubKey *secp256k1.ECDSAPublicKey) bool {
+// unless there exists a writer, adding an entry to the cache.
+func (s *SigCacheECDSA) ExistsRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) bool {
+	if len(sig) != secp256k1.SerializedECDSASignatureSize || len(pubKey) != secp256k1.SerializedECDSAPublicKeySize {
+		return false
+	}
 	s.lock.RLock()
-	defer s.lock.RUnlock()
 	entry, ok := s.validSigs[sigHash]
+	s.lock.RUnlock()
 
-	return ok && entry.pubKey.IsEqual(pubKey) && entry.sig.IsEqual(sig)
+	return ok && string(entry.sig[:]) == string(sig) && string(entry.pubKey[:]) == string(pubKey)
 }
 
-// Add adds an entry for a signature over 'sigHash' under public key 'pubKey'
-// to the signature cache. In the event that the SigCache is 'full', an
-// existing entry is randomly chosen to be evicted in order to make space for
-// the new entry.
+// AddRaw adds an entry for the serialized signature sig over sigHash under the serialized public key
+// pubKey, which the caller has parsed and verified. In the event that the cache is 'full', an existing
+// entry is randomly chosen to be evicted in order to make space for the new entry. Entries hold no
+// pointers, so the garbage collector does not scan them.
 //
 // NOTE: This function is safe for concurrent access. Writers will block
 // simultaneous readers until function execution has concluded.
-func (s *SigCacheECDSA) Add(sigHash secp256k1.Hash, sig *secp256k1.ECDSASignature, pubKey *secp256k1.ECDSAPublicKey) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-	if s.maxEntries == 0 {
+func (s *SigCacheECDSA) AddRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) {
+	if s.maxEntries == 0 || len(sig) != secp256k1.SerializedECDSASignatureSize || len(pubKey) != secp256k1.SerializedECDSAPublicKeySize {
 		return
 	}
+	var entry sigCacheEntryECDSA
+	copy(entry.sig[:], sig)
+	copy(entry.pubKey[:], pubKey)
 
-	// If adding this new entry will put us over the max number of allowed
-	// entries, then evict an entry.
-	nextEntryCount, err := strconv.ParseUint(strconv.Itoa(len(s.validSigs)+1), 10, 64)
-	if err == nil && nextEntryCount > uint64(s.maxEntries) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+	if _, exists := s.validSigs[sigHash]; !exists && uint(len(s.validSigs)) >= s.maxEntries {
 		// Remove a random entry from the map. Relying on the random
 		// starting point of Go's map iteration. It's worth noting that
 		// the random iteration starting point is not 100% guaranteed
@@ -96,5 +102,23 @@ func (s *SigCacheECDSA) Add(sigHash secp256k1.Hash, sig *secp256k1.ECDSASignatur
 			break
 		}
 	}
-	s.validSigs[sigHash] = sigCacheEntryECDSA{sig, pubKey}
+	s.validSigs[sigHash] = entry
+}
+
+// Exists is ExistsRaw for a parsed signature and public key.
+func (s *SigCacheECDSA) Exists(sigHash secp256k1.Hash, sig *secp256k1.ECDSASignature, pubKey *secp256k1.ECDSAPublicKey) bool {
+	serializedPubKey, err := pubKey.Serialize()
+	if err != nil {
+		return false
+	}
+	return s.ExistsRaw(sigHash, sig.Serialize()[:], serializedPubKey[:])
+}
+
+// Add is AddRaw for a parsed signature and public key.
+func (s *SigCacheECDSA) Add(sigHash secp256k1.Hash, sig *secp256k1.ECDSASignature, pubKey *secp256k1.ECDSAPublicKey) {
+	serializedPubKey, err := pubKey.Serialize()
+	if err != nil {
+		return
+	}
+	s.AddRaw(sigHash, sig.Serialize()[:], serializedPubKey[:])
 }

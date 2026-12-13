@@ -2252,28 +2252,27 @@ func opcodeCheckSig(_ *parsedOpcode, vm *Engine) error {
 		return nil
 	}
 
-	pubKey, err := secp256k1.DeserializeSchnorrPubKey(pkBytes)
-	if err != nil {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-	signature, err := secp256k1.DeserializeSchnorrSignatureFromSlice(sigBytes)
-	if err != nil {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-
-	var valid bool
 	secpHash := secp256k1.Hash(*sigHash.ByteArray())
-	if vm.sigCache != nil {
 
-		valid = vm.sigCache.Exists(secpHash, signature, pubKey)
-		if !valid && pubKey.SchnorrVerify(&secpHash, signature) {
-			vm.sigCache.Add(secpHash, signature, pubKey)
-			valid = true
+	// Ask the cache before parsing anything: a hit means these exact bytes parsed and verified
+	// before (see ExistsRaw), and parsing the public key is a cgo call.
+	valid := vm.sigCache != nil && vm.sigCache.ExistsRaw(secpHash, sigBytes, pkBytes)
+	if !valid {
+		pubKey, err := secp256k1.DeserializeSchnorrPubKey(pkBytes)
+		if err != nil {
+			vm.dstack.PushBool(false)
+			return nil
 		}
-	} else {
+		signature, err := secp256k1.DeserializeSchnorrSignatureFromSlice(sigBytes)
+		if err != nil {
+			vm.dstack.PushBool(false)
+			return nil
+		}
+
 		valid = pubKey.SchnorrVerify(&secpHash, signature)
+		if valid && vm.sigCache != nil {
+			vm.sigCache.AddRaw(secpHash, sigBytes, pkBytes)
+		}
 	}
 
 	if !valid && len(sigBytes) > 0 {
@@ -2335,28 +2334,27 @@ func opcodeCheckSigECDSA(_ *parsedOpcode, vm *Engine) error {
 		return nil
 	}
 
-	pubKey, err := secp256k1.DeserializeECDSAPubKey(pkBytes)
-	if err != nil {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-	signature, err := secp256k1.DeserializeECDSASignatureFromSlice(sigBytes)
-	if err != nil {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-
-	var valid bool
 	secpHash := secp256k1.Hash(*sigHash.ByteArray())
-	if vm.sigCacheECDSA != nil {
 
-		valid = vm.sigCacheECDSA.Exists(secpHash, signature, pubKey)
-		if !valid && pubKey.ECDSAVerify(&secpHash, signature) {
-			vm.sigCacheECDSA.Add(secpHash, signature, pubKey)
-			valid = true
+	// Ask the cache before parsing anything: a hit means these exact bytes parsed and verified
+	// before (see ExistsRaw), and parsing the public key is a cgo call.
+	valid := vm.sigCacheECDSA != nil && vm.sigCacheECDSA.ExistsRaw(secpHash, sigBytes, pkBytes)
+	if !valid {
+		pubKey, err := secp256k1.DeserializeECDSAPubKey(pkBytes)
+		if err != nil {
+			vm.dstack.PushBool(false)
+			return nil
 		}
-	} else {
+		signature, err := secp256k1.DeserializeECDSASignatureFromSlice(sigBytes)
+		if err != nil {
+			vm.dstack.PushBool(false)
+			return nil
+		}
+
 		valid = pubKey.ECDSAVerify(&secpHash, signature)
+		if valid && vm.sigCacheECDSA != nil {
+			vm.sigCacheECDSA.AddRaw(secpHash, sigBytes, pkBytes)
+		}
 	}
 
 	if !valid && len(sigBytes) > 0 {
@@ -2609,15 +2607,12 @@ func opcodeCheckMultiSig(_ *parsedOpcode, vm *Engine) error {
 		}
 
 		secpHash := secp256k1.Hash(*sigHash.ByteArray())
-		var valid bool
-		if vm.sigCache != nil {
-			valid = vm.sigCache.Exists(secpHash, parsedSig, parsedPubKey)
-			if !valid && parsedPubKey.SchnorrVerify(&secpHash, parsedSig) {
-				vm.sigCache.Add(secpHash, parsedSig, parsedPubKey)
-				valid = true
-			}
-		} else {
+		valid := vm.sigCache != nil && vm.sigCache.ExistsRaw(secpHash, signature, pubKey)
+		if !valid {
 			valid = parsedPubKey.SchnorrVerify(&secpHash, parsedSig)
+			if valid && vm.sigCache != nil {
+				vm.sigCache.AddRaw(secpHash, signature, pubKey)
+			}
 		}
 
 		if valid {
@@ -2778,15 +2773,12 @@ func opcodeCheckMultiSigECDSA(_ *parsedOpcode, vm *Engine) error {
 		}
 
 		secpHash := secp256k1.Hash(*sigHash.ByteArray())
-		var valid bool
-		if vm.sigCacheECDSA != nil {
-			valid = vm.sigCacheECDSA.Exists(secpHash, parsedSig, parsedPubKey)
-			if !valid && parsedPubKey.ECDSAVerify(&secpHash, parsedSig) {
-				vm.sigCacheECDSA.Add(secpHash, parsedSig, parsedPubKey)
-				valid = true
-			}
-		} else {
+		valid := vm.sigCacheECDSA != nil && vm.sigCacheECDSA.ExistsRaw(secpHash, signature, pubKey)
+		if !valid {
 			valid = parsedPubKey.ECDSAVerify(&secpHash, parsedSig)
+			if valid && vm.sigCacheECDSA != nil {
+				vm.sigCacheECDSA.AddRaw(secpHash, signature, pubKey)
+			}
 		}
 
 		if valid {
