@@ -298,7 +298,10 @@ disqualified, pending ones included. A pending block is part of the DAG and DAGK
 counts it; it just has not been UTXO-verified yet. If that choice is still pending, the
 node descends to its parents until it reaches a UTXO-valid block. This is the same
 choice DAGKnight makes when it colors virtual, so the chain the node reports and the
-chain it validates are the same.
+chain it validates are the same. When a block that arrives with an update of virtual is
+verified and disqualified, DAGKnight's choice moves to another block, and the node
+verifies that block too if it is still pending, until the choice is UTXO-valid or
+violates finality.
 
 The order is a total order, not a series of pairwise comparisons. Pairwise DAGKnight
 choices are not transitive, so a resolve that moved to any tip that beats the current
@@ -310,7 +313,8 @@ within the merge-set limit. The template builder picks parents that keep it ther
 arbitrary subset of the tips may not.
 
 *Source:* [`domain/consensus/processes/consensusstatemanager/resolve.go`](../domain/consensus/processes/consensusstatemanager/resolve.go),
-[`pick_virtual_parents.go`](../domain/consensus/processes/consensusstatemanager/pick_virtual_parents.go).
+[`pick_virtual_parents.go`](../domain/consensus/processes/consensusstatemanager/pick_virtual_parents.go),
+[`add_block_to_virtual.go`](../domain/consensus/processes/consensusstatemanager/add_block_to_virtual.go).
 
 ### 5.5 Finality, merge depth and pruning
 
@@ -836,4 +840,5 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-11 | 2.19.3 | Blue work and blue score no longer decide consensus except for forks too deep for DAGKnight's rank window. Each block is colored with its own DAGKnight rank (an inherited blue whose anticone already exceeds that rank makes a candidate red instead of failing GHOSTDAG). The DAA score is the block count of a block's past; the DAA window is the 5,280 blocks with the highest DAA score; finality, merge depth and pruning measure depth in DAA score; the pruning point list must rise in DAA score. Virtual resolution with more than 24 tips uses a DAGKnight tournament instead of a blue-work preselection. The header blue-work check is enabled again. Consensus change from genesis (sections 5.2-5.6, 6.3, 10, 12.3, 13). |
 | 2026-12-12 | 2.19.3 | Exodus UTXO-set bundles are removed: the `qdagexodus` tool, `domain/exodus`, the hidden automatic export on pruning point moves and the consensus calls that read the UTXO set of a past block. Not consensus (section 10). |
 | 2026-12-12 | 2.19.3 | A block whose computed UTXO commitment does not match its header can stop the node instead of being disqualified (`--utxo-commitment-mismatch`, halt by default on every network); nothing is committed for the block, so it is verified again after a restart. Node policy, not a consensus rule change (section 10). |
+| 2026-12-13 | 2.19.3 | A block that arrives with an update of virtual and is disqualified no longer leaves virtual off DAGKnight's choice: the node verifies the next choice when it is pending (section 5.4). |
 | 2026-12-13 | 2.19.3 | **Consensus change.** A block's UTXO multiset is a plain replay of its accepted transactions onto its selected parent's multiset, as in kaspad. Before, an output the node believed was already held (looked up in virtual's UTXO set through a diff) was skipped or restamped, so the computed commitment could depend on where the node's virtual was (section 4.1). |
