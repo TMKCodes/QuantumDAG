@@ -1,6 +1,7 @@
 package model
 
 import (
+	"slices"
 	"sort"
 
 	"github.com/pkg/errors"
@@ -32,8 +33,9 @@ func (tobf *TransactionsOrderedByFeeRate) Push(transaction *MempoolTransaction) 
 		return err
 	}
 
-	tobf.slice = append(tobf.slice[:index],
-		append([]*MempoolTransaction{transaction}, tobf.slice[index:]...)...)
+	// In place. This used to build a copy of the whole tail of the slice for every insertion, under the
+	// mempool lock: with ten thousand transactions pooled, about 80 KB of garbage per admission.
+	tobf.slice = slices.Insert(tobf.slice, index, transaction)
 
 	return nil
 }
@@ -64,7 +66,9 @@ func (tobf *TransactionsOrderedByFeeRate) RemoveAtIndex(index int) error {
 	if index < 0 || index > len(tobf.slice)-1 {
 		return errors.Errorf("Index %d is out of bound of this TransactionsOrderedByFeeRate", index)
 	}
-	tobf.slice = append(tobf.slice[:index], tobf.slice[index+1:]...)
+	// slices.Delete also clears the vacated last slot, so the backing array does not keep the removed
+	// transaction alive.
+	tobf.slice = slices.Delete(tobf.slice, index, index+1)
 	return nil
 }
 

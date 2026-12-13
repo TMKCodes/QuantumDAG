@@ -36,7 +36,11 @@ func (mp *mempool) validateAndInsertTransactionReplacement(transaction *external
 
 	conflicts := mp.mempoolConflicts(transaction)
 	if len(conflicts) == 0 {
-		acceptedTransactions, err := mp.validateAndInsertTransaction(transaction, isHighPriority, false, true)
+		consensusValidation, err := mp.validateAgainstConsensus(transaction, mp.newBlockGeneration)
+		if err != nil {
+			return nil, nil, err
+		}
+		acceptedTransactions, err := mp.validateAndInsertTransaction(transaction, isHighPriority, false, true, consensusValidation)
 		return acceptedTransactions, nil, err
 	}
 

@@ -39,11 +39,18 @@ func (tp *transactionsPool) addTransaction(transaction *externalapi.DomainTransa
 	if err != nil {
 		return nil, err
 	}
+	return tp.addTransactionAt(transaction, parentTransactionsInPool, isHighPriority, virtualDAAScore)
+}
 
+// addTransactionAt is addTransaction with the virtual DAA score the transaction is recorded as added at
+// supplied by the caller.
+func (tp *transactionsPool) addTransactionAt(transaction *externalapi.DomainTransaction,
+	parentTransactionsInPool model.IDToTransactionMap, isHighPriority bool, virtualDAAScore uint64,
+) (*model.MempoolTransaction, error) {
 	mempoolTransaction := model.NewMempoolTransaction(
 		transaction, parentTransactionsInPool, isHighPriority, virtualDAAScore)
 
-	err = tp.addMempoolTransaction(mempoolTransaction)
+	err := tp.addMempoolTransaction(mempoolTransaction)
 	if err != nil {
 		return nil, err
 	}
@@ -171,20 +178,6 @@ func (tp *transactionsPool) expireOldTransactions() error {
 	tp.lastExpireScanDAAScore = virtualDAAScore
 	tp.lastExpireScanTime = time.Now()
 	return nil
-}
-
-func (tp *transactionsPool) allReadyTransactions() []*externalapi.DomainTransaction {
-	result := make([]*externalapi.DomainTransaction, len(tp.allTransactions))
-	resultCount := 0
-
-	for _, mempoolTransaction := range tp.allTransactions {
-		if len(mempoolTransaction.ParentTransactionsInPool()) == 0 {
-			result[resultCount] = mempoolTransaction.Transaction().Clone() // this pointer leaves the mempool, and gets its utxo set to nil, hence we clone.
-			resultCount++
-		}
-	}
-
-	return result[:resultCount]
 }
 
 func (tp *transactionsPool) getParentTransactionsInPool(

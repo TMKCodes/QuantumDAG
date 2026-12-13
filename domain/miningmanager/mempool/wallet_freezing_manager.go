@@ -113,11 +113,17 @@ func (wfm *walletFreezingManager) isWalletFrozen(transaction *externalapi.Domain
 		return false, nil
 	}
 
-	addresses := wfm.extractAddressesFromTransaction(transaction)
-	frozenAddresses := make([]string, 0)
-
 	wfm.mutex.RLock()
 	defer wfm.mutex.RUnlock()
+
+	// Extracting and encoding every input and output address is most of this check's cost, and with
+	// nothing frozen - the default - it cannot find anything.
+	if len(wfm.frozenWallets) == 0 {
+		return false, nil
+	}
+
+	addresses := wfm.extractAddressesFromTransaction(transaction)
+	frozenAddresses := make([]string, 0)
 
 	for _, address := range addresses {
 		if wfm.frozenWallets[address] {

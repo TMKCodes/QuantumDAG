@@ -4,7 +4,6 @@ import (
 	"math"
 
 	consensusexternalapi "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/QuantumDAG/QDAG/v2/util/random"
 )
@@ -27,7 +26,7 @@ const (
 )
 
 type selectedTransactions struct {
-	selectedTxs []*consensusexternalapi.DomainTransaction
+	selectedIDs []consensusexternalapi.DomainTransactionID
 	txMasses    []uint64
 	txFees      []uint64
 	totalMass   uint64
@@ -57,7 +56,7 @@ type selectedTransactions struct {
 // See selectTxs for further details.
 func (btb *blockTemplateBuilder) selectTransactions(candidateTxs []*candidateTx) selectedTransactions {
 	txsForBlockTemplate := selectedTransactions{
-		selectedTxs: make([]*consensusexternalapi.DomainTransaction, 0, len(candidateTxs)),
+		selectedIDs: make([]consensusexternalapi.DomainTransactionID, 0, len(candidateTxs)),
 		txMasses:    make([]uint64, 0, len(candidateTxs)),
 		txFees:      make([]uint64, 0, len(candidateTxs)),
 		totalMass:   0,
@@ -101,14 +100,14 @@ func (btb *blockTemplateBuilder) selectTransactions(candidateTxs []*candidateTx)
 		if selectedTx.isMarkedForDeletion {
 			continue
 		}
-		tx := selectedTx.DomainTransaction
+		tx := &selectedTx.BlockCandidate
 
 		// Enforce maximum transaction mass per block. Also check
 		// for overflow.
-		if txsForBlockTemplate.totalMass+selectedTx.LoadMass() < txsForBlockTemplate.totalMass ||
-			txsForBlockTemplate.totalMass+selectedTx.LoadMass() > maxBlockMass {
+		if txsForBlockTemplate.totalMass+selectedTx.Mass < txsForBlockTemplate.totalMass ||
+			txsForBlockTemplate.totalMass+selectedTx.Mass > maxBlockMass {
 			log.Tracef("Tx %s would exceed the max block mass. "+
-				"As such, stopping.", consensushashing.TransactionID(tx))
+				"As such, stopping.", &tx.TransactionID)
 			break
 		}
 
@@ -126,7 +125,7 @@ func (btb *blockTemplateBuilder) selectTransactions(candidateTxs []*candidateTx)
 				log.Tracef("Tx %s would exceed the gas limit in "+
 					"subnetwork %s. Removing all remaining txs from this "+
 					"subnetwork.",
-					consensushashing.TransactionID(tx), subnetworkID)
+					&tx.TransactionID, subnetworkID)
 				for i := 0; i < len(candidateTxs); i++ {
 					// candidateTxs are ordered by subnetwork, so we can safely assume
 					// that transactions after subnetworkID will not be relevant.
@@ -147,22 +146,22 @@ func (btb *blockTemplateBuilder) selectTransactions(candidateTxs []*candidateTx)
 		// save the masses, fees, and signature operation counts to the
 		// result.
 		selectedTxs = append(selectedTxs, selectedTx)
-		txsForBlockTemplate.totalMass += selectedTx.LoadMass()
-		txsForBlockTemplate.totalFees += selectedTx.LoadFee()
+		txsForBlockTemplate.totalMass += selectedTx.Mass
+		txsForBlockTemplate.totalFees += selectedTx.Fee
 
 		log.Tracef("Adding tx %s (feePerMegaGram %d)",
-			consensushashing.TransactionID(tx), selectedTx.LoadFee()*1e6/selectedTx.LoadMass())
+			&tx.TransactionID, selectedTx.Fee*1e6/selectedTx.Mass)
 
 		markCandidateTxForDeletion(selectedTx)
 	}
 	if len(selectedTxs) > 0 {
-		txsForBlockTemplate.selectedTxs = make([]*consensusexternalapi.DomainTransaction, len(selectedTxs))
+		txsForBlockTemplate.selectedIDs = make([]consensusexternalapi.DomainTransactionID, len(selectedTxs))
 		txsForBlockTemplate.txMasses = make([]uint64, len(selectedTxs))
 		txsForBlockTemplate.txFees = make([]uint64, len(selectedTxs))
 		for i := 0; i < len(selectedTxs); i++ {
-			txsForBlockTemplate.selectedTxs[i] = selectedTxs[i].DomainTransaction
-			txsForBlockTemplate.txMasses[i] = selectedTxs[i].LoadMass()
-			txsForBlockTemplate.txFees[i] = selectedTxs[i].LoadFee()
+			txsForBlockTemplate.selectedIDs[i] = selectedTxs[i].TransactionID
+			txsForBlockTemplate.txMasses[i] = selectedTxs[i].Mass
+			txsForBlockTemplate.txFees[i] = selectedTxs[i].Fee
 		}
 	}
 	return txsForBlockTemplate

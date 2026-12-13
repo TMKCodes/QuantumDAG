@@ -24,6 +24,10 @@ type mempool struct {
 	orphansPool           *orphansPool
 	compoundTxRateLimiter *compoundTxRateLimiter
 	walletFreezingManager *walletFreezingManager
+
+	// newBlockGeneration counts handleNewBlockTransactions calls. It is written under the write lock
+	// and read under either lock.
+	newBlockGeneration uint64
 }
 
 // New constructs a new mempool
@@ -45,10 +49,17 @@ func New(config *Config, consensusReference consensusreference.ConsensusReferenc
 func (mp *mempool) ValidateAndInsertTransaction(transaction *externalapi.DomainTransaction, isHighPriority bool,
 	allowOrphan bool, isLocalSubmission bool,
 ) (acceptedTransactions []*externalapi.DomainTransaction, err error) {
+	// The expensive part of admission - consensus validation, signatures above all - runs before the
+	// write lock is taken, so transactions from many peers and RPC clients are verified in parallel.
+	consensusValidation, err := mp.validateBeforeLocking(transaction)
+	if err != nil {
+		return nil, err
+	}
+
 	mp.mtx.Lock()
 	defer mp.mtx.Unlock()
 
-	return mp.validateAndInsertTransaction(transaction, isHighPriority, allowOrphan, isLocalSubmission)
+	return mp.validateAndInsertTransaction(transaction, isHighPriority, allowOrphan, isLocalSubmission, consensusValidation)
 }
 
 func (mp *mempool) ValidateAndInsertTransactionReplacement(transaction *externalapi.DomainTransaction, isHighPriority bool) (
@@ -225,30 +236,65 @@ func (mp *mempool) HandleNewBlockTransactions(transactions []*externalapi.Domain
 	return mp.handleNewBlockTransactions(transactions)
 }
 
-func (mp *mempool) BlockCandidateTransactions() []*externalapi.DomainTransaction {
+// BlockCandidates describes every transaction that may go into a block template: each ready
+// transaction - one with no parent in the pool - except one that creates unpaid extra outputs, which
+// admission already refuses (see isUnpaidExtraOutputSpam).
+//
+// It returns descriptions rather than the transactions. Template building used to receive a deep
+// clone of every ready transaction, signature scripts and all, built under the mempool lock on every
+// template build: with 10,000 one-input ML-DSA-44 transactions pooled, 45 MB and 22 ms each time, at
+// several builds a second, while a block holds a few hundred of them. Selection needs only these
+// fields; TransactionsForBlockTemplate clones the ones it picks.
+//
+// The extra-output rule used to be far stricter here than at admission. Any transaction with three or
+// more outputs that did not pay 1 QDAG per output beyond its input count went into a "spam" lane that
+// put at most one of them in each template, oldest coin first - so every miner offered the same one,
+// and the network took one per merge. Admission accepts up to maxFreeExtraOutputs extra outputs at the
+// plain mass fee, so a rothschild run on testnet left 12,206 coin splits in the pool, draining at about
+// one per block after the run stopped.
+func (mp *mempool) BlockCandidates() []miningmanagermodel.BlockCandidate {
 	mp.mtx.RLock()
 	defer mp.mtx.RUnlock()
 
-	// Every ready transaction is a candidate except one that creates unpaid extra outputs, which
-	// admission already refuses: see isUnpaidExtraOutputSpam. This used to hold back far more. Any
-	// transaction with three or more outputs that did not pay 1 QDAG per output beyond its input count
-	// went into a "spam" lane that put at most one of them in each block template, oldest coin first -
-	// so every miner offered the same one, and the network as a whole took one per merge. Admission
-	// accepts up to maxFreeExtraOutputs extra outputs at the plain mass fee, so an ordinary split (one
-	// coin into three) or a payment to two recipients with change entered every mempool and then waited
-	// there, one per block: a rothschild run on testnet left 12,206 such splits in the pool, draining at
-	// about one per block after the run stopped.
-	readyTxs := mp.transactionsPool.allReadyTransactions()
-	candidateTxs := make([]*externalapi.DomainTransaction, 0, len(readyTxs))
-	for _, transaction := range readyTxs {
-		if isUnpaidExtraOutputSpam(transaction) {
-			log.Debugf("Filtered spam tx %s", consensushashing.TransactionID(transaction))
+	candidates := make([]miningmanagermodel.BlockCandidate, 0, len(mp.transactionsPool.allTransactions))
+	for _, mempoolTransaction := range mp.transactionsPool.allTransactions {
+		if len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
 			continue
 		}
-		candidateTxs = append(candidateTxs, transaction)
+		transaction := mempoolTransaction.Transaction()
+		if isUnpaidExtraOutputSpam(transaction) {
+			log.Debugf("Filtered spam tx %s", mempoolTransaction.TransactionID())
+			continue
+		}
+		candidates = append(candidates, miningmanagermodel.BlockCandidate{
+			TransactionID: *mempoolTransaction.TransactionID(),
+			Fee:           transaction.LoadFee(),
+			Mass:          transaction.LoadMass(),
+			SubnetworkID:  transaction.SubnetworkID,
+			Gas:           transaction.Gas,
+		})
 	}
+	return candidates
+}
 
-	return candidateTxs
+// TransactionsForBlockTemplate returns clones of the given transactions, in the given order, for a
+// block template. A transaction that has left the pool since BlockCandidates described it, or that
+// has gained a parent in the pool, is left out.
+func (mp *mempool) TransactionsForBlockTemplate(transactionIDs []externalapi.DomainTransactionID) []*externalapi.DomainTransaction {
+	mp.mtx.RLock()
+	defer mp.mtx.RUnlock()
+
+	transactions := make([]*externalapi.DomainTransaction, 0, len(transactionIDs))
+	for i := range transactionIDs {
+		mempoolTransaction, ok := mp.transactionsPool.allTransactions[transactionIDs[i]]
+		if !ok || len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
+			continue
+		}
+		// The clone leaves the mempool: consensus sets and restores its inputs' UTXO entries while
+		// validating the template, and the template keeps it.
+		transactions = append(transactions, mempoolTransaction.Transaction().Clone())
+	}
+	return transactions
 }
 
 func (mp *mempool) RevalidateHighPriorityTransactions() (validTransactions []*externalapi.DomainTransaction, err error) {

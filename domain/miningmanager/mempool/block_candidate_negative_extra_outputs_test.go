@@ -63,10 +63,10 @@ func TestBlockCandidateTransactionsWithMoreInputsThanOutputs(t *testing.T) {
 			t.Fatalf("ValidateAndInsertTransaction: %+v", err)
 		}
 
-		candidates := mp.BlockCandidateTransactions()
+		candidates := mp.BlockCandidates()
 		transactionID := consensushashing.TransactionID(transaction)
 		for _, candidate := range candidates {
-			if consensushashing.TransactionID(candidate).Equal(transactionID) {
+			if candidate.TransactionID.Equal(transactionID) {
 				return
 			}
 		}

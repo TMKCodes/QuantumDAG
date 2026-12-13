@@ -30,13 +30,22 @@ import (
 // which the relay flow does not treat as misbehaviour: the sending peer is neither banned nor
 // disconnected, and the transaction is not relayed.
 func (mp *mempool) checkInputMinAge(transaction *externalapi.DomainTransaction) error {
-	minAge := mp.config.InputMinAgeDAAScore
-	if minAge == 0 {
+	if mp.config.InputMinAgeDAAScore == 0 {
 		return nil
 	}
 	virtualDAAScore, err := mp.consensusReference.Consensus().GetVirtualDAAScore()
 	if err != nil {
 		return err
+	}
+	return mp.checkInputMinAgeAt(transaction, virtualDAAScore)
+}
+
+// checkInputMinAgeAt is checkInputMinAge against a virtual DAA score the caller already read. A score
+// read earlier than now is lower, so the check it makes is, if anything, stricter.
+func (mp *mempool) checkInputMinAgeAt(transaction *externalapi.DomainTransaction, virtualDAAScore uint64) error {
+	minAge := mp.config.InputMinAgeDAAScore
+	if minAge == 0 {
+		return nil
 	}
 	maturity := mp.config.DAGParams.BlockCoinbaseMaturity
 	inputIndex, requiredDAAScore, found := inputBelowMinAge(transaction, virtualDAAScore, maturity, minAge)

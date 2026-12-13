@@ -9,6 +9,10 @@ import (
 func (mp *mempool) handleNewBlockTransactions(blockTransactions []*externalapi.DomainTransaction) (
 	[]*externalapi.DomainTransaction, error,
 ) {
+	// Admission validated against virtual before this block's transactions were applied here must
+	// be validated again: see validateAndInsertTransaction.
+	mp.newBlockGeneration++
+
 	// Skip the coinbase transaction
 	blockTransactions = blockTransactions[transactionhelper.CoinbaseTransactionIndex+1:]
 

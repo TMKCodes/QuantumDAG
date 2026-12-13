@@ -9,30 +9,119 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
-func (mp *mempool) validateAndInsertTransaction(transaction *externalapi.DomainTransaction, isHighPriority bool,
-	allowOrphan bool, isLocalSubmission bool,
-) (acceptedTransactions []*externalapi.DomainTransaction, err error) {
-	onEnd := logger.LogAndMeasureExecutionTime(log,
-		fmt.Sprintf("validateAndInsertTransaction %s", consensushashing.TransactionID(transaction)))
-	defer onEnd()
+// consensusValidation is the outcome of validating a transaction against virtual: its inputs are
+// populated from virtual's UTXO set, and consensus accepted it except for missingOutpoints.
+type consensusValidation struct {
+	// newBlockGeneration is the mempool's newBlockGeneration read before validation began. If it has
+	// moved on, a block's transactions were applied to the mempool since, and the validation may
+	// predate that block.
+	newBlockGeneration uint64
+	// virtualDAAScore was read before validation began.
+	virtualDAAScore  uint64
+	missingOutpoints []*externalapi.DomainOutpoint
+	// originalUTXOEntries are the transaction's input entries as the caller supplied them. Consensus
+	// skips an input that already has one, so validating again starts from these.
+	originalUTXOEntries []externalapi.UTXOEntry
+}
 
+// validateBeforeLocking runs the part of admission that does not need the mempool write lock: the
+// checks that only read the mempool, under the read lock, then consensus validation with no mempool
+// lock at all.
+//
+// Consensus validation verifies every input's signature, which is nearly all of admission's cost,
+// most of all with ML-DSA-44. It used to run under the write lock, so every relay flow and RPC
+// submission waited for each other's signature checks and admission used one core however many
+// peers were sending. It reads only the transaction and virtual's UTXO set, and the mempool lock never
+// protected virtual: blocks change it without taking that lock. What the lock does protect - the
+// pool, its spends and its orphans - is checked again under it in validateAndInsertTransaction.
+//
+// The mempool-only checks run first, as they did, so a transaction already in the pool or
+// double-spending one is answered without paying for its signatures.
+func (mp *mempool) validateBeforeLocking(transaction *externalapi.DomainTransaction) (*consensusValidation, error) {
 	// Populate mass in the beginning, it will be used in multiple places throughout the validation and insertion.
 	mp.consensusReference.Consensus().PopulateMass(transaction)
+
+	mp.mtx.RLock()
+	err := mp.validateTransactionPreUTXOEntry(transaction)
+	newBlockGeneration := mp.newBlockGeneration
+	mp.mtx.RUnlock()
+	if err != nil {
+		return nil, err
+	}
+
+	return mp.validateAgainstConsensus(transaction, newBlockGeneration)
+}
+
+// validateAgainstConsensus populates the transaction from virtual and validates it there.
+// newBlockGeneration must have been read before it is called.
+func (mp *mempool) validateAgainstConsensus(transaction *externalapi.DomainTransaction, newBlockGeneration uint64) (
+	*consensusValidation, error,
+) {
+	originalUTXOEntries := make([]externalapi.UTXOEntry, len(transaction.Inputs))
+	for i, input := range transaction.Inputs {
+		originalUTXOEntries[i] = input.UTXOEntry
+	}
+
+	virtualDAAScore, err := mp.consensusReference.Consensus().GetVirtualDAAScore()
+	if err != nil {
+		return nil, err
+	}
+
+	missingOutpoints, err := mp.populateFromConsensus(transaction)
+	if err != nil {
+		return nil, err
+	}
+
+	return &consensusValidation{
+		newBlockGeneration:  newBlockGeneration,
+		virtualDAAScore:     virtualDAAScore,
+		missingOutpoints:    missingOutpoints,
+		originalUTXOEntries: originalUTXOEntries,
+	}, nil
+}
+
+// validateAndInsertTransaction finishes admission under the mempool write lock, given the transaction's
+// validation against virtual.
+//
+// That validation may be stale in one way that matters. A block spending one of the transaction's
+// inputs can reach virtual before the validation reads it and have its transactions applied here
+// after: handleNewBlockTransactions then found nothing of this transaction to remove, and inserting
+// it would leave a pool transaction spending a spent coin. While the write lock was held across
+// validation that could not happen, since applying a block waits for the lock. So if any block was
+// applied since validation began, validate again now, under the lock. That repeats the signature
+// checks only nominally: the signature caches hold every signature the first pass verified.
+func (mp *mempool) validateAndInsertTransaction(transaction *externalapi.DomainTransaction, isHighPriority bool,
+	allowOrphan bool, isLocalSubmission bool, validation *consensusValidation,
+) (acceptedTransactions []*externalapi.DomainTransaction, err error) {
+	if log.Level() <= logger.LevelTrace {
+		onEnd := logger.LogAndMeasureExecutionTime(log,
+			fmt.Sprintf("validateAndInsertTransaction %s", consensushashing.TransactionID(transaction)))
+		defer onEnd()
+	}
 
 	// Mass is known from here on, so the compound shape can be judged. This must also precede the
 	// orphan branch below, so that a compound transaction arriving before its parents is protected
 	// while it waits in the orphan pool.
 	isHighPriority = mp.raisePriorityIfCompound(transaction, isHighPriority)
 
+	// The pool may have changed since validateBeforeLocking looked at it.
 	err = mp.validateTransactionPreUTXOEntry(transaction)
 	if err != nil {
 		return nil, err
 	}
 
-	parentsInPool, missingOutpoints, err := mp.fillInputsAndGetMissingParents(transaction)
-	if err != nil {
-		return nil, err
+	if validation.newBlockGeneration != mp.newBlockGeneration {
+		for i, input := range transaction.Inputs {
+			input.UTXOEntry = validation.originalUTXOEntries[i]
+		}
+		validation, err = mp.validateAgainstConsensus(transaction, mp.newBlockGeneration)
+		if err != nil {
+			return nil, err
+		}
 	}
+
+	parentsInPool := mp.transactionsPool.getParentTransactionsInPool(transaction)
+	missingOutpoints := validation.missingOutpoints
 
 	if len(missingOutpoints) > 0 {
 		// Inputs spending unconfirmed or unknown outputs are younger than any minimum input age.
@@ -48,12 +137,13 @@ func (mp *mempool) validateAndInsertTransaction(transaction *externalapi.DomainT
 		return nil, mp.orphansPool.maybeAddOrphan(transaction, isHighPriority, isLocalSubmission)
 	}
 
-	err = mp.validateTransactionInContext(transaction, isLocalSubmission)
+	err = mp.validateTransactionInContextAt(transaction, isLocalSubmission, validation.virtualDAAScore)
 	if err != nil {
 		return nil, err
 	}
 
-	mempoolTransaction, err := mp.transactionsPool.addTransaction(transaction, parentsInPool, isHighPriority)
+	mempoolTransaction, err := mp.transactionsPool.addTransactionAt(
+		transaction, parentsInPool, isHighPriority, validation.virtualDAAScore)
 	if err != nil {
 		return nil, err
 	}

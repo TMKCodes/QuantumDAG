@@ -48,6 +48,18 @@ func (mp *mempool) validateTransactionInIsolation(transaction *externalapi.Domai
 func (mp *mempool) validateTransactionInContext(transaction *externalapi.DomainTransaction,
 	isLocalSubmission bool,
 ) error {
+	virtualDAAScore, err := mp.consensusReference.Consensus().GetVirtualDAAScore()
+	if err != nil {
+		return err
+	}
+	return mp.validateTransactionInContextAt(transaction, isLocalSubmission, virtualDAAScore)
+}
+
+// validateTransactionInContextAt is validateTransactionInContext against a virtual DAA score the caller
+// already read, so that admission does not wait for the consensus lock while it holds the mempool lock.
+func (mp *mempool) validateTransactionInContextAt(transaction *externalapi.DomainTransaction,
+	isLocalSubmission bool, virtualDAAScore uint64,
+) error {
 	// Check wallet freezing
 	if isFrozen, frozenAddresses := mp.walletFreezingManager.isWalletFrozen(transaction); isFrozen {
 		txID := consensushashing.TransactionID(transaction)
@@ -77,7 +89,7 @@ func (mp *mempool) validateTransactionInContext(transaction *externalapi.DomainT
 	}
 
 	// Mempool policy, applied to local and relayed transactions alike: see checkInputMinAge.
-	if err := mp.checkInputMinAge(transaction); err != nil {
+	if err := mp.checkInputMinAgeAt(transaction, virtualDAAScore); err != nil {
 		return err
 	}
 

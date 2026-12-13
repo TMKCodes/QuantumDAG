@@ -18,7 +18,7 @@ import (
 )
 
 type candidateTx struct {
-	*consensusexternalapi.DomainTransaction
+	miningmanagerapi.BlockCandidate
 	txValue  float64
 	gasLimit uint64
 
@@ -118,29 +118,29 @@ func New(consensusReference consensusreference.ConsensusReference, mempool minin
 func (btb *blockTemplateBuilder) BuildBlockTemplate(
 	coinbaseData *consensusexternalapi.DomainCoinbaseData,
 ) (*consensusexternalapi.DomainBlockTemplate, error) {
-	mempoolTransactions := btb.mempool.BlockCandidateTransactions()
+	mempoolCandidates := btb.mempool.BlockCandidates()
 
 	blockTxs := selectedTransactions{
-		selectedTxs: nil,
+		selectedIDs: nil,
 		txMasses:    nil,
 		txFees:      nil,
 		totalMass:   0,
 		totalFees:   0,
 	}
-	if len(mempoolTransactions) > 0 {
+	if len(mempoolCandidates) > 0 {
 		// Read once for the whole candidate set rather than per transaction: nextBlockMaxMass asks
 		// consensus for virtual's DAA score, and this loop runs over the entire mempool.
 		massLimit := btb.nextBlockMaxMass()
-		candidateTxs := make([]*candidateTx, len(mempoolTransactions))
-		for i := range mempoolTransactions {
+		candidateTxs := make([]*candidateTx, len(mempoolCandidates))
+		for i := range mempoolCandidates {
 			gasLimit := uint64(0)
-			if !subnetworks.IsBuiltInOrNative(mempoolTransactions[i].SubnetworkID) {
+			if !subnetworks.IsBuiltInOrNative(mempoolCandidates[i].SubnetworkID) {
 				panic("We currently don't support non native subnetworks")
 			}
 			candidateTxs[i] = &candidateTx{
-				DomainTransaction: mempoolTransactions[i],
-				txValue:           btb.calcTxValue(mempoolTransactions[i], massLimit),
-				gasLimit:          gasLimit,
+				BlockCandidate: mempoolCandidates[i],
+				txValue:        btb.calcTxValue(&mempoolCandidates[i], massLimit),
+				gasLimit:       gasLimit,
 			}
 		}
 		log.Debugf("Considering %d transactions for inclusion to new block",
@@ -148,7 +148,13 @@ func (btb *blockTemplateBuilder) BuildBlockTemplate(
 		blockTxs = btb.selectTransactions(candidateTxs)
 	}
 
-	blockTemplate, err := btb.consensusReference.Consensus().BuildBlockTemplate(coinbaseData, blockTxs.selectedTxs)
+	// Only the selected transactions are cloned out of the mempool. One that left the pool after it was
+	// selected is missing here, and the block is simply built without it.
+	var selectedTransactions []*consensusexternalapi.DomainTransaction
+	if len(blockTxs.selectedIDs) > 0 {
+		selectedTransactions = btb.mempool.TransactionsForBlockTemplate(blockTxs.selectedIDs)
+	}
+	blockTemplate, err := btb.consensusReference.Consensus().BuildBlockTemplate(coinbaseData, selectedTransactions)
 
 	invalidTxsErr := ruleerrors.ErrInvalidTransactionsInNewBlock{}
 	if errors.As(err, &invalidTxsErr) {
@@ -208,9 +214,9 @@ func (btb *blockTemplateBuilder) ModifyBlockTemplate(newCoinbaseData *consensuse
 // The higher the number the more likely it is that the transaction will be
 // included in the block.
 // massLimit is the limit of the block being built, from nextBlockMaxMass.
-func (btb *blockTemplateBuilder) calcTxValue(tx *consensusexternalapi.DomainTransaction, massLimit uint64) float64 {
-	mass := tx.LoadMass()
-	fee := tx.LoadFee()
+func (btb *blockTemplateBuilder) calcTxValue(tx *miningmanagerapi.BlockCandidate, massLimit uint64) float64 {
+	mass := tx.Mass
+	fee := tx.Fee
 	if subnetworks.IsBuiltInOrNative(tx.SubnetworkID) {
 		return float64(fee) / (float64(mass) / float64(massLimit))
 	}
