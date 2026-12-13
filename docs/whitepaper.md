@@ -161,7 +161,8 @@ chain, and the coinbase entropy (section 9.4), so no two accepted coinbases are
 identical.
 
 *Source:* [`domain/consensus/utils/utxo/`](../domain/consensus/utils/utxo/),
-[`domain/consensus/utils/multiset/`](../domain/consensus/utils/multiset/).
+[`domain/consensus/utils/multiset/`](../domain/consensus/utils/multiset/),
+[`domain/consensus/utils/muhash/`](../domain/consensus/utils/muhash/).
 
 ### 4.2 Mass
 
@@ -846,3 +847,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-13 | 2.19.3 | **Consensus change.** A block's UTXO multiset is a plain replay of its accepted transactions onto its selected parent's multiset, as in kaspad. Before, an output the node believed was already held (looked up in virtual's UTXO set through a diff) was skipped or restamped, so the computed commitment could depend on where the node's virtual was (section 4.1). |
 | 2026-12-13 | 2.19.3 | A block that arrives with an update of virtual leaves virtual on DAGKnight's choice among the tips even when no block is disqualified: a pending choice, the new block or a tip that arrived without an update of virtual, is verified first (section 5.4). |
 | 2026-12-13 | 2.19.3 | Block templates include every mempool transaction with free extra outputs. Before, a transaction with three or more outputs that paid less than 1 QDAG per output past its input count was held to one such transaction per template, although the mempool accepts up to 2 extra outputs at the mass fee, so coin splits piled up in the mempool and drained at about one per block. The extra-output rule is now listed. Node policy, not a consensus rule change (section 11). |
+| 2026-12-13 | 2.19.3 | MuHash is computed by a pure Go port (`domain/consensus/utils/muhash`) instead of the cgo package `github.com/kaspanet/go-muhash`. Every serialization and hash is unchanged. Not consensus (section 4.1). |

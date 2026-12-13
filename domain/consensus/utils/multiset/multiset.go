@@ -3,7 +3,7 @@ package multiset
 import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/kaspanet/go-muhash"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhash"
 	"github.com/pkg/errors"
 )
 

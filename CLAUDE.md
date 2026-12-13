@@ -60,7 +60,7 @@ Untracked or ignored local artifacts: `c5-runs/` (survey/forensics run outputs w
 - **`factory.go`** builds every store and process and wires them into `consensus.go`, which serializes public calls under one lock.
 - **Writes** go through a `model.StagingArea`. Stores `Stage*` changes into per-store shards, and `staging.CommitAllChanges` commits all shards in one DB transaction. Reads pass the same `stagingArea` so they see the staged data.
 - **`ruleerrors/`** holds typed consensus rule violations. Compare them with `errors.Is`.
-- **`utils/`** contains `txscript` (script VM), `utxo` (UTXO collections and diffs), `multiset` (MuHash UTXO commitment), `consensushashing`, `pow` (HoohashV2, the only proof of work, from genesis; pure Go, with `float64()` around every product that feeds an add so no platform fuses it into an FMA, checked by `TestHoohashV2NoFMA`; vectors in `testdata/` come from the C reference), `constants`, `testutils`, and `utxosurvey`.
+- **`utils/`** contains `txscript` (script VM), `utxo` (UTXO collections and diffs), `multiset` (UTXO commitment) over `muhash` (pure Go MuHash, ported from the cgo `kaspanet/go-muhash`, which `cgo_compat_test.go` still compares it against), `consensushashing`, `pow` (HoohashV2, the only proof of work, from genesis; pure Go, with `float64()` around every product that feeds an add so no platform fuses it into an FMA, checked by `TestHoohashV2NoFMA`; vectors in `testdata/` come from the C reference), `constants`, `testutils`, and `utxosurvey`.
 
 ### One block version, every rule from genesis
 
