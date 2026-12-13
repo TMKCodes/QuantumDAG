@@ -601,7 +601,28 @@ func BenchmarkCalculateSignatureHashSchnorr(b *testing.B) {
 	}
 }
 
-func generateTransaction(b *testing.B, sigHashTypes []consensushashing.SigHashType, inputAndOutputSizes int) *externalapi.DomainTransaction {
+// BenchmarkCalculateSignatureHashSchnorrFreshTransaction measures one validation pass over a
+// load-shaped transaction: one input, two outputs, native subnetwork, and new reused values, as
+// every pass (mempool admission, block validation, virtual's merge set, template building) makes.
+func BenchmarkCalculateSignatureHashSchnorrFreshTransaction(b *testing.B) {
+	sigHashTypes := []consensushashing.SigHashType{consensushashing.SigHashAll}
+	tx := generateTransaction(b, sigHashTypes, 1)
+	tx.Outputs = append(tx.Outputs, tx.Outputs[0].Clone())
+	tx.SubnetworkID = subnetworks.SubnetworkIDNative
+	tx.Gas = 0
+	tx.Payload = nil
+
+	b.ReportAllocs()
+	for b.Loop() {
+		_, err := consensushashing.CalculateSignatureHashSchnorr(tx, 0, consensushashing.SigHashAll,
+			&consensushashing.SighashReusedValues{})
+		if err != nil {
+			b.Fatalf("Error from CalculateSignatureHashSchnorr: %+v", err)
+		}
+	}
+}
+
+func generateTransaction(b testing.TB, sigHashTypes []consensushashing.SigHashType, inputAndOutputSizes int) *externalapi.DomainTransaction {
 	sourceScript := getSourceScript(b)
 	tx := &externalapi.DomainTransaction{
 		Version:      0,
@@ -619,7 +640,7 @@ func generateTransaction(b *testing.B, sigHashTypes []consensushashing.SigHashTy
 	return tx
 }
 
-func signTx(b *testing.B, tx *externalapi.DomainTransaction, sigHashTypes []consensushashing.SigHashType) {
+func signTx(b testing.TB, tx *externalapi.DomainTransaction, sigHashTypes []consensushashing.SigHashType) {
 	sourceAddressPKStr := "a4d85b7532123e3dd34e58d7ce20895f7ca32349e29b01700bb5a3e72d2570eb"
 	privateKeyBytes, err := hex.DecodeString(sourceAddressPKStr)
 	if err != nil {
@@ -659,12 +680,27 @@ func generateInputs(size int, sourceScript *externalapi.ScriptPublicKey) []*exte
 	return inputs
 }
 
-func getSourceScript(b *testing.B) *externalapi.ScriptPublicKey {
-	sourceAddressStr := "quantumdagsim:qz6f9z6l3x4v3lf9mgf0t934th4nx5kgzu84k9mxnk"
-
-	sourceAddress, err := util.DecodeAddress(sourceAddressStr, util.Bech32PrefixQuantumDAGSim)
+// getSourceScript pays to the Schnorr public key of the key signTx signs with.
+func getSourceScript(b testing.TB) *externalapi.ScriptPublicKey {
+	privateKeyBytes, err := hex.DecodeString("a4d85b7532123e3dd34e58d7ce20895f7ca32349e29b01700bb5a3e72d2570eb")
 	if err != nil {
-		b.Fatalf("Error from DecodeAddress: %+v", err)
+		b.Fatalf("Error parsing private key hex: %+v", err)
+	}
+	keyPair, err := secp256k1.DeserializeSchnorrPrivateKeyFromSlice(privateKeyBytes)
+	if err != nil {
+		b.Fatalf("Error deserializing private key: %+v", err)
+	}
+	publicKey, err := keyPair.SchnorrPublicKey()
+	if err != nil {
+		b.Fatalf("Error deriving public key: %+v", err)
+	}
+	serializedPublicKey, err := publicKey.Serialize()
+	if err != nil {
+		b.Fatalf("Error serializing public key: %+v", err)
+	}
+	sourceAddress, err := util.NewAddressPublicKey(serializedPublicKey[:], util.Bech32PrefixQuantumDAGSim)
+	if err != nil {
+		b.Fatalf("Error from NewAddressPublicKey: %+v", err)
 	}
 
 	sourceScript, err := txscript.PayToAddrScript(sourceAddress)

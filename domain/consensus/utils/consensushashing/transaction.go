@@ -26,16 +26,15 @@ const (
 func TransactionHash(tx *externalapi.DomainTransaction) *externalapi.DomainHash {
 	// Encode the header and hash everything prior to the number of
 	// transactions.
-	writer := hashes.NewTransactionHashWriter()
-	err := serializeTransaction(writer, tx, txEncodingFull)
-	if err != nil {
-		// It seems like this could only happen if the writer returned an error.
-		// and this writer should never return an error (no allocations or possible failures)
-		// the only non-writer error path here is unknown types in `WriteElement`
-		panic(errors.Wrap(err, "TransactionHash() failed. this should never fail for structurally-valid transactions"))
-	}
-
-	return writer.Finalize()
+	return hashes.WithTransactionHashWriter(func(writer hashes.HashWriter) {
+		err := serializeTransaction(writer, tx, txEncodingFull)
+		if err != nil {
+			// It seems like this could only happen if the writer returned an error.
+			// and this writer should never return an error (no allocations or possible failures)
+			// the only non-writer error path here is unknown types in `WriteElement`
+			panic(errors.Wrap(err, "TransactionHash() failed. this should never fail for structurally-valid transactions"))
+		}
+	})
 }
 
 // TransactionID generates the Hash for the transaction without the signature script and payload field.
@@ -56,14 +55,14 @@ func TransactionID(tx *externalapi.DomainTransaction) *externalapi.DomainTransac
 	if !transactionhelper.IsCoinBase(tx) {
 		encodingFlags = txEncodingExcludeSignatureScript
 	}
-	writer := hashes.NewTransactionIDWriter()
-	err := serializeTransaction(writer, tx, encodingFlags)
-	if err != nil {
-		// this writer never return errors (no allocations or possible failures) so errors can only come from validity checks,
-		// and we assume we never construct malformed transactions.
-		panic(errors.Wrap(err, "TransactionID() failed. this should never fail for structurally-valid transactions"))
-	}
-	transactionID := externalapi.DomainTransactionID(*writer.Finalize())
+	transactionID := externalapi.DomainTransactionID(*hashes.WithTransactionIDWriter(func(writer hashes.HashWriter) {
+		err := serializeTransaction(writer, tx, encodingFlags)
+		if err != nil {
+			// this writer never return errors (no allocations or possible failures) so errors can only come from validity checks,
+			// and we assume we never construct malformed transactions.
+			panic(errors.Wrap(err, "TransactionID() failed. this should never fail for structurally-valid transactions"))
+		}
+	}))
 
 	// Concurrent callers may both compute the ID; they get the same value, so
 	// the last store winning is harmless.

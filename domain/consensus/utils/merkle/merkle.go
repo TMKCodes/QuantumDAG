@@ -27,12 +27,10 @@ func nextPowerOfTwo(n int) int {
 // function used to aid in the generation of a merkle tree.
 func hashMerkleBranches(left, right *externalapi.DomainHash) *externalapi.DomainHash {
 	// Concatenate the left and right nodes.
-	w := hashes.NewMerkleBranchHashWriter()
-
-	w.InfallibleWrite(left.ByteSlice())
-	w.InfallibleWrite(right.ByteSlice())
-
-	return w.Finalize()
+	return hashes.WithMerkleBranchHashWriter(func(w hashes.HashWriter) {
+		w.InfallibleWrite(left.ByteSlice())
+		w.InfallibleWrite(right.ByteSlice())
+	})
 }
 
 // CalculateHashMerkleRoot calculates the merkle root of a tree consisted of the given transaction hashes.

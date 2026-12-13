@@ -67,47 +67,47 @@ func PrecomputeSighashReusedValues(tx *externalapi.DomainTransaction) *SighashRe
 
 	// previousOutputsHash: hash of all input previous outpoints
 	{
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txIn := range tx.Inputs {
-			hashOutpoint(hashWriter, txIn.PreviousOutpoint)
-		}
-		reused.previousOutputsHash = hashWriter.Finalize()
+		reused.previousOutputsHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txIn := range tx.Inputs {
+				hashOutpoint(hashWriter, txIn.PreviousOutpoint)
+			}
+		})
 	}
 
 	// sequencesHash: hash of all input sequences
 	{
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txIn := range tx.Inputs {
-			infallibleWriteElement(hashWriter, txIn.Sequence)
-		}
-		reused.sequencesHash = hashWriter.Finalize()
+		reused.sequencesHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txIn := range tx.Inputs {
+				infallibleWriteElement(hashWriter, txIn.Sequence)
+			}
+		})
 	}
 
 	// sigOpCountsHash: hash of all input SigOpCount values
 	{
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txIn := range tx.Inputs {
-			infallibleWriteElement(hashWriter, txIn.SigOpCount)
-		}
-		reused.sigOpCountsHash = hashWriter.Finalize()
+		reused.sigOpCountsHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txIn := range tx.Inputs {
+				infallibleWriteElement(hashWriter, txIn.SigOpCount)
+			}
+		})
 	}
 
 	// outputsHash: hash of all outputs (SigHashAll case)
 	{
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txOut := range tx.Outputs {
-			hashTxOut(hashWriter, txOut)
-		}
-		reused.outputsHash = hashWriter.Finalize()
+		reused.outputsHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txOut := range tx.Outputs {
+				hashTxOut(hashWriter, txOut)
+			}
+		})
 	}
 
 	// payloadHash: hash of payload for non-native subnetworks; zero-hash otherwise
 	if tx.SubnetworkID.Equal(&subnetworks.SubnetworkIDNative) {
 		reused.payloadHash = externalapi.NewZeroHash()
 	} else {
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		infallibleWriteElement(hashWriter, tx.Payload)
-		reused.payloadHash = hashWriter.Finalize()
+		reused.payloadHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			infallibleWriteElement(hashWriter, tx.Payload)
+		})
 	}
 
 	return reused
@@ -168,43 +168,42 @@ func calculateSignatureHash(tx *externalapi.DomainTransaction, inputIndex int, t
 	prevScriptPublicKey *externalapi.ScriptPublicKey, hashType SigHashType, reusedValues *SighashReusedValues) (
 	*externalapi.DomainHash, error,
 ) {
-	hashWriter := hashes.NewTransactionSigningHashWriter()
-	infallibleWriteElement(hashWriter, tx.Version)
+	return hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+		infallibleWriteElement(hashWriter, tx.Version)
 
-	previousOutputsHash := getPreviousOutputsHash(tx, hashType, reusedValues)
-	infallibleWriteElement(hashWriter, previousOutputsHash)
+		previousOutputsHash := getPreviousOutputsHash(tx, hashType, reusedValues)
+		infallibleWriteElement(hashWriter, previousOutputsHash)
 
-	sequencesHash := getSequencesHash(tx, hashType, reusedValues)
-	infallibleWriteElement(hashWriter, sequencesHash)
+		sequencesHash := getSequencesHash(tx, hashType, reusedValues)
+		infallibleWriteElement(hashWriter, sequencesHash)
 
-	sigOpCountsHash := getSigOpCountsHash(tx, hashType, reusedValues)
-	infallibleWriteElement(hashWriter, sigOpCountsHash)
+		sigOpCountsHash := getSigOpCountsHash(tx, hashType, reusedValues)
+		infallibleWriteElement(hashWriter, sigOpCountsHash)
 
-	hashOutpoint(hashWriter, txIn.PreviousOutpoint)
+		hashOutpoint(hashWriter, txIn.PreviousOutpoint)
 
-	infallibleWriteElement(hashWriter, prevScriptPublicKey.Version)
-	infallibleWriteElement(hashWriter, prevScriptPublicKey.Script)
+		infallibleWriteElement(hashWriter, prevScriptPublicKey.Version)
+		infallibleWriteElement(hashWriter, prevScriptPublicKey.Script)
 
-	infallibleWriteElement(hashWriter, txIn.UTXOEntry.Amount())
+		infallibleWriteElement(hashWriter, txIn.UTXOEntry.Amount())
 
-	infallibleWriteElement(hashWriter, txIn.Sequence)
+		infallibleWriteElement(hashWriter, txIn.Sequence)
 
-	infallibleWriteElement(hashWriter, txIn.SigOpCount)
+		infallibleWriteElement(hashWriter, txIn.SigOpCount)
 
-	outputsHash := getOutputsHash(tx, inputIndex, hashType, reusedValues)
-	infallibleWriteElement(hashWriter, outputsHash)
+		outputsHash := getOutputsHash(tx, inputIndex, hashType, reusedValues)
+		infallibleWriteElement(hashWriter, outputsHash)
 
-	infallibleWriteElement(hashWriter, tx.LockTime)
+		infallibleWriteElement(hashWriter, tx.LockTime)
 
-	infallibleWriteElement(hashWriter, tx.SubnetworkID)
-	infallibleWriteElement(hashWriter, tx.Gas)
+		infallibleWriteElement(hashWriter, tx.SubnetworkID)
+		infallibleWriteElement(hashWriter, tx.Gas)
 
-	payloadHash := getPayloadHash(tx, reusedValues)
-	infallibleWriteElement(hashWriter, payloadHash)
+		payloadHash := getPayloadHash(tx, reusedValues)
+		infallibleWriteElement(hashWriter, payloadHash)
 
-	infallibleWriteElement(hashWriter, uint8(hashType))
-
-	return hashWriter.Finalize(), nil
+		infallibleWriteElement(hashWriter, uint8(hashType))
+	}), nil
 }
 
 func getPreviousOutputsHash(tx *externalapi.DomainTransaction, hashType SigHashType, reusedValues *SighashReusedValues) *externalapi.DomainHash {
@@ -213,11 +212,11 @@ func getPreviousOutputsHash(tx *externalapi.DomainTransaction, hashType SigHashT
 	}
 
 	if reusedValues.previousOutputsHash == nil {
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txIn := range tx.Inputs {
-			hashOutpoint(hashWriter, txIn.PreviousOutpoint)
-		}
-		reusedValues.previousOutputsHash = hashWriter.Finalize()
+		reusedValues.previousOutputsHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txIn := range tx.Inputs {
+				hashOutpoint(hashWriter, txIn.PreviousOutpoint)
+			}
+		})
 	}
 
 	return reusedValues.previousOutputsHash
@@ -229,11 +228,11 @@ func getSequencesHash(tx *externalapi.DomainTransaction, hashType SigHashType, r
 	}
 
 	if reusedValues.sequencesHash == nil {
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txIn := range tx.Inputs {
-			infallibleWriteElement(hashWriter, txIn.Sequence)
-		}
-		reusedValues.sequencesHash = hashWriter.Finalize()
+		reusedValues.sequencesHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txIn := range tx.Inputs {
+				infallibleWriteElement(hashWriter, txIn.Sequence)
+			}
+		})
 	}
 
 	return reusedValues.sequencesHash
@@ -245,11 +244,11 @@ func getSigOpCountsHash(tx *externalapi.DomainTransaction, hashType SigHashType,
 	}
 
 	if reusedValues.sigOpCountsHash == nil {
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txIn := range tx.Inputs {
-			infallibleWriteElement(hashWriter, txIn.SigOpCount)
-		}
-		reusedValues.sigOpCountsHash = hashWriter.Finalize()
+		reusedValues.sigOpCountsHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txIn := range tx.Inputs {
+				infallibleWriteElement(hashWriter, txIn.SigOpCount)
+			}
+		})
 	}
 
 	return reusedValues.sigOpCountsHash
@@ -266,18 +265,18 @@ func getOutputsHash(tx *externalapi.DomainTransaction, inputIndex int, hashType 
 		if inputIndex >= len(tx.Outputs) {
 			return externalapi.NewZeroHash()
 		}
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		hashTxOut(hashWriter, tx.Outputs[inputIndex])
-		return hashWriter.Finalize()
+		return hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			hashTxOut(hashWriter, tx.Outputs[inputIndex])
+		})
 	}
 
 	// SigHashAll: Return hash of all outputs. Re-use hash if available.
 	if reusedValues.outputsHash == nil {
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		for _, txOut := range tx.Outputs {
-			hashTxOut(hashWriter, txOut)
-		}
-		reusedValues.outputsHash = hashWriter.Finalize()
+		reusedValues.outputsHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			for _, txOut := range tx.Outputs {
+				hashTxOut(hashWriter, txOut)
+			}
+		})
 	}
 
 	return reusedValues.outputsHash
@@ -289,9 +288,9 @@ func getPayloadHash(tx *externalapi.DomainTransaction, reusedValues *SighashReus
 	}
 
 	if reusedValues.payloadHash == nil {
-		hashWriter := hashes.NewTransactionSigningHashWriter()
-		infallibleWriteElement(hashWriter, tx.Payload)
-		reusedValues.payloadHash = hashWriter.Finalize()
+		reusedValues.payloadHash = hashes.WithTransactionSigningHashWriter(func(hashWriter hashes.HashWriter) {
+			infallibleWriteElement(hashWriter, tx.Payload)
+		})
 	}
 	return reusedValues.payloadHash
 }
