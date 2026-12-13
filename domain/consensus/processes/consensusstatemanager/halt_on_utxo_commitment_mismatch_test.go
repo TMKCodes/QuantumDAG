@@ -192,10 +192,21 @@ func assertHalted(t *testing.T, err error, reports []mismatchReport, badHash *ex
 		"multiset elements in all",
 		"equals computed true, matches header false",
 		"replay with each merge-set block's own DAA score:",
+		// Only the header was tampered with, so this node's restored pasts are sound: the selected parent's
+		// rebuilt set is its header's, and the block's rebuilt set is the one it computed.
+		"selected parent's past restored from virtual's UTXO set and the diff chain:",
+		"matches its header true, matches its stored multiset true",
+		"this block's past restored from virtual's UTXO set:",
+		"--- unaccepted merge-set transactions, in acceptance order ---",
+		"merge-set transactions not accepted:",
+		"0 inputs of this block's own transactions are absent from its past",
 	} {
 		if !strings.Contains(reports[0].report, want) {
 			t.Fatalf("expected the halt report to contain %q, got %q", want, reports[0].report)
 		}
+	}
+	if strings.Contains(reports[0].report, "-> this node's restored past") {
+		t.Fatalf("a sound restored past must not be flagged as damaged: %q", reports[0].report)
 	}
 }
 

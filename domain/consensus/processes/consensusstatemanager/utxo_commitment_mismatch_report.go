@@ -23,10 +23,20 @@ const maxReportedMultisetElements = 4096
 //   - the same replay run again, and the replay under the other DAA-stamp rule (each output stamped with
 //     the DAA score of the merge-set block that carries it), each compared with the header;
 //   - where this node's virtual was, since a computation that depends on virtual is what a divergence
-//     between two nodes with the same past would point to.
+//     between two nodes with the same past would point to;
+//   - the selected parent's past and this block's past as restored from virtual's UTXO table and the diff
+//     chain, hashed element by element. A stored multiset only says the selected parent was right when it
+//     was verified; this says whether the set the merge set was applied to is still that set, which is
+//     what separates damage to this node's state from a miner whose state differs;
+//   - every merge-set transaction this node did not accept, and why, input by input, and where each
+//     input of the block's own transactions that is missing from its past came from. When the miner's
+//     coinbase is short or long by whole transaction fees, these are the transactions in question.
+//
+// selectedParentPast and past are diffs relative to virtual's UTXO set, as resolveSingleBlockStatus holds
+// them.
 func (csm *consensusStateManager) utxoCommitmentMismatchDebugReport(stagingArea *model.StagingArea,
-	block *externalapi.DomainBlock, selectedParentHash *externalapi.DomainHash,
-	acceptanceData externalapi.AcceptanceData, computed model.Multiset,
+	block *externalapi.DomainBlock, blockHash, selectedParentHash *externalapi.DomainHash,
+	selectedParentPast, past externalapi.UTXODiff, acceptanceData externalapi.AcceptanceData, computed model.Multiset,
 ) string {
 	var b strings.Builder
 	line := func(format string, args ...any) {
@@ -80,6 +90,12 @@ func (csm *consensusStateManager) utxoCommitmentMismatchDebugReport(stagingArea 
 				alternative.Hash().Equal(headerCommitment))
 		}
 	}
+
+	csm.reportRestoredPasts(stagingArea, line, selectedParentHash, parentMultiset, selectedParentPast, past,
+		headerCommitment, computed)
+	csm.reportUnacceptedTransactions(stagingArea, line, blockHash, acceptanceData, selectedParentPast,
+		header.DAAScore())
+	csm.reportBlockInputsMissingFromPast(stagingArea, line, block, acceptanceData, past)
 	return b.String()
 }
 

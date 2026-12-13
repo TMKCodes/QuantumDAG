@@ -493,8 +493,8 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 				csm.onUTXOCommitmentMismatch(blockHash, fmt.Sprintf("UTXO verification against selected "+
 					"parent %s failed: %s%s%s", selectedParentHash, err, csm.disqualificationReport(stagingArea,
 					block, blockHash, selectedParentHash, pastUTXOSet, acceptanceData, multiset),
-					csm.utxoCommitmentMismatchDebugReport(stagingArea, block, selectedParentHash, acceptanceData,
-						multiset)))
+					csm.utxoCommitmentMismatchDebugReport(stagingArea, block, blockHash, selectedParentHash,
+						selectedParentPastUTXOSet, pastUTXOSet, acceptanceData, multiset)))
 				return 0, nil, errors.Wrapf(ErrHaltedOnUTXOCommitmentMismatch, "block %s (selected parent %s): %s",
 					blockHash, selectedParentHash, err)
 			}

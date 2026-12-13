@@ -466,6 +466,9 @@ func (csm *consensusStateManager) maybeAcceptTransaction(
 			return false, 0, nil, err
 		}
 		csm.noteAcceptanceRejection(blockHash, transactionIDPtr, len(transaction.Inputs), err)
+		// The commonest rejection, and the one two nodes disagree on when their views of a past differ.
+		logTransactionVerdict("rejected: input missing or already spent", verdictContext, transaction,
+			transactionID, err, "")
 		// An input this view has already spent is a double spend and stays rejected. An input that is
 		// simply not in the set, on a chain whose pruning-point UTXO set is already missing coins, is
 		// the hole itself. Rejecting the transaction for that writes nothing, so every output it

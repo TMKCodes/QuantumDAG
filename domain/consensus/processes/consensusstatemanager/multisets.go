@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhashjournal"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/pkg/errors"
 )
 
 // calculateMultiset builds blockHash's multiset from its selected parent's multiset and its own acceptance
@@ -148,6 +149,42 @@ func addUTXOToMultiset(multiset model.Multiset, entry externalapi.UTXOEntry,
 	return nil
 }
 
+// multisetOfUTXOSet hashes, element by element, the UTXO set that diff describes relative to virtual's
+// UTXO table, and returns that multiset and how many entries it holds. It shares nothing with the
+// incremental bookkeeping, so it is the ground truth for what a restored past actually contains. It is
+// O(virtual UTXO set size): only for failure paths.
+func (csm *consensusStateManager) multisetOfUTXOSet(stagingArea *model.StagingArea, diff externalapi.UTXODiff) (
+	model.Multiset, int, error,
+) {
+	virtualIterator, err := csm.consensusStateStore.VirtualUTXOSetIterator(csm.databaseContext, stagingArea)
+	if err != nil {
+		return nil, 0, errors.Wrap(err, "could not open virtual's UTXO set")
+	}
+	defer virtualIterator.Close()
+
+	iterator, err := utxo.IteratorWithDiff(virtualIterator, diff)
+	if err != nil {
+		return nil, 0, errors.Wrap(err, "could not apply the diff to virtual's UTXO set")
+	}
+	defer iterator.Close()
+
+	fresh := multiset.New()
+	entryCount := 0
+	for ok := iterator.First(); ok; ok = iterator.Next() {
+		outpoint, entry, err := iterator.Get()
+		if err != nil {
+			return nil, 0, errors.Wrap(err, "could not read the UTXO set")
+		}
+		serialized, err := utxo.SerializeUTXO(entry, outpoint)
+		if err != nil {
+			return nil, 0, errors.Wrapf(err, "could not serialize %s", outpoint)
+		}
+		fresh.Add(serialized)
+		entryCount++
+	}
+	return fresh, entryCount, nil
+}
+
 // verifyMultisetSelfConsistency independently rebuilds a fresh multiset by iterating the actual,
 // absolute UTXO set implied by diff - combining virtual's own ground-truth UTXO table
 // (consensusStateStore, maintained as a real table via updateVirtualWithParents, entirely separate
@@ -167,39 +204,10 @@ func (csm *consensusStateManager) verifyMultisetSelfConsistency(stagingArea *mod
 	} else {
 		expectedCommitment = header.UTXOCommitment()
 	}
-	virtualIterator, err := csm.consensusStateStore.VirtualUTXOSetIterator(csm.databaseContext, stagingArea)
+	fresh, entryCount, err := csm.multisetOfUTXOSet(stagingArea, diff)
 	if err != nil {
-		log.Debugf("[UTXO-DEBUG] %s (%s): could not get virtual UTXO set iterator for self-consistency check: %s",
-			label, blockHash, err)
+		log.Debugf("[UTXO-DEBUG] %s (%s): self-consistency check failed: %s", label, blockHash, err)
 		return
-	}
-	defer virtualIterator.Close()
-
-	iterator, err := utxo.IteratorWithDiff(virtualIterator, diff)
-	if err != nil {
-		log.Debugf("[UTXO-DEBUG] %s (%s): could not build diff iterator for self-consistency check: %s",
-			label, blockHash, err)
-		return
-	}
-	defer iterator.Close()
-
-	fresh := multiset.New()
-	entryCount := 0
-	for ok := iterator.First(); ok; ok = iterator.Next() {
-		outpoint, entry, err := iterator.Get()
-		if err != nil {
-			log.Debugf("[UTXO-DEBUG] %s (%s): iterator.Get failed during self-consistency check: %s",
-				label, blockHash, err)
-			return
-		}
-		serialized, err := utxo.SerializeUTXO(entry, outpoint)
-		if err != nil {
-			log.Debugf("[UTXO-DEBUG] %s (%s): SerializeUTXO failed during self-consistency check: %s",
-				label, blockHash, err)
-			return
-		}
-		fresh.Add(serialized)
-		entryCount++
 	}
 
 	freshHash := fresh.Hash()
