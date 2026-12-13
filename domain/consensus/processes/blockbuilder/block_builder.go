@@ -136,10 +136,16 @@ func (bb *blockBuilder) buildBlock(stagingArea *model.StagingArea, coinbaseData 
 	// One replay, same snapshot for coinbase + accepted-ID root + UTXO commitment.
 	// Do not mix a fresh acceptance row with a stale multiset: validation
 	// derives all three from CalculatePastUTXOAndAcceptanceData(H).
-	_, acceptanceData, multiset, err := bb.consensusStateManager.CalculatePastUTXOAndAcceptanceData(
-		stagingArea, prospectiveBlockHash)
+	acceptanceData, multiset, reused, err := bb.virtualPastIfIdentical(stagingArea, prospectiveBlockHash, newBlockDAAScore)
 	if err != nil {
 		return nil, false, err
+	}
+	if !reused {
+		_, acceptanceData, multiset, err = bb.consensusStateManager.CalculatePastUTXOAndAcceptanceData(
+			stagingArea, prospectiveBlockHash)
+		if err != nil {
+			return nil, false, err
+		}
 	}
 	bb.acceptanceDataStore.Stage(stagingArea, prospectiveBlockHash, acceptanceData)
 	bb.multisetStore.Stage(stagingArea, prospectiveBlockHash, multiset)

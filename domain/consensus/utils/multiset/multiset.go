@@ -19,6 +19,12 @@ func (m multiset) Remove(data []byte) {
 	m.ms.Remove(data)
 }
 
+// Combine multiplies other into m: the result holds every element of both, with other's removals
+// removed. other must be a multiset made by this package.
+func (m multiset) Combine(other model.Multiset) {
+	m.ms.Combine(other.(*multiset).ms)
+}
+
 func (m multiset) Hash() *externalapi.DomainHash {
 	finalizedHash := m.ms.Finalize()
 	return externalapi.NewDomainHashFromByteArray(finalizedHash.AsArray())

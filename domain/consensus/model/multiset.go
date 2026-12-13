@@ -9,4 +9,7 @@ type Multiset interface {
 	Hash() *externalapi.DomainHash
 	Serialize() []byte
 	Clone() Multiset
+	// Combine adds every element of other to this multiset, as if each had been added here.
+	// other must have been made by the same implementation.
+	Combine(other Multiset)
 }

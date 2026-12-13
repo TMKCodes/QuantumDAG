@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxosurvey"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
@@ -94,7 +95,7 @@ func (csm *consensusStateManager) ResolveBlockStatus(stagingArea *model.StagingA
 			}
 
 			pastUTXOSet, acceptanceData, multiset, err := csm.calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO(
-				stagingAreaForCurrentBlock, unverifiedBlockHash, previousBlockUTXOSet, blockGHOSTDAGData)
+				stagingAreaForCurrentBlock, unverifiedBlockHash, previousBlockUTXOSet, blockGHOSTDAGData, false)
 			if err != nil {
 				return 0, nil, err
 			}
@@ -126,8 +127,15 @@ func (csm *consensusStateManager) ResolveBlockStatus(stagingArea *model.StagingA
 			oneBeforeLastResolvedBlockUTXOSet = previousBlockUTXOSet
 			oneBeforeLastResolvedBlockHash = previousBlockHash
 
+			// The past of every block after the first was made by this loop and is needed only until
+			// the next block's is made from it, so the next block takes it over instead of copying it:
+			// copying made resolving a chain quadratic in its length. The first block's selected parent
+			// past comes from selectedParentInfo and may be a stored diff, so it is copied. The survey
+			// keeps the copy, since it reads both pasts after the fact.
+			takeOver := i != len(unverifiedBlocks)-1 && !utxosurvey.Enabled()
 			blockStatus, previousBlockUTXOSet, err = csm.resolveSingleBlockStatus(
-				stagingAreaForCurrentBlock, unverifiedBlockHash, previousBlockHash, previousBlockUTXOSet, isResolveTip, true)
+				stagingAreaForCurrentBlock, unverifiedBlockHash, previousBlockHash, previousBlockUTXOSet, isResolveTip, true,
+				takeOver)
 			if err != nil {
 				return 0, nil, err
 			}
@@ -163,7 +171,10 @@ func (csm *consensusStateManager) ResolveBlockStatus(stagingArea *model.StagingA
 		// Now that the whole chain has been resolved - we can reverse the UTXODiffs, to create shorter UTXODiffChild paths.
 		// However, we can't do this right now, because the tip of the chain is not yet committed, so we prepare the
 		// needed data (tip's selectedParent and selectedParent's UTXODiff)
-		selectedParentUTXODiff, err := previousBlockUTXOSet.DiffFrom(oneBeforeLastResolvedBlockUTXOSet)
+		selectedParentUTXODiff, takenOver, err := utxo.DiffToTakenOverBase(previousBlockUTXOSet)
+		if !takenOver && err == nil {
+			selectedParentUTXODiff, err = previousBlockUTXOSet.DiffFrom(oneBeforeLastResolvedBlockUTXOSet)
+		}
 		if err != nil {
 			return 0, nil, errors.Wrapf(err, "ResolveBlockStatus: failed to prepare UTXO diff reversal data "+
 				"(this=previousBlockUTXOSet of %s, other=oneBeforeLastResolvedBlockUTXOSet of %s)",
@@ -381,7 +392,7 @@ func (csm *consensusStateManager) ReproduceDisqualification(blockHash, selectedP
 	}
 
 	status, _, err := csm.resolveSingleBlockStatus(stagingArea, blockHash, selectedParentHash, selectedParentPastUTXOSet, false,
-		false /* reportDisqualification: this root is already known */)
+		false /* reportDisqualification: this root is already known */, false)
 	if err != nil {
 		return errors.Wrapf(err, "ReproduceDisqualification: resolveSingleBlockStatus failed for %s", blockHash)
 	}
@@ -389,9 +400,12 @@ func (csm *consensusStateManager) ReproduceDisqualification(blockHash, selectedP
 	return nil
 }
 
+// resolveSingleBlockStatus verifies blockHash against its selected parent's past. With
+// takeOverSelectedParentPast, blockHash's past is made from selectedParentPastUTXOSet's collections and
+// selectedParentPastUTXOSet can no longer be read: see calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO.
 func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.StagingArea,
 	blockHash, selectedParentHash *externalapi.DomainHash, selectedParentPastUTXOSet externalapi.UTXODiff, isResolveTip bool,
-	reportDisqualification bool,
+	reportDisqualification bool, takeOverSelectedParentPast bool,
 ) (
 	externalapi.BlockStatus, externalapi.UTXODiff, error,
 ) {
@@ -411,12 +425,29 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 		return 0, nil, err
 	}
 	pastUTXOSet, acceptanceData, multiset, err := csm.calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO(
-		stagingArea, blockHash, selectedParentPastUTXOSet, blockGHOSTDAGData)
+		stagingArea, blockHash, selectedParentPastUTXOSet, blockGHOSTDAGData, takeOverSelectedParentPast)
 	if err != nil {
 		return 0, nil, err
 	}
 	if pastUTXOSet == nil {
 		return 0, nil, errors.Errorf("calculated past UTXO is nil for block %s", blockHash)
+	}
+	if takeOverSelectedParentPast {
+		// Rebuilt only where the whole of it is read - the survey and the diagnostics of a failed
+		// verification. Everything on the common path reads the selected parent past through
+		// pastUTXOSet's record of what it changed.
+		selectedParentPastUTXOSet = nil
+	}
+	selectedParentPast := func() externalapi.UTXODiff {
+		if selectedParentPastUTXOSet == nil {
+			base, err := utxo.TakenOverBase(pastUTXOSet)
+			if err != nil {
+				log.Warnf("Could not rebuild the selected parent past of block %s: %s", blockHash, err)
+				return nil
+			}
+			selectedParentPastUTXOSet = base
+		}
+		return selectedParentPastUTXOSet
 	}
 
 	if csm.genesisHash.Equal(blockHash) {
@@ -438,8 +469,13 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 	err = csm.verifyUTXO(stagingArea, block, blockHash, pastUTXOSet, acceptanceData, multiset, survey)
 	// Recorded before the error is acted on, and regardless of whether verifyUTXO tolerated the
 	// failure or returned it: a tolerated failure is still a failure this survey exists to count.
+	// The survey reads the selected parent past only for a failure it recorded.
+	var surveySelectedParentPast externalapi.UTXODiff
+	if survey.failed() {
+		surveySelectedParentPast = selectedParentPast()
+	}
 	csm.recordBlockSurvey(stagingArea, survey, block, blockHash, selectedParentHash,
-		selectedParentPastUTXOSet, pastUTXOSet, acceptanceData, multiset)
+		surveySelectedParentPast, pastUTXOSet, acceptanceData, multiset)
 	if err != nil {
 		if errors.As(err, &ruleerrors.RuleError{}) {
 			log.Warnf("UTXO verification for block %s failed: %s - disqualifying it from chain "+
@@ -460,7 +496,7 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 				csm.expensiveDiagnosticRunsRemaining--
 				if storedSelectedParentMultiset, msErr := csm.multisetStore.Get(csm.databaseContext, stagingArea, selectedParentHash); msErr == nil {
 					csm.verifyMultisetSelfConsistency(stagingArea, "selected parent", selectedParentHash,
-						selectedParentPastUTXOSet, storedSelectedParentMultiset)
+						selectedParentPast(), storedSelectedParentMultiset)
 				} else {
 					log.Debugf("[UTXO-DEBUG] could not fetch stored multiset for selected parent %s: %s", selectedParentHash, msErr)
 				}
@@ -494,7 +530,7 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 					"parent %s failed: %s%s%s", selectedParentHash, err, csm.disqualificationReport(stagingArea,
 					block, blockHash, selectedParentHash, pastUTXOSet, acceptanceData, multiset),
 					csm.utxoCommitmentMismatchDebugReport(stagingArea, block, blockHash, selectedParentHash,
-						selectedParentPastUTXOSet, pastUTXOSet, acceptanceData, multiset)))
+						selectedParentPast(), pastUTXOSet, acceptanceData, multiset)))
 				return 0, nil, errors.Wrapf(ErrHaltedOnUTXOCommitmentMismatch, "block %s (selected parent %s): %s",
 					blockHash, selectedParentHash, err)
 			}
@@ -507,7 +543,10 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 			// size, both restorePastUTXO-derived) is paid by every single one of them, not just the
 			// first 3. Cheap to time (no extra work), so no rate limit needed here either.
 			diffFromStart := time.Now()
-			utxoDiff, diffErr := selectedParentPastUTXOSet.DiffFrom(pastUTXOSet)
+			utxoDiff, takenOver, diffErr := utxo.DiffFromTakenOverBase(pastUTXOSet)
+			if !takenOver && diffErr == nil {
+				utxoDiff, diffErr = selectedParentPastUTXOSet.DiffFrom(pastUTXOSet)
+			}
 			if diffFromElapsed := time.Since(diffFromStart); diffFromElapsed > 500*time.Millisecond {
 				log.Debugf("[UTXO-DEBUG] resolveSingleBlockStatus: DiffFrom for disqualified block %s took %s",
 					blockHash, diffFromElapsed)

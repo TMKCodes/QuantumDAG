@@ -23,12 +23,23 @@ type mutableUTXODiff struct {
 	// from the one before it, and a strong reference would keep every past of a chunk alive.
 	changed     map[externalapi.DomainOutpoint]struct{}
 	changedFrom weak.Pointer[mutableUTXODiff]
+
+	// takenOverState, when not nil, holds the state every outpoint this diff has mutated had in the
+	// diff TakeOverRecordingChanges took this one over from, as it was before the first mutation.
+	// See TakeOverRecordingChanges.
+	takenOverState map[externalapi.DomainOutpoint]utxoDiffUndoEntry
 }
 
-// recordChange notes that outpoint's state may have changed, if this diff records changes.
+// recordChange notes that outpoint's state may be about to change, if this diff records changes.
+// Every mutation calls it before touching toAdd or toRemove.
 func (mud *mutableUTXODiff) recordChange(outpoint *externalapi.DomainOutpoint) {
 	if mud.changed != nil {
 		mud.changed[*outpoint] = struct{}{}
+	}
+	if mud.takenOverState != nil {
+		if _, ok := mud.takenOverState[*outpoint]; !ok {
+			mud.takenOverState[*outpoint] = mud.snapshot(outpoint)
+		}
 	}
 }
 

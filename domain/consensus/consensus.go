@@ -1150,7 +1150,16 @@ func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
 	}, nil
 }
 
+// GetVirtualDAAScore answers from the DAA score cache without the consensus lock whenever the cache
+// holds virtual's score, which every commit that moves virtual writes. Mempool admission asks once per
+// transaction: at 1,500 transactions a second that was 1,500 acquisitions of the lock block insertion
+// and template building need, each queueing behind them for milliseconds to read one number. The
+// answer is the score as of the last commit, as a locked read just before or after it would give.
 func (s *consensus) GetVirtualDAAScore() (uint64, error) {
+	if daaScore, ok := s.daaBlocksStore.CachedDAAScore(model.VirtualBlockHash); ok {
+		return daaScore, nil
+	}
+
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
@@ -1384,7 +1393,7 @@ func (s *consensus) ResolveVirtual(progressReportCallback func(uint64, uint64)) 
 	if err != nil {
 		return err
 	}
-	log.Infof("Start of virtual DAAScore %d", virtualDAAScoreStart)
+	log.Debugf("Start of virtual DAAScore %d", virtualDAAScoreStart)
 
 	for i := 0; ; i++ {
 		if i%10 == 0 && progressReportCallback != nil {

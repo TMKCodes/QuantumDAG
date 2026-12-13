@@ -71,7 +71,23 @@ type handleRelayInvsFlow struct {
 	// requestedBlocks counts blocks asked for with RequestRelayBlocks and not yet received. The incoming
 	// reader takes one per MsgBlock and refuses a block that no request accounts for.
 	requestedBlocks atomic.Int64
+
+	// deferredVirtualUpdates counts the blocks inserted since virtual was last updated: processBlock
+	// leaves virtual alone while more invs are queued behind the block. See maxDeferredVirtualUpdates.
+	deferredVirtualUpdates int
 }
+
+// maxDeferredVirtualUpdates bounds how many relayed blocks in a row are inserted without updating virtual.
+//
+// Updating virtual recomputes its past UTXO from its selected parent through its whole merge set, re-stamps
+// every coin the merge set created with virtual's new DAA score, and writes that diff twice: into the virtual
+// UTXO set and as the selected tip's diff. Its cost grows with the merge set. When a node falls behind a
+// competing branch, the branch's blocks sit in virtual's merge set, and updating virtual after each of them
+// cost 640 ms per block at 2,000 TPS - more than the 100 ms a block arrives in - so the node never caught up.
+// Virtual is a function of the DAG alone, so inserting a backlog without it and resolving it once afterwards,
+// as IBD does, reaches the same virtual. Resolving takes chunks of virtualResolveChunk chain blocks, each
+// followed by one virtual update; this bound is that chunk, so a backlog is never resolved in more than one.
+const maxDeferredVirtualUpdates = 100
 
 // HandleRelayInvs listens to appmessage.MsgInvRelayBlock messages, requests their corresponding blocks if they
 // are missing, adds them to the DAG and propagates them to the rest of the network.
@@ -228,6 +244,13 @@ func (flow *handleRelayInvsFlow) banConnection(offenseTimesOverrule bool) {
 
 func (flow *handleRelayInvsFlow) start() error {
 	for {
+		if flow.deferredVirtualUpdates > 0 && !flow.hasQueuedInvs() {
+			err := flow.resolveDeferredVirtual()
+			if err != nil {
+				return err
+			}
+		}
+
 		log.Debugf("Waiting for inv")
 		inv, err := flow.readInv()
 		if err != nil {
@@ -418,41 +441,9 @@ func (flow *handleRelayInvsFlow) start() error {
 			return err
 		}
 
-		virtualHasNewParents := false
-		for _, parent := range newVirtualInfo.ParentHashes {
-			if oldVirtualParents.Contains(parent) {
-				continue
-			}
-			virtualHasNewParents = true
-			block, found, err := flow.Domain().Consensus().GetBlock(parent)
-			if err != nil {
-				return err
-			}
-
-			if !found {
-				return protocolerrors.Errorf(false, "Virtual parent %s not found", parent)
-			}
-			if block.PoWHash != "" {
-				blockHash := consensushashing.BlockHash(block)
-				log.Debugf("Relaying block %s", blockHash)
-				// The peer announced this block to us, so it does not need the inv back.
-				var sender *peerpkg.Peer
-				if blockHash.Equal(inv.Hash) {
-					sender = flow.peer
-				}
-				err = flow.relayBlock(block, sender)
-				if err != nil {
-					return err
-				}
-			}
-		}
-
-		if virtualHasNewParents {
-			log.Debugf("Virtual %d has new parents, raising new block template event", newVirtualInfo.DAAScore)
-			err = flow.OnNewBlockTemplate()
-			if err != nil {
-				return err
-			}
+		err = flow.announceNewVirtualParents(oldVirtualParents, newVirtualInfo, inv.Hash)
+		if err != nil {
+			return err
 		}
 		txslen := len(block.Transactions)
 		acceptedBlockInfo, err := flow.Domain().Consensus().GetBlockInfo(inv.Hash)
@@ -572,10 +563,91 @@ func (flow *handleRelayInvsFlow) addToRelayInv(hash *externalapi.DomainHash) {
 	log.Debugf("Re-queued block %s to relay INV queue (missing data in DB)", hash)
 }
 
+// processBlock inserts block, and updates virtual unless more invs are queued behind it: those blocks are
+// inserted first, and virtual is resolved once for all of them (see maxDeferredVirtualUpdates).
 func (flow *handleRelayInvsFlow) processBlock(_ *externalapi.DomainHash, block *externalapi.DomainBlock, powSkip bool) error {
-	err := flow.Domain().Consensus().ValidateAndInsertBlock(block, true, powSkip)
+	updateVirtual := flow.deferredVirtualUpdates >= maxDeferredVirtualUpdates || !flow.hasQueuedInvs()
+	err := flow.Domain().Consensus().ValidateAndInsertBlock(block, updateVirtual, powSkip)
 	if err != nil {
 		return err
+	}
+	if updateVirtual {
+		// Inserting with updateVirtual resolves whatever earlier inserts left unresolved first.
+		flow.deferredVirtualUpdates = 0
+	} else {
+		flow.deferredVirtualUpdates++
+	}
+	return nil
+}
+
+// hasQueuedInvs reports whether another inv is already waiting to be processed.
+func (flow *handleRelayInvsFlow) hasQueuedInvs() bool {
+	return len(flow.invsQueue) > 0 || len(flow.invChan) > 0
+}
+
+// resolveDeferredVirtual resolves virtual after blocks were inserted without updating it, when no inv is left
+// to process: the queued invs that held it back may all have been for blocks this node already had. It then
+// announces virtual's new parents as processing a block does.
+func (flow *handleRelayInvsFlow) resolveDeferredVirtual() error {
+	log.Debugf("Resolving virtual after %d relayed blocks inserted without it", flow.deferredVirtualUpdates)
+	oldVirtualInfo, err := flow.Domain().Consensus().GetVirtualInfo()
+	if err != nil {
+		return err
+	}
+	err = flow.Domain().Consensus().ResolveVirtual(nil)
+	if err != nil {
+		return err
+	}
+	flow.deferredVirtualUpdates = 0
+
+	oldVirtualParents := hashset.New()
+	for _, parent := range oldVirtualInfo.ParentHashes {
+		oldVirtualParents.Add(parent)
+	}
+	newVirtualInfo, err := flow.Domain().Consensus().GetVirtualInfo()
+	if err != nil {
+		return err
+	}
+	return flow.announceNewVirtualParents(oldVirtualParents, newVirtualInfo, nil)
+}
+
+// announceNewVirtualParents relays each parent of virtual that was not a parent before, and raises the new
+// block template event if there was one. The peer that announced announcedHash does not get its inv back.
+func (flow *handleRelayInvsFlow) announceNewVirtualParents(oldVirtualParents hashset.HashSet,
+	newVirtualInfo *externalapi.VirtualInfo, announcedHash *externalapi.DomainHash,
+) error {
+	virtualHasNewParents := false
+	for _, parent := range newVirtualInfo.ParentHashes {
+		if oldVirtualParents.Contains(parent) {
+			continue
+		}
+		virtualHasNewParents = true
+		block, found, err := flow.Domain().Consensus().GetBlock(parent)
+		if err != nil {
+			return err
+		}
+
+		if !found {
+			return protocolerrors.Errorf(false, "Virtual parent %s not found", parent)
+		}
+		if block.PoWHash != "" {
+			blockHash := consensushashing.BlockHash(block)
+			log.Debugf("Relaying block %s", blockHash)
+			// The peer announced this block to us, so it does not need the inv back.
+			var sender *peerpkg.Peer
+			if announcedHash != nil && blockHash.Equal(announcedHash) {
+				sender = flow.peer
+			}
+			err = flow.relayBlock(block, sender)
+			if err != nil {
+				return err
+			}
+		}
+	}
+
+	if virtualHasNewParents {
+		log.Debugf("Virtual %d has new parents, raising new block template event", newVirtualInfo.DAAScore)
+		return flow.OnNewBlockTemplate()
 	}
 	return nil
 }

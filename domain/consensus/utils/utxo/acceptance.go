@@ -2,6 +2,8 @@ package utxo
 
 import (
 	"math"
+	"runtime"
+	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
@@ -61,6 +63,97 @@ func ApplyAcceptanceDataToMultiset(ms MultisetWriter, acceptanceData externalapi
 	return forEachAcceptedTransaction(acceptanceData, func(transaction *externalapi.DomainTransaction, isCoinbase bool) error {
 		return applyTransactionToMultiset(ms, transaction, mergingBlockDAAScore, isCoinbase, false)
 	})
+}
+
+// parallelMultisetMinElementsPerWorker is the fewest multiset elements (spent inputs plus created
+// outputs) worth handing to a goroutine of their own. An element costs a few microseconds - BLAKE2b,
+// a ChaCha20 expansion to 384 bytes and a 3072-bit modular multiplication - so a worker with fewer
+// than this many spends a noticeable share of its time being started and combined.
+const parallelMultisetMinElementsPerWorker = 128
+
+// ApplyAcceptanceDataToMultisetInParallel does what ApplyAcceptanceDataToMultiset does to ms, on up to
+// GOMAXPROCS goroutines. newPartial returns an empty multiset of ms's kind, and combine multiplies one
+// such partial multiset into ms.
+//
+// The accepted transactions are cut into contiguous runs of about the same number of elements, each
+// run is applied to its own empty multiset, and the partial multisets are combined into ms. The result
+// is the same multiset: MuHash is a product of one factor per added element over one factor per
+// removed element in the multiplicative group modulo a prime, and that group is commutative, so the
+// grouping and order of the factors cannot change the value. Serialize and Hash fully reduce the value
+// before writing it, so equal values give equal bytes.
+//
+// Errors are reported as the serial replay reports them: every run stops at its first error, and the
+// error returned is the one from the earliest run that failed, which is the first error the serial
+// replay would have reached. On error nothing is combined into ms; the serial replay leaves ms
+// partly updated instead, and every caller discards ms on error.
+func ApplyAcceptanceDataToMultisetInParallel(ms MultisetWriter, acceptanceData externalapi.AcceptanceData,
+	mergingBlockDAAScore uint64, newPartial func() MultisetWriter, combine func(partial MultisetWriter)) error {
+
+	type acceptedTransaction struct {
+		transaction *externalapi.DomainTransaction
+		isCoinbase  bool
+	}
+	var accepted []acceptedTransaction
+	elements := 0
+	_ = forEachAcceptedTransaction(acceptanceData, func(transaction *externalapi.DomainTransaction, isCoinbase bool) error {
+		accepted = append(accepted, acceptedTransaction{transaction: transaction, isCoinbase: isCoinbase})
+		elements += len(transaction.Inputs) + len(transaction.Outputs)
+		return nil
+	})
+
+	workers := min(runtime.GOMAXPROCS(0), elements/parallelMultisetMinElementsPerWorker, len(accepted))
+	if workers < 2 {
+		for _, a := range accepted {
+			err := applyTransactionToMultiset(ms, a.transaction, mergingBlockDAAScore, a.isCoinbase, false)
+			if err != nil {
+				return err
+			}
+		}
+		return nil
+	}
+
+	// Cut the transactions into runs of about elements/workers elements each.
+	runStarts := make([]int, 0, workers+1)
+	runStarts = append(runStarts, 0)
+	perWorker := (elements + workers - 1) / workers
+	inRun := 0
+	for i, a := range accepted {
+		if inRun >= perWorker && len(runStarts) < workers {
+			runStarts = append(runStarts, i)
+			inRun = 0
+		}
+		inRun += len(a.transaction.Inputs) + len(a.transaction.Outputs)
+	}
+	runStarts = append(runStarts, len(accepted))
+	runs := len(runStarts) - 1
+
+	partials := make([]MultisetWriter, runs)
+	errs := make([]error, runs)
+	var wg sync.WaitGroup
+	for run := range runs {
+		partial := newPartial()
+		partials[run] = partial
+		wg.Go(func() {
+			for _, a := range accepted[runStarts[run]:runStarts[run+1]] {
+				err := applyTransactionToMultiset(partial, a.transaction, mergingBlockDAAScore, a.isCoinbase, false)
+				if err != nil {
+					errs[run] = err
+					return
+				}
+			}
+		})
+	}
+	wg.Wait()
+
+	for _, err := range errs {
+		if err != nil {
+			return err
+		}
+	}
+	for _, partial := range partials {
+		combine(partial)
+	}
+	return nil
 }
 
 // RemoveAcceptanceDataFromMultiset is the exact inverse of ApplyAcceptanceDataToMultiset: it removes

@@ -9,7 +9,7 @@ import (
 )
 
 // TransactionIDPropagationInterval is the interval between transaction IDs propagations
-const TransactionIDPropagationInterval = 500 * time.Millisecond
+const TransactionIDPropagationInterval = 100 * time.Millisecond
 
 // AddTransaction adds transaction to the mempool and propagates it.
 func (f *FlowContext) AddTransaction(tx *externalapi.DomainTransaction, allowOrphan bool) error {

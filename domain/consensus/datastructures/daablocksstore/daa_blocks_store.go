@@ -90,6 +90,15 @@ func (daas *daaBlocksStore) DAAScore(dbContext model.DBReader, stagingArea *mode
 	return daaScoreDeserialized, nil
 }
 
+// CachedDAAScore returns blockHash's DAA score from the cache alone. The cache is a ConcurrentLRUCache
+// that every commit writes before it returns, so a read without the consensus lock sees the score as
+// of the last commit or the one before it. It must not fall back to the database: a reader that missed
+// the cache, read the database, and then added what it read could put a score back into the cache that
+// a concurrent commit had just replaced.
+func (daas *daaBlocksStore) CachedDAAScore(blockHash *externalapi.DomainHash) (uint64, bool) {
+	return daas.daaScoreLRUCache.Get(blockHash)
+}
+
 func (daas *daaBlocksStore) DAAAddedBlocks(dbContext model.DBReader, stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	stagingShard := daas.stagingShard(stagingArea)
 	addedBlocks, ok := stagingShard.daaAddedBlocksToAdd[*blockHash]

@@ -313,7 +313,7 @@ func diffFrom(this, other *mutableUTXODiff) (*mutableUTXODiff, error) {
 // are handled the same way diffFrom handles its own conflict shapes - see resolveConflicts and
 // isTolerableConflict.
 func withDiffInPlace(this *mutableUTXODiff, other *mutableUTXODiff) error {
-	if this.changed != nil {
+	if this.changed != nil || this.takenOverState != nil {
 		for outpoint := range other.toAdd {
 			this.recordChange(&outpoint)
 		}

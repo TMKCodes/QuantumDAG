@@ -78,11 +78,17 @@ func (csm *consensusStateManager) CalculatePastUTXOAndAcceptanceData(stagingArea
 		selectedParentPastUTXO.ToAdd().Len(), selectedParentPastUTXO.ToRemove().Len())
 
 	return csm.calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO(
-		stagingArea, blockHash, selectedParentPastUTXO, blockGHOSTDAGData)
+		stagingArea, blockHash, selectedParentPastUTXO, blockGHOSTDAGData, false)
 }
 
+// calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO calculates blockHash's past UTXO from its
+// selected parent's. With takeOverSelectedParentPast, the returned past is made from
+// selectedParentPastUTXO's own collections rather than a copy of them, and selectedParentPastUTXO is
+// invalidated: see utxo.TakeOverRecordingChanges, and utxo.DiffFromTakenOverBase for the diff between
+// the two. Only a caller that owns selectedParentPastUTXO and is done with it may ask for that.
 func (csm *consensusStateManager) calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO(stagingArea *model.StagingArea,
-	blockHash *externalapi.DomainHash, selectedParentPastUTXO externalapi.UTXODiff, blockGHOSTDAGData *externalapi.BlockGHOSTDAGData) (
+	blockHash *externalapi.DomainHash, selectedParentPastUTXO externalapi.UTXODiff, blockGHOSTDAGData *externalapi.BlockGHOSTDAGData,
+	takeOverSelectedParentPast bool) (
 	externalapi.UTXODiff, externalapi.AcceptanceData, model.Multiset, error,
 ) {
 	if blockGHOSTDAGData == nil {
@@ -108,7 +114,8 @@ func (csm *consensusStateManager) calculatePastUTXOAndAcceptanceDataWithSelected
 	log.Debugf("Calculating PastUTXO and acceptance data with DAAScore %d", daaScore)
 
 	log.Debugf("Applying blue blocks to the selected parent past UTXO of block %s", blockHash)
-	acceptanceData, utxoDiff, rejectionReasons, err := csm.applyMergeSetBlocks(stagingArea, blockHash, selectedParentPastUTXO, daaScore)
+	acceptanceData, utxoDiff, rejectionReasons, err := csm.applyMergeSetBlocks(stagingArea, blockHash, selectedParentPastUTXO,
+		daaScore, takeOverSelectedParentPast)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -218,7 +225,7 @@ func (csm *consensusStateManager) restorePastUTXO(
 // returns, when the survey is on, why each unaccepted transaction was not accepted - see
 // maybeAcceptTransaction for why that distinction is the one worth recording.
 func (csm *consensusStateManager) applyMergeSetBlocks(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
-	selectedParentPastUTXODiff externalapi.UTXODiff, daaScore uint64) (
+	selectedParentPastUTXODiff externalapi.UTXODiff, daaScore uint64, takeOverSelectedParentPast bool) (
 	externalapi.AcceptanceData, externalapi.MutableUTXODiff, map[externalapi.DomainTransactionID]*transactionRejection, error,
 ) {
 	log.Tracef("applyMergeSetBlocks start for block %s", blockHash)
@@ -280,9 +287,17 @@ func (csm *consensusStateManager) applyMergeSetBlocks(stagingArea *model.Staging
 	multiblockAcceptanceData := make(externalapi.AcceptanceData, len(mergeSetBlocks))
 	// Recording which outpoints the merge set changes lets the block's diff to its selected parent be
 	// computed from those alone - see diffFromSelectedParentPast.
-	accumulatedUTXODiff, err := utxo.CloneMutableRecordingChanges(selectedParentPastUTXODiff)
-	if err != nil {
-		accumulatedUTXODiff = selectedParentPastUTXODiff.CloneMutable()
+	var accumulatedUTXODiff externalapi.MutableUTXODiff
+	if takeOverSelectedParentPast {
+		accumulatedUTXODiff, err = utxo.TakeOverRecordingChanges(selectedParentPastUTXODiff)
+		if err != nil {
+			return nil, nil, nil, err
+		}
+	} else {
+		accumulatedUTXODiff, err = utxo.CloneMutableRecordingChanges(selectedParentPastUTXODiff)
+		if err != nil {
+			accumulatedUTXODiff = selectedParentPastUTXODiff.CloneMutable()
+		}
 	}
 	accumulatedMass := uint64(0)
 	// Outpoints spent by a transaction this pass has already accepted. This, and not the diff's

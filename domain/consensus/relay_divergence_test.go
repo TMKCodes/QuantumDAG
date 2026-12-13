@@ -116,7 +116,18 @@ type simNode struct {
 	inbox    []*simDelivery
 	has      map[externalapi.DomainHash]bool
 	rejected map[externalapi.DomainHash]error
+
+	// deferVirtual makes the node insert the way the block relay flow does while invs are queued:
+	// without updating virtual, at most simMaxDeferredVirtualUpdates in a row, resolving virtual once
+	// its queue is empty.
+	deferVirtual  bool
+	deferred      int
+	totalDeferred int
 }
+
+// simMaxDeferredVirtualUpdates is far below the relay flow's bound so the forced update in the
+// middle of a backlog happens too.
+const simMaxDeferredVirtualUpdates = 3
 
 type simProduced struct {
 	block          *externalapi.DomainBlock
@@ -134,12 +145,23 @@ func relayed(block *externalapi.DomainBlock) *externalapi.DomainBlock {
 }
 
 func (node *simNode) insert(block *externalapi.DomainBlock, hash *externalapi.DomainHash) {
+	node.insertWith(block, hash, true)
+}
+
+func (node *simNode) insertWith(block *externalapi.DomainBlock, hash *externalapi.DomainHash, updateVirtual bool) {
 	if node.has[*hash] {
 		return
 	}
 	node.has[*hash] = true
-	if err := node.tc.ValidateAndInsertBlock(relayed(block), true, true); err != nil {
+	if err := node.tc.ValidateAndInsertBlock(relayed(block), updateVirtual, true); err != nil {
 		node.rejected[*hash] = err
+		return
+	}
+	if updateVirtual {
+		node.deferred = 0
+	} else {
+		node.deferred++
+		node.totalDeferred++
 	}
 }
 
@@ -158,15 +180,30 @@ func (node *simNode) drainInbox(round int, ignoreDue bool) {
 	for progress := true; progress; {
 		progress = false
 		remaining := node.inbox[:0]
-		for _, delivery := range node.inbox {
+		for i, delivery := range node.inbox {
 			if (ignoreDue || delivery.due <= round) && node.parentsKnown(delivery.block) {
-				node.insert(delivery.block, delivery.hash)
+				updateVirtual := true
+				if node.deferVirtual && node.deferred < simMaxDeferredVirtualUpdates {
+					for _, queued := range node.inbox[i+1:] {
+						if ignoreDue || queued.due <= round {
+							updateVirtual = false
+							break
+						}
+					}
+				}
+				node.insertWith(delivery.block, delivery.hash, updateVirtual)
 				progress = true
 				continue
 			}
 			remaining = append(remaining, delivery)
 		}
 		node.inbox = remaining
+	}
+	if node.deferred > 0 {
+		if err := node.tc.ResolveVirtual(nil); err != nil {
+			panic(fmt.Sprintf("%s ResolveVirtual: %+v", node.name, err))
+		}
+		node.deferred = 0
 	}
 }
 
@@ -203,8 +240,10 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	}
 	miners := []*simNode{newNode("minerA", 1), newNode("minerB", 2), newNode("minerC", 3)}
 	relayObserver := newNode("relayObserver", 0)
+	deferringObserver := newNode("deferringObserver", 0)
+	deferringObserver.deferVirtual = true
 	shuffledObserver := newNode("shuffledObserver", 0)
-	everyone := append(append([]*simNode{}, miners...), relayObserver, shuffledObserver)
+	everyone := append(append([]*simNode{}, miners...), relayObserver, deferringObserver, shuffledObserver)
 	defer func() {
 		for _, node := range everyone {
 			node.teardown(false)
@@ -532,7 +571,17 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 		failures = append(failures, fmt.Sprintf("seed %d: nodes ended on different virtual selected parents: %v", seed, tips))
 	}
 
-	t.Logf("seed %d: %d blocks, %d disagreement(s), %d producer problem(s)", seed, len(produced), disagreements, len(producerProblems))
+	// A node that deferred virtual updates while blocks were queued must end on the virtual a node that
+	// updated it after every block ends on: virtual is a function of the DAG, not of when it was computed.
+	if deferringObserver.totalDeferred == 0 {
+		failures = append(failures, fmt.Sprintf("seed %d: the deferring observer never deferred a virtual update", seed))
+	}
+	if problem := compareVirtuals(relayObserver, deferringObserver); problem != "" {
+		failures = append(failures, fmt.Sprintf("seed %d: %s", seed, problem))
+	}
+
+	t.Logf("seed %d: %d blocks, %d disagreement(s), %d producer problem(s), %d deferred virtual update(s)",
+		seed, len(produced), disagreements, len(producerProblems), deferringObserver.totalDeferred)
 	for _, problem := range producerProblems {
 		t.Logf("  %s", problem)
 	}
@@ -638,4 +687,57 @@ func restoredPastMultisetHash(tc testapi.TestConsensus, blockHash *externalapi.D
 		hashed.Add(serialized)
 	}
 	return hashed.Hash(), nil
+}
+
+// compareVirtuals reports how two nodes' virtuals differ: parents, scores, difficulty, past median
+// time, and the UTXO set itself.
+func compareVirtuals(a, b *simNode) string {
+	infoA, errA := a.tc.GetVirtualInfo()
+	infoB, errB := b.tc.GetVirtualInfo()
+	if errA != nil || errB != nil {
+		return fmt.Sprintf("GetVirtualInfo: %v / %v", errA, errB)
+	}
+	if !externalapi.HashesEqual(infoA.ParentHashes, infoB.ParentHashes) || infoA.Bits != infoB.Bits ||
+		infoA.PastMedianTime != infoB.PastMedianTime || infoA.BlueScore != infoB.BlueScore || infoA.DAAScore != infoB.DAAScore {
+		return fmt.Sprintf("virtual differs: %s has %+v, %s has %+v", a.name, *infoA, b.name, *infoB)
+	}
+	setA, errA := virtualUTXOSet(a.tc)
+	setB, errB := virtualUTXOSet(b.tc)
+	if errA != nil || errB != nil {
+		return fmt.Sprintf("virtual UTXO set: %v / %v", errA, errB)
+	}
+	var differences []string
+	for outpoint, entryA := range setA {
+		entryB, ok := setB[outpoint]
+		if !ok || !entryA.Equal(entryB) {
+			differences = append(differences, fmt.Sprintf("%s:%d", outpoint.TransactionID.String()[:12], outpoint.Index))
+		}
+	}
+	for outpoint := range setB {
+		if _, ok := setA[outpoint]; !ok {
+			differences = append(differences, fmt.Sprintf("%s:%d (only on %s)", outpoint.TransactionID.String()[:12], outpoint.Index, b.name))
+		}
+	}
+	if len(differences) > 0 {
+		return fmt.Sprintf("virtual UTXO sets differ (%d vs %d coins) at %d outpoint(s): %v", len(setA), len(setB),
+			len(differences), differences)
+	}
+	return ""
+}
+
+func virtualUTXOSet(tc testapi.TestConsensus) (map[externalapi.DomainOutpoint]externalapi.UTXOEntry, error) {
+	iterator, err := tc.ConsensusStateStore().VirtualUTXOSetIterator(tc.DatabaseContext(), model.NewStagingArea())
+	if err != nil {
+		return nil, err
+	}
+	defer iterator.Close()
+	set := map[externalapi.DomainOutpoint]externalapi.UTXOEntry{}
+	for ok := iterator.First(); ok; ok = iterator.Next() {
+		outpoint, entry, err := iterator.Get()
+		if err != nil {
+			return nil, err
+		}
+		set[*outpoint] = entry
+	}
+	return set, nil
 }

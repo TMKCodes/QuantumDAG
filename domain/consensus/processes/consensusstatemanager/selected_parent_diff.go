@@ -57,7 +57,22 @@ const selectedParentDiffVerifiedLogInterval = 10_000
 func (csm *consensusStateManager) diffFromSelectedParentPast(blockHash *externalapi.DomainHash,
 	selectedParentPastUTXOSet, pastUTXOSet externalapi.UTXODiff,
 ) (externalapi.UTXODiff, error) {
-	changedDiff, ok, changedErr := utxo.DiffFromChanged(selectedParentPastUTXOSet, pastUTXOSet)
+	// When pastUTXOSet took selectedParentPastUTXOSet over (see utxo.TakeOverRecordingChanges),
+	// selectedParentPastUTXOSet can no longer be read, and pastUTXOSet holds what it had at every
+	// outpoint the block changed.
+	fullDiffFrom := func() (externalapi.UTXODiff, error) { return selectedParentPastUTXOSet.DiffFrom(pastUTXOSet) }
+	changedDiff, ok, changedErr := utxo.DiffFromTakenOverBase(pastUTXOSet)
+	if ok {
+		fullDiffFrom = func() (externalapi.UTXODiff, error) {
+			selectedParentPastUTXOSet, err := utxo.TakenOverBase(pastUTXOSet)
+			if err != nil {
+				return nil, err
+			}
+			return selectedParentPastUTXOSet.DiffFrom(pastUTXOSet)
+		}
+	} else {
+		changedDiff, ok, changedErr = utxo.DiffFromChanged(selectedParentPastUTXOSet, pastUTXOSet)
+	}
 	if !ok {
 		if changedErr != nil {
 			log.Warnf("Computing the selected parent diff of block %s from its changes failed (%s); "+
@@ -69,7 +84,7 @@ func (csm *consensusStateManager) diffFromSelectedParentPast(blockHash *external
 		return changedDiff, changedErr
 	}
 
-	fullDiff, fullErr := selectedParentPastUTXOSet.DiffFrom(pastUTXOSet)
+	fullDiff, fullErr := fullDiffFrom()
 	mismatch := (changedErr == nil) != (fullErr == nil) ||
 		(fullErr == nil && !changedDiff.Equal(fullDiff))
 	if mismatch {

@@ -61,7 +61,14 @@ func (csm *consensusStateManager) calculateMultiset(stagingArea *model.StagingAr
 		recorder = muhashjournal.NewRecorder(ms)
 		multisetWriter = recorder
 	}
-	err = utxo.ApplyAcceptanceDataToMultiset(multisetWriter, acceptanceData, daaScore)
+	if recorder != nil {
+		// The journal records each element in replay order, so it keeps the serial replay.
+		err = utxo.ApplyAcceptanceDataToMultiset(multisetWriter, acceptanceData, daaScore)
+	} else {
+		err = utxo.ApplyAcceptanceDataToMultisetInParallel(ms, acceptanceData, daaScore,
+			func() utxo.MultisetWriter { return multiset.New() },
+			func(partial utxo.MultisetWriter) { ms.Combine(partial.(model.Multiset)) })
+	}
 	if err != nil {
 		return nil, err
 	}
