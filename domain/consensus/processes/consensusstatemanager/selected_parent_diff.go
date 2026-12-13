@@ -12,9 +12,30 @@ import (
 
 // verifySelectedParentDiff makes diffFromSelectedParentPast check every diff it computes from a
 // block's changes against the full DiffFrom it replaces, and use DiffFrom's answer on any
-// difference. On by default while the new computation is being proven on real chains;
-// QDAG_VERIFY_SELECTED_PARENT_DIFF=0 turns the check off, and with it the cost it exists to remove.
-var verifySelectedParentDiff = os.Getenv("QDAG_VERIFY_SELECTED_PARENT_DIFF") != "0"
+// difference.
+//
+// The check costs exactly what the computation from changes exists to remove: the full DiffFrom of
+// the k-th block of a resolution chunk walks the changes of the k-1 blocks before it. A node that keeps
+// up resolves one chain block at a time and barely pays it, but a node that falls a few blocks behind
+// resolves chunks, pays chunk length squared times transactions per block, and falls further behind.
+// Under 2,500 transactions per second a node that lagged once spent 26 seconds inserting one block
+// and never caught up again. So it is off in the node and on in test binaries, where every consensus
+// test that resolves blocks with transactions cross-checks the computation and panics on a mismatch.
+// QDAG_VERIFY_SELECTED_PARENT_DIFF=1 turns it on in the node, =0 off in tests.
+var verifySelectedParentDiff = selectedParentDiffVerification(
+	os.Getenv("QDAG_VERIFY_SELECTED_PARENT_DIFF"), testing.Testing())
+
+// selectedParentDiffVerification decides verifySelectedParentDiff from the environment setting and
+// whether this is a test binary.
+func selectedParentDiffVerification(setting string, inTestBinary bool) bool {
+	switch setting {
+	case "1":
+		return true
+	case "0":
+		return false
+	}
+	return inTestBinary
+}
 
 var selectedParentDiffStats struct {
 	verified   atomic.Uint64
