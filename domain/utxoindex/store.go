@@ -3,8 +3,10 @@ package utxoindex
 import (
 	"encoding/binary"
 	"math"
+	"runtime"
 	"strconv"
 	"sync"
+	"sync/atomic"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -297,66 +299,44 @@ func (uis *utxoIndexStore) commit() error {
 	toAddSompiSupply := uint64(0)
 	toRemoveSompiSupply := uint64(0)
 
-	for scriptPublicKeyString, toRemoveUTXOOutpointEntryPairs := range uis.toRemove {
-		scriptPublicKey := externalapi.NewScriptPublicKeyFromString(string(scriptPublicKeyString))
-		bucket := uis.bucketForScriptPublicKey(scriptPublicKey)
-		toAddUTXOOutpointEntryPairs := uis.toAdd[scriptPublicKeyString]
-		// Invalidate per-script cache for this key
-		// uis.scriptCache.Delete(string(scriptPublicKeyString))
-		for outpointToRemove := range toRemoveUTXOOutpointEntryPairs {
-			if _, isReplaced := toAddUTXOOutpointEntryPairs[outpointToRemove]; isReplaced {
-				// The addition below overwrites it, and accounts for the stored coin there
-				continue
-			}
-			key, err := uis.convertOutpointToKey(bucket, &outpointToRemove)
-			if err != nil {
-				return err
-			}
-			storedAmount, isStored, err := storedUTXOAmount(dbTransaction, key)
-			if err != nil {
-				return err
-			}
+	writes, err := uis.stagedWrites()
+	if err != nil {
+		return err
+	}
+	// Every write is to a different key and none has happened yet, so what the transaction would read for each key
+	// is what the database holds, and the lookups can all run first, side by side.
+	stored, err := storedUTXOAmounts(uis.database, writes)
+	if err != nil {
+		return err
+	}
+	for i, write := range writes {
+		storedAmount, isStored := stored[i].amount, stored[i].isStored
+		if write.entry == nil {
 			if !isStored {
 				continue
 			}
-			err = dbTransaction.Delete(key)
+			err = dbTransaction.Delete(write.key)
 			if err != nil {
 				return err
 			}
-			countDeltas[scriptPublicKeyString]--
+			countDeltas[write.script]--
 			toRemoveSompiSupply += storedAmount
+			continue
 		}
-	}
-
-	for scriptPublicKeyString, toAddUTXOOutpointEntryPairs := range uis.toAdd {
-		scriptPublicKey := externalapi.NewScriptPublicKeyFromString(string(scriptPublicKeyString))
-		bucket := uis.bucketForScriptPublicKey(scriptPublicKey)
-		// Invalidate per-script cache for this key
-		// uis.scriptCache.Delete(string(scriptPublicKeyString))
-		for outpointToAdd, utxoEntryToAdd := range toAddUTXOOutpointEntryPairs {
-			key, err := uis.convertOutpointToKey(bucket, &outpointToAdd)
-			if err != nil {
-				return err
-			}
-			storedAmount, isStored, err := storedUTXOAmount(dbTransaction, key)
-			if err != nil {
-				return err
-			}
-			serializedUTXOEntry, err := serializeUTXOEntry(utxoEntryToAdd)
-			if err != nil {
-				return err
-			}
-			err = dbTransaction.Put(key, serializedUTXOEntry)
-			if err != nil {
-				return err
-			}
-			if isStored {
-				toRemoveSompiSupply += storedAmount
-			} else {
-				countDeltas[scriptPublicKeyString]++
-			}
-			toAddSompiSupply += utxoEntryToAdd.Amount()
+		serializedUTXOEntry, err := serializeUTXOEntry(write.entry)
+		if err != nil {
+			return err
 		}
+		err = dbTransaction.Put(write.key, serializedUTXOEntry)
+		if err != nil {
+			return err
+		}
+		if isStored {
+			toRemoveSompiSupply += storedAmount
+		} else {
+			countDeltas[write.script]++
+		}
+		toAddSompiSupply += write.entry.Amount()
 	}
 
 	serializeParentHashes := serializeHashes(uis.virtualParents)
@@ -387,6 +367,106 @@ func (uis *utxoIndexStore) commit() error {
 
 	uis.discard()
 	return nil
+}
+
+// stagedWrite is one coin commit writes: an addition, or a removal when entry is nil.
+type stagedWrite struct {
+	script ScriptPublicKeyString
+	key    *database.Key
+	entry  externalapi.UTXOEntry
+}
+
+// stagedWrites returns the staged changes as writes, each to a different key. A coin both removed and added is only
+// added: the addition overwrites the stored coin, and accounts for it.
+func (uis *utxoIndexStore) stagedWrites() ([]stagedWrite, error) {
+	count := 0
+	for _, pairs := range uis.toAdd {
+		count += len(pairs)
+	}
+	for _, pairs := range uis.toRemove {
+		count += len(pairs)
+	}
+	writes := make([]stagedWrite, 0, count)
+	for script, toRemove := range uis.toRemove {
+		bucket := uis.bucketForScriptPublicKey(externalapi.NewScriptPublicKeyFromString(string(script)))
+		toAdd := uis.toAdd[script]
+		for outpoint := range toRemove {
+			if _, isReplaced := toAdd[outpoint]; isReplaced {
+				continue
+			}
+			key, err := uis.convertOutpointToKey(bucket, &outpoint)
+			if err != nil {
+				return nil, err
+			}
+			writes = append(writes, stagedWrite{script: script, key: key})
+		}
+	}
+	for script, toAdd := range uis.toAdd {
+		bucket := uis.bucketForScriptPublicKey(externalapi.NewScriptPublicKeyFromString(string(script)))
+		for outpoint, entry := range toAdd {
+			key, err := uis.convertOutpointToKey(bucket, &outpoint)
+			if err != nil {
+				return nil, err
+			}
+			writes = append(writes, stagedWrite{script: script, key: key, entry: entry})
+		}
+	}
+	return writes, nil
+}
+
+// storedAmount is what storedUTXOAmount found under one key.
+type storedAmount struct {
+	amount   uint64
+	isStored bool
+}
+
+// parallelLookupMinimum is the fewest lookups storedUTXOAmounts spreads over goroutines, and the fewest each one takes.
+const parallelLookupMinimum = 64
+
+// storedUTXOAmounts looks up the coin stored under each write's key, side by side when there are many. Every write
+// looks its key up before it is applied - the counts and the supply follow what is stored - and those lookups were
+// most of the index's update time: about 750 a block at 2,500 tx/s, one after the other, kept the index from
+// following a 10 BPS chain.
+func storedUTXOAmounts(accessor database.DataAccessor, writes []stagedWrite) ([]storedAmount, error) {
+	stored := make([]storedAmount, len(writes))
+	lookup := func(i int) error {
+		amount, isStored, err := storedUTXOAmount(accessor, writes[i].key)
+		stored[i] = storedAmount{amount: amount, isStored: isStored}
+		return err
+	}
+	workers := min(runtime.GOMAXPROCS(0), len(writes)/parallelLookupMinimum)
+	if workers <= 1 {
+		for i := range writes {
+			if err := lookup(i); err != nil {
+				return nil, err
+			}
+		}
+		return stored, nil
+	}
+	var next atomic.Int64
+	var firstErr atomic.Pointer[error]
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for firstErr.Load() == nil {
+				i := int(next.Add(1)) - 1
+				if i >= len(writes) {
+					return
+				}
+				if err := lookup(i); err != nil {
+					firstErr.CompareAndSwap(nil, &err)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
+	if err := firstErr.Load(); err != nil {
+		return nil, *err
+	}
+	return stored, nil
 }
 
 // storedUTXOAmount returns the amount of the coin stored under key, and whether one is stored.
