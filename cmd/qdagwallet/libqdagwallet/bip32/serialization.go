@@ -4,7 +4,7 @@ import (
 	"encoding/binary"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/bip32/base58"
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/pkg/errors"
 )
 

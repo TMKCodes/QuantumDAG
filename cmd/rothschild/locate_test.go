@@ -8,8 +8,8 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/kaspanet/go-secp256k1"
 )
 
 // fakeBalances is a node whose UTXO index holds the given balances.

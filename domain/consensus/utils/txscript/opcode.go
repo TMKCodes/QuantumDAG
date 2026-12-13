@@ -16,7 +16,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 )
 
 // An opcode defines the information related to a txscript opcode. opfunc, if
@@ -2255,7 +2255,7 @@ func opcodeCheckSig(_ *parsedOpcode, vm *Engine) error {
 	secpHash := secp256k1.Hash(*sigHash.ByteArray())
 
 	// Ask the cache before parsing anything: a hit means these exact bytes parsed and verified
-	// before (see ExistsRaw), and parsing the public key is a cgo call.
+	// before (see ExistsRaw), and parsing the public key costs a square root mod p.
 	valid := vm.sigCache != nil && vm.sigCache.ExistsRaw(secpHash, sigBytes, pkBytes)
 	if !valid {
 		pubKey, err := secp256k1.DeserializeSchnorrPubKey(pkBytes)
@@ -2337,7 +2337,7 @@ func opcodeCheckSigECDSA(_ *parsedOpcode, vm *Engine) error {
 	secpHash := secp256k1.Hash(*sigHash.ByteArray())
 
 	// Ask the cache before parsing anything: a hit means these exact bytes parsed and verified
-	// before (see ExistsRaw), and parsing the public key is a cgo call.
+	// before (see ExistsRaw), and parsing the public key costs a square root mod p.
 	valid := vm.sigCacheECDSA != nil && vm.sigCacheECDSA.ExistsRaw(secpHash, sigBytes, pkBytes)
 	if !valid {
 		pubKey, err := secp256k1.DeserializeECDSAPubKey(pkBytes)

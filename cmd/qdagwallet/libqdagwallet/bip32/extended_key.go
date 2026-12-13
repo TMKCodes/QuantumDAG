@@ -1,8 +1,8 @@
 package bip32
 
 import (
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/btcsuite/btcutil/base58"
-	"github.com/kaspanet/go-secp256k1"
 	"github.com/pkg/errors"
 )
 

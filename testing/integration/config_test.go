@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"

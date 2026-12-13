@@ -8,7 +8,7 @@ import (
 	"crypto/rand"
 	"testing"
 
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 )
 
 // genRandomSig returns a random message, a signature of the message under the

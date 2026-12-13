@@ -7,7 +7,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"

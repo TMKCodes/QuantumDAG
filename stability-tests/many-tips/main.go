@@ -13,8 +13,8 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mining"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/kaspanet/go-secp256k1"
 
 	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
 	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"

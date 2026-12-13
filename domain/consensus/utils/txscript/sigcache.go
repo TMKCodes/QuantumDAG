@@ -7,7 +7,7 @@ package txscript
 import (
 	"sync"
 
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 )
 
 // sigCacheEntry represents an entry in the SigCache. Entries within the
@@ -54,7 +54,7 @@ func NewSigCache(maxEntries uint) *SigCache {
 // key pubKey, was added to the cache. It compares bytes, so a caller can ask before parsing either:
 // an entry is only ever added for bytes that parsed and verified, so a hit means these exact bytes
 // would parse and verify again, and a miss is answered by parsing and verifying as before. Parsing a
-// public key costs a cgo call, and on the cache-hit path - every validation of a transaction after
+// public key costs a square root mod p, and on the cache-hit path - every validation of a transaction after
 // the first - it was the largest cost left.
 //
 // NOTE: This function is safe for concurrent access. Readers won't be blocked

@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
@@ -18,7 +19,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/mine"
 	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/kaspanet/go-secp256k1"
 )
 
 const (
