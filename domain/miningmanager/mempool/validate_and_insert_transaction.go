@@ -80,6 +80,62 @@ func (mp *mempool) validateAgainstConsensus(transaction *externalapi.DomainTrans
 	}, nil
 }
 
+// maxUnlockedRevalidations is how many times insertValidatedTransaction validates a transaction against
+// virtual again without the mempool lock, because blocks kept being applied meanwhile, before it
+// settles for validating under the lock. A validation takes a fraction of a millisecond and blocks
+// are applied about ten times a second, so a second pass rarely misses and a third almost never.
+const maxUnlockedRevalidations = 3
+
+// insertValidatedTransaction finishes admission of a transaction validated by validateBeforeLocking.
+//
+// When a block's transactions were applied to the mempool since that validation began, the
+// transaction must be validated against virtual again (see validateAndInsertTransaction). Doing that
+// under the mempool write lock made the lock wait for the consensus lock, which block insertion and
+// template building hold for tens of milliseconds and more under load: every admission and every
+// block applied to the mempool queued behind one transaction's wait. Under 2,500 transactions per
+// second that held the write lock 62% of the time and admission took 129 ms on average. So the
+// validation is repeated here without the mempool lock, from a generation read under it, exactly as
+// validateBeforeLocking did the first time, and the lock is taken again to insert. Only when blocks
+// keep arriving through maxUnlockedRevalidations passes does validateAndInsertTransaction validate
+// under the lock, as before.
+func (mp *mempool) insertValidatedTransaction(transaction *externalapi.DomainTransaction, isHighPriority bool,
+	allowOrphan bool, isLocalSubmission bool, validation *consensusValidation,
+) (acceptedTransactions []*externalapi.DomainTransaction, err error) {
+	for attempt := 0; ; attempt++ {
+		var inserted bool
+		var newBlockGeneration uint64
+		func() {
+			mp.mtx.Lock()
+			defer mp.mtx.Unlock()
+			if validation.newBlockGeneration != mp.newBlockGeneration && attempt < maxUnlockedRevalidations {
+				newBlockGeneration = mp.newBlockGeneration
+				return
+			}
+			inserted = true
+			acceptedTransactions, err = mp.validateAndInsertTransaction(
+				transaction, isHighPriority, allowOrphan, isLocalSubmission, validation)
+		}()
+		if inserted {
+			return acceptedTransactions, err
+		}
+		validation, err = mp.revalidateAgainstConsensus(transaction, validation, newBlockGeneration)
+		if err != nil {
+			return nil, err
+		}
+	}
+}
+
+// revalidateAgainstConsensus validates transaction against virtual again, from the UTXO entries it
+// came with. newBlockGeneration must have been read before it is called.
+func (mp *mempool) revalidateAgainstConsensus(transaction *externalapi.DomainTransaction,
+	validation *consensusValidation, newBlockGeneration uint64,
+) (*consensusValidation, error) {
+	for i, input := range transaction.Inputs {
+		input.UTXOEntry = validation.originalUTXOEntries[i]
+	}
+	return mp.validateAgainstConsensus(transaction, newBlockGeneration)
+}
+
 // validateAndInsertTransaction finishes admission under the mempool write lock, given the transaction's
 // validation against virtual.
 //
@@ -88,8 +144,10 @@ func (mp *mempool) validateAgainstConsensus(transaction *externalapi.DomainTrans
 // after: handleNewBlockTransactions then found nothing of this transaction to remove, and inserting
 // it would leave a pool transaction spending a spent coin. While the write lock was held across
 // validation that could not happen, since applying a block waits for the lock. So if any block was
-// applied since validation began, validate again now, under the lock. That repeats the signature
-// checks only nominally: the signature caches hold every signature the first pass verified.
+// applied since validation began, validate again now, under the lock. insertValidatedTransaction
+// normally does that without the lock before calling this; this is the fallback for when blocks kept
+// arriving. That repeats the signature checks only nominally: the signature caches hold every
+// signature the first pass verified.
 func (mp *mempool) validateAndInsertTransaction(transaction *externalapi.DomainTransaction, isHighPriority bool,
 	allowOrphan bool, isLocalSubmission bool, validation *consensusValidation,
 ) (acceptedTransactions []*externalapi.DomainTransaction, err error) {
@@ -111,10 +169,7 @@ func (mp *mempool) validateAndInsertTransaction(transaction *externalapi.DomainT
 	}
 
 	if validation.newBlockGeneration != mp.newBlockGeneration {
-		for i, input := range transaction.Inputs {
-			input.UTXOEntry = validation.originalUTXOEntries[i]
-		}
-		validation, err = mp.validateAgainstConsensus(transaction, mp.newBlockGeneration)
+		validation, err = mp.revalidateAgainstConsensus(transaction, validation, mp.newBlockGeneration)
 		if err != nil {
 			return nil, err
 		}

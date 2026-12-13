@@ -56,10 +56,7 @@ func (mp *mempool) ValidateAndInsertTransaction(transaction *externalapi.DomainT
 		return nil, err
 	}
 
-	mp.mtx.Lock()
-	defer mp.mtx.Unlock()
-
-	return mp.validateAndInsertTransaction(transaction, isHighPriority, allowOrphan, isLocalSubmission, consensusValidation)
+	return mp.insertValidatedTransaction(transaction, isHighPriority, allowOrphan, isLocalSubmission, consensusValidation)
 }
 
 func (mp *mempool) ValidateAndInsertTransactionReplacement(transaction *externalapi.DomainTransaction, isHighPriority bool) (
