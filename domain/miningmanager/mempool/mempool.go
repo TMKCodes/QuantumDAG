@@ -1,12 +1,10 @@
 package mempool
 
 import (
-	"strconv"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
@@ -14,14 +12,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
 )
-
-func checkedUint64FromExtraOutputs(value int) uint64 {
-	parsedValue, err := strconv.ParseUint(strconv.Itoa(value), 10, 64)
-	if err != nil {
-		panic(err)
-	}
-	return parsedValue
-}
 
 type mempool struct {
 	mtx sync.RWMutex
@@ -239,59 +229,23 @@ func (mp *mempool) BlockCandidateTransactions() []*externalapi.DomainTransaction
 	mp.mtx.RLock()
 	defer mp.mtx.RUnlock()
 
+	// Every ready transaction is a candidate except one that creates unpaid extra outputs, which
+	// admission already refuses: see isUnpaidExtraOutputSpam. This used to hold back far more. Any
+	// transaction with three or more outputs that did not pay 1 QDAG per output beyond its input count
+	// went into a "spam" lane that put at most one of them in each block template, oldest coin first -
+	// so every miner offered the same one, and the network as a whole took one per merge. Admission
+	// accepts up to maxFreeExtraOutputs extra outputs at the plain mass fee, so an ordinary split (one
+	// coin into three) or a payment to two recipients with change entered every mempool and then waited
+	// there, one per block: a rothschild run on testnet left 12,206 such splits in the pool, draining at
+	// about one per block after the run stopped.
 	readyTxs := mp.transactionsPool.allReadyTransactions()
 	candidateTxs := make([]*externalapi.DomainTransaction, 0, len(readyTxs))
-	var spamTx *externalapi.DomainTransaction
-	var spamTxNewestUTXODaaScore uint64
-	for i := range readyTxs {
-		if len(readyTxs[i].Outputs) <= 2 {
-			candidateTxs = append(candidateTxs, readyTxs[i])
+	for _, transaction := range readyTxs {
+		if isUnpaidExtraOutputSpam(transaction) {
+			log.Debugf("Filtered spam tx %s", consensushashing.TransactionID(transaction))
 			continue
 		}
-		hasCoinbaseInput := false
-		for x := 0; x < len(readyTxs[i].Inputs); x++ {
-			if readyTxs[i].Inputs[x].UTXOEntry.IsCoinbase() {
-				hasCoinbaseInput = true
-				break
-			}
-		}
-
-		numExtraOuts := len(readyTxs[i].Outputs) - len(readyTxs[i].Inputs)
-		if !hasCoinbaseInput && numExtraOuts > 2 && readyTxs[i].LoadFee() < uint64(numExtraOuts)*constants.SompiPerQuantumDAG {
-			log.Debugf("Filtered spam tx %s", consensushashing.TransactionID(readyTxs[i]))
-			continue
-		}
-
-		// More inputs than outputs means no extra outputs. checkedUint64FromExtraOutputs panics on a negative
-		// count, and this runs while building a block template, so a relayed transaction with three or more
-		// outputs and more inputs than outputs crashed the node on its next GetBlockTemplate.
-		extraOuts := max(numExtraOuts, 0)
-		if hasCoinbaseInput || readyTxs[i].LoadFee() > checkedUint64FromExtraOutputs(extraOuts)*constants.SompiPerQuantumDAG {
-			candidateTxs = append(candidateTxs, readyTxs[i])
-		} else {
-			txNewestUTXODaaScore := readyTxs[i].Inputs[0].UTXOEntry.BlockDAAScore()
-
-			for x := 0; x < len(readyTxs[i].Inputs); x++ {
-				if readyTxs[i].Inputs[x].UTXOEntry.BlockDAAScore() > txNewestUTXODaaScore {
-					txNewestUTXODaaScore = readyTxs[i].Inputs[x].UTXOEntry.BlockDAAScore()
-				}
-			}
-
-			if spamTx != nil {
-				if txNewestUTXODaaScore < spamTxNewestUTXODaaScore {
-					spamTx = readyTxs[i]
-					spamTxNewestUTXODaaScore = txNewestUTXODaaScore
-				}
-			} else {
-				spamTx = readyTxs[i]
-				spamTxNewestUTXODaaScore = txNewestUTXODaaScore
-			}
-		}
-	}
-
-	if spamTx != nil {
-		log.Debugf("Adding spam tx candidate %s", consensushashing.TransactionID(spamTx))
-		candidateTxs = append(candidateTxs, spamTx)
+		candidateTxs = append(candidateTxs, transaction)
 	}
 
 	return candidateTxs

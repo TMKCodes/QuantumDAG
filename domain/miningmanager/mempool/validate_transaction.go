@@ -48,14 +48,6 @@ func (mp *mempool) validateTransactionInIsolation(transaction *externalapi.Domai
 func (mp *mempool) validateTransactionInContext(transaction *externalapi.DomainTransaction,
 	isLocalSubmission bool,
 ) error {
-	hasCoinbaseInput := false
-	for _, input := range transaction.Inputs {
-		if input.UTXOEntry.IsCoinbase() {
-			hasCoinbaseInput = true
-			break
-		}
-	}
-
 	// Check wallet freezing
 	if isFrozen, frozenAddresses := mp.walletFreezingManager.isWalletFrozen(transaction); isFrozen {
 		txID := consensushashing.TransactionID(transaction)
@@ -89,8 +81,7 @@ func (mp *mempool) validateTransactionInContext(transaction *externalapi.DomainT
 		return err
 	}
 
-	numExtraOuts := len(transaction.Outputs) - len(transaction.Inputs)
-	if !hasCoinbaseInput && numExtraOuts > 2 && transaction.LoadFee() < uint64(numExtraOuts)*constants.SompiPerQuantumDAG {
+	if isUnpaidExtraOutputSpam(transaction) {
 		log.Warnf("Rejected spam tx %s from mempool (%d outputs)", consensushashing.TransactionID(transaction), len(transaction.Outputs))
 		return transactionRuleError(RejectSpamTx, fmt.Sprintf("Rejected spam tx %s from mempool", consensushashing.TransactionID(transaction)))
 	}
@@ -112,4 +103,31 @@ func (mp *mempool) validateTransactionInContext(transaction *externalapi.DomainT
 	}
 
 	return nil
+}
+
+// maxFreeExtraOutputs is how many more outputs than inputs a transaction may create while paying only
+// the mass fee.
+const maxFreeExtraOutputs = 2
+
+// isUnpaidExtraOutputSpam reports whether transaction creates more than maxFreeExtraOutputs outputs
+// beyond its input count without paying 1 QDAG for each output beyond its input count. Such a
+// transaction grows the UTXO set cheaply, which is what the rule (from kaspad's anti-dust patch) is
+// for. A transaction spending a coinbase output is exempt, so a miner can split its rewards.
+//
+// Admission refuses such a transaction, and block template building leaves it out. Both use this one
+// function so that they cannot disagree again: when they did, the template held back transactions
+// admission had accepted, and they piled up in the mempool.
+//
+// The inputs must be populated with their UTXO entries.
+func isUnpaidExtraOutputSpam(transaction *externalapi.DomainTransaction) bool {
+	numExtraOuts := len(transaction.Outputs) - len(transaction.Inputs)
+	if numExtraOuts <= maxFreeExtraOutputs {
+		return false
+	}
+	for _, input := range transaction.Inputs {
+		if input.UTXOEntry.IsCoinbase() {
+			return false
+		}
+	}
+	return transaction.LoadFee() < uint64(numExtraOuts)*constants.SompiPerQuantumDAG
 }
