@@ -50,73 +50,16 @@ func AcceptedUTXOBlockDAAScore(mergingBlockDAAScore uint64) uint64 {
 // AcceptedUTXOBlockDAAScore. mergingBlockDAAScore is the DAA score of the block that acceptanceData
 // belongs to.
 //
-// selectedParentPastUTXO is the past UTXO as a diff from virtual. baseUTXO looks up virtual itself.
-// Together they describe the starting set so duplicate outpoints (byte-identical coinbases accepted
-// by more than one chain block — 8,174 on a live mainnet survey) are hashed once, or restamped with
-// Remove+Add when the DAA score changes. See the body comment for the ToAdd vs virtual tip-child case.
-//
-// selectedParentPastUTXO and baseUTXO may be nil; within-replay deduplication still works.
+// It is a plain replay, as in kaspad: no output is looked up before it is added. The result depends
+// only on the starting multiset and the acceptance data, so every node computes the same multiset for
+// a block whatever its virtual is doing. An accepted output can never already be in the set: only the
+// selected parent's coinbase is accepted, a coinbase payload carries the block's blue score, which
+// rises along the selected chain, and its entropy, so no two accepted coinbases are byte-identical,
+// and a non-coinbase transaction cannot be accepted twice on one chain.
 func ApplyAcceptanceDataToMultiset(ms MultisetWriter, acceptanceData externalapi.AcceptanceData,
-	mergingBlockDAAScore uint64, selectedParentPastUTXO externalapi.UTXODiff,
-	baseUTXO func(*externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)) error {
-	// An outpoint can show up for adding when the set already holds it:
-	//
-	//   - in selectedParentPastUTXO.ToAdd (in the past, not in virtual);
-	//   - in virtual with no ToAdd/ToRemove entry (in both — the tip-child case during relay);
-	//   - twice in this acceptance data (two merge-set blocks with the same coinbase).
-	//
-	// MuHash Add is not idempotent. If the already-held entry has the same DAA stamp as this
-	// merge, skip. If it has a different stamp, the diff restamps (addEntry keeps the incoming
-	// score) — the multiset must Remove the old serialization and Add the new one, or the
-	// commitment drifts from the set the diff describes (table-vs-multiset stamp mismatch).
-	//
-	// baseUTXO looks up virtual (the diff's base); nil when the caller has no base. ToRemove is
-	// checked first: a coin virtual still holds but this past has removed is not held.
-	addedHere := map[externalapi.DomainOutpoint]struct{}{}
-	resolveExisting := func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error) {
-		if selectedParentPastUTXO != nil {
-			if selectedParentPastUTXO.ToRemove().Contains(outpoint) {
-				return nil, false, nil
-			}
-			if entry, ok := selectedParentPastUTXO.ToAdd().Get(outpoint); ok {
-				return entry, true, nil
-			}
-		}
-		if baseUTXO == nil {
-			return nil, false, nil
-		}
-		return baseUTXO(outpoint)
-	}
-
+	mergingBlockDAAScore uint64) error {
 	return forEachAcceptedTransaction(acceptanceData, func(transaction *externalapi.DomainTransaction, isCoinbase bool) error {
-		return applyTransactionToMultiset(ms, transaction, mergingBlockDAAScore, isCoinbase, false,
-			func(outpoint *externalapi.DomainOutpoint, newEntry externalapi.UTXOEntry) (skip bool, removePrior externalapi.UTXOEntry, err error) {
-				if _, already := addedHere[*outpoint]; already {
-					return true, nil, nil
-				}
-				existing, found, err := resolveExisting(outpoint)
-				if err != nil {
-					return false, nil, err
-				}
-				if !found {
-					addedHere[*outpoint] = struct{}{}
-					return false, nil, nil
-				}
-				if existing == nil || newEntry == nil ||
-					existing.Amount() != newEntry.Amount() ||
-					existing.IsCoinbase() != newEntry.IsCoinbase() ||
-					!existing.ScriptPublicKey().Equal(newEntry.ScriptPublicKey()) {
-					// Not the same coin — treat as a fresh add (should be unreachable for the
-					// duplicate-coinbase path).
-					addedHere[*outpoint] = struct{}{}
-					return false, nil, nil
-				}
-				addedHere[*outpoint] = struct{}{}
-				if existing.BlockDAAScore() == newEntry.BlockDAAScore() {
-					return true, nil, nil
-				}
-				return false, existing, nil
-			})
+		return applyTransactionToMultiset(ms, transaction, mergingBlockDAAScore, isCoinbase, false)
 	})
 }
 
@@ -133,7 +76,7 @@ func RemoveAcceptanceDataFromMultiset(ms MultisetWriter, acceptanceData external
 				continue
 			}
 			err := applyTransactionToMultiset(ms, transactionAcceptanceData.Transaction,
-				mergingBlockDAAScore, IsAcceptedCoinbase(transactionAcceptanceData.Transaction, j), true, nil)
+				mergingBlockDAAScore, IsAcceptedCoinbase(transactionAcceptanceData.Transaction, j), true)
 			if err != nil {
 				return err
 			}
@@ -208,8 +151,7 @@ func forEachAcceptedTransaction(acceptanceData externalapi.AcceptanceData,
 // applyTransactionToMultiset removes the transaction's inputs from ms and adds its outputs, or the
 // exact reverse of that when reverse is true.
 func applyTransactionToMultiset(ms MultisetWriter, transaction *externalapi.DomainTransaction,
-	mergingBlockDAAScore uint64, isCoinbase bool, reverse bool,
-	skipDuplicate func(*externalapi.DomainOutpoint, externalapi.UTXOEntry) (skip bool, removePrior externalapi.UTXOEntry, err error)) error {
+	mergingBlockDAAScore uint64, isCoinbase bool, reverse bool) error {
 	transactionID := consensushashing.TransactionID(transaction)
 
 	addUTXO := func(entry externalapi.UTXOEntry, outpoint *externalapi.DomainOutpoint) error {
@@ -258,20 +200,6 @@ func applyTransactionToMultiset(ms MultisetWriter, transaction *externalapi.Doma
 		}
 		entry := NewUTXOEntry(output.Value, output.ScriptPublicKey,
 			isCoinbase, AcceptedUTXOBlockDAAScore(mergingBlockDAAScore))
-		if skipDuplicate != nil {
-			skip, removePrior, err := skipDuplicate(outpoint, entry)
-			if err != nil {
-				return err
-			}
-			if removePrior != nil {
-				if err := removeUTXO(removePrior, outpoint); err != nil {
-					return err
-				}
-			}
-			if skip {
-				continue
-			}
-		}
 		err := addUTXO(entry, outpoint)
 		if err != nil {
 			return err

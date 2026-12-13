@@ -276,10 +276,12 @@ func (mud *mutableUTXODiff) addEntry(outpoint *externalapi.DomainOutpoint, entry
 		if existing, ok := mud.toAdd.Get(outpoint); ok {
 			if sameCoin(existing, entry) {
 				// A set holds a coin once. Adding an outpoint that is already pending with the SAME
-				// amount, script and coinbase flag is therefore a no-op on the set, not corruption -
-				// and MuHash agrees: ApplyAcceptanceDataToMultiset skips exactly these duplicates so
-				// the multiset stays the hash of a set. The diff has to make the same choice, or the
-				// two quantities that must match by construction are computed under different rules.
+				// amount, script and coinbase flag is therefore a no-op on the set, not corruption.
+				// ApplyAcceptanceDataToMultiset does not do the same: it is a plain replay and would
+				// hash such a coin twice, so a block whose acceptance creates one fails its UTXO
+				// commitment. In QDAG an accepted output cannot already be held (only the selected
+				// parent's coinbase is accepted, and coinbases carry the blue score and entropy), so
+				// for block acceptance this branch is unreachable.
 				//
 				// This used to be allowed only for coinbases, on the theory that only byte-identical
 				// coinbases can share a transaction ID. That was too narrow. A transaction ID is

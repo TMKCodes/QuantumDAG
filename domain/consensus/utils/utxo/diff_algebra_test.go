@@ -151,8 +151,7 @@ func TestUTXODiff(t *testing.T) {
 	// ---------- Duplicate handling ----------
 
 	// Re-adding an outpoint already in toAdd with the SAME coin is a no-op, not an error: a set holds
-	// a coin once, and ApplyAcceptanceDataToMultiset skips the same duplicates so the multiset stays
-	// the hash of a set. This is no longer coinbase-only - see TestAddRemoveEntryDuplicates. Only a
+	// a coin once. This is no longer coinbase-only - see TestAddRemoveEntryDuplicates. Only a
 	// collision between genuinely different coins is still an error.
 	if err := diff.addEntry(outpoint2, utxoEntry2); err != nil {
 		t.Fatalf("error adding entry: %s", err)

@@ -151,6 +151,15 @@ multiset hash. MuHash lets the commitment be updated by adding and removing sing
 elements, and it lets a node joining the network check a downloaded UTXO set against a
 header without replaying history (section 10).
 
+A block's multiset is its selected parent's multiset with the block's accepted
+transactions replayed onto it: each spent input is removed, and each created output is
+added, stamped with the block's own DAA score. The replay looks nothing up, so the
+result depends only on the block's past and not on where the node's virtual happens to
+be. No accepted output can already be in the set. Only the selected parent's coinbase is
+accepted, and its payload carries the block's blue score, which rises along the selected
+chain, and the coinbase entropy (section 9.4), so no two accepted coinbases are
+identical.
+
 *Source:* [`domain/consensus/utils/utxo/`](../domain/consensus/utils/utxo/),
 [`domain/consensus/utils/multiset/`](../domain/consensus/utils/multiset/).
 
@@ -810,3 +819,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-11 | 2.19.3 | The consensus is described as DAGKnight, the successor to GHOSTDAG, rather than a GHOSTDAG–DAGKnight hybrid; section 5 is renamed "Consensus: DAGKnight". Wording only, no rule changes (sections 5.2-5.4, 12.1). |
 | 2026-12-11 | 2.19.3 | Blue work and blue score no longer decide consensus except for forks too deep for DAGKnight's rank window. Each block is colored with its own DAGKnight rank (an inherited blue whose anticone already exceeds that rank makes a candidate red instead of failing GHOSTDAG). The DAA score is the block count of a block's past; the DAA window is the 5,280 blocks with the highest DAA score; finality, merge depth and pruning measure depth in DAA score; the pruning point list must rise in DAA score. Virtual resolution with more than 24 tips uses a DAGKnight tournament instead of a blue-work preselection. The header blue-work check is enabled again. Consensus change from genesis (sections 5.2-5.6, 6.3, 10, 12.3, 13). |
 | 2026-12-12 | 2.19.3 | Exodus UTXO-set bundles are removed: the `qdagexodus` tool, `domain/exodus`, the hidden automatic export on pruning point moves and the consensus calls that read the UTXO set of a past block. Not consensus (section 10). |
+| 2026-12-13 | 2.19.3 | **Consensus change.** A block's UTXO multiset is a plain replay of its accepted transactions onto its selected parent's multiset, as in kaspad. Before, an output the node believed was already held (looked up in virtual's UTXO set through a diff) was skipped or restamped, so the computed commitment could depend on where the node's virtual was (section 4.1). |

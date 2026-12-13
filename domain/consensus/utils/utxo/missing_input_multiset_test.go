@@ -33,7 +33,7 @@ func TestMultisetSkipsAnInputTheSetDoesNotHold(t *testing.T) {
 	start.Add(serializedHeld)
 
 	got := start.Clone()
-	if err := ApplyAcceptanceDataToMultiset(got, acceptanceOf(transaction), daaScore, NewUTXODiff(), nil); err != nil {
+	if err := ApplyAcceptanceDataToMultiset(got, acceptanceOf(transaction), daaScore); err != nil {
 		t.Fatalf("ApplyAcceptanceDataToMultiset: %+v", err)
 	}
 
