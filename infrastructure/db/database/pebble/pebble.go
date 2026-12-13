@@ -3,6 +3,7 @@ package pebble
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"os"
 	"slices"
 	"sync"
@@ -12,6 +13,20 @@ import (
 	"github.com/cockroachdb/pebble/v2"
 	"github.com/pkg/errors"
 )
+
+// notFoundError is what Get returns for a missing key. errors.Is(err, database.ErrNotFound) holds for it, as it did
+// for the errors.Wrapf it replaces, and its message is the same, but it captures no stack and formats nothing until
+// the message is asked for. A miss is an ordinary answer, not a failure: the UTXO index looks up every coin a block
+// creates before writing it, and at 2,500 tx/s building the wrapped error took a sixth of the index's update time.
+type notFoundError struct {
+	key *database.Key
+}
+
+func (e *notFoundError) Error() string {
+	return fmt.Sprintf("key %s not found: %s", e.key, database.ErrNotFound)
+}
+
+func (e *notFoundError) Unwrap() error { return database.ErrNotFound }
 
 // DB defines a thin wrapper around Pebble.
 type DB struct {
@@ -153,7 +168,7 @@ func (db *DB) Get(key *database.Key) ([]byte, error) {
 	data, closer, err := db.db.Get(key.Bytes())
 	if err != nil {
 		if errors.Is(err, pebble.ErrNotFound) {
-			return nil, errors.Wrapf(database.ErrNotFound, "key %s not found", key)
+			return nil, &notFoundError{key: key}
 		}
 		return nil, errors.WithStack(err)
 	}
