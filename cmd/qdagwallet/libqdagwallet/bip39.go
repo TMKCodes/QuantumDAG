@@ -51,6 +51,17 @@ func MasterPublicKeyFromMnemonic(params *dagconfig.Params, mnemonic string, isMu
 	return extendedPublicKey.String(), nil
 }
 
+// SingleSigPrivateKey returns the secp256k1 key a single-sig wallet with this mnemonic signs with at
+// addressPath (WalletAddressPath: "m/<keychain>/<index>"): the same key, for Schnorr and ECDSA alike,
+// that Sign derives for an input with that derivation path.
+func SingleSigPrivateKey(params *dagconfig.Params, mnemonic string, addressPath string) (*bip32.ExtendedKey, error) {
+	extendedKey, err := extendedKeyFromMnemonicAndPath(mnemonic, defaultPath(false), params)
+	if err != nil {
+		return nil, err
+	}
+	return extendedKey.DeriveFromPath(addressPath)
+}
+
 func extendedKeyFromMnemonicAndPath(mnemonic string, path string, params *dagconfig.Params) (*bip32.ExtendedKey, error) {
 	seed := bip39.NewSeed(mnemonic, "")
 	version, err := versionFromParams(params)
