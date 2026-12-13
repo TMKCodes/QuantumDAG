@@ -21,6 +21,7 @@ func (csm *consensusStateManager) AddBlock(stagingArea *model.StagingArea, block
 
 	var blockStatus externalapi.BlockStatus
 	var reversalData *model.UTXODiffReversalData
+	var virtualSelectedParent *externalapi.DomainHash
 	if updateVirtual {
 		log.Debugf("Resolving whether the block %s is the next virtual selected parent", blockHash)
 		isCandidateToBeNextVirtualSelectedParent, err := csm.isCandidateToBeNextVirtualSelectedParent(stagingArea, blockHash)
@@ -55,17 +56,24 @@ func (csm *consensusStateManager) AddBlock(stagingArea *model.StagingArea, block
 				}
 
 				log.Debugf("Block %s resolved to status `%s`", blockHash, blockStatus)
-
-				if blockStatus == externalapi.StatusDisqualifiedFromChain {
-					err = csm.resolvePendingChoiceAfterDisqualifiedBlock(stagingArea, blockHash)
-					if err != nil {
-						return nil, nil, nil, err
-					}
-				}
 			}
 		} else {
-			log.Debugf("Block %s is not the next virtual selected parent, "+
-				"therefore its status remains `%s`", blockHash, externalapi.StatusUTXOPendingVerification)
+			log.Debugf("Block %s does not beat virtual's selected parent", blockHash)
+		}
+
+		if !blockHash.Equal(csm.genesisHash) {
+			var choiceReversalData *model.UTXODiffReversalData
+			virtualSelectedParent, choiceReversalData, err = csm.resolvePendingDAGKnightChoice(stagingArea, blockHash)
+			if err != nil {
+				return nil, nil, nil, err
+			}
+			if choiceReversalData != nil {
+				reversalData = choiceReversalData
+			}
+			blockStatus, err = csm.blockStatusStore.Get(csm.databaseContext, stagingArea, blockHash)
+			if err != nil {
+				return nil, nil, nil, err
+			}
 		}
 	}
 	log.Debugf("Adding block %s to the DAG tips", blockHash)
@@ -80,7 +88,8 @@ func (csm *consensusStateManager) AddBlock(stagingArea *model.StagingArea, block
 	}
 
 	log.Debugf("Updating the virtual with the new tips")
-	selectedParentChainChanges, virtualUTXODiff, err := csm.updateVirtual(stagingArea, blockHash, newTips)
+	selectedParentChainChanges, virtualUTXODiff, err := csm.updateVirtual(stagingArea, blockHash, newTips,
+		virtualSelectedParent)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -117,67 +126,72 @@ func (csm *consensusStateManager) isCandidateToBeNextVirtualSelectedParent(
 		return false, err
 	}
 	log.Debugf("The next selected parent is: %s", nextVirtualSelectedParent)
-	if blockHash.Equal(nextVirtualSelectedParent) {
-		return true, nil
-	}
-
-	// DAGKnight's choices are not transitive: the block can lose to virtual's selected parent alone and still be
-	// DAGKnight's choice among all the tips virtual will have, which is the choice updateVirtual makes next
-	// (selectVirtualSelectedParent). Left unverified, it would be passed over as pending and virtual would settle on
-	// a block DAGKnight does not choose. So the block is also a candidate when it is that choice.
-	prospectiveTips, err := csm.calculateNewTips(stagingArea, blockHash, externalapi.StatusUTXOPendingVerification)
-	if err != nil {
-		return false, err
-	}
-	choiceAmongTips, err := csm.chooseAmongVirtualCandidates(stagingArea, prospectiveTips)
-	if err != nil {
-		return false, err
-	}
-	log.Debugf("DAGKnight's choice among the %d prospective tips is: %s", len(prospectiveTips), choiceAmongTips)
-
-	return blockHash.Equal(choiceAmongTips), nil
+	return blockHash.Equal(nextVirtualSelectedParent), nil
 }
 
-// resolvePendingChoiceAfterDisqualifiedBlock resolves DAGKnight's choice among the tips virtual is about to have, for
-// as long as that choice is a block pending verification. AddBlock resolved the new block because it was that choice,
-// and the block was disqualified, so the choice moves to another tip or to an ancestor the disqualified block alone
-// covered. That block can be pending: blocks inserted without updating virtual stay pending until something resolves
-// them. Left pending, selectVirtualSelectedParent would pass over it to a valid block DAGKnight does not choose, and
-// virtual would stay off DAGKnight's choice until the next ResolveVirtual.
+// resolvePendingDAGKnightChoice resolves DAGKnight's choice among the tips virtual is about to have, with newBlock
+// among them, for as long as that choice is pending verification, and returns the choice once it is UTXO-valid. It
+// returns nil when the choice is neither valid nor resolvable (it violates finality, or has no body); updateVirtual then
+// descends from it to a valid block, as before. When it resolves newBlock itself, it also returns newBlock's reversal
+// data, which AddBlock's caller applies after the commit.
 //
-// Each round either makes the choice UTXO-valid, which ends the loop, or disqualifies it and the blocks above it, so
-// the loop ends. A choice that violates finality is left alone, as ResolveVirtual leaves it. The diffs of a chain
-// resolved here are not reversed (AddBlock returns the reversal data of the new block only), which leaves them relative
-// to their selected parents, as the diffs of a chain whose resolve tip was disqualified are left;
-// stageSelectedTipDiffRelativeToVirtual re-points the root when virtual moves onto the choice.
-func (csm *consensusStateManager) resolvePendingChoiceAfterDisqualifiedBlock(stagingArea *model.StagingArea,
-	disqualifiedBlock *externalapi.DomainHash,
-) error {
+// The pairwise check in AddBlock resolves newBlock only when it beats virtual's selected parent. That is not enough:
+// DAGKnight's choices are not transitive, so newBlock can lose to virtual's selected parent alone and still be the
+// choice among all the tips; another tip, inserted without updating virtual and so still pending, can be the choice
+// over newBlock and virtual's selected parent both; and a newBlock that is resolved and disqualified moves the choice to
+// another tip, or to an ancestor only it covered. Left pending, the choice was passed over by selectVirtualSelectedParent
+// for a valid block DAGKnight does not choose, until the next ResolveVirtual.
+//
+// The choice is the one selectVirtualSelectedParent would make first, over the same tips, and AddBlock hands it to
+// updateVirtual as virtual's selected parent, so no extra DAGKnight choice is made per block. Each round either makes
+// the choice UTXO-valid, which ends the loop, or disqualifies it and the blocks above it, so the loop ends. The diffs of
+// a chain resolved here for a block other than newBlock are not reversed, which leaves them relative to their selected
+// parents, as the diffs of a chain whose resolve tip was disqualified are left; stageSelectedTipDiffRelativeToVirtual
+// re-points the root when virtual moves onto the choice.
+func (csm *consensusStateManager) resolvePendingDAGKnightChoice(stagingArea *model.StagingArea,
+	newBlock *externalapi.DomainHash,
+) (*externalapi.DomainHash, *model.UTXODiffReversalData, error) {
+	var newBlockReversalData *model.UTXODiffReversalData
 	for {
-		tips, err := csm.calculateNewTips(stagingArea, disqualifiedBlock, externalapi.StatusDisqualifiedFromChain)
+		newBlockStatus, err := csm.blockStatusStore.Get(csm.databaseContext, stagingArea, newBlock)
 		if err != nil {
-			return err
+			return nil, nil, err
+		}
+		tips, err := csm.calculateNewTips(stagingArea, newBlock, newBlockStatus)
+		if err != nil {
+			return nil, nil, err
 		}
 		choice, err := csm.chooseAmongVirtualCandidates(stagingArea, tips)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
-		status, usable, err := csm.tipStatusIfUsable(stagingArea, choice)
+		status, err := csm.blockStatusStore.Get(csm.databaseContext, stagingArea, choice)
 		if err != nil {
-			return err
+			return nil, nil, err
 		}
-		if !usable || status != externalapi.StatusUTXOPendingVerification {
-			return nil
+		switch status {
+		case externalapi.StatusUTXOValid:
+			return choice, newBlockReversalData, nil
+		case externalapi.StatusUTXOPendingVerification:
+		default:
+			return nil, newBlockReversalData, nil
 		}
-		log.Debugf("Block %s was disqualified; resolving DAGKnight's next choice %s, which is pending verification",
-			disqualifiedBlock, choice)
-		status, _, err = csm.ResolveBlockStatus(stagingArea, choice, false)
+		_, usable, err := csm.tipStatusIfUsable(stagingArea, choice)
 		if err != nil {
-			return err
+			return nil, nil, err
+		}
+		if !usable {
+			return nil, newBlockReversalData, nil
+		}
+		log.Debugf("Resolving DAGKnight's choice %s among the tips after adding %s, which is pending verification",
+			choice, newBlock)
+		status, reversalData, err := csm.ResolveBlockStatus(stagingArea, choice, false)
+		if err != nil {
+			return nil, nil, err
 		}
 		log.Debugf("Block %s resolved to status `%s`", choice, status)
-		if status == externalapi.StatusUTXOValid {
-			return nil
+		if choice.Equal(newBlock) {
+			newBlockReversalData = reversalData
 		}
 	}
 }

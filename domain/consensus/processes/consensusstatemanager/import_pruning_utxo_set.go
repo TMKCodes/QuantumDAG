@@ -357,7 +357,7 @@ func (csm *consensusStateManager) importVirtualUTXOSetAndPruningPointUTXOSet(pru
 
 	// Run update virtual to create acceptance data and any other missing data.
 	updateVirtualStagingArea := model.NewStagingArea()
-	_, _, err = csm.updateVirtual(updateVirtualStagingArea, pruningPoint, []*externalapi.DomainHash{pruningPoint})
+	_, _, err = csm.updateVirtual(updateVirtualStagingArea, pruningPoint, []*externalapi.DomainHash{pruningPoint}, nil)
 	if err != nil {
 		return err
 	}

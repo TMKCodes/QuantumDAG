@@ -10,8 +10,11 @@ import (
 	"github.com/pkg/errors"
 )
 
+// updateVirtual picks virtual's parents from tips and recomputes virtual. A non-nil selectedParent is a UTXO-valid tip
+// the caller has established as DAGKnight's choice among tips, and becomes virtual's selected parent; with nil,
+// selectVirtualSelectedParent makes that choice.
 func (csm *consensusStateManager) updateVirtual(stagingArea *model.StagingArea, newBlockHash *externalapi.DomainHash,
-	tips []*externalapi.DomainHash,
+	tips []*externalapi.DomainHash, selectedParent *externalapi.DomainHash,
 ) (*externalapi.SelectedChainPath, externalapi.UTXODiff, error) {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "updateVirtual")
 	defer onEnd()
@@ -40,7 +43,7 @@ func (csm *consensusStateManager) updateVirtual(stagingArea *model.StagingArea, 
 	}
 
 	log.Debugf("Picking virtual parents from tips len: %d", len(tips))
-	virtualParents, err := csm.pickVirtualParents(stagingArea, tips)
+	virtualParents, err := csm.pickVirtualParentsWithSelectedParent(stagingArea, selectedParent, tips)
 	if err != nil {
 		return nil, nil, err
 	}

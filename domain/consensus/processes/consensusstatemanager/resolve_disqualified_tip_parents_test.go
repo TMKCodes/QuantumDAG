@@ -192,9 +192,11 @@ func TestResolveVirtualFollowsDAGKnightTipOrderOverDisqualifiedChild(t *testing.
 }
 
 // TestVirtualSelectedParentIsDAGKnightsValidChoiceOnRandomDAGs runs randomStaleRootScenario with checkSelectedParent, on
-// seeds of its own (the database names differ from TestUTXODiffRootInvariantOnRandomDAGs).
+// seeds of its own (the database names differ from TestUTXODiffRootInvariantOnRandomDAGs). Seeds 47, 63 and 106 left
+// virtual off a pending DAGKnight choice after AddBlock when no block was disqualified: a tip inserted without updating
+// virtual was the choice, over a new block that did not beat virtual's selected parent (47, 63) or did (106).
 func TestVirtualSelectedParentIsDAGKnightsValidChoiceOnRandomDAGs(t *testing.T) {
-	for _, seed := range []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20} {
+	for _, seed := range []int64{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 47, 63, 106} {
 		t.Run(fmt.Sprintf("seed=%d", seed), func(t *testing.T) {
 			randomStaleRootScenario(t, seed, 50, true)
 		})

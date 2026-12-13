@@ -298,10 +298,11 @@ disqualified, pending ones included. A pending block is part of the DAG and DAGK
 counts it; it just has not been UTXO-verified yet. If that choice is still pending, the
 node descends to its parents until it reaches a UTXO-valid block. This is the same
 choice DAGKnight makes when it colors virtual, so the chain the node reports and the
-chain it validates are the same. When a block that arrives with an update of virtual is
-verified and disqualified, DAGKnight's choice moves to another block, and the node
-verifies that block too if it is still pending, until the choice is UTXO-valid or
-violates finality.
+chain it validates are the same. When a block arrives with an update of virtual, the node
+verifies DAGKnight's choice among the tips whenever it is still pending, whether that is
+the new block or a tip that arrived without an update of virtual, and again after each
+verification that disqualifies the choice, until the choice is UTXO-valid or violates
+finality. That valid choice becomes virtual's selected parent.
 
 The order is a total order, not a series of pairwise comparisons. Pairwise DAGKnight
 choices are not transitive, so a resolve that moved to any tip that beats the current
@@ -842,3 +843,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-12 | 2.19.3 | A block whose computed UTXO commitment does not match its header can stop the node instead of being disqualified (`--utxo-commitment-mismatch`, halt by default on every network); nothing is committed for the block, so it is verified again after a restart. Node policy, not a consensus rule change (section 10). |
 | 2026-12-13 | 2.19.3 | A block that arrives with an update of virtual and is disqualified no longer leaves virtual off DAGKnight's choice: the node verifies the next choice when it is pending (section 5.4). |
 | 2026-12-13 | 2.19.3 | **Consensus change.** A block's UTXO multiset is a plain replay of its accepted transactions onto its selected parent's multiset, as in kaspad. Before, an output the node believed was already held (looked up in virtual's UTXO set through a diff) was skipped or restamped, so the computed commitment could depend on where the node's virtual was (section 4.1). |
+| 2026-12-13 | 2.19.3 | A block that arrives with an update of virtual leaves virtual on DAGKnight's choice among the tips even when no block is disqualified: a pending choice, the new block or a tip that arrived without an update of virtual, is verified first (section 5.4). |
