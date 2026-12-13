@@ -1,12 +1,13 @@
 package consensus
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
 	"math/big"
 	"os"
 	"runtime"
 	"sync"
 	"time"
+
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
 
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/QuantumDAG/QDAG/v2/util/mstime"
@@ -1110,8 +1111,8 @@ func (s *consensus) Tips() ([]*externalapi.DomainHash, error) {
 }
 
 func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
+	// s.lock.Lock()
+	// defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
 

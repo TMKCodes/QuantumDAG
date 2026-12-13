@@ -432,18 +432,28 @@ func (flow *handleRelayInvsFlow) start() error {
 			oldVirtualParents.Add(parent)
 		}
 
-		newVirtualInfo, err := flow.Domain().Consensus().GetVirtualInfo()
+		// Only re-read virtual info if the block advanced virtual's DAA score.
+		// If DAA score didn't change, virtual's parents cannot have changed,
+		// so announceNewVirtualParents would be a no-op. This avoids a consensus
+		// lock acquisition on the common case of sequential blocks.
+		newVirtualDAAScore, err := flow.Domain().Consensus().GetVirtualDAAScore()
 		if err != nil {
-			if database.IsNotFoundError(err) {
-				log.Infof("GetVirtualInfo returned not-found while processing inv %s (newVirtualInfo); skipping inv", inv.Hash)
-				continue
-			}
 			return err
 		}
-
-		err = flow.announceNewVirtualParents(oldVirtualParents, newVirtualInfo, inv.Hash)
-		if err != nil {
-			return err
+		var newVirtualInfo *externalapi.VirtualInfo
+		if newVirtualDAAScore > oldVirtualInfo.DAAScore {
+			newVirtualInfo, err = flow.Domain().Consensus().GetVirtualInfo()
+			if err != nil {
+				if database.IsNotFoundError(err) {
+					log.Infof("GetVirtualInfo returned not-found while processing inv %s (newVirtualInfo); skipping inv", inv.Hash)
+					continue
+				}
+				return err
+			}
+			err = flow.announceNewVirtualParents(oldVirtualParents, newVirtualInfo, inv.Hash)
+			if err != nil {
+				return err
+			}
 		}
 		txslen := len(block.Transactions)
 		acceptedBlockInfo, err := flow.Domain().Consensus().GetBlockInfo(inv.Hash)
