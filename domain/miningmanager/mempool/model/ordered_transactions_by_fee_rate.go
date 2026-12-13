@@ -1,42 +1,79 @@
 package model
 
 import (
-	"slices"
-	"sort"
+	"cmp"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/RaduBerinde/btreemap"
 	"github.com/pkg/errors"
 )
 
-// TransactionsOrderedByFeeRate represents a set of MempoolTransactions ordered by their fee / mass rate
-type TransactionsOrderedByFeeRate struct {
-	slice []*MempoolTransaction
+// feeRateKey orders transactions by fee rate, ties broken by transaction ID, both ascending.
+type feeRateKey struct {
+	feeRate       float64
+	transactionID externalapi.DomainTransactionID
 }
 
-// GetByIndex returns the transaction in the given index, or nil if the index is out of bounds.
+func compareFeeRateKeys(a, b feeRateKey) int {
+	if c := cmp.Compare(a.feeRate, b.feeRate); c != 0 {
+		return c
+	}
+	if a.transactionID.Equal(&b.transactionID) {
+		return 0
+	}
+	if a.transactionID.Less(&b.transactionID) {
+		return -1
+	}
+	return 1
+}
+
+// feeRateTreeDegree is the B-tree's minimum degree: nodes hold up to 2*degree-1 entries.
+const feeRateTreeDegree = 32
+
+// TransactionsOrderedByFeeRate represents a set of MempoolTransactions ordered by their fee / mass rate.
 //
-// tobf.slice is meant to mirror the pool's transaction set 1:1, but transactions_pool.go's own
-// removeTransaction tolerates Remove failing to find an entry here ("This should never happen but
-// sometimes does"), which means the two can fall out of sync in production: a transaction present
-// elsewhere in the pool with no corresponding slot here. RemoveAtIndex already bounds-checks for
-// exactly this reason; GetByIndex is the read-side counterpart.
-func (tobf *TransactionsOrderedByFeeRate) GetByIndex(index int) *MempoolTransaction {
-	if index < 0 || index >= len(tobf.slice) {
-		return nil
-	}
-	return tobf.slice[index]
+// It used to be a sorted slice, so every insertion and removal shifted the half of the slice after the
+// position, under the mempool lock: 2.5 us with 10,000 transactions pooled, 15 us with 100,000, and over
+// a millisecond with 1,000,000 - the default pool limit - for every admission and every transaction a
+// block took out of the pool. A B-tree keeps both logarithmic.
+//
+// Each transaction's key is remembered from when it was pushed, so removing it does not depend on its
+// fee and mass still giving the same rate. The slice located a transaction for removal by recomputing
+// its rate, and a transaction whose fee field was repopulated in between was not found.
+type TransactionsOrderedByFeeRate struct {
+	tree *btreemap.BTreeMap[feeRateKey, *MempoolTransaction]
+	keys map[externalapi.DomainTransactionID]feeRateKey
 }
 
-// Push inserts a transaction into the set, placing it in the correct place to preserve order
-func (tobf *TransactionsOrderedByFeeRate) Push(transaction *MempoolTransaction) error {
-	index, _, err := tobf.findTransactionIndex(transaction)
-	if err != nil {
-		return err
+func (tobf *TransactionsOrderedByFeeRate) init() {
+	if tobf.tree == nil {
+		tobf.tree = btreemap.New[feeRateKey, *MempoolTransaction](feeRateTreeDegree, compareFeeRateKeys)
+		tobf.keys = make(map[externalapi.DomainTransactionID]feeRateKey)
 	}
+}
 
-	// In place. This used to build a copy of the whole tail of the slice for every insertion, under the
-	// mempool lock: with ten thousand transactions pooled, about 80 KB of garbage per admission.
-	tobf.slice = slices.Insert(tobf.slice, index, transaction)
+// Len returns the number of transactions in the set.
+func (tobf *TransactionsOrderedByFeeRate) Len() int {
+	return len(tobf.keys)
+}
 
+// Push inserts a transaction into the set. The transaction must have its fee and mass populated.
+func (tobf *TransactionsOrderedByFeeRate) Push(transaction *MempoolTransaction) error {
+	fee := transaction.Transaction().LoadFee()
+	mass := transaction.Transaction().LoadMass()
+	if fee == 0 || mass == 0 {
+		return errors.Errorf("TransactionsOrderedByFeeRate expects a transaction with " +
+			"populated fee and mass")
+	}
+	tobf.init()
+
+	transactionID := *transaction.TransactionID()
+	if oldKey, ok := tobf.keys[transactionID]; ok {
+		tobf.tree.Delete(oldKey)
+	}
+	key := feeRateKey{feeRate: float64(fee) / float64(mass), transactionID: transactionID}
+	tobf.tree.ReplaceOrInsert(key, transaction)
+	tobf.keys[transactionID] = key
 	return nil
 }
 
@@ -44,61 +81,36 @@ func (tobf *TransactionsOrderedByFeeRate) Push(transaction *MempoolTransaction) 
 var ErrTransactionNotFound = errors.New("Couldn't find transaction in mp.orderedTransactionsByFeeRate")
 
 // Remove removes the given transaction from the set.
-// Returns an error if transaction does not exist in the set, or if the given transaction does not have mass
-// and fee filled in.
+// Returns an error if transaction does not exist in the set.
 func (tobf *TransactionsOrderedByFeeRate) Remove(transaction *MempoolTransaction) error {
-	index, wasFound, err := tobf.findTransactionIndex(transaction)
-	if err != nil {
-		return err
-	}
-
-	if !wasFound {
+	transactionID := *transaction.TransactionID()
+	key, ok := tobf.keys[transactionID]
+	if !ok {
 		return errors.Wrapf(ErrTransactionNotFound,
 			"Couldn't find %s in mp.orderedTransactionsByFeeRate", transaction.TransactionID())
 	}
-
-	return tobf.RemoveAtIndex(index)
-}
-
-// RemoveAtIndex removes the transaction at the given index.
-// Returns an error in case of out-of-bounds index.
-func (tobf *TransactionsOrderedByFeeRate) RemoveAtIndex(index int) error {
-	if index < 0 || index > len(tobf.slice)-1 {
-		return errors.Errorf("Index %d is out of bound of this TransactionsOrderedByFeeRate", index)
-	}
-	// slices.Delete also clears the vacated last slot, so the backing array does not keep the removed
-	// transaction alive.
-	tobf.slice = slices.Delete(tobf.slice, index, index+1)
+	tobf.tree.Delete(key)
+	delete(tobf.keys, transactionID)
 	return nil
 }
 
-// findTransactionIndex finds the given transaction inside the list of transactions ordered by fee rate.
-// If the transaction was not found, will return wasFound=false and index=the index at which transaction can be inserted
-// while preserving the order.
-func (tobf *TransactionsOrderedByFeeRate) findTransactionIndex(transaction *MempoolTransaction) (index int, wasFound bool, err error) {
-	if transaction.Transaction().LoadFee() == 0 || transaction.Transaction().LoadMass() == 0 {
-		return 0, false, errors.Errorf("findTransactionIndex expects a transaction with " +
-			"populated fee and mass")
+// LowestFeeRate returns up to count transactions for which include returns true, lowest fee rate
+// first.
+func (tobf *TransactionsOrderedByFeeRate) LowestFeeRate(count int,
+	include func(*MempoolTransaction) bool,
+) []*MempoolTransaction {
+	if count <= 0 || tobf.tree == nil {
+		return nil
 	}
-	txID := transaction.TransactionID()
-	txFeeRate := float64(transaction.Transaction().LoadFee()) / float64(transaction.Transaction().LoadMass())
-
-	index = sort.Search(len(tobf.slice), func(i int) bool {
-		iElement := tobf.slice[i]
-		elementFeeRate := float64(iElement.Transaction().LoadFee()) / float64(iElement.Transaction().LoadMass())
-		if elementFeeRate > txFeeRate {
-			return true
+	result := make([]*MempoolTransaction, 0, min(count, tobf.Len()))
+	for _, transaction := range tobf.tree.Ascend(btreemap.Min[feeRateKey](), btreemap.Max[feeRateKey]()) {
+		if !include(transaction) {
+			continue
 		}
-
-		if elementFeeRate == txFeeRate && txID.LessOrEqual(iElement.TransactionID()) {
-			return true
+		result = append(result, transaction)
+		if len(result) == count {
+			break
 		}
-
-		return false
-	})
-
-	wasFound = index != len(tobf.slice) && // sort.Search returns len(tobf.slice) if nothing was found
-		tobf.slice[index].TransactionID().Equal(transaction.TransactionID())
-
-	return index, wasFound, nil
+	}
+	return result
 }

@@ -221,44 +221,39 @@ func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) 
 	return redeemers
 }
 
+// limitTransactionCount evicts the lowest-fee-rate transactions that are not high priority, with their
+// redeemers, until the pool holds at most MaximumTransactionCount transactions.
+//
+// The candidates are collected in one ascending pass: as many as there are transactions too many.
+// That is always enough. Each candidate is gone once the loop has passed it - evicted itself, or
+// earlier as the redeemer of another candidate - so at least that many transactions leave.
 func (tp *transactionsPool) limitTransactionCount() error {
-	currentIndex := 0
+	maximum := tp.mempool.config.MaximumTransactionCount
+	if uint64(len(tp.allTransactions)) <= maximum {
+		return nil
+	}
+	excess := uint64(len(tp.allTransactions)) - maximum
+	candidates := tp.transactionsOrderedByFeeRate.LowestFeeRate(int(min(excess, uint64(len(tp.allTransactions)))),
+		func(transaction *model.MempoolTransaction) bool { return !transaction.IsHighPriority() })
 
-	for uint64(len(tp.allTransactions)) > tp.mempool.config.MaximumTransactionCount {
-		var transactionToRemove *model.MempoolTransaction
-		for {
-			transactionToRemove = tp.transactionsOrderedByFeeRate.GetByIndex(currentIndex)
-			if transactionToRemove == nil {
-				// transactionsOrderedByFeeRate can hold fewer entries than allTransactions (see
-				// addMempoolTransaction's unrolled-back Push failure and removeTransaction's tolerated
-				// ErrTransactionNotFound) - ran out of ordered entries before finding one to evict.
-				log.Warnf(
-					"transactionsOrderedByFeeRate ran out of entries at index %d while evicting "+
-						"(mempool count %d, maximum allowed %d) - it may be out of sync with the pool",
-					currentIndex, len(tp.allTransactions), tp.mempool.config.MaximumTransactionCount)
-				return nil
-			}
-			if !transactionToRemove.IsHighPriority() {
-				break
-			}
-			currentIndex++
-			if currentIndex >= len(tp.allTransactions) {
-				log.Warnf(
-					"Number of high-priority transactions in mempool (%d) is higher than maximum allowed (%d)",
-					len(tp.allTransactions), tp.mempool.config.MaximumTransactionCount)
-				return nil
-			}
+	for _, transactionToRemove := range candidates {
+		if uint64(len(tp.allTransactions)) <= maximum {
+			return nil
 		}
-
+		if _, ok := tp.allTransactions[*transactionToRemove.TransactionID()]; !ok {
+			continue // already removed as a redeemer of an earlier candidate
+		}
 		log.Debugf("Removing transaction %s, because mempoolTransaction count (%d) exceeded the limit (%d)",
-			transactionToRemove.TransactionID(), len(tp.allTransactions), tp.mempool.config.MaximumTransactionCount)
+			transactionToRemove.TransactionID(), len(tp.allTransactions), maximum)
 		err := tp.mempool.removeTransaction(transactionToRemove.TransactionID(), true)
 		if err != nil {
 			return err
 		}
-		if currentIndex >= len(tp.allTransactions) {
-			break
-		}
+	}
+
+	if uint64(len(tp.allTransactions)) > maximum {
+		log.Warnf("Number of high-priority transactions in mempool (%d) is higher than maximum allowed (%d)",
+			len(tp.allTransactions), maximum)
 	}
 	return nil
 }

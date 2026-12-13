@@ -1,13 +1,14 @@
 package model
 
 import (
+	"errors"
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
 // feeRateTestTransaction builds a MempoolTransaction with a distinct ID (via its payload) and a fee
-// and mass populated, since findTransactionIndex refuses to order a transaction that lacks either.
+// and mass populated, since Push refuses to order a transaction that lacks either.
 func feeRateTestTransaction(t *testing.T, payloadByte byte, fee, mass uint64) *MempoolTransaction {
 	t.Helper()
 	tx := &externalapi.DomainTransaction{Payload: []byte{payloadByte}}
@@ -16,44 +17,89 @@ func feeRateTestTransaction(t *testing.T, payloadByte byte, fee, mass uint64) *M
 	return NewMempoolTransaction(tx, IDToTransactionMap{}, false, 0)
 }
 
-// TestGetByIndexOutOfBoundsReturnsNil pins that GetByIndex reports an out-of-range index the same
-// way RemoveAtIndex always has - by returning cleanly - instead of panicking. Real production traffic
-// hits this: transactions_pool.go's removeTransaction tolerates Remove not finding an entry here
-// ("This should never happen but sometimes does"), and before this fix, limitTransactionCount's
-// eviction loop indexed past the resulting shorter slice with no bounds check at all.
-func TestGetByIndexOutOfBoundsReturnsNil(t *testing.T) {
+func everyTransaction(*MempoolTransaction) bool { return true }
+
+// TestLowestFeeRateOrder pins that LowestFeeRate walks the set lowest fee rate first, ties broken by
+// ascending transaction ID, skips what include rejects, and stops at count.
+func TestLowestFeeRateOrder(t *testing.T) {
 	var tobf TransactionsOrderedByFeeRate
-
-	if got := tobf.GetByIndex(0); got != nil {
-		t.Errorf("GetByIndex(0) on an empty set: expected nil, got %v", got)
-	}
-	if got := tobf.GetByIndex(5); got != nil {
-		t.Errorf("GetByIndex(5) on an empty set: expected nil, got %v", got)
-	}
-	if got := tobf.GetByIndex(-1); got != nil {
-		t.Errorf("GetByIndex(-1): expected nil, got %v", got)
+	if got := tobf.LowestFeeRate(5, everyTransaction); len(got) != 0 {
+		t.Fatalf("LowestFeeRate on an empty set returned %d transactions", len(got))
 	}
 
-	txA := feeRateTestTransaction(t, 1, 100, 10)
-	txB := feeRateTestTransaction(t, 2, 200, 10)
-	if err := tobf.Push(txA); err != nil {
-		t.Fatalf("Push txA: %+v", err)
+	high := feeRateTestTransaction(t, 1, 300, 10)
+	low := feeRateTestTransaction(t, 2, 100, 10)
+	tieA := feeRateTestTransaction(t, 3, 200, 10)
+	tieB := feeRateTestTransaction(t, 4, 400, 20) // same rate as tieA
+	for _, transaction := range []*MempoolTransaction{high, low, tieA, tieB} {
+		if err := tobf.Push(transaction); err != nil {
+			t.Fatalf("Push: %+v", err)
+		}
 	}
-	if err := tobf.Push(txB); err != nil {
-		t.Fatalf("Push txB: %+v", err)
+	firstTie, secondTie := tieA, tieB
+	if tieB.TransactionID().Less(tieA.TransactionID()) {
+		firstTie, secondTie = tieB, tieA
 	}
 
-	if got := tobf.GetByIndex(0); got == nil {
-		t.Error("GetByIndex(0) on a 2-element set: expected a transaction, got nil")
+	assertOrder := func(name string, got []*MempoolTransaction, want ...*MempoolTransaction) {
+		t.Helper()
+		if len(got) != len(want) {
+			t.Fatalf("%s: got %d transactions, want %d", name, len(got), len(want))
+		}
+		for i := range want {
+			if got[i] != want[i] {
+				t.Fatalf("%s: position %d holds %s, want %s", name, i, got[i].TransactionID(), want[i].TransactionID())
+			}
+		}
 	}
-	if got := tobf.GetByIndex(1); got == nil {
-		t.Error("GetByIndex(1) on a 2-element set: expected a transaction, got nil")
+	assertOrder("all", tobf.LowestFeeRate(10, everyTransaction), low, firstTie, secondTie, high)
+	assertOrder("first two", tobf.LowestFeeRate(2, everyTransaction), low, firstTie)
+	assertOrder("without the lowest", tobf.LowestFeeRate(10, func(transaction *MempoolTransaction) bool {
+		return transaction != low
+	}), firstTie, secondTie, high)
+	if tobf.Len() != 4 {
+		t.Fatalf("Len is %d, want 4", tobf.Len())
 	}
-	// The exact index that used to panic: equal to the slice length.
-	if got := tobf.GetByIndex(2); got != nil {
-		t.Errorf("GetByIndex(2) on a 2-element set (index == len): expected nil, got %v", got)
+}
+
+// TestRemove pins that Remove takes a transaction out, reports one that is not there, and finds a
+// transaction whose fee field changed after it was pushed - the sorted slice this replaced recomputed
+// the rate to locate it, and missed it.
+func TestRemove(t *testing.T) {
+	var tobf TransactionsOrderedByFeeRate
+	a := feeRateTestTransaction(t, 1, 100, 10)
+	b := feeRateTestTransaction(t, 2, 200, 10)
+	if err := tobf.Remove(a); !errors.Is(err, ErrTransactionNotFound) {
+		t.Fatalf("Remove from an empty set returned %v, want ErrTransactionNotFound", err)
 	}
-	if got := tobf.GetByIndex(100); got != nil {
-		t.Errorf("GetByIndex(100) on a 2-element set: expected nil, got %v", got)
+	for _, transaction := range []*MempoolTransaction{a, b} {
+		if err := tobf.Push(transaction); err != nil {
+			t.Fatalf("Push: %+v", err)
+		}
+	}
+
+	a.Transaction().StoreFee(5000)
+	if err := tobf.Remove(a); err != nil {
+		t.Fatalf("Remove after the fee changed: %+v", err)
+	}
+	if err := tobf.Remove(a); !errors.Is(err, ErrTransactionNotFound) {
+		t.Fatalf("second Remove returned %v, want ErrTransactionNotFound", err)
+	}
+	if got := tobf.LowestFeeRate(10, everyTransaction); len(got) != 1 || got[0] != b {
+		t.Fatalf("after removing one of two, LowestFeeRate returned %d transactions", len(got))
+	}
+}
+
+// TestPushRefusesUnpopulatedFeeOrMass pins that Push refuses a transaction it cannot order.
+func TestPushRefusesUnpopulatedFeeOrMass(t *testing.T) {
+	var tobf TransactionsOrderedByFeeRate
+	if err := tobf.Push(feeRateTestTransaction(t, 1, 0, 10)); err == nil {
+		t.Fatal("Push accepted a transaction without a fee")
+	}
+	if err := tobf.Push(feeRateTestTransaction(t, 2, 100, 0)); err == nil {
+		t.Fatal("Push accepted a transaction without a mass")
+	}
+	if tobf.Len() != 0 {
+		t.Fatalf("Len is %d after refused pushes, want 0", tobf.Len())
 	}
 }
