@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
 // virtualUTXOSource is the part of consensus this file needs: what virtual's UTXO set holds.
@@ -59,8 +60,13 @@ const virtualCheckMaxLockWait = 2 * time.Second
 // true only when coins were withheld and indexVirtualParents - those of the last change the index
 // applied, read together with pairs - equal virtual's parents during the lookup, so both described the
 // same virtual state.
+//
+// kept reuses pairs' backing array, and the entries written into it are consensus's, which nothing
+// else may reference once this returns. When pairs lives in buffer, buffer is off-heap memory the
+// garbage collector does not scan, so buffer retains those entries; pass the block pairs was read
+// into, or nil when pairs is an ordinary Go slice.
 func FilterUTXOPairsAgainstVirtual(source virtualUTXOSource, pairs []utxoindex.UTXOPair,
-	indexVirtualParents []*externalapi.DomainHash,
+	indexVirtualParents []*externalapi.DomainHash, buffer *memory.Block[utxoindex.UTXOPair],
 ) (kept []utxoindex.UTXOPair, withheld int, drifted bool, err error) {
 	if len(pairs) == 0 {
 		return pairs, 0, false, nil
@@ -90,6 +96,8 @@ func FilterUTXOPairsAgainstVirtual(source virtualUTXOSource, pairs []utxoindex.U
 		return nil, 0, false, errors.Errorf("consensus answered for %d outpoints, %d were asked about", len(entries), len(pairs))
 	}
 
+	// One Retain for the whole answer: the slice keeps every entry in it reachable.
+	buffer.Retain(entries)
 	kept = pairs[:0]
 	for i, entry := range entries {
 		if entry == nil {

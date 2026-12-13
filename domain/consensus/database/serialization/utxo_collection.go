@@ -33,9 +33,11 @@ func utxoCollectionToDBUTXOCollection(utxoCollection externalapi.UTXOCollection,
 		if len(items) < len(backing) {
 			item = &backing[len(items)]
 		} else {
-			// The iterator yielded more than Len reported. append has moved items onto the Go
-			// heap by now, where the collector sees this pointer.
+			// The iterator yielded more than Len reported. A reused buffer can have room left past
+			// count, so append may still write this pointer into buffer rather than move items onto
+			// the Go heap: retain it like the rest.
 			item = &DbUtxoCollectionItem{}
+			buffer.Retain(item)
 		}
 		item.Outpoint = DomainOutpointToDbOutpoint(outpoint)
 		item.UtxoEntry = UTXOEntryToDBUTXOEntry(entry)

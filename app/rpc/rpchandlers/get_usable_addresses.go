@@ -124,7 +124,7 @@ func holdsSpendableCoin(index addressUTXOLister, consensus virtualUTXOChecker,
 			return false, err
 		}
 		read := len(pairs)
-		kept, withheld, drifted, err := rpccontext.FilterUTXOPairsAgainstVirtual(consensus, pairs, indexVirtualParents)
+		kept, withheld, drifted, err := rpccontext.FilterUTXOPairsAgainstVirtual(consensus, pairs, indexVirtualParents, buffer)
 		memory.Free(buffer)
 		if err != nil {
 			return false, err
