@@ -3,7 +3,7 @@ package server
 import (
 	"strconv"
 
-	"github.com/kaspanet/go-secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
