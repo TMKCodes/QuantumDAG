@@ -12,6 +12,15 @@ func utxoCollectionToDBUTXOCollection(utxoCollection externalapi.UTXOCollection,
 		buffer = memory.Realloc(buffer, count)
 	}
 	items := buffer.Slice()[:0]
+
+	// buffer is off-heap, so the garbage collector does not see the item pointers stored in it. An
+	// item nothing else referenced could be freed before the caller marshalled the diff, which then
+	// read another object's memory into the database or crashed in MarshalVT. The items are therefore
+	// allocated together in one Go slice that buffer retains: one allocation, and one Retain, for the
+	// whole collection.
+	backing := make([]DbUtxoCollectionItem, count)
+	buffer.Retain(backing)
+
 	utxoIterator := utxoCollection.Iterator()
 	defer utxoIterator.Close()
 	for ok := utxoIterator.First(); ok; ok = utxoIterator.Next() {
@@ -20,10 +29,17 @@ func utxoCollectionToDBUTXOCollection(utxoCollection externalapi.UTXOCollection,
 			return nil, buffer, err
 		}
 
-		items = append(items, &DbUtxoCollectionItem{
-			Outpoint:  DomainOutpointToDbOutpoint(outpoint),
-			UtxoEntry: UTXOEntryToDBUTXOEntry(entry),
-		})
+		var item *DbUtxoCollectionItem
+		if len(items) < len(backing) {
+			item = &backing[len(items)]
+		} else {
+			// The iterator yielded more than Len reported. append has moved items onto the Go
+			// heap by now, where the collector sees this pointer.
+			item = &DbUtxoCollectionItem{}
+		}
+		item.Outpoint = DomainOutpointToDbOutpoint(outpoint)
+		item.UtxoEntry = UTXOEntryToDBUTXOEntry(entry)
+		items = append(items, item)
 	}
 
 	return items, buffer, nil

@@ -11,8 +11,15 @@ const entryBatchChunkLen = 512
 // EntryBatch allocates short-lived entries in chunks and shares an immutable
 // script among entries paying to the same script. A surviving entry keeps its
 // entire chunk alive, so batches should not be used for long-lived caches.
+//
+// The batch also keeps every chunk it allocated alive for as long as the batch
+// itself is reachable. That is what lets a caller store the entries where the
+// garbage collector cannot see them, in an off-heap memory.Block: retaining the
+// batch (memory.Block.Retain) keeps all of its entries alive, with one call
+// instead of one per entry.
 type EntryBatch struct {
 	chunk    []utxoEntry
+	chunks   [][]utxoEntry
 	shared   *externalapi.ScriptPublicKey
 	sizeHint int
 }
@@ -38,6 +45,7 @@ func (b *EntryBatch) New(amount uint64, script []byte, version uint16, isCoinbas
 			b.sizeHint -= n
 		}
 		b.chunk = make([]utxoEntry, 0, n)
+		b.chunks = append(b.chunks, b.chunk)
 	}
 	scriptPublicKey := b.shared
 	if scriptPublicKey == nil || version != scriptPublicKey.Version || !bytes.Equal(script, scriptPublicKey.Script) {

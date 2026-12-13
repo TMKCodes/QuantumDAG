@@ -759,88 +759,6 @@ func (flow *handleIBDFlow) receiveHeaders() (msgIBDBlock *appmessage.BlockHeader
 	}
 }
 
-// processBufferedHeaders processes all headers from the buffer that have all their parents available
-func (flow *handleIBDFlow) processBufferedHeaders(
-	consensus externalapi.Consensus,
-	headerBuffer *map[externalapi.DomainHash]*appmessage.MsgBlockHeader,
-	progressReporter *ibdProgressReporter,
-) error {
-	for len(*headerBuffer) > 0 {
-		processedAny := false
-		processedCount := 0
-		var highestProcessedDAAScore uint64
-
-		// Collect headers to process in this pass to avoid modifying map during iteration
-		toProcess := make([]externalapi.DomainHash, 0, len(*headerBuffer))
-
-		for hash, header := range *headerBuffer {
-			domainHeader := appmessage.BlockHeaderToDomainBlockHeader(header)
-			directParents := domainHeader.DirectParents()
-
-			allParentsExist := true
-			for _, parentHash := range directParents {
-				parentInfo, err := consensus.GetBlockInfo(parentHash)
-				if err != nil {
-					allParentsExist = false
-					break
-				}
-				if !parentInfo.Exists {
-					allParentsExist = false
-					break
-				}
-			}
-
-			if allParentsExist {
-				toProcess = append(toProcess, hash)
-			}
-		}
-
-		// Process all headers that are ready
-		for _, hash := range toProcess {
-			header := (*headerBuffer)[hash]
-			err := flow.processHeader(consensus, header)
-			if err != nil {
-				// If processing fails due to missing parents (race condition),
-				// keep it in the buffer and try again
-				// Check for ErrMissingParents wrapped in RuleError
-				var missingParentsErr ruleerrors.ErrMissingParents
-				if errors.As(err, &missingParentsErr) {
-					log.Debugf("Header %s has missing parents, will retry later", hash)
-					continue
-				}
-				return err
-			}
-			delete(*headerBuffer, hash)
-			flow.headersProcessedSinceLast++
-			processedCount++
-			processedAny = true
-
-			// Track the highest DAA score processed
-			domainHeader := appmessage.BlockHeaderToDomainBlockHeader(header)
-			if domainHeader.DAAScore() > highestProcessedDAAScore {
-				highestProcessedDAAScore = domainHeader.DAAScore()
-			}
-
-			// Periodic rate check
-			if time.Since(flow.lastRateCheckTime) >= 10*time.Second {
-				if err := flow.checkPeriodicRate("headers"); err != nil {
-					return err
-				}
-			}
-		}
-
-		if processedAny && highestProcessedDAAScore > 0 && progressReporter != nil {
-			progressReporter.reportProgress(processedCount, highestProcessedDAAScore)
-		}
-
-		if !processedAny {
-			// No more headers can be processed, some have missing parents
-			break
-		}
-	}
-	return nil
-}
-
 func (flow *handleIBDFlow) processHeader(consensus externalapi.Consensus, msgBlockHeader *appmessage.MsgBlockHeader) error {
 	header := appmessage.BlockHeaderToDomainBlockHeader(msgBlockHeader)
 	block := &externalapi.DomainBlock{
@@ -1316,14 +1234,4 @@ func (flow *handleIBDFlow) checkPeriodicRate(itemType string) error {
 	flow.headersProcessedSinceLast = 0
 	flow.blocksProcessedSinceLast = 0
 	return nil
-}
-
-// NEW: Helper to disconnect peer (same as before)
-func (flow *handleIBDFlow) disconnectPeerDueToLowRate() error {
-	netAddress := flow.peer.Connection().NetAddress()
-	if err := flow.AddressManager().RemoveAddress(netAddress); err != nil {
-		log.Warnf("Failed to remove address %s from address manager: %v", netAddress, err)
-	}
-	flow.peer.Connection().Disconnect()
-	return protocolerrors.Errorf(true, "Peer disconnected due to consistently low IBD rate")
 }

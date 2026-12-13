@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/pkg/errors"
 )
 
@@ -37,6 +38,20 @@ func serializeUTXOEntry(utxoEntry externalapi.UTXOEntry) ([]byte, error) {
 type batchEntryDecoder struct {
 	entry serialization.DbUtxoEntry
 	batch *utxo.EntryBatch
+}
+
+// newBatchEntryDecoder returns a decoder whose entries buffer keeps alive.
+//
+// The entries go into buffer, which is off-heap: the garbage collector neither scans it nor counts
+// it as a reference. Without the Retain, an entry whose chunk nothing else referenced was freed
+// while buffer still pointed at it, and reading the pair afterwards returned another object's memory
+// or crashed. The batch holds every chunk it allocates, so retaining it once covers every entry.
+func newBatchEntryDecoder(shared *externalapi.ScriptPublicKey, sizeHint int,
+	buffer *memory.Block[UTXOPair],
+) batchEntryDecoder {
+	batch := utxo.NewEntryBatch(shared, sizeHint)
+	buffer.Retain(batch)
+	return batchEntryDecoder{batch: batch}
 }
 
 func (d *batchEntryDecoder) decode(serializedUTXOEntry []byte) (externalapi.UTXOEntry, error) {

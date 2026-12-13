@@ -62,7 +62,7 @@ func TestBatchedUTXOReadsSurviveGC(t *testing.T) {
 				t.Fatalf("got %d entries, want %d", len(pairs), test.want)
 			}
 			pairs = nil
-			runtime.GC()
+			collectAndReuseFreedMemory()
 			pairs = buffer.Slice()[:test.want]
 			for _, pair := range pairs {
 				i := pair.Outpoint.Index
@@ -78,4 +78,25 @@ func TestBatchedUTXOReadsSurviveGC(t *testing.T) {
 			runtime.KeepAlive(buffer)
 		})
 	}
+}
+
+// collectAndReuseFreedMemory runs the collector and then allocates over what it freed. Freed memory keeps
+// its old contents until something reuses it, so without the second step a pointer the collector could
+// not see still read back correctly, and a missing Retain went unnoticed unless other goroutines
+// happened to allocate at the right moment.
+func collectAndReuseFreedMemory() {
+	runtime.GC()
+	runtime.GC()
+	garbage := make([][]byte, 0, 1<<14)
+	for range cap(garbage) {
+		chunk := make([]byte, 64)
+		for i := range chunk {
+			chunk[i] = 0xa5
+		}
+		garbage = append(garbage, chunk)
+	}
+	for range 1 << 12 {
+		garbage = append(garbage, make([]byte, 40<<10))
+	}
+	runtime.KeepAlive(garbage)
 }
