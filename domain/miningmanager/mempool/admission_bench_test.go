@@ -262,3 +262,42 @@ func BenchmarkRevalidationAfterAdmission(b *testing.B) {
 		})
 	}
 }
+
+// BenchmarkTransactionsByAddress measures what one GetMempoolEntriesByAddresses call asks of a mempool
+// holding 10,000 one-input ML-DSA-44 transactions of another wallet: a wallet polling for its own
+// pending spends.
+func BenchmarkTransactionsByAddress(b *testing.B) {
+	const poolSize = 10_000
+	consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+	consensusConfig.SkipProofOfWork = true
+	tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkTransactionsByAddress")
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer teardown(false)
+	tcAsConsensus := tc.(externalapi.Consensus)
+	tcAsConsensusPointer := &tcAsConsensus
+	mp := New(configWithoutInputMinAge(tc.DAGParams()), consensusreference.NewConsensusReference(&tcAsConsensusPointer)).(*mempool)
+	transactions := signedAdmissionTransactions(b, func(tx *externalapi.DomainTransaction) error {
+		return testutils.StageCreatedOutputsToVirtual(tc, tx, 0)
+	}, mldsa44AdmissionSigner(b, tc.DAGParams().Prefix), poolSize, 1)
+	for _, tx := range transactions {
+		if _, err := mp.ValidateAndInsertTransaction(tx, false, false, false); err != nil {
+			b.Fatal(err)
+		}
+	}
+	queried := schnorrAdmissionSigner(b, tc.DAGParams().Prefix).scriptPublicKey
+
+	b.ReportAllocs()
+	b.ResetTimer()
+	for range b.N {
+		inPool, inOrphans, err := mp.GetTransactionsByScriptPublicKeys(
+			[]*externalapi.ScriptPublicKey{queried}, true, true)
+		if err != nil {
+			b.Fatal(err)
+		}
+		if len(inPool[0].Sending)+len(inPool[0].Receiving)+len(inOrphans[0].Sending)+len(inOrphans[0].Receiving) != 0 {
+			b.Fatal("the queried address has transactions")
+		}
+	}
+}

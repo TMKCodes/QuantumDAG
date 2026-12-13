@@ -385,33 +385,6 @@ func (op *orphansPool) getOrphanTransaction(transactionID *externalapi.DomainTra
 	return nil, false
 }
 
-func (op *orphansPool) getOrphanTransactionsByAddresses(clone bool) (
-	sending model.ScriptPublicKeyStringToDomainTransactions,
-	receiving model.ScriptPublicKeyStringToDomainTransactions,
-	err error,
-) {
-	sending = make(model.ScriptPublicKeyStringToDomainTransactions)
-	receiving = make(model.ScriptPublicKeyStringToDomainTransactions, op.orphanTransactionCount())
-	var transaction *externalapi.DomainTransaction
-	for _, mempoolTransaction := range op.allOrphans {
-		transaction = mempoolTransaction.Transaction()
-		if clone {
-			transaction = transaction.Clone() // these pointers leave the mempool, hence we clone.
-		}
-		for _, input := range transaction.Inputs {
-			if input.UTXOEntry == nil { // this is not a bug, but a valid state of orphan transactions with missing outpoints.
-				continue
-			}
-
-			sending.Add(input.UTXOEntry.ScriptPublicKey().String(), transaction)
-		}
-		for _, output := range transaction.Outputs {
-			receiving.Add(output.ScriptPublicKey.String(), transaction)
-		}
-	}
-	return sending, receiving, nil
-}
-
 func (op *orphansPool) getAllOrphanTransactions(clone bool) []*externalapi.DomainTransaction {
 	allOrphanTransactions := make([]*externalapi.DomainTransaction, len(op.allOrphans))
 	i := 0

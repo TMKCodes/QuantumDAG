@@ -33,21 +33,10 @@ type Mempool interface {
 		transactionPoolTransaction *externalapi.DomainTransaction,
 		isOrphan bool,
 		found bool)
-	GetTransactionsByAddresses(
-		includeTransactionPool bool,
-		includeOrphanPool bool) (
-		sendingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		receivingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		sendingInOrphanPool map[string][]*externalapi.DomainTransaction,
-		receivingInOrphanPool map[string][]*externalapi.DomainTransaction,
-		err error)
-	GetTransactionsByAddressesNoClone(
-		includeTransactionPool bool,
-		includeOrphanPool bool) (
-		sendingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		receivingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		sendingInOrphanPool map[string][]*externalapi.DomainTransaction,
-		receivingInOrphanPool map[string][]*externalapi.DomainTransaction,
+	GetTransactionsByScriptPublicKeys(scriptPublicKeys []*externalapi.ScriptPublicKey,
+		includeTransactionPool bool, includeOrphanPool bool) (
+		inTransactionPool []TransactionsByScriptPublicKey,
+		inOrphanPool []TransactionsByScriptPublicKey,
 		err error)
 	AllTransactions(
 		includeTransactionPool bool,

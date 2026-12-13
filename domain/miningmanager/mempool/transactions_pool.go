@@ -6,7 +6,6 @@ import (
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
 )
 
@@ -266,32 +265,6 @@ func (tp *transactionsPool) getTransaction(transactionID *externalapi.DomainTran
 		return mempoolTransaction.Transaction(), true
 	}
 	return nil, false
-}
-
-func (tp *transactionsPool) getTransactionsByAddresses(clone bool) (
-	sending model.ScriptPublicKeyStringToDomainTransactions,
-	receiving model.ScriptPublicKeyStringToDomainTransactions,
-	err error,
-) {
-	sending = make(model.ScriptPublicKeyStringToDomainTransactions, tp.transactionCount())
-	receiving = make(model.ScriptPublicKeyStringToDomainTransactions, tp.transactionCount())
-	var transaction *externalapi.DomainTransaction
-	for _, mempoolTransaction := range tp.allTransactions {
-		transaction = mempoolTransaction.Transaction()
-		if clone {
-			transaction = transaction.Clone() // this pointer leaves the mempool, hence we clone.
-		}
-		for _, input := range transaction.Inputs {
-			if input.UTXOEntry == nil {
-				return nil, nil, errors.Errorf("Mempool transaction %s is missing an UTXOEntry. This should be fixed, and not happen", consensushashing.TransactionID(transaction).String())
-			}
-			sending.Add(input.UTXOEntry.ScriptPublicKey().String(), transaction)
-		}
-		for _, output := range transaction.Outputs {
-			receiving.Add(output.ScriptPublicKey.String(), transaction)
-		}
-	}
-	return sending, receiving, nil
 }
 
 func (tp *transactionsPool) getAllTransactions(clone bool) []*externalapi.DomainTransaction {

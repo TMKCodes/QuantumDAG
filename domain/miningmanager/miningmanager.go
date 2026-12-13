@@ -23,17 +23,10 @@ type MiningManager interface {
 		transactionPoolTransaction *externalapi.DomainTransaction,
 		isOrphan bool,
 		found bool)
-	GetTransactionsByAddresses(includeTransactionPool bool, includeOrphanPool bool) (
-		sendingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		receivingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		sendingInOrphanPool map[string][]*externalapi.DomainTransaction,
-		receivingInOrphanPool map[string][]*externalapi.DomainTransaction,
-		err error)
-	GetTransactionsByAddressesNoClone(includeTransactionPool bool, includeOrphanPool bool) (
-		sendingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		receivingInTransactionPool map[string][]*externalapi.DomainTransaction,
-		sendingInOrphanPool map[string][]*externalapi.DomainTransaction,
-		receivingInOrphanPool map[string][]*externalapi.DomainTransaction,
+	GetTransactionsByScriptPublicKeys(scriptPublicKeys []*externalapi.ScriptPublicKey,
+		includeTransactionPool bool, includeOrphanPool bool) (
+		inTransactionPool []miningmanagermodel.TransactionsByScriptPublicKey,
+		inOrphanPool []miningmanagermodel.TransactionsByScriptPublicKey,
 		err error)
 	AllTransactions(includeTransactionPool bool, includeOrphanPool bool) (
 		transactionPoolTransactions []*externalapi.DomainTransaction,
@@ -188,24 +181,15 @@ func (mm *miningManager) AllTransactionsNoClone(includeTransactionPool bool, inc
 	return mm.mempool.AllTransactionsNoClone(includeTransactionPool, includeOrphanPool)
 }
 
-func (mm *miningManager) GetTransactionsByAddresses(includeTransactionPool bool, includeOrphanPool bool) (
-	sendingInTransactionPool map[string][]*externalapi.DomainTransaction,
-	receivingInTransactionPool map[string][]*externalapi.DomainTransaction,
-	sendingInOrphanPool map[string][]*externalapi.DomainTransaction,
-	receivingInOrphanPool map[string][]*externalapi.DomainTransaction,
+// GetTransactionsByScriptPublicKeys returns clones of the pending transactions that spend from and pay
+// to each of scriptPublicKeys.
+func (mm *miningManager) GetTransactionsByScriptPublicKeys(scriptPublicKeys []*externalapi.ScriptPublicKey,
+	includeTransactionPool bool, includeOrphanPool bool) (
+	inTransactionPool []miningmanagermodel.TransactionsByScriptPublicKey,
+	inOrphanPool []miningmanagermodel.TransactionsByScriptPublicKey,
 	err error,
 ) {
-	return mm.mempool.GetTransactionsByAddresses(includeTransactionPool, includeOrphanPool)
-}
-
-func (mm *miningManager) GetTransactionsByAddressesNoClone(includeTransactionPool bool, includeOrphanPool bool) (
-	sendingInTransactionPool map[string][]*externalapi.DomainTransaction,
-	receivingInTransactionPool map[string][]*externalapi.DomainTransaction,
-	sendingInOrphanPool map[string][]*externalapi.DomainTransaction,
-	receivingInOrphanPool map[string][]*externalapi.DomainTransaction,
-	err error,
-) {
-	return mm.mempool.GetTransactionsByAddressesNoClone(includeTransactionPool, includeOrphanPool)
+	return mm.mempool.GetTransactionsByScriptPublicKeys(scriptPublicKeys, includeTransactionPool, includeOrphanPool)
 }
 
 func (mm *miningManager) TransactionCount(includeTransactionPool bool, includeOrphanPool bool) int {
