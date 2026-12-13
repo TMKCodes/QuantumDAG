@@ -67,7 +67,10 @@ func muladd3(c0, c1, c2, a, b uint64) (uint64, uint64, uint64) {
 	var carry uint64
 	c0, carry = bits.Add64(c0, lo, 0)
 	c1, carry = bits.Add64(c1, hi, carry)
-	return c0, c1, c2 + carry
+	// An Add64 rather than c2 + carry keeps the carry in the flags (ADC) instead of
+	// materializing it (SETCS, MOVZX, ADD): about a sixth of mul's time.
+	c2, _ = bits.Add64(c2, 0, carry)
+	return c0, c1, c2
 }
 
 // mul sets x to x*y mod p, with the result in [0, 2^3072) but not necessarily below p. x and y

@@ -6,16 +6,17 @@
 // developers), whose field multiplication is C called through cgo. The API, the element hashing
 // and the serialization are the same, and so is every result: the serialized form is the
 // canonical residue mod p, which does not depend on how the multiplication is carried out.
-// TestMatchesCgoMuHash checks this against the cgo package when cgo is available.
+// The tests pin the upstream vectors and check the field arithmetic against math/big.
 package muhash
 
 import (
 	"encoding/binary"
 	"encoding/hex"
+	"hash"
+	"sync"
 
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/blake2b"
-	"golang.org/x/crypto/chacha20"
 )
 
 const (
@@ -130,8 +131,13 @@ func (mu *MuHash) Combine(other *MuHash) {
 }
 
 // normalize divides the numerator by the denominator, leaving the numerator canonical and the
-// denominator one.
+// denominator one. A denominator that is already one, as after an earlier normalize or for a set
+// nothing was removed from, needs no inversion.
 func (mu *MuHash) normalize() {
+	if mu.denominator == oneNum3072() {
+		mu.numerator.canonicalize()
+		return
+	}
 	mu.numerator.divide(&mu.denominator)
 	mu.denominator = oneNum3072()
 }
@@ -179,24 +185,33 @@ func (mu *MuHash) Finalize() Hash {
 	return res
 }
 
+// elementHasher is a blake2b-256 hasher keyed with "MuHashElement" and a buffer for its sum, which
+// would escape to the heap if it lived on the stack of dataToElement.
+type elementHasher struct {
+	hash.Hash
+	sum [HashSize]byte
+}
+
+// elementHashers holds elementHashers, so that hashing an element does not allocate.
+var elementHashers = sync.Pool{
+	New: func() any {
+		h, err := blake2b.New256([]byte("MuHashElement"))
+		if err != nil {
+			panic(errors.Wrap(err, "this should never happen. MuHashElement is less than 64 bytes"))
+		}
+		return &elementHasher{Hash: h}
+	},
+}
+
 // dataToElement maps data to a 3072-bit element: blake2b-256 keyed with "MuHashElement" seeds a
 // ChaCha20 keystream (zero nonce), whose first 384 bytes are the element in little endian.
 func dataToElement(data []byte, out *num3072) {
-	var zeros12 [12]byte
-	var hashed Hash
-	blake, err := blake2b.New256([]byte("MuHashElement"))
-	if err != nil {
-		panic(errors.Wrap(err, "this should never happen. MuHashElement is less than 64 bytes"))
-	}
-	blake.Write(data)
-	blake.Sum(hashed[:0])
-	stream, err := chacha20.NewUnauthenticatedCipher(hashed[:], zeros12[:])
-	if err != nil {
-		panic(err)
-	}
-	var elementBytes [elementByteSize]byte
-	stream.XORKeyStream(elementBytes[:], elementBytes[:])
-	bytesToLimbs(&elementBytes, out)
+	h := elementHashers.Get().(*elementHasher)
+	h.Reset()
+	h.Write(data)
+	h.Sum(h.sum[:0])
+	chacha20Element(&h.sum, out)
+	elementHashers.Put(h)
 }
 
 func bytesToLimbs(b *[elementByteSize]byte, out *num3072) {
