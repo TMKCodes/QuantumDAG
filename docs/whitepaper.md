@@ -644,11 +644,27 @@ node's existing state.
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
 
+**UTXO commitment mismatch.** A block whose UTXO set, as this node computes it, does not
+hash to the commitment in its header is either wrong or proof that this node's UTXO history
+differs from its miner's. A node that disqualifies it keeps running on its own view: it
+disqualifies every block built on it, builds templates and relays on the diverged state, and
+restarts IBD against peers that disagree. With `--utxo-commitment-mismatch=halt` the node
+stops instead. It logs the full report, every element its replay removed from and added
+to the selected parent's multiset, the commitment the other DAA-stamp rule would give,
+where virtual was, and a backtrace. It commits nothing for the block, so after a restart,
+or an upgrade carrying a fix, the block is verified again. Other UTXO failures, such as a
+bad coinbase or a missing input, still disqualify the block. Halting is the default on
+every network, mainnet included. Its price is that anyone who mines one block with valid
+proof of work and a wrong commitment stops every node that receives it;
+`--utxo-commitment-mismatch=disqualify` keeps such a node running.
+
 **Protocol.** Nodes talk over gRPC streams. The current P2P protocol version is 11, and
 a node accepts only that version.
 
 *Source:* [`app/protocol/`](../app/protocol/), [`domain/consensus/processes/pruningproofmanager/`](../domain/consensus/processes/pruningproofmanager/),
-[`domain/consensus/processes/pruningmanager/`](../domain/consensus/processes/pruningmanager/).
+[`domain/consensus/processes/pruningmanager/`](../domain/consensus/processes/pruningmanager/),
+[`domain/consensus/processes/consensusstatemanager/resolve_block_status.go`](../domain/consensus/processes/consensusstatemanager/resolve_block_status.go),
+[`app/disqualification_shutdown.go`](../app/disqualification_shutdown.go).
 
 ## 11. Node policy outside consensus
 
@@ -819,4 +835,5 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-11 | 2.19.3 | The consensus is described as DAGKnight, the successor to GHOSTDAG, rather than a GHOSTDAG–DAGKnight hybrid; section 5 is renamed "Consensus: DAGKnight". Wording only, no rule changes (sections 5.2-5.4, 12.1). |
 | 2026-12-11 | 2.19.3 | Blue work and blue score no longer decide consensus except for forks too deep for DAGKnight's rank window. Each block is colored with its own DAGKnight rank (an inherited blue whose anticone already exceeds that rank makes a candidate red instead of failing GHOSTDAG). The DAA score is the block count of a block's past; the DAA window is the 5,280 blocks with the highest DAA score; finality, merge depth and pruning measure depth in DAA score; the pruning point list must rise in DAA score. Virtual resolution with more than 24 tips uses a DAGKnight tournament instead of a blue-work preselection. The header blue-work check is enabled again. Consensus change from genesis (sections 5.2-5.6, 6.3, 10, 12.3, 13). |
 | 2026-12-12 | 2.19.3 | Exodus UTXO-set bundles are removed: the `qdagexodus` tool, `domain/exodus`, the hidden automatic export on pruning point moves and the consensus calls that read the UTXO set of a past block. Not consensus (section 10). |
+| 2026-12-12 | 2.19.3 | A block whose computed UTXO commitment does not match its header can stop the node instead of being disqualified (`--utxo-commitment-mismatch`, halt by default on every network); nothing is committed for the block, so it is verified again after a restart. Node policy, not a consensus rule change (section 10). |
 | 2026-12-13 | 2.19.3 | **Consensus change.** A block's UTXO multiset is a plain replay of its accepted transactions onto its selected parent's multiset, as in kaspad. Before, an output the node believed was already held (looked up in virtual's UTXO set through a diff) was skipped or restamped, so the computed commitment could depend on where the node's virtual was (section 4.1). |

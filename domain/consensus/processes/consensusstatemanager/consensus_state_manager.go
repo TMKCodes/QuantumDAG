@@ -75,9 +75,16 @@ type consensusStateManager struct {
 
 	// onDisqualification, when set, is called with the reason every time ResolveBlockStatus
 	// disqualifies a block from the chain, whether by a failed verifyUTXO or by inheritance. It runs
-	// on the resolving goroutine under the consensus lock, before the status is committed. Nil in
-	// tests, which disqualify blocks on purpose.
+	// on the resolving goroutine under the consensus lock. It cannot prevent the commit: a root is
+	// reported before its staging area is committed, but the commit follows as soon as it returns, and
+	// with separate staging areas per block an inheritance is reported after the cascaded blocks below
+	// the tip are already committed. Nil in tests, which disqualify blocks on purpose.
 	onDisqualification func(blockHash *externalapi.DomainHash, reason string)
+
+	// onUTXOCommitmentMismatch, when set, replaces disqualification for a block that fails verifyUTXO
+	// on its UTXO commitment: it is called with the disqualification report, nothing about the block is
+	// staged, and resolution fails with ErrHaltedOnUTXOCommitmentMismatch. The node wires it to a stop.
+	onUTXOCommitmentMismatch func(blockHash *externalapi.DomainHash, report string)
 
 	// toleratedIssuesLogged tracks which inherited-offset toleration points (keyed by a short step
 	// label) have already emitted their one warn line, so a full re-sync on top of an incomplete
@@ -179,12 +186,14 @@ func New(
 	resolveBlockStatusCacheSize int,
 	refuseMismatchedImportedPruningPointUTXOSet bool,
 	onDisqualification func(blockHash *externalapi.DomainHash, reason string),
+	onUTXOCommitmentMismatch func(blockHash *externalapi.DomainHash, report string),
 ) (model.ConsensusStateManager, error) {
 	csm := &consensusStateManager{
-		onDisqualification: onDisqualification,
-		maxBlockParents:    maxBlockParents,
-		mergeSetSizeLimit:  mergeSetSizeLimit,
-		genesisHash:        genesisHash,
+		onDisqualification:       onDisqualification,
+		onUTXOCommitmentMismatch: onUTXOCommitmentMismatch,
+		maxBlockParents:          maxBlockParents,
+		mergeSetSizeLimit:        mergeSetSizeLimit,
+		genesisHash:              genesisHash,
 
 		databaseContext: databaseContext,
 

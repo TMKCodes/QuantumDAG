@@ -191,6 +191,7 @@ type Flags struct {
 	PruningDiagnostics              bool           `long:"pruning-diagnostics" description:"Log pruning consensus-lock holds and journal/history deletion phase durations"`
 	PrepareDowngrade                bool           `long:"prepare-downgrade" description:"Prepare the database for an older release, then exit without starting the node: finish and check any unfinished pruning point UTXO update, run every pending history deletion job to its end, write the exact block count in the older release's form, and remove the pruning point UTXO journal. Run it with the node stopped, before installing the older release"`
 	ShutdownOnDisqualifiedStreak    bool           `long:"shutdown-on-disqualified-streak" description:"Stop the process instead of repairing disqualified tip chains after a consecutive streak"`
+	UTXOCommitmentMismatch          string         `long:"utxo-commitment-mismatch" choice:"halt" choice:"disqualify" description:"What to do with a block whose computed UTXO commitment does not match its header: halt stops the node without disqualifying it, so the divergence cannot spread and a restart re-verifies it; disqualify marks it and its descendants disqualified and carries on. Halting lets anyone who mines one valid-PoW block with a wrong commitment stop every node running it. Defaults to halt on every network."`
 
 	// Compound transaction rate limiting flags
 	MaxCompoundTxPerMinute    uint64 `long:"max-compound-tx-per-minute" description:"Maximum compound transactions per address per minute" default:"10"`
@@ -555,6 +556,10 @@ func LoadConfig() (*Config, error) {
 		relayNonStd = true
 	}
 	cfg.RelayNonStd = relayNonStd
+
+	if cfg.UTXOCommitmentMismatch == "" {
+		cfg.UTXOCommitmentMismatch = DefaultUTXOCommitmentMismatch
+	}
 
 	if cfg.IsArchivalNode && cfg.DataRetentionHours > 0 {
 		str := "%s: archival and data-retention-hours cannot be used " +

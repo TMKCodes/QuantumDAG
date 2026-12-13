@@ -1,6 +1,7 @@
 package app
 
 import (
+	"runtime/debug"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain"
@@ -112,4 +113,29 @@ func recoverFromDisqualifiedBlockStreak(streak int, lastBlock *externalapi.Domai
 // network shows up as a streak, which recoverFromDisqualifiedBlockStreak handles.
 func logDisqualification(blockHash *externalapi.DomainHash, reason string) {
 	log.Warnf("Block %s disqualified from chain: %s", blockHash, reason)
+}
+
+var stopOnUTXOCommitmentMismatchOnce sync.Once
+
+// stopOnUTXOCommitmentMismatch stops the node, with --utxo-commitment-mismatch=halt, when a block's
+// computed UTXO multiset does not match its header's UTXOCommitment: this node's UTXO state disagrees
+// with the block's miner's, and carrying on would spread it - a disqualified cascade, templates and
+// relays built on the diverged view, IBD restarting against the peer. Consensus has staged nothing for
+// the block and failed the resolution, so nothing is committed and a restart verifies the block again.
+// The report and the resolving goroutine's stack are logged once; resolutions that hit it again before
+// the shutdown completes log one line each.
+func stopOnUTXOCommitmentMismatch(blockHash *externalapi.DomainHash, report string) {
+	first := false
+	stopOnUTXOCommitmentMismatchOnce.Do(func() {
+		first = true
+		log.Criticalf("Stopping the node: the UTXO commitment of block %s does not match the UTXO state this "+
+			"node computed for it. The block was not disqualified and is verified again after a restart.%s"+
+			"\n\nResolving goroutine:\n%s", blockHash, report, debug.Stack())
+		spawn("stopOnUTXOCommitmentMismatch", func() {
+			signal.ShutdownRequestChannel <- struct{}{}
+		})
+	})
+	if !first {
+		log.Criticalf("UTXO commitment of block %s does not match either; the node is stopping", blockHash)
+	}
 }

@@ -139,10 +139,20 @@ type Config struct {
 	// OnDisqualifiedBlockStreak is called once, under the consensus lock, when the streak reaches
 	// MaxConsecutiveDisqualifiedBlocks. It must not block or call back into consensus.
 	OnDisqualifiedBlockStreak func(streak int, lastBlock *externalapi.DomainHash)
-	// OnDisqualification is called, under the consensus lock and before the status is committed,
-	// every time a block is disqualified from the chain - by failing UTXO verification itself or by
-	// inheriting its selected parent's disqualification - with a human-readable reason. Nil disables it.
+	// OnDisqualification is called, under the consensus lock, every time a block is disqualified from
+	// the chain - by failing UTXO verification itself or by inheriting its selected parent's
+	// disqualification - with a human-readable reason. Nil disables it. It is a report, not a veto:
+	// when it returns, the disqualification is committed. A root disqualification is reported before
+	// its staging area is committed; with separate staging areas per block (RestorePastUTXOSetIterator,
+	// RepairBlockStatuses) an inherited one is reported once per resolution, after every cascaded block
+	// but the tip has already been committed.
 	OnDisqualification func(blockHash *externalapi.DomainHash, reason string)
+	// OnUTXOCommitmentMismatch, when set, replaces disqualification for a block whose computed UTXO
+	// multiset does not match its header's UTXOCommitment: it is called under the consensus lock with
+	// the disqualification report, no status, multiset or diff is committed for the block, and the
+	// resolving call fails with consensusstatemanager.ErrHaltedOnUTXOCommitmentMismatch, which is not a
+	// RuleError. It must stop the node. Other UTXO verification failures still disqualify the block.
+	OnUTXOCommitmentMismatch func(blockHash *externalapi.DomainHash, report string)
 }
 
 // Factory instantiates new Consensuses
@@ -387,7 +397,8 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		windowHeapSliceStore,
 		5000,
 		config.EnableSanityCheckPruningUTXOSet,
-		config.OnDisqualification)
+		config.OnDisqualification,
+		config.OnUTXOCommitmentMismatch)
 	if err != nil {
 		return nil, false, err
 	}

@@ -16,6 +16,12 @@ import (
 	"github.com/pkg/errors"
 )
 
+// ErrHaltedOnUTXOCommitmentMismatch is returned, with onUTXOCommitmentMismatch set, when a block's
+// computed UTXO multiset does not match its header's UTXOCommitment. It is not a RuleError: the block
+// is not known to be invalid, only to disagree with this node's state, so it is neither disqualified
+// nor grounds for banning the peer that sent it.
+var ErrHaltedOnUTXOCommitmentMismatch = errors.New("halted on a UTXO commitment mismatch")
+
 func (csm *consensusStateManager) ResolveBlockStatus(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
 	useSeparateStagingAreaPerBlock bool,
 ) (externalapi.BlockStatus, *model.UTXODiffReversalData, error) {
@@ -474,6 +480,23 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 				}
 			} else {
 				log.Debugf("[UTXO-DEBUG] skipping expensive self-consistency diagnostics for %s (cap reached)", blockHash)
+			}
+
+			// A commitment mismatch means this node's UTXO state disagrees with the block's miner's. With
+			// onUTXOCommitmentMismatch set, the block is not disqualified: nothing about it - status,
+			// multiset, diff - is staged, so a restart re-verifies it instead of finding it disqualified,
+			// and the error, which is deliberately not a RuleError, keeps every caller from committing the
+			// staging area. Other RuleErrors (bad coinbase, missing input, accepted ID merkle root) fall
+			// through to the disqualification below as before.
+			if reportDisqualification && csm.onUTXOCommitmentMismatch != nil &&
+				errors.Is(err, ruleerrors.ErrBadUTXOCommitment) {
+				csm.onUTXOCommitmentMismatch(blockHash, fmt.Sprintf("UTXO verification against selected "+
+					"parent %s failed: %s%s%s", selectedParentHash, err, csm.disqualificationReport(stagingArea,
+					block, blockHash, selectedParentHash, pastUTXOSet, acceptanceData, multiset),
+					csm.utxoCommitmentMismatchDebugReport(stagingArea, block, selectedParentHash, acceptanceData,
+						multiset)))
+				return 0, nil, errors.Wrapf(ErrHaltedOnUTXOCommitmentMismatch, "block %s (selected parent %s): %s",
+					blockHash, selectedParentHash, err)
 			}
 
 			log.Tracef("Staging the multiset of disqualified block %s", blockHash)

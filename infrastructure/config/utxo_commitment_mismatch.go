@@ -1,0 +1,18 @@
+package config
+
+// The --utxo-commitment-mismatch choices.
+const (
+	// UTXOCommitmentMismatchHalt stops the node on a block whose computed UTXO commitment does not
+	// match its header, without disqualifying the block.
+	UTXOCommitmentMismatchHalt = "halt"
+	// UTXOCommitmentMismatchDisqualify disqualifies such a block, and every block built on it, and
+	// keeps running.
+	UTXOCommitmentMismatchDisqualify = "disqualify"
+)
+
+// DefaultUTXOCommitmentMismatch is what --utxo-commitment-mismatch means when it is not given, on every
+// network, mainnet included. A halt contains a UTXO divergence - no disqualified cascade, no templates or
+// relays on a diverged view, no IBD loop - and leaves the block to be verified again by a restart or an
+// upgrade. The price is that anyone who mines one valid-PoW block with a wrong commitment stops every
+// node that receives it; disqualify is there for an operator who would rather keep running.
+const DefaultUTXOCommitmentMismatch = UTXOCommitmentMismatchHalt

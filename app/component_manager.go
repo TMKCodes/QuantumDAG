@@ -211,7 +211,7 @@ func newConsensusConfig(cfg *config.Config) (*consensus.Config, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &consensus.Config{
+	consensusConfig := &consensus.Config{
 		Params:                            *cfg.ActiveNetParams,
 		PruningDiagnostics:                cfg.PruningDiagnostics,
 		IsArchival:                        cfg.IsArchivalNode,
@@ -228,7 +228,11 @@ func newConsensusConfig(cfg *config.Config) (*consensus.Config, error) {
 		OnDisqualifiedBlockStreak:         recoverFromDisqualifiedBlockStreak,
 		OnDisqualification:                logDisqualification,
 		OnPruningPointUTXOSetMismatch:     stopOnPruningPointUTXOSetMismatch,
-	}, nil
+	}
+	if cfg.UTXOCommitmentMismatch == config.UTXOCommitmentMismatchHalt {
+		consensusConfig.OnUTXOCommitmentMismatch = stopOnUTXOCommitmentMismatch
+	}
+	return consensusConfig, nil
 }
 
 // NewComponentManager returns a new ComponentManager instance.
@@ -245,6 +249,8 @@ func NewComponentManager(cfg *config.Config, db infrastructuredatabase.Database,
 	if err != nil {
 		return nil, err
 	}
+	log.Infof("On a block whose UTXO commitment does not match this node's UTXO state, the node will %s "+
+		"(--utxo-commitment-mismatch)", cfg.UTXOCommitmentMismatch)
 	mempoolConfig := mempool.DefaultConfig(&consensusConfig.Params)
 	mempoolConfig.MaximumOrphanTransactionCount = cfg.MaxOrphanTxs
 	mempoolConfig.MinimumRelayTransactionFee = cfg.MinRelayTxFee
