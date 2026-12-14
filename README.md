@@ -169,7 +169,7 @@ commented example configuration is in
    ```bash
    git clone https://github.com/TMKCodes/QuantumDAG
    cd QuantumDAG
-   go install -ldflags="-s -w" --tags="deadlock pebblegozstd" . ./cmd/...
+   go install -ldflags="-s -w" --tags="pebblegozstd" . ./cmd/...
    ```
 
 </details>
@@ -219,11 +219,11 @@ qdag --testnet --utxoindex
 ```
 
 `--utxoindex` is needed by the wallet. The testnet has no DNS seeders yet, so tell the
-node about at least one peer. Ask the maintainers for a current peer address by opening
+node about at least one peer. My peer is 87.95.242.9 or hoosat.fi or in future Ask the maintainers for a current peer address by opening
 an issue, then add it:
 
 ```bash
-qdag --testnet --utxoindex --addpeer=<testnet-peer-host>:44413
+qdag --testnet --utxoindex --addpeer=87.95.242.9:44413
 ```
 
 > [!IMPORTANT]
