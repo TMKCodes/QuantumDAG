@@ -134,7 +134,7 @@ func (csm *consensusStateManager) ResolveBlockStatus(stagingArea *model.StagingA
 			// keeps the copy, since it reads both pasts after the fact.
 			takeOver := i != len(unverifiedBlocks)-1 && !utxosurvey.Enabled()
 			blockStatus, previousBlockUTXOSet, err = csm.resolveSingleBlockStatus(
-				stagingAreaForCurrentBlock, unverifiedBlockHash, previousBlockHash, previousBlockUTXOSet, isResolveTip, true,
+				stagingAreaForCurrentBlock, unverifiedBlockHash, previousBlockHash, previousBlockUTXOSet, isResolveTip, false,
 				takeOver)
 			if err != nil {
 				return 0, nil, err

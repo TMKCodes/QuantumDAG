@@ -102,26 +102,19 @@ func (mp *mempool) insertValidatedTransaction(transaction *externalapi.DomainTra
 	allowOrphan bool, isLocalSubmission bool, validation *consensusValidation,
 ) (acceptedTransactions []*externalapi.DomainTransaction, err error) {
 	for attempt := 0; ; attempt++ {
-		var inserted bool
-		var newBlockGeneration uint64
-		func() {
-			mp.mtx.Lock()
-			defer mp.mtx.Unlock()
-			if validation.newBlockGeneration != mp.newBlockGeneration && attempt < maxUnlockedRevalidations {
-				newBlockGeneration = mp.newBlockGeneration
-				return
+		if validation.newBlockGeneration != mp.newBlockGeneration && attempt < maxUnlockedRevalidations {
+			validation, err = mp.revalidateAgainstConsensus(transaction, validation, mp.newBlockGeneration)
+			if err != nil {
+				return nil, err
 			}
-			inserted = true
-			acceptedTransactions, err = mp.validateAndInsertTransaction(
-				transaction, isHighPriority, allowOrphan, isLocalSubmission, validation)
-		}()
-		if inserted {
-			return acceptedTransactions, err
+			continue
 		}
-		validation, err = mp.revalidateAgainstConsensus(transaction, validation, newBlockGeneration)
-		if err != nil {
-			return nil, err
-		}
+
+		mp.mtx.Lock()
+		acceptedTransactions, err = mp.validateAndInsertTransaction(
+			transaction, isHighPriority, allowOrphan, isLocalSubmission, validation)
+		mp.mtx.Unlock()
+		return acceptedTransactions, err
 	}
 }
 

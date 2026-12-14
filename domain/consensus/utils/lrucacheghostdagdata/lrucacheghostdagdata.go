@@ -1,6 +1,8 @@
 package lrucacheghostdagdata
 
 import (
+	"sync"
+
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
@@ -21,6 +23,7 @@ type entry struct {
 
 // LRUCache is an intrusive-list based LRU cache (thread-unsafe)
 type LRUCache struct {
+	mu       sync.RWMutex
 	cache    map[lruKey]*entry
 	head     *entry // most recently used
 	tail     *entry // least recently used
@@ -73,6 +76,8 @@ func (c *LRUCache) moveToFront(e *entry) {
 
 // Add inserts or updates the value for the given key (promotes to front)
 func (c *LRUCache) Add(blockHash *externalapi.DomainHash, isTrustedData bool, value *externalapi.BlockGHOSTDAGData) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	k := lruKey{
 		blockHash:     *blockHash,
 		isTrustedData: isTrustedData,
@@ -101,6 +106,8 @@ func (c *LRUCache) Add(blockHash *externalapi.DomainHash, isTrustedData bool, va
 
 // Get returns the value if present and promotes it to MRU
 func (c *LRUCache) Get(blockHash *externalapi.DomainHash, isTrustedData bool) (*externalapi.BlockGHOSTDAGData, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	k := lruKey{
 		blockHash:     *blockHash,
 		isTrustedData: isTrustedData,
@@ -117,6 +124,8 @@ func (c *LRUCache) Get(blockHash *externalapi.DomainHash, isTrustedData bool) (*
 
 // Has checks existence without promotion
 func (c *LRUCache) Has(blockHash *externalapi.DomainHash, isTrustedData bool) bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	k := lruKey{
 		blockHash:     *blockHash,
 		isTrustedData: isTrustedData,
@@ -127,6 +136,8 @@ func (c *LRUCache) Has(blockHash *externalapi.DomainHash, isTrustedData bool) bo
 
 // Remove deletes the entry if it exists
 func (c *LRUCache) Remove(blockHash *externalapi.DomainHash, isTrustedData bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	k := lruKey{
 		blockHash:     *blockHash,
 		isTrustedData: isTrustedData,
@@ -174,6 +185,8 @@ func (c *LRUCache) unlink(e *entry) {
 
 // Clear empties the cache
 func (c *LRUCache) Clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	// new map lets old entries GC naturally
 	c.cache = make(map[lruKey]*entry, c.capacity>>1)
 	c.head = nil

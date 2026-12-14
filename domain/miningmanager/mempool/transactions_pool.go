@@ -1,15 +1,18 @@
 package mempool
 
 import (
+	"sync"
 	"time"
 
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
+	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
 )
 
 type transactionsPool struct {
+	rwMutex                       sync.RWMutex
 	mempool                       *mempool
 	allTransactions               model.IDToTransactionMap
 	highPriorityTransactions      model.IDToTransactionMap
@@ -58,6 +61,9 @@ func (tp *transactionsPool) addTransactionAt(transaction *externalapi.DomainTran
 }
 
 func (tp *transactionsPool) addMempoolTransaction(transaction *model.MempoolTransaction) error {
+	tp.rwMutex.Lock()
+	defer tp.rwMutex.Unlock()
+
 	tp.allTransactions[*transaction.TransactionID()] = transaction
 
 	for _, parentTransactionInPool := range transaction.ParentTransactionsInPool() {
@@ -82,8 +88,58 @@ func (tp *transactionsPool) addMempoolTransaction(transaction *model.MempoolTran
 	return nil
 }
 
+func (tp *transactionsPool) hasTransaction(transactionID *externalapi.DomainTransactionID) bool {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
+	_, ok := tp.allTransactions[*transactionID]
+	return ok
+}
+
+func (tp *transactionsPool) blockCandidates() []miningmanagermodel.BlockCandidate {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
+	candidates := make([]miningmanagermodel.BlockCandidate, 0, len(tp.allTransactions))
+	for _, mempoolTransaction := range tp.allTransactions {
+		if len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
+			continue
+		}
+		transaction := mempoolTransaction.Transaction()
+		if isUnpaidExtraOutputSpam(transaction) {
+			log.Debugf("Filtered spam tx %s", mempoolTransaction.TransactionID())
+			continue
+		}
+		candidates = append(candidates, miningmanagermodel.BlockCandidate{
+			TransactionID: *mempoolTransaction.TransactionID(),
+			Fee:           transaction.LoadFee(),
+			Mass:          transaction.LoadMass(),
+			SubnetworkID:  transaction.SubnetworkID,
+			Gas:           transaction.Gas,
+		})
+	}
+	return candidates
+}
+
+func (tp *transactionsPool) transactionsForBlockTemplate(transactionIDs []externalapi.DomainTransactionID) []*externalapi.DomainTransaction {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
+	transactions := make([]*externalapi.DomainTransaction, 0, len(transactionIDs))
+	for i := range transactionIDs {
+		mempoolTransaction, ok := tp.allTransactions[transactionIDs[i]]
+		if !ok || len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
+			continue
+		}
+		// The clone leaves the mempool: consensus sets and restores its inputs' UTXO entries while
+		// validating the template, and the template keeps it.
+		transactions = append(transactions, mempoolTransaction.Transaction().Clone())
+	}
+	return transactions
+}
+
 // removeFromChainedList removes the child transaction from the parent's chainedTransactionsByParentID slice.
-// It cleans up empty parent entries.
+// It cleans up empty parent entries. Caller must hold tp.rwMutex.Lock().
 func (tp *transactionsPool) removeFromChainedList(parentID externalapi.DomainTransactionID, child *model.MempoolTransaction) {
 	children, ok := tp.chainedTransactionsByParentID[parentID]
 	if !ok {
@@ -106,6 +162,9 @@ func (tp *transactionsPool) removeFromChainedList(parentID externalapi.DomainTra
 }
 
 func (tp *transactionsPool) removeTransaction(transaction *model.MempoolTransaction) error {
+	tp.rwMutex.Lock()
+	defer tp.rwMutex.Unlock()
+
 	// Clean up this transaction's pointer from all of its parents' chained lists.
 	// This fixes the memory leak where removed children stayed referenced forever.
 	for _, parent := range transaction.ParentTransactionsInPool() {
@@ -133,18 +192,19 @@ func (tp *transactionsPool) removeTransaction(transaction *model.MempoolTransact
 	return nil
 }
 
-func (tp *transactionsPool) expireOldTransactions() error {
-	virtualDAAScore, err := tp.mempool.consensusReference.Consensus().GetVirtualDAAScore()
-	if err != nil {
-		return err
-	}
+func (tp *transactionsPool) shouldRunExpireScan(virtualDAAScore uint64) bool {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
 
-	if virtualDAAScore-tp.lastExpireScanDAAScore < tp.mempool.config.transactionExpireScanIntervalDAAScore() ||
-		time.Since(tp.lastExpireScanTime).Seconds() < float64(tp.mempool.config.TransactionExpireScanIntervalSeconds) {
-		return nil
-	}
+	return virtualDAAScore-tp.lastExpireScanDAAScore >= tp.mempool.config.transactionExpireScanIntervalDAAScore() &&
+		time.Since(tp.lastExpireScanTime).Seconds() >= float64(tp.mempool.config.TransactionExpireScanIntervalSeconds)
+}
 
-	expired := 0
+func (tp *transactionsPool) collectExpiredTransactions(virtualDAAScore uint64) []*model.MempoolTransaction {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
+	var expiredTransactions []*model.MempoolTransaction
 	for _, mempoolTransaction := range tp.allTransactions {
 		// Never expire high priority transactions
 		if mempoolTransaction.IsHighPriority() {
@@ -156,11 +216,35 @@ func (tp *transactionsPool) expireOldTransactions() error {
 		if daaScoreSinceAdded > tp.mempool.config.transactionExpireIntervalDAAScore() {
 			log.Debugf("Removing transaction %s, because it expired. DAAScore moved by %d, expire interval: %d",
 				mempoolTransaction.TransactionID(), daaScoreSinceAdded, tp.mempool.config.transactionExpireIntervalDAAScore())
-			expired++
-			err = tp.mempool.removeTransaction(mempoolTransaction.TransactionID(), true)
-			if err != nil {
-				return err
-			}
+			expiredTransactions = append(expiredTransactions, mempoolTransaction)
+		}
+	}
+	return expiredTransactions
+}
+
+func (tp *transactionsPool) updateLastExpireScan(virtualDAAScore uint64) {
+	tp.rwMutex.Lock()
+	defer tp.rwMutex.Unlock()
+
+	tp.lastExpireScanDAAScore = virtualDAAScore
+	tp.lastExpireScanTime = time.Now()
+}
+
+func (tp *transactionsPool) expireOldTransactions() error {
+	virtualDAAScore, err := tp.mempool.consensusReference.Consensus().GetVirtualDAAScore()
+	if err != nil {
+		return err
+	}
+
+	if !tp.shouldRunExpireScan(virtualDAAScore) {
+		return nil
+	}
+
+	expiredTransactions := tp.collectExpiredTransactions(virtualDAAScore)
+	for _, mempoolTransaction := range expiredTransactions {
+		err = tp.mempool.removeTransaction(mempoolTransaction.TransactionID(), true)
+		if err != nil {
+			return err
 		}
 	}
 
@@ -168,20 +252,22 @@ func (tp *transactionsPool) expireOldTransactions() error {
 	// network expires a whole mempool at once. A relayed transaction that expires was never mined,
 	// and expiry takes its redeemers with it - so a chain of dependent transactions leaves together
 	// and every node then answers not-found for all of them. That is worth one line at info.
-	if expired > 0 {
+	if len(expiredTransactions) > 0 {
 		log.Infof("Expired %d transaction(s) from the mempool: they were not mined within %d DAA "+
 			"score of being added. Dependent transactions were removed with them",
-			expired, tp.mempool.config.transactionExpireIntervalDAAScore())
+			len(expiredTransactions), tp.mempool.config.transactionExpireIntervalDAAScore())
 	}
 
-	tp.lastExpireScanDAAScore = virtualDAAScore
-	tp.lastExpireScanTime = time.Now()
+	tp.updateLastExpireScan(virtualDAAScore)
 	return nil
 }
 
 func (tp *transactionsPool) getParentTransactionsInPool(
 	transaction *externalapi.DomainTransaction,
 ) model.IDToTransactionMap {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
 	parentsTransactionsInPool := model.IDToTransactionMap{}
 
 	for _, input := range transaction.Inputs {
@@ -199,6 +285,9 @@ func (tp *transactionsPool) getParentTransactionsInPool(
 // was reached once per path: each such diamond doubled the walk below it, making it exponential in
 // chain length while holding the mempool lock, and callers removed the same transaction repeatedly.
 func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) []*model.MempoolTransaction {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
 	stack := []*model.MempoolTransaction{transaction}
 	redeemers := []*model.MempoolTransaction{}
 	visited := map[externalapi.DomainTransactionID]struct{}{*transaction.TransactionID(): {}}
@@ -220,6 +309,26 @@ func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) 
 	return redeemers
 }
 
+func (tp *transactionsPool) nextEvictionCandidate(maximum uint64) (*model.MempoolTransaction, bool, int) {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
+	count := len(tp.allTransactions)
+	if uint64(count) <= maximum {
+		return nil, false, count
+	}
+	excess := uint64(count) - maximum
+	candidates := tp.transactionsOrderedByFeeRate.LowestFeeRate(int(min(excess, uint64(count))),
+		func(transaction *model.MempoolTransaction) bool { return !transaction.IsHighPriority() })
+
+	for _, transactionToRemove := range candidates {
+		if _, ok := tp.allTransactions[*transactionToRemove.TransactionID()]; ok {
+			return transactionToRemove, true, count
+		}
+	}
+	return nil, false, count
+}
+
 // limitTransactionCount evicts the lowest-fee-rate transactions that are not high priority, with their
 // redeemers, until the pool holds at most MaximumTransactionCount transactions.
 //
@@ -228,36 +337,29 @@ func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) 
 // earlier as the redeemer of another candidate - so at least that many transactions leave.
 func (tp *transactionsPool) limitTransactionCount() error {
 	maximum := tp.mempool.config.MaximumTransactionCount
-	if uint64(len(tp.allTransactions)) <= maximum {
-		return nil
-	}
-	excess := uint64(len(tp.allTransactions)) - maximum
-	candidates := tp.transactionsOrderedByFeeRate.LowestFeeRate(int(min(excess, uint64(len(tp.allTransactions)))),
-		func(transaction *model.MempoolTransaction) bool { return !transaction.IsHighPriority() })
-
-	for _, transactionToRemove := range candidates {
-		if uint64(len(tp.allTransactions)) <= maximum {
+	for {
+		transactionToRemove, ok, count := tp.nextEvictionCandidate(maximum)
+		if !ok {
+			if uint64(count) > maximum {
+				log.Warnf("Number of high-priority transactions in mempool (%d) is higher than maximum allowed (%d)",
+					count, maximum)
+			}
 			return nil
 		}
-		if _, ok := tp.allTransactions[*transactionToRemove.TransactionID()]; !ok {
-			continue // already removed as a redeemer of an earlier candidate
-		}
+
 		log.Debugf("Removing transaction %s, because mempoolTransaction count (%d) exceeded the limit (%d)",
-			transactionToRemove.TransactionID(), len(tp.allTransactions), maximum)
+			transactionToRemove.TransactionID(), count, maximum)
 		err := tp.mempool.removeTransaction(transactionToRemove.TransactionID(), true)
 		if err != nil {
 			return err
 		}
 	}
-
-	if uint64(len(tp.allTransactions)) > maximum {
-		log.Warnf("Number of high-priority transactions in mempool (%d) is higher than maximum allowed (%d)",
-			len(tp.allTransactions), maximum)
-	}
-	return nil
 }
 
 func (tp *transactionsPool) getTransaction(transactionID *externalapi.DomainTransactionID, clone bool) (*externalapi.DomainTransaction, bool) {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
 	if mempoolTransaction, ok := tp.allTransactions[*transactionID]; ok {
 		if clone {
 			return mempoolTransaction.Transaction().Clone(), true // this pointer leaves the mempool, hence we clone.
@@ -268,6 +370,9 @@ func (tp *transactionsPool) getTransaction(transactionID *externalapi.DomainTran
 }
 
 func (tp *transactionsPool) getAllTransactions(clone bool) []*externalapi.DomainTransaction {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
 	allTransactions := make([]*externalapi.DomainTransaction, len(tp.allTransactions))
 	i := 0
 	for _, mempoolTransaction := range tp.allTransactions {
@@ -281,5 +386,8 @@ func (tp *transactionsPool) getAllTransactions(clone bool) []*externalapi.Domain
 }
 
 func (tp *transactionsPool) transactionCount() int {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
 	return len(tp.allTransactions)
 }

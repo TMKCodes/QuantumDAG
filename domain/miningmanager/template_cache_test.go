@@ -47,7 +47,7 @@ func testCoinbase(extra string) *externalapi.DomainCoinbaseData {
 func newCachingManager(builder *countingBuilder) *miningManager {
 	return &miningManager{
 		blockTemplateBuilder: builder,
-		cacheLock:            &sync.Mutex{},
+		// cacheLock:            &sync.Mutex{},
 	}
 }
 
@@ -91,9 +91,9 @@ func TestGetBlockTemplateRebuildsAfterClearAndAfterMaxAge(t *testing.T) {
 		t.Fatalf("clearing the cache built %d templates, want 2", builder.builds.Load())
 	}
 
-	mm.cacheLock.Lock()
+	// mm.cacheLock.Lock()
 	mm.cachingTime = time.Now().Add(-blockTemplateCacheMaxAge - time.Millisecond)
-	mm.cacheLock.Unlock()
+	// mm.cacheLock.Unlock()
 	if _, _, err := mm.GetBlockTemplate(coinbase); err != nil {
 		t.Fatalf("GetBlockTemplate after expiry: %v", err)
 	}

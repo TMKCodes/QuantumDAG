@@ -3,6 +3,7 @@ package mempool
 import (
 	"fmt"
 	"strconv"
+	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
@@ -14,6 +15,7 @@ import (
 )
 
 type mempoolUTXOSet struct {
+	rwMutex                       sync.RWMutex
 	mempool                       *mempool
 	poolUnspentOutputs            model.OutpointToUTXOEntryMap
 	transactionByPreviousOutpoint model.OutpointToTransactionMap
@@ -39,6 +41,9 @@ func newMempoolUTXOSet(mp *mempool) *mempoolUTXOSet {
 }
 
 func (mpus *mempoolUTXOSet) addTransaction(transaction *model.MempoolTransaction) {
+	mpus.rwMutex.Lock()
+	defer mpus.rwMutex.Unlock()
+
 	outpoint := &externalapi.DomainOutpoint{TransactionID: *transaction.TransactionID()}
 
 	for i, input := range transaction.Transaction().Inputs {
@@ -60,9 +65,19 @@ func (mpus *mempoolUTXOSet) addTransaction(transaction *model.MempoolTransaction
 }
 
 func (mpus *mempoolUTXOSet) removeTransaction(transaction *model.MempoolTransaction) {
-	for _, input := range transaction.Transaction().Inputs {
-		// If the transaction creating the output spent by this input is in the mempool - restore it's UTXO
-		if _, ok := mpus.mempool.transactionsPool.getTransaction(&input.PreviousOutpoint.TransactionID, false); ok {
+	inputs := transaction.Transaction().Inputs
+	restoreUTXO := make([]bool, len(inputs))
+
+	for i, input := range inputs {
+		// If the transaction creating the output spent by this input is in the mempool - restore its UTXO.
+		// Done outside mpus.rwMutex so we never call into transactionsPool while holding mpus.rwMutex.
+		_, restoreUTXO[i] = mpus.mempool.transactionsPool.getTransaction(&input.PreviousOutpoint.TransactionID, false)
+	}
+
+	mpus.rwMutex.Lock()
+	defer mpus.rwMutex.Unlock()
+	for i, input := range inputs {
+		if restoreUTXO[i] {
 			mpus.poolUnspentOutputs[input.PreviousOutpoint] = input.UTXOEntry
 		}
 		delete(mpus.transactionByPreviousOutpoint, input.PreviousOutpoint)
@@ -77,6 +92,9 @@ func (mpus *mempoolUTXOSet) removeTransaction(transaction *model.MempoolTransact
 }
 
 func (mpus *mempoolUTXOSet) checkDoubleSpends(transaction *externalapi.DomainTransaction) error {
+	mpus.rwMutex.RLock()
+	defer mpus.rwMutex.RUnlock()
+
 	outpoint := externalapi.DomainOutpoint{TransactionID: *consensushashing.TransactionID(transaction)}
 
 	for i, input := range transaction.Inputs {

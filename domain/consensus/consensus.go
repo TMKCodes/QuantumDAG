@@ -294,8 +294,6 @@ func (s *consensus) BuildBlock(coinbaseData *externalapi.DomainCoinbaseData,
 func (s *consensus) BuildBlockTemplate(coinbaseData *externalapi.DomainCoinbaseData,
 	transactions []*externalapi.DomainTransaction,
 ) (*externalapi.DomainBlockTemplate, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
 
 	if err := s.ensureVirtualUpdatedNoLock(); err != nil {
 		return nil, err
@@ -685,8 +683,8 @@ func (s *consensus) GetBlockInfo(blockHash *externalapi.DomainHash) (*externalap
 func (s *consensus) GetBlockRelations(blockHash *externalapi.DomainHash) (
 	parents []*externalapi.DomainHash, children []*externalapi.DomainHash, err error,
 ) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
+	// s.lock.Lock()
+	// defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
 
@@ -699,8 +697,8 @@ func (s *consensus) GetBlockRelations(blockHash *externalapi.DomainHash) (
 }
 
 func (s *consensus) GetBlockAcceptanceData(blockHash *externalapi.DomainHash) (externalapi.AcceptanceData, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
+	// s.lock.Lock()
+	// defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
 
@@ -713,8 +711,8 @@ func (s *consensus) GetBlockAcceptanceData(blockHash *externalapi.DomainHash) (e
 }
 
 func (s *consensus) GetBlocksAcceptanceData(blockHashes []*externalapi.DomainHash) ([]externalapi.AcceptanceData, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
+	// s.lock.Lock()
+	// defer s.lock.Unlock()
 
 	blocksAcceptanceData := make([]externalapi.AcceptanceData, len(blockHashes))
 

@@ -23,7 +23,7 @@ func (mp *mempool) validateTransactionPreUTXOEntry(transaction *externalapi.Doma
 
 func (mp *mempool) validateTransactionInIsolation(transaction *externalapi.DomainTransaction) error {
 	transactionID := consensushashing.TransactionID(transaction)
-	if _, ok := mp.transactionsPool.allTransactions[*transactionID]; ok {
+	if mp.transactionsPool.hasTransaction(transactionID) {
 		return transactionRuleError(RejectDuplicate,
 			fmt.Sprintf("transaction %s is already in the mempool", transactionID))
 	}

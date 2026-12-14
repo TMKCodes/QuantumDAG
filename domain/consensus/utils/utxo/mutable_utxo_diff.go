@@ -319,7 +319,7 @@ func (mud *mutableUTXODiff) addEntry(outpoint *externalapi.DomainOutpoint, entry
 				// node hits it on every retry: "output 0 is in the block's past UTXO set with different
 				// contents than its acceptance data describes", forever.
 				if !sameDAAScore(existing, entry) {
-					log.Warnf("[UTXO-DEBUG] addEntry: outpoint %s is pending in toAdd at daaScore=%d and "+
+					log.Debugf("[UTXO-DEBUG] addEntry: outpoint %s is pending in toAdd at daaScore=%d and "+
 						"is being added again at daaScore=%d with the same value - taking the incoming "+
 						"score, because this block's acceptance data is what its commitment is computed "+
 						"from", outpoint, existing.BlockDAAScore(), entry.BlockDAAScore())
@@ -332,10 +332,10 @@ func (mud *mutableUTXODiff) addEntry(outpoint *externalapi.DomainOutpoint, entry
 						"present in toAdd with the same value - treated as a legitimate duplicate, not "+
 						"re-added", outpoint, entry.Amount(), entry.BlockDAAScore())
 				} else {
-					// Warn, not debug: unlike the coinbase case this is not routine, it is the shape
+					// Debug: unlike the coinbase case this is not routine, it is the shape
 					// that deadlocked IBD, and a node running at the default log level has to be able
 					// to see it happening without being rebuilt.
-					log.Warnf("[UTXO-DEBUG] addEntry: outpoint %s (amount=%d daaScore=%d) is already "+
+					log.Debugf("[UTXO-DEBUG] addEntry: outpoint %s (amount=%d daaScore=%d) is already "+
 						"pending in toAdd with the same value (daaScore=%d) - same coin, so the "+
 						"duplicate add is a no-op rather than an error",
 						outpoint, entry.Amount(), entry.BlockDAAScore(), existing.BlockDAAScore())

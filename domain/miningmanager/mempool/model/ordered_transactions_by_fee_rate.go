@@ -2,6 +2,7 @@ package model
 
 import (
 	"cmp"
+	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/RaduBerinde/btreemap"
@@ -41,6 +42,7 @@ const feeRateTreeDegree = 32
 // fee and mass still giving the same rate. The slice located a transaction for removal by recomputing
 // its rate, and a transaction whose fee field was repopulated in between was not found.
 type TransactionsOrderedByFeeRate struct {
+	mu   sync.RWMutex
 	tree *btreemap.BTreeMap[feeRateKey, *MempoolTransaction]
 	keys map[externalapi.DomainTransactionID]feeRateKey
 }
@@ -65,6 +67,8 @@ func (tobf *TransactionsOrderedByFeeRate) Push(transaction *MempoolTransaction) 
 		return errors.Errorf("TransactionsOrderedByFeeRate expects a transaction with " +
 			"populated fee and mass")
 	}
+	tobf.mu.Lock()
+	defer tobf.mu.Unlock()
 	tobf.init()
 
 	transactionID := *transaction.TransactionID()
@@ -83,6 +87,8 @@ var ErrTransactionNotFound = errors.New("Couldn't find transaction in mp.ordered
 // Remove removes the given transaction from the set.
 // Returns an error if transaction does not exist in the set.
 func (tobf *TransactionsOrderedByFeeRate) Remove(transaction *MempoolTransaction) error {
+	tobf.mu.Lock()
+	defer tobf.mu.Unlock()
 	transactionID := *transaction.TransactionID()
 	key, ok := tobf.keys[transactionID]
 	if !ok {
@@ -99,6 +105,8 @@ func (tobf *TransactionsOrderedByFeeRate) Remove(transaction *MempoolTransaction
 func (tobf *TransactionsOrderedByFeeRate) LowestFeeRate(count int,
 	include func(*MempoolTransaction) bool,
 ) []*MempoolTransaction {
+	tobf.mu.RLock()
+	defer tobf.mu.RUnlock()
 	if count <= 0 || tobf.tree == nil {
 		return nil
 	}

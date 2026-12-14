@@ -199,25 +199,7 @@ func (mp *mempool) BlockCandidates() []miningmanagermodel.BlockCandidate {
 	mp.mtx.RLock()
 	defer mp.mtx.RUnlock()
 
-	candidates := make([]miningmanagermodel.BlockCandidate, 0, len(mp.transactionsPool.allTransactions))
-	for _, mempoolTransaction := range mp.transactionsPool.allTransactions {
-		if len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
-			continue
-		}
-		transaction := mempoolTransaction.Transaction()
-		if isUnpaidExtraOutputSpam(transaction) {
-			log.Debugf("Filtered spam tx %s", mempoolTransaction.TransactionID())
-			continue
-		}
-		candidates = append(candidates, miningmanagermodel.BlockCandidate{
-			TransactionID: *mempoolTransaction.TransactionID(),
-			Fee:           transaction.LoadFee(),
-			Mass:          transaction.LoadMass(),
-			SubnetworkID:  transaction.SubnetworkID,
-			Gas:           transaction.Gas,
-		})
-	}
-	return candidates
+	return mp.transactionsPool.blockCandidates()
 }
 
 // TransactionsForBlockTemplate returns clones of the given transactions, in the given order, for a
@@ -227,17 +209,7 @@ func (mp *mempool) TransactionsForBlockTemplate(transactionIDs []externalapi.Dom
 	mp.mtx.RLock()
 	defer mp.mtx.RUnlock()
 
-	transactions := make([]*externalapi.DomainTransaction, 0, len(transactionIDs))
-	for i := range transactionIDs {
-		mempoolTransaction, ok := mp.transactionsPool.allTransactions[transactionIDs[i]]
-		if !ok || len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
-			continue
-		}
-		// The clone leaves the mempool: consensus sets and restores its inputs' UTXO entries while
-		// validating the template, and the template keeps it.
-		transactions = append(transactions, mempoolTransaction.Transaction().Clone())
-	}
-	return transactions
+	return mp.transactionsPool.transactionsForBlockTemplate(transactionIDs)
 }
 
 func (mp *mempool) RevalidateHighPriorityTransactions() (validTransactions []*externalapi.DomainTransaction, err error) {

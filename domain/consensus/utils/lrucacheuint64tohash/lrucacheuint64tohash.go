@@ -1,6 +1,8 @@
 package lrucacheuint64tohash
 
 import (
+	"sync"
+
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
@@ -16,6 +18,7 @@ type entry struct {
 // LRUCache is an intrusive doubly-linked list based LRU cache.
 // Not safe for concurrent use without external synchronization.
 type LRUCache struct {
+	mu       sync.RWMutex
 	cache    map[uint64]*entry
 	head     *entry // most recently used
 	tail     *entry // least recently used
@@ -69,6 +72,8 @@ func (c *LRUCache) moveToFront(e *entry) {
 
 // Add inserts or updates the value and promotes to front
 func (c *LRUCache) Add(key uint64, value *externalapi.DomainHash) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	if e, ok := c.cache[key]; ok {
 		e.value = value
 		c.moveToFront(e)
@@ -91,6 +96,8 @@ func (c *LRUCache) Add(key uint64, value *externalapi.DomainHash) {
 
 // Get returns the value if present and promotes to MRU
 func (c *LRUCache) Get(key uint64) (*externalapi.DomainHash, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	e, ok := c.cache[key]
 	if !ok {
 		return nil, false
@@ -107,12 +114,16 @@ func (c *LRUCache) Get(key uint64) (*externalapi.DomainHash, bool) {
 
 // Has checks existence without promotion
 func (c *LRUCache) Has(key uint64) bool {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	e, ok := c.cache[key]
 	return ok && e.value != nil
 }
 
 // Remove deletes the entry if it exists
 func (c *LRUCache) Remove(key uint64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	e, ok := c.cache[key]
 	if !ok {
 		return

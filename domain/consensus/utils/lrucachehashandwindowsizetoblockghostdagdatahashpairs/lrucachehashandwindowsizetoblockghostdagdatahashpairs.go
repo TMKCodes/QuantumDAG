@@ -3,6 +3,8 @@ package lrucachehashandwindowsizetoblockghostdagdatahashpairs
 import (
 	// "sync"
 
+	"sync"
+
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
@@ -27,7 +29,7 @@ func newKey(blockHash *externalapi.DomainHash, windowSize int, includeTrustedWin
 // LRUCache is a least-recently-used cache from
 // lruKey to *externalapi.BlockGHOSTDAGDataHashPair
 type LRUCache struct {
-	// lock     *sync.RWMutex
+	lock     sync.RWMutex
 	cache    map[lruKey][]*externalapi.BlockGHOSTDAGDataHashPair
 	capacity int
 }
@@ -49,8 +51,8 @@ func New(capacity int, preallocate bool) *LRUCache {
 
 // Add adds an entry to the LRUCache
 func (c *LRUCache) Add(blockHash *externalapi.DomainHash, windowSize int, includeTrustedWindow bool, value []*externalapi.BlockGHOSTDAGDataHashPair) {
-	// c.lock.Lock()
-	// defer c.lock.Unlock()
+	c.lock.Lock()
+	defer c.lock.Unlock()
 	key := newKey(blockHash, windowSize, includeTrustedWindow)
 	c.cache[key] = value
 
@@ -61,8 +63,8 @@ func (c *LRUCache) Add(blockHash *externalapi.DomainHash, windowSize int, includ
 
 // Get returns the entry for the given key, or (nil, false) otherwise
 func (c *LRUCache) Get(blockHash *externalapi.DomainHash, windowSize int, includeTrustedWindow bool) ([]*externalapi.BlockGHOSTDAGDataHashPair, bool) {
-	// c.lock.RLock()
-	// defer c.lock.RUnlock()
+	c.lock.RLock()
+	defer c.lock.RUnlock()
 	key := newKey(blockHash, windowSize, includeTrustedWindow)
 	value, ok := c.cache[key]
 	if !ok {
@@ -73,8 +75,8 @@ func (c *LRUCache) Get(blockHash *externalapi.DomainHash, windowSize int, includ
 
 // Has returns whether the LRUCache contains the given key
 func (c *LRUCache) Has(blockHash *externalapi.DomainHash, windowSize int, includeTrustedWindow bool) bool {
-	// c.lock.RLock()
-	// defer c.lock.RUnlock()
+	c.lock.RLock()
+	defer c.lock.RUnlock()
 	key := newKey(blockHash, windowSize, includeTrustedWindow)
 	dagdata, ok := c.cache[key]
 	return ok && dagdata != nil
@@ -83,8 +85,8 @@ func (c *LRUCache) Has(blockHash *externalapi.DomainHash, windowSize int, includ
 // Remove removes the entry for the the given key. Does nothing if
 // the entry does not exist
 func (c *LRUCache) Remove(blockHash *externalapi.DomainHash, windowSize int, includeTrustedWindow bool) {
-	// c.lock.Lock()
-	// defer c.lock.Unlock()
+	c.lock.Lock()
+	defer c.lock.Unlock()
 	key := newKey(blockHash, windowSize, includeTrustedWindow)
 	delete(c.cache, key)
 }
