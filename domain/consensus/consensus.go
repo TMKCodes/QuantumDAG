@@ -294,6 +294,8 @@ func (s *consensus) BuildBlock(coinbaseData *externalapi.DomainCoinbaseData,
 func (s *consensus) BuildBlockTemplate(coinbaseData *externalapi.DomainCoinbaseData,
 	transactions []*externalapi.DomainTransaction,
 ) (*externalapi.DomainBlockTemplate, error) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
 
 	if err := s.ensureVirtualUpdatedNoLock(); err != nil {
 		return nil, err
