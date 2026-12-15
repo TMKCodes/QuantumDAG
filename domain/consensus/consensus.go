@@ -685,8 +685,9 @@ func (s *consensus) GetBlockInfo(blockHash *externalapi.DomainHash) (*externalap
 func (s *consensus) GetBlockRelations(blockHash *externalapi.DomainHash) (
 	parents []*externalapi.DomainHash, children []*externalapi.DomainHash, err error,
 ) {
-	// s.lock.Lock()
-	// defer s.lock.Unlock()
+	// Reads through the stores' caches need the lock: see GetVirtualInfo.
+	s.lock.Lock()
+	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
 
@@ -699,8 +700,9 @@ func (s *consensus) GetBlockRelations(blockHash *externalapi.DomainHash) (
 }
 
 func (s *consensus) GetBlockAcceptanceData(blockHash *externalapi.DomainHash) (externalapi.AcceptanceData, error) {
-	// s.lock.Lock()
-	// defer s.lock.Unlock()
+	// Reads through the stores' caches need the lock: see GetVirtualInfo.
+	s.lock.Lock()
+	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
 
@@ -713,8 +715,9 @@ func (s *consensus) GetBlockAcceptanceData(blockHash *externalapi.DomainHash) (e
 }
 
 func (s *consensus) GetBlocksAcceptanceData(blockHashes []*externalapi.DomainHash) ([]externalapi.AcceptanceData, error) {
-	// s.lock.Lock()
-	// defer s.lock.Unlock()
+	// Reads through the stores' caches need the lock: see GetVirtualInfo.
+	s.lock.Lock()
+	defer s.lock.Unlock()
 
 	blocksAcceptanceData := make([]externalapi.AcceptanceData, len(blockHashes))
 
@@ -1110,9 +1113,17 @@ func (s *consensus) Tips() ([]*externalapi.DomainHash, error) {
 	return s.consensusStateStore.Tips(stagingArea, s.databaseContext)
 }
 
+// GetVirtualInfo holds the consensus lock. Its reads go through the GHOSTDAG, relation and DAA caches,
+// and a miss on any of them reads the database and then caches what it read. Run concurrently with a
+// block commit, that can cache virtual's GHOSTDAG data as it was before the commit, after the commit
+// cached the new one. The next block this node verifies then takes the previous selected tip for
+// virtual's (resolveSingleBlockStatus), wires its UTXO diff onto it and leaves a second diff root
+// that is never rebased; every later block whose past is restored through it gets a wrong past UTXO
+// set, fails its UTXO commitment and is disqualified, on this node only. The relay flow calls this
+// once or twice for every block, so without the lock the window was open on every relayed block.
 func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
-	// s.lock.Lock()
-	// defer s.lock.Unlock()
+	s.lock.Lock()
+	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
 

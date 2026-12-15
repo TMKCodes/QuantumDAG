@@ -44,15 +44,16 @@ func (c *LRUCache) moveToFront(e *entry) {
 		return
 	}
 
-	// unlink
+	// Unlink. A new entry from Add is not in the list yet: its nil links must not be read as "first"
+	// and "last", which reset head and tail and dropped every other entry from the list, after which
+	// eviction removed the entry just added instead of the least recently used one.
 	if e.prev != nil {
 		e.prev.next = e.next
-	} else {
-		c.head = e.next
 	}
 	if e.next != nil {
 		e.next.prev = e.prev
-	} else {
+	}
+	if e == c.tail {
 		c.tail = e.prev
 	}
 
@@ -96,8 +97,8 @@ func (c *LRUCache) Add(key uint64, value *externalapi.DomainHash) {
 
 // Get returns the value if present and promotes to MRU
 func (c *LRUCache) Get(key uint64) (*externalapi.DomainHash, bool) {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
+	c.mu.Lock() // exclusive: promotion mutates the list
+	defer c.mu.Unlock()
 	e, ok := c.cache[key]
 	if !ok {
 		return nil, false
@@ -166,6 +167,8 @@ func (c *LRUCache) unlink(e *entry) {
 
 // Clear empties the cache
 func (c *LRUCache) Clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	c.cache = make(map[uint64]*entry, c.capacity>>1)
 	c.head = nil
 	c.tail = nil
@@ -174,5 +177,7 @@ func (c *LRUCache) Clear() {
 
 // Len returns current number of items
 func (c *LRUCache) Len() int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return c.length
 }

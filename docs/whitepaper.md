@@ -135,7 +135,10 @@ The repository also ships a wallet with ML-DSA-44 support (`qdagwallet`), a CPU 
 
 Inside consensus, all writes for a block go through a staging area and are committed in
 one database transaction, so a crash never leaves the state half-updated. Public calls
-into consensus are serialized under a single lock.
+into consensus are serialized under a single lock. The few that skip it (block, header and
+block status reads) read the database without going through the stores' caches: a cached
+read fills the cache from the database on a miss, and racing a commit it could put the
+record from before the commit back over the new one.
 
 ## 4. Ledger model
 
@@ -848,4 +851,5 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-13 | 2.19.3 | A block that arrives with an update of virtual leaves virtual on DAGKnight's choice among the tips even when no block is disqualified: a pending choice, the new block or a tip that arrived without an update of virtual, is verified first (section 5.4). |
 | 2026-12-13 | 2.19.3 | Block templates include every mempool transaction with free extra outputs. Before, a transaction with three or more outputs that paid less than 1 QDAG per output past its input count was held to one such transaction per template, although the mempool accepts up to 2 extra outputs at the mass fee, so coin splits piled up in the mempool and drained at about one per block. The extra-output rule is now listed. Node policy, not a consensus rule change (section 11). |
 | 2026-12-13 | 2.19.3 | MuHash is computed by a pure Go port (`domain/consensus/utils/muhash`) instead of the cgo package `github.com/kaspanet/go-muhash`. Every serialization and hash is unchanged. Not consensus (section 4.1). |
+| 2026-12-15 | 2.19.3 | `GetVirtualInfo`, `GetBlockRelations`, `GetBlockAcceptanceData` and `GetBlocksAcceptanceData` hold the consensus lock again. Without it the relay flow's `GetVirtualInfo` could cache virtual's GHOSTDAG data from before a commit; the node then verified the next block against the previous selected tip, broke its UTXO diff chain, and disqualified blocks every other node accepted. Two LRU caches promoted entries under a read lock, which collapsed their lists. Not consensus: no rule changes (section 3). |
 | 2026-12-15 | 2.19.3 | A newly verified block's UTXO diff is wired to the root of the UTXO diff chain, found by following diff children, instead of to virtual's selected parent as stored. When a block arrived with an update of virtual and DAGKnight's pending choice among the tips was resolved after it in the same step, both were wired to virtual's selected parent and the first was left as a second root that was never rebased, so the node restored wrong pasts and disqualified valid blocks. Not consensus: no rule changes (section 10). |

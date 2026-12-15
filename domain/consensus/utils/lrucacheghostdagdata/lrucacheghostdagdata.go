@@ -21,7 +21,8 @@ type entry struct {
 	next *entry
 }
 
-// LRUCache is an intrusive-list based LRU cache (thread-unsafe)
+// LRUCache is an intrusive-list based LRU cache. Every method takes mu, and Get takes it exclusively
+// because promoting an entry rewrites the list.
 type LRUCache struct {
 	mu       sync.RWMutex
 	cache    map[lruKey]*entry
@@ -106,8 +107,8 @@ func (c *LRUCache) Add(blockHash *externalapi.DomainHash, isTrustedData bool, va
 
 // Get returns the value if present and promotes it to MRU
 func (c *LRUCache) Get(blockHash *externalapi.DomainHash, isTrustedData bool) (*externalapi.BlockGHOSTDAGData, bool) {
-	c.mu.RLock()
-	defer c.mu.RUnlock()
+	c.mu.Lock() // exclusive: promotion mutates the list
+	defer c.mu.Unlock()
 	k := lruKey{
 		blockHash:     *blockHash,
 		isTrustedData: isTrustedData,
@@ -196,5 +197,7 @@ func (c *LRUCache) Clear() {
 
 // Len returns the current number of items
 func (c *LRUCache) Len() int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return c.length
 }
