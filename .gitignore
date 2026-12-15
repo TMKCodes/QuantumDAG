@@ -70,3 +70,7 @@ esscapes_summary.txt
 .release-notes
 /utxoforensics
 /c5-runs/
+
+
+#Graphify
+graphify-out/
