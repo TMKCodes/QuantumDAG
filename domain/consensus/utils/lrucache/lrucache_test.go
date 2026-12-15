@@ -1,6 +1,7 @@
 package lrucache
 
 import (
+	"sync"
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -148,52 +149,44 @@ func TestLRUCache_RandomEvictionVariesAcrossTrials(t *testing.T) {
 	}
 }
 
-// func TestLRUCache_ConcurrentAccess_DoesNotPanic(t *testing.T) {
-// 	cache := New[int](128, true)
+func TestConcurrentLRUCacheAccess(t *testing.T) {
+	const capacity = 128
+	const workers = 8
+	const operations = 10_000
 
-// 	keys := make([]*externalapi.DomainHash, 512)
-// 	for i := range keys {
-// 		keys[i] = newTestHash(t, byte(i))
-// 	}
+	cache := NewConcurrent[int](capacity, true)
+	keys := make([]*externalapi.DomainHash, 512)
+	for i := range keys {
+		var arr [externalapi.DomainHashSize]byte
+		arr[0], arr[1] = byte(i), byte(i>>8)
+		keys[i] = externalapi.NewDomainHashFromByteArray(&arr)
+	}
 
-// 	stop := &atomic.Bool{}
-// 	var wg sync.WaitGroup
+	var wg sync.WaitGroup
+	for worker := 0; worker < workers; worker++ {
+		wg.Add(1)
+		go func(worker int) {
+			defer wg.Done()
+			for i := 0; i < operations; i++ {
+				key := keys[(i*31+worker)%len(keys)]
+				cache.Add(key, i)
+				cache.Get(key)
+				cache.Has(key)
+				if i%17 == 0 {
+					cache.Remove(key)
+				}
+				if i%101 == 0 {
+					cache.Len()
+				}
+			}
+		}(worker)
+	}
+	wg.Wait()
 
-// 	workers := max(runtime.NumCPU()*4, 8)
-
-// 	// Writers
-// 	for w := 0; w < workers/2; w++ {
-// 		wg.Add(1)
-// 		go func(workerID int) {
-// 			defer wg.Done()
-// 			for i := 0; i < 50_000 && !stop.Load(); i++ {
-// 				k := keys[(i+workerID)%len(keys)]
-// 				cache.Add(k, i)
-// 				if i%17 == 0 {
-// 					cache.Remove(k)
-// 				}
-// 			}
-// 		}(w)
-// 	}
-
-// 	// Readers
-// 	for r := 0; r < workers/2; r++ {
-// 		wg.Add(1)
-// 		go func(workerID int) {
-// 			defer wg.Done()
-// 			for i := 0; i < 50_000 && !stop.Load(); i++ {
-// 				k := keys[(i*31+workerID)%len(keys)]
-// 				cache.Has(k)
-// 				cache.Get(k)
-// 				if i%101 == 0 {
-// 					cache.Len()
-// 				}
-// 			}
-// 		}(r)
-// 	}
-
-// 	wg.Wait()
-// }
+	if got := cache.Len(); got > capacity {
+		t.Fatalf("cache length = %d, exceeds capacity %d", got, capacity)
+	}
+}
 
 func TestLRUCache_NilKey_DoesNotPanic(t *testing.T) {
 	cache := New[string](10, false)
