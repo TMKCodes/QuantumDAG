@@ -246,17 +246,13 @@ func (dtm *dagTraversalManager) tryPushMergeSet(windowHeap *sizedUpBlockHeap, cu
 		return false, err
 	}
 
-	// If the window is full and the selected parent ranks below its minimum, the walk is done: DAA
-	// score grows strictly along every DAG edge, so every block in the selected parent's past - the
-	// rest of the walk - has a lower DAA score still and cannot enter the window either.
-	if !added {
-		return true, nil
-	}
-
 	// Now we go over the merge set, every member of it. The merge set is in DAGKnight's hash-based
 	// topological order, not in DAA score order, so a member that misses the window says nothing
-	// about the ones after it.
-	// Skip the SP in the blue merge set because we already added it.
+	// about the ones after it. It must be tried even when the selected parent did not make the
+	// window: DAGKnight chooses the selected parent by rank, not by DAA score, so a merge-set
+	// member can outrank both the selected parent and the window's current minimum, and skipping
+	// it would compute the difficulty from the wrong window (QDAG-007).
+	// Skip the SP in the blue merge set because we already tried adding it above.
 	for _, mergeSetBlue := range currentGHOSTDAGData.MergeSetBlues()[1:] {
 		_, err := windowHeap.tryPush(mergeSetBlue)
 		if err != nil {
@@ -271,5 +267,8 @@ func (dtm *dagTraversalManager) tryPushMergeSet(windowHeap *sizedUpBlockHeap, cu
 		}
 	}
 
-	return false, nil
+	// If the window is full and the selected parent ranks below its minimum, the walk is done: DAA
+	// score grows strictly along every DAG edge, so every block in the selected parent's past - the
+	// rest of the walk - has a lower DAA score still and cannot enter the window either.
+	return !added, nil
 }
