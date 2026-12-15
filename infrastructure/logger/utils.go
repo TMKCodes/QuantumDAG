@@ -12,9 +12,9 @@ import (
 // the time duration the function had ran.
 func LogAndMeasureExecutionTime(log *Logger, functionName string) (onEnd func()) {
 	start := time.Now()
-	log.Tracef("%s start", functionName)
+	log.Debugf("%s start", functionName)
 	return func() {
-		log.Tracef("%s end. Took: %s", functionName, time.Since(start))
+		log.Debugf("%s end. Took: %s", functionName, time.Since(start))
 	}
 }
 
