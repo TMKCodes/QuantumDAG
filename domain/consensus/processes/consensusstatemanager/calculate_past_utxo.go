@@ -395,7 +395,7 @@ func (csm *consensusStateManager) prewarmMergeSetScriptCaches(stagingArea *model
 			}
 			seen[*transactionID] = struct{}{}
 
-			clone := transaction.Clone()
+			clone := cloneTransactionForScriptPrewarm(transaction)
 			err := csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(stagingArea, clone,
 				selectedParentPastUTXODiff, nil)
 			if err != nil {
@@ -411,6 +411,30 @@ func (csm *consensusStateManager) prewarmMergeSetScriptCaches(stagingArea *model
 		csm.transactionValidator.PrewarmScriptCaches(candidates, daaScore)
 	}
 	return nil
+}
+
+// Script prewarming only populates input UTXO entries, so the immutable transaction body can be shared.
+func cloneTransactionForScriptPrewarm(transaction *externalapi.DomainTransaction) *externalapi.DomainTransaction {
+	inputs := make([]*externalapi.DomainTransactionInput, len(transaction.Inputs))
+	for i, input := range transaction.Inputs {
+		if input != nil {
+			inputClone := *input
+			inputs[i] = &inputClone
+		}
+	}
+
+	return &externalapi.DomainTransaction{
+		Version:      transaction.Version,
+		Inputs:       inputs,
+		Outputs:      transaction.Outputs,
+		LockTime:     transaction.LockTime,
+		SubnetworkID: transaction.SubnetworkID,
+		Gas:          transaction.Gas,
+		Payload:      transaction.Payload,
+		Fee:          transaction.LoadFee(),
+		Mass:         transaction.LoadMass(),
+		ID:           transaction.CachedID(),
+	}
 }
 
 // noteSpentInputs records the inputs this accepted transaction actually spent. Inputs left without

@@ -5,6 +5,7 @@ import (
 	"os"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
@@ -75,6 +76,7 @@ type consensus struct {
 
 	consensusEventsChan chan externalapi.ConsensusEvent
 	virtualNotUpdated   bool
+	virtualInfoSnapshot atomic.Pointer[externalapi.VirtualInfo]
 	// virtualChangeSetDropped is set when a change set describing an already committed virtual
 	// change was not delivered, and reported on the next one that is. Guarded by lock.
 	virtualChangeSetDropped bool
@@ -108,6 +110,7 @@ func (s *consensus) ValidateAndInsertBlockWithTrustedData(block *externalapi.Blo
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
+	s.invalidateVirtualInfoSnapshot()
 	_, _, err := s.blockProcessor.ValidateAndInsertBlockWithTrustedData(block, validateUTXO)
 	if err != nil {
 		return err
@@ -122,6 +125,7 @@ func (s *consensus) Init(skipAddingGenesis bool) error {
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
+	s.invalidateVirtualInfoSnapshot()
 	onEnd := logger.LogAndMeasureExecutionTime(log, "Init")
 	defer onEnd()
 
@@ -319,6 +323,20 @@ func (s *consensus) BuildBlockTemplate(coinbaseData *externalapi.DomainCoinbaseD
 	}, nil
 }
 
+func (s *consensus) invalidateVirtualInfoSnapshot() {
+	s.virtualInfoSnapshot.Store(nil)
+}
+
+func cloneVirtualInfo(info *externalapi.VirtualInfo) *externalapi.VirtualInfo {
+	return &externalapi.VirtualInfo{
+		ParentHashes:   externalapi.CloneHashes(info.ParentHashes),
+		Bits:           info.Bits,
+		PastMedianTime: info.PastMedianTime,
+		BlueScore:      info.BlueScore,
+		DAAScore:       info.DAAScore,
+	}
+}
+
 // ValidateAndInsertBlock validates the given block and, if valid, applies it
 // to the current state
 func (s *consensus) ValidateAndInsertBlock(block *externalapi.DomainBlock, updateVirtual bool, powSkip bool) error {
@@ -396,6 +414,7 @@ func (s *consensus) validateAndInsertBlockWithLock(block *externalapi.DomainBloc
 }
 
 func (s *consensus) validateAndInsertBlockNoLock(block *externalapi.DomainBlock, updateVirtual bool, powSkip bool) (*externalapi.VirtualChangeSet, error) {
+	s.invalidateVirtualInfoSnapshot()
 	virtualChangeSet, blockStatus, err := s.blockProcessor.ValidateAndInsertBlock(block, updateVirtual, powSkip)
 	if err != nil {
 		return nil, err
@@ -1075,6 +1094,7 @@ func (s *consensus) ValidateAndInsertImportedPruningPoint(newPruningPoint *exter
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
+	s.invalidateVirtualInfoSnapshot()
 	// Active local journals and imported-state replacement cannot share a destination.
 	// Staging consensus (without a materialized position) retains the synchronous importer.
 	if pruningmanager.JournalActive(s.pruningManager) {
@@ -1113,18 +1133,29 @@ func (s *consensus) Tips() ([]*externalapi.DomainHash, error) {
 	return s.consensusStateStore.Tips(stagingArea, s.databaseContext)
 }
 
-// GetVirtualInfo holds the consensus lock. Its reads go through the GHOSTDAG, relation and DAA caches,
-// and a miss on any of them reads the database and then caches what it read. Run concurrently with a
-// block commit, that can cache virtual's GHOSTDAG data as it was before the commit, after the commit
-// cached the new one. The next block this node verifies then takes the previous selected tip for
-// virtual's (resolveSingleBlockStatus), wires its UTXO diff onto it and leaves a second diff root
-// that is never rebased; every later block whose past is restored through it gets a wrong past UTXO
-// set, fails its UTXO commitment and is disqualified, on this node only. The relay flow calls this
-// once or twice for every block, so without the lock the window was open on every relayed block.
+// GetVirtualInfo uses an immutable snapshot between consensus writes. Its source stores use caches
+// whose misses can otherwise repopulate stale virtual data after a concurrent commit.
 func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
+	if snapshot := s.virtualInfoSnapshot.Load(); snapshot != nil {
+		return cloneVirtualInfo(snapshot), nil
+	}
+
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
+	if snapshot := s.virtualInfoSnapshot.Load(); snapshot != nil {
+		return cloneVirtualInfo(snapshot), nil
+	}
+
+	virtualInfo, err := s.virtualInfoNoLock()
+	if err != nil {
+		return nil, err
+	}
+	s.virtualInfoSnapshot.Store(virtualInfo)
+	return cloneVirtualInfo(virtualInfo), nil
+}
+
+func (s *consensus) virtualInfoNoLock() (*externalapi.VirtualInfo, error) {
 	stagingArea := model.NewStagingArea()
 
 	blockRelations, err := s.blockRelationStores[0].BlockRelation(s.databaseContext, stagingArea, model.VirtualBlockHash)
@@ -1154,7 +1185,7 @@ func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
 	}
 
 	return &externalapi.VirtualInfo{
-		ParentHashes:   blockRelations.Parents,
+		ParentHashes:   externalapi.CloneHashes(blockRelations.Parents),
 		Bits:           bits,
 		PastMedianTime: pastMedianTime,
 		BlueScore:      virtualGHOSTDAGData.BlueScore(),
@@ -1531,6 +1562,7 @@ func (s *consensus) ensureVirtualUpdatedNoLock() error {
 }
 
 func (s *consensus) resolveVirtualChunkNoLock(maxBlocksToResolve uint64) (*externalapi.VirtualChangeSet, bool, error) {
+	s.invalidateVirtualInfoSnapshot()
 	virtualChangeSet, isCompletelyResolved, err := s.consensusStateManager.ResolveVirtual(maxBlocksToResolve)
 	if err != nil {
 		return nil, false, err
@@ -1586,6 +1618,7 @@ func (s *consensus) ApplyPruningPointProof(pruningPointProof *externalapi.Prunin
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
+	s.invalidateVirtualInfoSnapshot()
 	log.Infof("Applying the pruning point proof")
 	err := s.pruningProofManager.ApplyPruningPointProof(pruningPointProof)
 	if err != nil {

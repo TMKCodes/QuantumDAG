@@ -41,6 +41,7 @@ func TestPrewarmMergeSetScriptCachesLeavesTheMergeSetUntouched(t *testing.T) {
 	script := &externalapi.ScriptPublicKey{Script: []byte{0x51}, Version: 0}
 
 	spendA := prewarmTestSpend(coinA, 90)
+	spendA.Payload = []byte{1, 2, 3}
 	spendAAgain := spendA.Clone()
 	spendOutputOfA := prewarmTestSpend(externalapi.NewDomainOutpoint(consensushashing.TransactionID(spendA), 0), 80)
 	spendMissing := prewarmTestSpend(coinMissing, 70)
@@ -80,18 +81,34 @@ func TestPrewarmMergeSetScriptCachesLeavesTheMergeSetUntouched(t *testing.T) {
 		t.Fatalf("prewarmed %d transactions, want %d (the spends of A and D)", len(validator.prewarmed), len(wantIDs))
 	}
 	originals := map[*externalapi.DomainTransaction]bool{spendA: true, spendAAgain: true, spendD: true}
+	originalByID := map[externalapi.DomainTransactionID]*externalapi.DomainTransaction{
+		*consensushashing.TransactionID(spendA): spendA,
+		*consensushashing.TransactionID(spendD): spendD,
+	}
 	for _, prewarmed := range validator.prewarmed {
-		if !wantIDs[*consensushashing.TransactionID(prewarmed)] {
+		transactionID := *consensushashing.TransactionID(prewarmed)
+		if !wantIDs[transactionID] {
 			t.Fatalf("prewarmed unexpected transaction %s", consensushashing.TransactionID(prewarmed))
 		}
 		if originals[prewarmed] {
 			t.Fatalf("prewarmed a merge-set transaction itself instead of a clone")
+		}
+		original := originalByID[transactionID]
+		if len(prewarmed.Inputs) > 0 && prewarmed.Inputs[0] == original.Inputs[0] {
+			t.Fatalf("prewarmed transaction shares mutable inputs with the original")
+		}
+		if len(prewarmed.Outputs) > 0 && prewarmed.Outputs[0] != original.Outputs[0] {
+			t.Fatalf("prewarmed transaction copied the read-only outputs")
+		}
+		if len(original.Payload) > 0 && &prewarmed.Payload[0] != &original.Payload[0] {
+			t.Fatalf("prewarmed transaction copied the read-only payload")
 		}
 		for i, input := range prewarmed.Inputs {
 			if input.UTXOEntry == nil {
 				t.Fatalf("prewarmed transaction %s input %d has no UTXO entry", consensushashing.TransactionID(prewarmed), i)
 			}
 		}
+
 	}
 
 	for _, block := range mergeSet {
@@ -127,4 +144,39 @@ func TestPrewarmMergeSetScriptCachesSkipsASingleTransaction(t *testing.T) {
 	if validator.calls != 0 {
 		t.Fatalf("PrewarmScriptCaches called %d times for a single candidate, want 0", validator.calls)
 	}
+}
+
+func BenchmarkCloneTransactionForScriptPrewarm(b *testing.B) {
+	transaction := &externalapi.DomainTransaction{
+		Inputs:  make([]*externalapi.DomainTransactionInput, 32),
+		Outputs: make([]*externalapi.DomainTransactionOutput, 32),
+		Payload: make([]byte, 1024),
+	}
+	for i := range transaction.Inputs {
+		transaction.Inputs[i] = &externalapi.DomainTransactionInput{SignatureScript: make([]byte, 128)}
+		transaction.Outputs[i] = &externalapi.DomainTransactionOutput{
+			ScriptPublicKey: &externalapi.ScriptPublicKey{Script: make([]byte, 128)},
+		}
+	}
+
+	b.Run("deep", func(b *testing.B) {
+		b.ReportAllocs()
+		var clone *externalapi.DomainTransaction
+		for i := 0; i < b.N; i++ {
+			clone = transaction.Clone()
+		}
+		if clone == nil {
+			b.Fatal("transaction clone is nil")
+		}
+	})
+	b.Run("prewarm", func(b *testing.B) {
+		b.ReportAllocs()
+		var clone *externalapi.DomainTransaction
+		for i := 0; i < b.N; i++ {
+			clone = cloneTransactionForScriptPrewarm(transaction)
+		}
+		if clone == nil {
+			b.Fatal("prewarm transaction clone is nil")
+		}
+	})
 }

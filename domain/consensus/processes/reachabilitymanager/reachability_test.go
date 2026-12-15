@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/reachabilitydata"
 )
 
 type reachabilityDataStoreMock struct {
@@ -184,6 +185,40 @@ func (th *testHelper) resetRecorder() {
 
 func newTestHelper(manager *reachabilityManager, t fatalfer, dataStore *reachabilityDataStoreMock) *testHelper {
 	return &testHelper{reachabilityManager: manager, t: t, dataStore: dataStore}
+}
+
+func TestFindNextAncestorSortsByCachedIntervalStarts(t *testing.T) {
+	dataStore := newReachabilityDataStoreMock()
+	manager := New(nil, nil, dataStore).(*reachabilityManager)
+	helper := newTestHelper(manager, t, dataStore)
+	stagingArea := model.NewStagingArea()
+
+	ancestor := helper.generateHash()
+	children := make([]*externalapi.DomainHash, 3)
+	intervals := []model.ReachabilityInterval{
+		{Start: 40, End: 49},
+		{Start: 1, End: 9},
+		{Start: 20, End: 39},
+	}
+	for i := range children {
+		children[i] = helper.generateHash()
+		dataStore.StageReachabilityData(stagingArea, children[i], reachabilitydata.New(
+			nil, ancestor, &intervals[i], nil))
+	}
+	dataStore.StageReachabilityData(stagingArea, ancestor, reachabilitydata.New(
+		children, nil, &model.ReachabilityInterval{Start: 1, End: 100}, nil))
+
+	descendant := helper.generateHash()
+	dataStore.StageReachabilityData(stagingArea, descendant, reachabilitydata.New(
+		nil, children[2], &model.ReachabilityInterval{Start: 25, End: 30}, nil))
+
+	nextAncestor, err := manager.FindNextAncestor(stagingArea, descendant, ancestor)
+	if err != nil {
+		t.Fatalf("FindNextAncestor: %+v", err)
+	}
+	if nextAncestor != children[2] {
+		t.Fatalf("FindNextAncestor = %s, want child %s", nextAncestor, children[2])
+	}
 }
 
 func TestAddChild(t *testing.T) {

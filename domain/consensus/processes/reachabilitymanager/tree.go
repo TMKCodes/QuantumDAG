@@ -156,31 +156,34 @@ func (rt *reachabilityManager) FindNextAncestor(stagingArea *model.StagingArea,
 		return nil, err
 	}
 
-	// Sort children by their interval start to ensure binary search works correctly
-	// The binary search in findAncestorOfNode assumes children are sorted by interval.Start
-	// We make a copy to avoid modifying the stored data
-	sortedChildren := make([]*externalapi.DomainHash, len(childrenOfAncestor))
-	copy(sortedChildren, childrenOfAncestor)
+	type childInterval struct {
+		hash  *externalapi.DomainHash
+		start uint64
+	}
+	sortedChildren := make([]childInterval, len(childrenOfAncestor))
+	for i, child := range childrenOfAncestor {
+		interval, err := rt.interval(stagingArea, child)
+		if err != nil {
+			return nil, err
+		}
+		sortedChildren[i] = childInterval{hash: child, start: interval.Start}
+	}
 	sort.Slice(sortedChildren, func(i, j int) bool {
-		iInterval, err := rt.interval(stagingArea, sortedChildren[i])
-		if err != nil {
-			log.Errorf("Failed to get interval for child %s: %v", sortedChildren[i], err)
-			return false
-		}
-		jInterval, err := rt.interval(stagingArea, sortedChildren[j])
-		if err != nil {
-			log.Errorf("Failed to get interval for child %s: %v", sortedChildren[j], err)
-			return false
-		}
-		return iInterval.Start < jInterval.Start
+		return sortedChildren[i].start < sortedChildren[j].start
 	})
 
-	nextAncestor, ok := rt.findAncestorOfNode(stagingArea, sortedChildren, descendant)
-	if !ok {
+	descendantInterval, err := rt.interval(stagingArea, descendant)
+	if err != nil {
+		return nil, err
+	}
+	nextAncestorIndex := sort.Search(len(sortedChildren), func(i int) bool {
+		return descendantInterval.End < sortedChildren[i].start
+	})
+	if nextAncestorIndex == 0 {
 		return nil, errors.Errorf("ancestor is not an ancestor of descendant")
 	}
 
-	return nextAncestor, nil
+	return sortedChildren[nextAncestorIndex-1].hash, nil
 }
 
 // String returns a string representation of a reachability tree node
