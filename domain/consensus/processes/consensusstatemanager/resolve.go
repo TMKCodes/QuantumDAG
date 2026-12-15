@@ -160,7 +160,9 @@ func (csm *consensusStateManager) candidateTipsForResolve(stagingArea *model.Sta
 
 // tipStatusIfUsable checks finality (using knownFinalityViolatingTips) and returns the tip's
 // status and usable=true iff it is StatusUTXOValid or StatusUTXOPendingVerification.
-func (csm *consensusStateManager) tipStatusIfUsable(stagingArea *model.StagingArea, tip *externalapi.DomainHash) (externalapi.BlockStatus, bool, error) {
+func (csm *consensusStateManager) tipStatusIfUsable(stagingArea *model.StagingArea, tip *externalapi.DomainHash,
+	virtualFinalityPoint *externalapi.DomainHash, pruningPoint *externalapi.DomainHash,
+) (externalapi.BlockStatus, bool, error) {
 	log.Debugf("Resolving tip %s", tip)
 
 	// isViolatingFinality is monotonic - the finality/pruning point it checks against only moves
@@ -171,7 +173,26 @@ func (csm *consensusStateManager) tipStatusIfUsable(stagingArea *model.StagingAr
 		return externalapi.StatusInvalid, false, nil
 	}
 
-	isViolatingFinality, shouldNotify, err := csm.isViolatingFinality(stagingArea, tip)
+	// The virtual finality point and pruning point don't change while scanning tips, so if the
+	// caller didn't supply them, compute them once here rather than once per tip inside
+	// isViolatingFinality.
+	if virtualFinalityPoint == nil || pruningPoint == nil {
+		var err2 error
+		if virtualFinalityPoint == nil {
+			virtualFinalityPoint, err2 = csm.finalityManager.VirtualFinalityPoint(stagingArea)
+			if err2 != nil {
+				return externalapi.StatusInvalid, false, err2
+			}
+		}
+		if pruningPoint == nil {
+			pruningPoint, err2 = csm.pruningStore.PruningPoint(csm.databaseContext, stagingArea)
+			if err2 != nil {
+				return externalapi.StatusInvalid, false, err2
+			}
+		}
+	}
+
+	isViolatingFinality, shouldNotify, err := csm.isViolatingFinality(stagingArea, tip, virtualFinalityPoint, pruningPoint)
 	if err != nil {
 		return externalapi.StatusInvalid, false, err
 	}
@@ -201,8 +222,19 @@ func (csm *consensusStateManager) findNextPendingTip(stagingArea *model.StagingA
 		return nil, externalapi.StatusInvalid, err
 	}
 
+	// The virtual finality point and pruning point don't change while scanning the tips,
+	// so compute them once to avoid repeating the same DB reads and DAG traversals per tip.
+	virtualFinalityPoint, err := csm.finalityManager.VirtualFinalityPoint(stagingArea)
+	if err != nil {
+		return nil, externalapi.StatusInvalid, err
+	}
+	pruningPoint, err := csm.pruningStore.PruningPoint(csm.databaseContext, stagingArea)
+	if err != nil {
+		return nil, externalapi.StatusInvalid, err
+	}
+
 	for _, tip := range orderedTips {
-		status, usable, err := csm.tipStatusIfUsable(stagingArea, tip)
+		status, usable, err := csm.tipStatusIfUsable(stagingArea, tip, virtualFinalityPoint, pruningPoint)
 		if err != nil {
 			return nil, externalapi.StatusInvalid, err
 		}
@@ -326,6 +358,18 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	}
 	log.Debugf("Previous virtual selected parent %s", previousVirtualSelectedParent)
 
+	// The virtual finality point and pruning point don't change while scanning candidate tips,
+	// so compute them once for the whole resolve pass. This avoids repeating the same DB reads
+	// and DAG traversals for every tip checked by tipStatusIfUsable.
+	virtualFinalityPoint, err := csm.finalityManager.VirtualFinalityPoint(readStagingArea)
+	if err != nil {
+		return nil, false, err
+	}
+	pruningPoint, err := csm.pruningStore.PruningPoint(csm.databaseContext, readStagingArea)
+	if err != nil {
+		return nil, false, err
+	}
+
 	log.Debugf("Finding next pending tip")
 	candidateTips, needsDAGKnightOrder, err := csm.candidateTipsForResolve(readStagingArea)
 	if err != nil {
@@ -345,7 +389,7 @@ func (csm *consensusStateManager) ResolveVirtual(maxBlocksToResolve uint64) (*ex
 	// another, and a resolve that moves to whichever tip beats the current selected parent cycles forever.
 	// Each round now either makes the first usable tip valid or disqualifies blocks, so the resolve ends.
 	canResolve := func(tip *externalapi.DomainHash) (bool, externalapi.BlockStatus, error) {
-		status, usable, err := csm.tipStatusIfUsable(readStagingArea, tip)
+		status, usable, err := csm.tipStatusIfUsable(readStagingArea, tip, virtualFinalityPoint, pruningPoint)
 		if err != nil || !usable {
 			return false, status, err
 		}

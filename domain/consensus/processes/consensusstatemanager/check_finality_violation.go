@@ -6,6 +6,7 @@ import (
 )
 
 func (csm *consensusStateManager) isViolatingFinality(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+	virtualFinalityPoint *externalapi.DomainHash, pruningPoint *externalapi.DomainHash,
 ) (isViolatingFinality bool, shouldSendNotification bool, err error) {
 	log.Tracef("isViolatingFinality start for block %s", blockHash)
 	defer log.Tracef("isViolatingFinality end for block %s", blockHash)
@@ -16,24 +17,28 @@ func (csm *consensusStateManager) isViolatingFinality(stagingArea *model.Staging
 		return false, false, nil
 	}
 
-	var finalityPoint *externalapi.DomainHash
-	virtualFinalityPoint, err := csm.finalityManager.VirtualFinalityPoint(stagingArea)
-	if err != nil {
-		return false, false, err
+	// The virtual finality point and pruning point are the same for every tip checked
+	// during a single resolve pass, so callers that scan many tips (tipStatusIfUsable in
+	// ResolveVirtual and findNextPendingTip) compute them once and pass them in to avoid
+	// repeating the same DB reads and DAG traversals per tip. Nil means "compute here",
+	// which is fine for single-call sites like AddBlock.
+	if virtualFinalityPoint == nil {
+		virtualFinalityPoint, err = csm.finalityManager.VirtualFinalityPoint(stagingArea)
+		if err != nil {
+			return false, false, err
+		}
 	}
 	log.Debugf("The virtual finality point is: %s", virtualFinalityPoint)
 
-	// There can be a situation where the virtual points close to the pruning point (or even in the past
-	// of the pruning point before calling validateAndInsertBlock for the pruning point block) and the
-	// finality point from the virtual point-of-view is in the past of the pruning point.
-	// In such situation we override the finality point to be the pruning point to avoid situations where
-	// the virtual selected parent chain don't include the pruning point.
-	pruningPoint, err := csm.pruningStore.PruningPoint(csm.databaseContext, stagingArea)
-	if err != nil {
-		return false, false, err
+	if pruningPoint == nil {
+		pruningPoint, err = csm.pruningStore.PruningPoint(csm.databaseContext, stagingArea)
+		if err != nil {
+			return false, false, err
+		}
 	}
 	log.Debugf("The pruning point is: %s", pruningPoint)
 
+	var finalityPoint *externalapi.DomainHash
 	isFinalityPointInPastOfPruningPoint, err := csm.dagTopologyManager.IsAncestorOf(stagingArea, virtualFinalityPoint, pruningPoint)
 	if err != nil {
 		return false, false, err

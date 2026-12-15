@@ -35,7 +35,7 @@ func (csm *consensusStateManager) AddBlock(stagingArea *model.StagingArea, block
 			// eventually try to fetch UTXO diffs from the past of the pruning point.
 			log.Debugf("Block %s is candidate to be the next virtual selected parent. Resolving whether it violates "+
 				"finality", blockHash)
-			isViolatingFinality, shouldNotify, err := csm.isViolatingFinality(stagingArea, blockHash)
+			isViolatingFinality, shouldNotify, err := csm.isViolatingFinality(stagingArea, blockHash, nil, nil)
 			if err != nil {
 				return nil, nil, nil, err
 			}
@@ -152,6 +152,19 @@ func (csm *consensusStateManager) resolvePendingDAGKnightChoice(stagingArea *mod
 	newBlock *externalapi.DomainHash,
 ) (*externalapi.DomainHash, *model.UTXODiffReversalData, error) {
 	var newBlockReversalData *model.UTXODiffReversalData
+
+	// The virtual finality point and pruning point don't change while this loop resolves
+	// pending DAGKnight choices, so compute them once to avoid repeating the same DB reads
+	// and DAG traversals per iteration.
+	virtualFinalityPoint, err := csm.finalityManager.VirtualFinalityPoint(stagingArea)
+	if err != nil {
+		return nil, nil, err
+	}
+	pruningPoint, err := csm.pruningStore.PruningPoint(csm.databaseContext, stagingArea)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	for {
 		newBlockStatus, err := csm.blockStatusStore.Get(csm.databaseContext, stagingArea, newBlock)
 		if err != nil {
@@ -176,7 +189,7 @@ func (csm *consensusStateManager) resolvePendingDAGKnightChoice(stagingArea *mod
 		default:
 			return nil, newBlockReversalData, nil
 		}
-		_, usable, err := csm.tipStatusIfUsable(stagingArea, choice)
+		_, usable, err := csm.tipStatusIfUsable(stagingArea, choice, virtualFinalityPoint, pruningPoint)
 		if err != nil {
 			return nil, nil, err
 		}
