@@ -576,7 +576,14 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 	log.Tracef("Staging the multiset of block %s", blockHash)
 	csm.multisetStore.Stage(stagingArea, blockHash, multiset)
 
-	oldSelectedTip, err := csm.virtualSelectedParent(stagingArea)
+	virtualSelectedParent, err := csm.virtualSelectedParent(stagingArea)
+	if err != nil {
+		return 0, nil, err
+	}
+	// The block whose diff is relative to virtual's UTXO set, which this block's diff is wired to. Not
+	// virtual's selected parent as such: earlier in this staging area another block may already have
+	// become the new selected tip - see utxoDiffRoot.
+	oldSelectedTip, err := csm.utxoDiffRoot(stagingArea, virtualSelectedParent)
 	if err != nil {
 		return 0, nil, err
 	}

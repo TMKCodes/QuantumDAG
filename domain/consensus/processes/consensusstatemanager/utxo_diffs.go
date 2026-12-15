@@ -17,6 +17,36 @@ func (csm *consensusStateManager) stageDiff(stagingArea *model.StagingArea, bloc
 	csm.utxoDiffStore.Stage(stagingArea, blockHash, utxoDiff, utxoDiffChild)
 }
 
+// utxoDiffRoot follows diff children from blockHash, as restorePastUTXO does, to the block that has
+// none: the one block whose diff is relative to virtual's UTXO set.
+//
+// It is normally virtual's selected parent, but not always as staged in stagingArea. AddBlock resolves
+// the new block and then, in the same staging area and before updateVirtual moves virtual, DAGKnight's
+// pending choice among the tips. When the new block became the new selected tip, it is the root and
+// virtual's selected parent is its diff parent. Wiring the choice to virtual's selected parent again
+// overwrote that link and left the new block a second root, whose diff was never rebased when virtual
+// moved: every block whose past was later restored through it got a wrong past UTXO set and was
+// disqualified on its UTXO commitment, on this node only.
+func (csm *consensusStateManager) utxoDiffRoot(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+) (*externalapi.DomainHash, error) {
+	visited := hashset.New()
+	root := blockHash
+	for {
+		if visited.Contains(root) {
+			return nil, errors.Errorf("UTXO diff child chain from %s loops at %s", blockHash, root)
+		}
+		visited.Add(root)
+		child, err := csm.utxoDiffStore.UTXODiffChild(csm.databaseContext, stagingArea, root)
+		if err != nil {
+			return nil, err
+		}
+		if child == nil {
+			return root, nil
+		}
+		root = child
+	}
+}
+
 // stageSelectedTipDiffRelativeToVirtual gives selectedTip, the block virtual is about to have as its selected parent,
 // the UTXO diff virtual's selected parent must have: relative to virtual's UTXO set, with no diff child.
 // updateSelectedTipUTXODiff reads the selected tip's diff as relative to virtual, and every other block's past is
