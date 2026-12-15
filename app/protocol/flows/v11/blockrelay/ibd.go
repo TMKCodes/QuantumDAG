@@ -928,7 +928,7 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 		if !virtualResolutionPending {
 			return nil
 		}
-		log.Infof("Start resolving virtual after %d IBD blocks", blocksSinceVirtualResolution)
+		log.Debugf("Start resolving virtual after %d IBD blocks", blocksSinceVirtualResolution)
 		if err := flow.resolveVirtual(highestProcessedDAAScore); err != nil {
 			return err
 		}
@@ -1221,7 +1221,7 @@ func (flow *handleIBDFlow) resolveVirtual(estimatedVirtualDAAScoreTarget uint64)
 		return wrappedErr
 	}
 
-	log.Infof("Resolved virtual")
+	log.Debugf("Resolved virtual")
 	return nil
 }
 
@@ -1238,7 +1238,7 @@ func (flow *handleIBDFlow) resolveVirtualOnce(estimatedVirtualDAAScoreTarget uin
 		} else if percents > 100 {
 			percents = 100
 		}
-		log.Infof("Resolving virtual. Estimated progress: %d%%", percents)
+		log.Debugf("Resolving virtual. Estimated progress: %d%%", percents)
 	})
 }
 
