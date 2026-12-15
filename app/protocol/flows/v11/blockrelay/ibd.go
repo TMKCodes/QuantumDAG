@@ -59,6 +59,12 @@ type handleIBDFlow struct {
 	blocksProcessedSinceLast     int64
 }
 
+// Near-tip IBD resolves virtual after ten bodies or one second; the P2P batch size is unchanged.
+const (
+	ibdVirtualUpdateBatchSize   = 10
+	ibdVirtualUpdateMaxInterval = time.Second
+)
+
 // HandleIBD handles IBD
 func HandleIBD(context IBDContext, incomingRoute *router.Route, outgoingRoute *router.Route,
 	peer *peerpkg.Peer,
@@ -910,9 +916,35 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	}
 	progressReporter := newIBDProgressReporter(lowBlockHeader.DAAScore(), highBlockHeader.DAAScore(), "blocks")
 	highestProcessedDAAScore := lowBlockHeader.DAAScore()
-	updateVirtual, err := flow.Domain().Consensus().IsNearlySynced()
+	isNearlySynced, err := flow.Domain().Consensus().IsNearlySynced()
 	if err != nil {
 		return err
+	}
+	resolveInBatches := isNearlySynced
+	virtualResolutionPending := false
+	blocksSinceVirtualResolution := 0
+	lastVirtualResolution := time.Now()
+	resolvePendingVirtual := func() error {
+		if !virtualResolutionPending {
+			return nil
+		}
+		log.Infof("Start resolving virtual after %d IBD blocks", blocksSinceVirtualResolution)
+		if err := flow.resolveVirtual(highestProcessedDAAScore); err != nil {
+			return err
+		}
+		virtualResolutionPending = false
+		blocksSinceVirtualResolution = 0
+		lastVirtualResolution = time.Now()
+		return nil
+	}
+	flushPendingVirtualOnError := func(cause error) error {
+		if !isNearlySynced || !virtualResolutionPending {
+			return cause
+		}
+		if err := resolvePendingVirtual(); err != nil {
+			return errors.Wrapf(err, "failed to resolve virtual after IBD processing error: %v", cause)
+		}
+		return cause
 	}
 
 	err = flow.fetchIBDBlockBatches(hashes, getIBDBatchSize(), func(batch []*externalapi.DomainHash,
@@ -925,35 +957,47 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 
 		// Process blocks in the order of expected hashes
 		for _, expectedHash := range batch {
-			updateVirtual, err := flow.Domain().Consensus().IsNearlySynced()
-			if err != nil {
-				return err
-			}
 			block, exists := receivedBlocks[*expectedHash]
 			if !exists {
 				continue
 			}
-			err = flow.Domain().Consensus().ValidateAndInsertBlock(block, updateVirtual, false)
+			err = flow.Domain().Consensus().ValidateAndInsertBlock(block, false, false)
 			if err != nil {
 				if errors.Is(err, ruleerrors.ErrDuplicateBlock) {
 					continue
 				}
+				err = flushPendingVirtualOnError(err)
 				log.Infof("Rejected block %s from %s during IBD", expectedHash, flow.peer)
 				return err
 			}
+			virtualResolutionPending = true
+			highestProcessedDAAScore = block.Header.DAAScore()
 			err = flow.OnNewBlock(block)
 			if err != nil {
-				return err
+				return flushPendingVirtualOnError(err)
 			}
 			flow.UpdatePruningPointIfRequired()
 
-			highestProcessedDAAScore = block.Header.DAAScore()
 			flow.blocksProcessedSinceLast++
 			processedInBatch++
 			// Periodic rate check (e.g., every 10 seconds) inside loop
 			if time.Since(flow.lastRateCheckTime) >= 10*time.Second {
 				if err := flow.checkPeriodicRate("blocks"); err != nil {
-					return err
+					return flushPendingVirtualOnError(err)
+				}
+			}
+
+			if resolveInBatches {
+				blocksSinceVirtualResolution++
+				if blocksSinceVirtualResolution >= ibdVirtualUpdateBatchSize ||
+					time.Since(lastVirtualResolution) >= ibdVirtualUpdateMaxInterval {
+					if err := resolvePendingVirtual(); err != nil {
+						return err
+					}
+					resolveInBatches, err = flow.Domain().Consensus().IsNearlySynced()
+					if err != nil {
+						return err
+					}
 				}
 			}
 		}
@@ -967,11 +1011,11 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 		return nil
 	})
 	if err != nil {
-		return err
+		return flushPendingVirtualOnError(err)
 	}
 
-	log.Infof("Start resolving virtual")
-	if !updateVirtual {
+	if virtualResolutionPending || !isNearlySynced {
+		log.Infof("Start resolving virtual")
 		err = flow.resolveVirtual(highestProcessedDAAScore)
 		if err != nil {
 			return err
