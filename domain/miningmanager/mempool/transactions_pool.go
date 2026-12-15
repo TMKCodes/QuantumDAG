@@ -309,6 +309,15 @@ func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) 
 	return redeemers
 }
 
+// getDirectRedeemers returns only children that directly depend on transaction.
+func (tp *transactionsPool) getDirectRedeemers(transaction *model.MempoolTransaction) []*model.MempoolTransaction {
+	tp.rwMutex.RLock()
+	defer tp.rwMutex.RUnlock()
+
+	children := tp.chainedTransactionsByParentID[*transaction.TransactionID()]
+	return append([]*model.MempoolTransaction(nil), children...)
+}
+
 func (tp *transactionsPool) nextEvictionCandidate(maximum uint64) (*model.MempoolTransaction, bool, int) {
 	tp.rwMutex.RLock()
 	defer tp.rwMutex.RUnlock()

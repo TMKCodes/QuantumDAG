@@ -70,3 +70,30 @@ func TestGetRedeemersDiamond(t *testing.T) {
 		t.Fatalf("getRedeemers did not finish on %d chained diamonds", diamonds)
 	}
 }
+
+func TestGetDirectRedeemers(t *testing.T) {
+	root := model.NewMempoolTransaction(&externalapi.DomainTransaction{
+		LockTime:     1,
+		SubnetworkID: subnetworks.SubnetworkIDNative,
+	}, model.IDToTransactionMap{}, false, 0)
+	child := model.NewMempoolTransaction(&externalapi.DomainTransaction{
+		LockTime:     2,
+		SubnetworkID: subnetworks.SubnetworkIDNative,
+	}, model.IDToTransactionMap{*root.TransactionID(): root}, false, 0)
+	grandchild := model.NewMempoolTransaction(&externalapi.DomainTransaction{
+		LockTime:     3,
+		SubnetworkID: subnetworks.SubnetworkIDNative,
+	}, model.IDToTransactionMap{*child.TransactionID(): child}, false, 0)
+
+	tp := &transactionsPool{
+		chainedTransactionsByParentID: model.IDToTransactionsSliceMap{
+			*root.TransactionID():  {child},
+			*child.TransactionID(): {grandchild},
+		},
+	}
+
+	redeemers := tp.getDirectRedeemers(root)
+	if len(redeemers) != 1 || redeemers[0] != child {
+		t.Fatalf("expected only the direct child, got %d redeemers", len(redeemers))
+	}
+}

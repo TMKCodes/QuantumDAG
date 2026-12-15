@@ -18,11 +18,10 @@ func (mp *mempool) removeTransaction(transactionID *externalapi.DomainTransactio
 	}
 
 	transactionsToRemove := []*model.MempoolTransaction{mempoolTransaction}
-	redeemers := mp.transactionsPool.getRedeemers(mempoolTransaction)
 	if removeRedeemers {
-		transactionsToRemove = append(transactionsToRemove, redeemers...)
+		transactionsToRemove = append(transactionsToRemove, mp.transactionsPool.getRedeemers(mempoolTransaction)...)
 	} else {
-		for _, redeemer := range redeemers {
+		for _, redeemer := range mp.transactionsPool.getDirectRedeemers(mempoolTransaction) {
 			redeemer.RemoveParentTransactionInPool(transactionID)
 		}
 	}
