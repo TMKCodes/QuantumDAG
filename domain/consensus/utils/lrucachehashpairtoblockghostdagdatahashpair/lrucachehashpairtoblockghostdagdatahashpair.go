@@ -82,15 +82,17 @@ func (c *LRUCache) Remove(blockHash *externalapi.DomainHash, index uint64) {
 	delete(c.cache, key)
 }
 
+// evictRandom deletes one entry. Its caller, Add, holds mu, so it deletes from the map directly:
+// going through Remove took mu again and blocked Add forever once the cache was full.
 func (c *LRUCache) evictRandom() {
-	var keyToEvict lruKey
 	for key := range c.cache {
-		keyToEvict = key
-		break
+		delete(c.cache, key)
+		return
 	}
-	c.Remove(&keyToEvict.blockHash, keyToEvict.index)
 }
 
 func (c *LRUCache) Len() int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
 	return len(c.cache)
 }
