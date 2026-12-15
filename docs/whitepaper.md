@@ -648,11 +648,7 @@ headers above that pruning point must commit to it, and the pruning point its ow
 commits to must be in the list. A node checks its own stored list the same way at startup.
 No checkpoint is pinned in the binary: genesis is the anchor. The new state is built in a separate staging consensus and
 swapped in atomically when complete, so an interrupted download does not corrupt the
-node's existing state. When IBD begins within one DAA window of the network tip, block
-bodies are still UTXO-validated before virtual advances, but virtual resolution is
-batched in groups of up to ten bodies or one second to reduce repeated near-tip work
-without letting virtual remain stale for a long batch. Far-behind IBD continues to
-resolve virtual after the body download.
+node's existing state.
 
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
@@ -857,4 +853,3 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-13 | 2.19.3 | MuHash is computed by a pure Go port (`domain/consensus/utils/muhash`) instead of the cgo package `github.com/kaspanet/go-muhash`. Every serialization and hash is unchanged. Not consensus (section 4.1). |
 | 2026-12-15 | 2.19.3 | `GetVirtualInfo`, `GetBlockRelations`, `GetBlockAcceptanceData` and `GetBlocksAcceptanceData` hold the consensus lock again. Without it the relay flow's `GetVirtualInfo` could cache virtual's GHOSTDAG data from before a commit; the node then verified the next block against the previous selected tip, broke its UTXO diff chain, and disqualified blocks every other node accepted. Two LRU caches promoted entries under a read lock, which collapsed their lists. Not consensus: no rule changes (section 3). |
 | 2026-12-15 | 2.19.3 | A newly verified block's UTXO diff is wired to the root of the UTXO diff chain, found by following diff children, instead of to virtual's selected parent as stored. When a block arrived with an update of virtual and DAGKnight's pending choice among the tips was resolved after it in the same step, both were wired to virtual's selected parent and the first was left as a second root that was never rebased, so the node restored wrong pasts and disqualified valid blocks. Not consensus: no rule changes (section 10). |
-| 2026-12-15 | 2.19.3 | Near-tip IBD inserts block bodies without updating virtual after each one, then resolves virtual after at most ten bodies or one second. This amortizes repeated virtual work while bounding the stale window. Block validation and consensus rules are unchanged (section 10). |
