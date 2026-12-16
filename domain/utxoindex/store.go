@@ -167,6 +167,14 @@ func (uis *utxoIndexStore) discard() {
 }
 
 func (uis *utxoIndexStore) commit() error {
+	return uis.commitWithKnownState(false)
+}
+
+func (uis *utxoIndexStore) commitFromKnownChanges() error {
+	return uis.commitWithKnownState(true)
+}
+
+func (uis *utxoIndexStore) commitWithKnownState(knownState bool) error {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "utxoIndexStore.commit")
 	defer onEnd()
 
@@ -176,11 +184,9 @@ func (uis *utxoIndexStore) commit() error {
 	}
 	defer func() { _ = dbTransaction.RollbackUnlessClosed() }()
 
-	// The per-address counts and the circulating supply follow what the database holds, not what the
-	// staged changes say. A change can describe a state the index already has: after a rebuild, the
-	// changes queued behind it are applied on top, and the rebuild read virtual after some of them had
-	// happened. Such a change adds a coin already stored or removes one already gone, and counting it
-	// again pushed the counts - even below zero - and the supply away from the coins actually stored.
+	// When index parents are known to match the diff's starting state, staged entries give the exact
+	// old values and presence bits. Otherwise reconcile against the database: a rebuild can include
+	// change sets that are still queued for replay.
 	countDeltas := make(map[ScriptPublicKeyString]int64, len(uis.toAdd)+len(uis.toRemove))
 	toAddSompiSupply := uint64(0)
 	toRemoveSompiSupply := uint64(0)
@@ -189,11 +195,17 @@ func (uis *utxoIndexStore) commit() error {
 	if err != nil {
 		return err
 	}
-	// Every write is to a different key and none has happened yet, so what the transaction would read for each key
-	// is what the database holds, and the lookups can all run first, side by side.
-	stored, err := storedUTXOAmounts(uis.database, writes)
-	if err != nil {
-		return err
+	var stored []storedAmount
+	if knownState {
+		stored, err = storedUTXOAmountsFromChanges(writes)
+		if err != nil {
+			return err
+		}
+	} else {
+		stored, err = storedUTXOAmounts(uis.database, writes)
+		if err != nil {
+			return err
+		}
 	}
 	for i, write := range writes {
 		storedAmount, isStored := stored[i].amount, stored[i].isStored
@@ -257,9 +269,10 @@ func (uis *utxoIndexStore) commit() error {
 
 // stagedWrite is one coin commit writes: an addition, or a removal when entry is nil.
 type stagedWrite struct {
-	script ScriptPublicKeyString
-	key    *database.Key
-	entry  externalapi.UTXOEntry
+	script        ScriptPublicKeyString
+	key           *database.Key
+	entry         externalapi.UTXOEntry
+	previousEntry externalapi.UTXOEntry
 }
 
 // stagedWrites returns the staged changes as writes, each to a different key. A coin both removed and added is only
@@ -284,7 +297,7 @@ func (uis *utxoIndexStore) stagedWrites() ([]stagedWrite, error) {
 			if err != nil {
 				return nil, err
 			}
-			writes = append(writes, stagedWrite{script: script, key: key})
+			writes = append(writes, stagedWrite{script: script, key: key, previousEntry: toRemove[outpoint]})
 		}
 	}
 	for script, toAdd := range uis.toAdd {
@@ -294,7 +307,9 @@ func (uis *utxoIndexStore) stagedWrites() ([]stagedWrite, error) {
 			if err != nil {
 				return nil, err
 			}
-			writes = append(writes, stagedWrite{script: script, key: key, entry: entry})
+			writes = append(writes, stagedWrite{
+				script: script, key: key, entry: entry, previousEntry: uis.toRemove[script][outpoint],
+			})
 		}
 	}
 	return writes, nil
@@ -306,13 +321,27 @@ type storedAmount struct {
 	isStored bool
 }
 
-// parallelLookupMinimum is the fewest lookups storedUTXOAmounts spreads over goroutines, and the fewest each one takes.
+// storedUTXOAmountsFromChanges derives old values from the virtual diff when the index is known to be
+// at that diff's starting state.
+func storedUTXOAmountsFromChanges(writes []stagedWrite) ([]storedAmount, error) {
+	stored := make([]storedAmount, len(writes))
+	for i, write := range writes {
+		if write.entry == nil {
+			if write.previousEntry == nil {
+				return nil, errors.Errorf("staged removal for %s has no previous UTXO entry", write.key)
+			}
+			stored[i] = storedAmount{amount: write.previousEntry.Amount(), isStored: true}
+		} else if write.previousEntry != nil {
+			stored[i] = storedAmount{amount: write.previousEntry.Amount(), isStored: true}
+		}
+	}
+	return stored, nil
+}
+
 const parallelLookupMinimum = 64
 
-// storedUTXOAmounts looks up the coin stored under each write's key, side by side when there are many. Every write
-// looks its key up before it is applied - the counts and the supply follow what is stored - and those lookups were
-// most of the index's update time: about 750 a block at 2,500 tx/s, one after the other, kept the index from
-// following a 10 BPS chain.
+// storedUTXOAmounts reconciles changes against the values currently in the database. It is used when the
+// index may have replayed changes already reflected by a rebuild or missed an earlier change set.
 func storedUTXOAmounts(accessor database.DataAccessor, writes []stagedWrite) ([]storedAmount, error) {
 	stored := make([]storedAmount, len(writes))
 	lookup := func(i int) error {

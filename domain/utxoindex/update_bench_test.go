@@ -87,6 +87,7 @@ func newLoadedPebbleIndex(tb testing.TB, preload int) (*UTXOIndex, *loadShapedCh
 			tb.Fatalf("preloading: %s", err)
 		}
 	}
+	index.fastUpdates.Store(true)
 	return index, load
 }
 

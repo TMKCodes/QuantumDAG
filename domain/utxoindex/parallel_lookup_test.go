@@ -1,12 +1,11 @@
 package utxoindex
 
 import (
-	"sync"
 	"testing"
-	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 )
 
@@ -99,61 +98,71 @@ func TestLargeCommitAccountsLikeTheStoredSet(t *testing.T) {
 	}
 }
 
-// overlapDetectingAccessor answers Get with not found, and reports whether two Gets ever ran at once: each waits
-// briefly for another to arrive.
-type overlapDetectingAccessor struct {
-	database.DataAccessor
-	mu       sync.Mutex
-	inFlight int
-	overlap  bool
+type countingDatabase struct {
+	database.Database
+	getCalls int
 }
 
-func (a *overlapDetectingAccessor) Get(*database.Key) ([]byte, error) {
-	a.mu.Lock()
-	a.inFlight++
-	if a.inFlight > 1 {
-		a.overlap = true
-	}
-	a.mu.Unlock()
-	deadline := time.Now().Add(20 * time.Millisecond)
-	for time.Now().Before(deadline) {
-		a.mu.Lock()
-		overlapped := a.overlap
-		a.mu.Unlock()
-		if overlapped {
-			break
-		}
-		time.Sleep(time.Millisecond)
-	}
-	a.mu.Lock()
-	a.inFlight--
-	a.mu.Unlock()
-	return nil, database.ErrNotFound
+func (db *countingDatabase) Get(key *database.Key) ([]byte, error) {
+	db.getCalls++
+	return db.Database.Get(key)
 }
 
-// TestStoredAmountsAreLookedUpInParallel pins that a commit's lookups run side by side. They were most of the index's
-// update time, one after the other, and the index could not follow a 10 BPS chain carrying 2,500 tx/s.
-func TestStoredAmountsAreLookedUpInParallel(t *testing.T) {
-	load := &loadShapedChangeSets{script: testScript()}
-	bucket := utxoIndexBucket.Bucket([]byte("script"))
-	writes := make([]stagedWrite, 4*parallelLookupMinimum)
-	for i := range writes {
-		outpoint := load.newOutpoint()
-		key, err := (&utxoIndexStore{}).convertOutpointToKey(bucket, &outpoint)
-		if err != nil {
-			t.Fatalf("key: %s", err)
-		}
-		writes[i] = stagedWrite{key: key}
-	}
-	accessor := &overlapDetectingAccessor{}
-	stored, err := storedUTXOAmounts(accessor, writes)
+// TestSyncedUpdateUsesDiffAmountsWithoutPointReads pins that a known-synced index accounts changes from the diff
+// instead of reading every changed key back from Pebble.
+func TestSyncedUpdateUsesDiffAmountsWithoutPointReads(t *testing.T) {
+	index, load := newLoadedPebbleIndex(t, 10_000)
+	oldDB := index.store.database
+	spent := load.live[0]
+	oldEntry := load.entry(spent)
+	added := load.newOutpoint()
+	newEntry := load.entry(added)
+	diff, err := consensusutxo.NewUTXODiffFromCollections(
+		consensusutxo.NewUTXOCollection(map[externalapi.DomainOutpoint]externalapi.UTXOEntry{
+			added: newEntry,
+		}),
+		consensusutxo.NewUTXOCollection(map[externalapi.DomainOutpoint]externalapi.UTXOEntry{
+			spent: oldEntry,
+		}),
+	)
 	if err != nil {
-		t.Fatalf("storedUTXOAmounts: %s", err)
+		t.Fatalf("NewUTXODiffFromCollections: %s", err)
 	}
-	if len(stored) != len(writes) {
-		t.Fatalf("got %d results for %d writes", len(stored), len(writes))
+	supplyBefore, err := index.store.getCirculatingSompiSupply()
+	if err != nil {
+		t.Fatalf("getCirculatingSompiSupply: %s", err)
 	}
-	if !accessor.overlap {
-		t.Fatalf("no two of %d lookups ran at once", len(writes))
+	countingDB := &countingDatabase{Database: oldDB}
+	index.store.database = countingDB
+
+	_, err = index.Update(&externalapi.VirtualChangeSet{
+		VirtualUTXODiff: diff,
+		VirtualParents:  []*externalapi.DomainHash{externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{1})},
+	}, func() bool { return false })
+	if err != nil {
+		t.Fatalf("Update: %s", err)
+	}
+	if countingDB.getCalls != 0 {
+		t.Fatalf("point Get calls = %d, want 0", countingDB.getCalls)
+	}
+
+	countBytes, err := oldDB.Get(index.store.utxoCountKeyForScriptPublicKey(load.script))
+	if err != nil {
+		t.Fatalf("get UTXO count: %s", err)
+	}
+	count, err := binaryserialization.DeserializeUint64(countBytes)
+	if err != nil {
+		t.Fatalf("deserialize UTXO count: %s", err)
+	}
+	if count != 10_000 {
+		t.Fatalf("UTXO count = %d, want 10000", count)
+	}
+	supplyAfter, err := index.store.getCirculatingSompiSupply()
+	if err != nil {
+		t.Fatalf("getCirculatingSompiSupply after update: %s", err)
+	}
+	wantSupply := supplyBefore - oldEntry.Amount() + newEntry.Amount()
+	if supplyAfter != wantSupply {
+		t.Fatalf("circulating supply = %d, want %d", supplyAfter, wantSupply)
 	}
 }

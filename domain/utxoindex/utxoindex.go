@@ -20,8 +20,9 @@ type UTXOIndex struct {
 	domain domain.Domain
 	store  *utxoIndexStore
 
-	mutex   sync.RWMutex
-	syncing atomic.Bool
+	mutex       sync.RWMutex
+	syncing     atomic.Bool
+	fastUpdates atomic.Bool
 	// virtualParents are those of the last virtual change the index applied, nil while unknown.
 	// Guarded by mutex.
 	virtualParents []*externalapi.DomainHash
@@ -158,6 +159,7 @@ func New(domain domain.Domain, database database.Database) (*UTXOIndex, error) {
 		if err != nil {
 			return nil, err
 		}
+		utxoIndex.fastUpdates.Store(true)
 	}
 
 	return utxoIndex, nil
@@ -165,6 +167,7 @@ func New(domain domain.Domain, database database.Database) (*UTXOIndex, error) {
 
 // Reset deletes the whole UTXO index and resyncs it from consensus.
 func (ui *UTXOIndex) Reset() error {
+	ui.fastUpdates.Store(false)
 	if !ui.syncing.CompareAndSwap(false, true) {
 		return ErrUTXOIndexSyncing
 	}
@@ -298,6 +301,7 @@ func (ui *UTXOIndex) Update(virtualChangeSet *externalapi.VirtualChangeSet, hasL
 	defer ui.mutex.Unlock()
 
 	if virtualChangeSet.EarlierChangeSetsDropped {
+		ui.fastUpdates.Store(false)
 		// A diff never reached the index, so it holds coins consensus has spent or lacks coins
 		// consensus created, and no later diff corrects that. Rebuilding right here is not an option:
 		// Reset pages through virtual's UTXO set and gives up as soon as virtual moves, which on a
@@ -333,8 +337,13 @@ func (ui *UTXOIndex) Update(virtualChangeSet *externalapi.VirtualChangeSet, hasL
 		}
 	}
 
-	err = ui.store.commit()
+	if ui.fastUpdates.Load() {
+		err = ui.store.commitFromKnownChanges()
+	} else {
+		err = ui.store.commit()
+	}
 	if err != nil {
+		ui.fastUpdates.Store(false)
 		return nil, err
 	}
 	ui.virtualParents = externalapi.CloneHashes(virtualChangeSet.VirtualParents)
