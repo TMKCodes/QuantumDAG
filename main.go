@@ -47,7 +47,7 @@ func applyDefaultMemoryLimit(
 		GiB = 1024 * 1024 * 1024
 		MiB = 1024 * 1024
 
-		pebbleDefaultCacheMB = 2048
+		pebbleDefaultCacheMB = 2048 * 2
 		pebbleMinCacheMB     = 1280
 		pebbleMaxCacheMB     = pebbleDefaultCacheMB
 
