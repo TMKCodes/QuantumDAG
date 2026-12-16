@@ -66,10 +66,16 @@ func ApplyAcceptanceDataToMultiset(ms MultisetWriter, acceptanceData externalapi
 }
 
 // parallelMultisetMinElementsPerWorker is the fewest multiset elements (spent inputs plus created
-// outputs) worth handing to a goroutine of their own. An element costs a few microseconds - BLAKE2b,
-// a ChaCha20 expansion to 384 bytes and a 3072-bit modular multiplication - so a worker with fewer
-// than this many spends a noticeable share of its time being started and combined.
+// outputs) worth handing to a goroutine of their own on ordinary-sized hosts. An element costs a few
+// microseconds - BLAKE2b, a ChaCha20 expansion to 384 bytes and a 3072-bit modular multiplication.
 const parallelMultisetMinElementsPerWorker = 128
+
+// Large hosts can profitably split the same block over more workers. Keep each worker large enough
+// to amortize startup and combine costs while avoiding the fixed 128-element cap on core usage.
+const (
+	parallelMultisetHighParallelismThreshold = 16
+	parallelMultisetHighParallelismMinimum   = 32
+)
 
 // ApplyAcceptanceDataToMultisetInParallel does what ApplyAcceptanceDataToMultiset does to ms, on up to
 // GOMAXPROCS goroutines. newPartial returns an empty multiset of ms's kind, and combine multiplies one
@@ -101,7 +107,12 @@ func ApplyAcceptanceDataToMultisetInParallel(ms MultisetWriter, acceptanceData e
 		return nil
 	})
 
-	workers := min(runtime.GOMAXPROCS(0), elements/parallelMultisetMinElementsPerWorker, len(accepted))
+	maxWorkers := runtime.GOMAXPROCS(0)
+	minElementsPerWorker := parallelMultisetMinElementsPerWorker
+	if maxWorkers > parallelMultisetHighParallelismThreshold {
+		minElementsPerWorker = parallelMultisetHighParallelismMinimum
+	}
+	workers := min(maxWorkers, elements/minElementsPerWorker, len(accepted))
 	if workers < 2 {
 		for _, a := range accepted {
 			err := applyTransactionToMultiset(ms, a.transaction, mergingBlockDAAScore, a.isCoinbase, false)

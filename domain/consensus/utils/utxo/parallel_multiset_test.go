@@ -113,6 +113,35 @@ func TestParallelMultisetEqualsSerialReplay(t *testing.T) {
 	}
 }
 
+func TestHighCoreCountUsesFinerMultisetPartition(t *testing.T) {
+	acceptanceData := randomAcceptanceData(rand.New(rand.NewSource(3)), 1, 120)
+	previousProcs := runtime.GOMAXPROCS(80)
+	defer runtime.GOMAXPROCS(previousProcs)
+
+	serial := multiset.New()
+	if err := ApplyAcceptanceDataToMultiset(serial, acceptanceData, 1); err != nil {
+		t.Fatalf("ApplyAcceptanceDataToMultiset: %+v", err)
+	}
+
+	parallel := multiset.New()
+	partials := 0
+	if err := ApplyAcceptanceDataToMultisetInParallel(parallel, acceptanceData, 1,
+		func() MultisetWriter {
+			partials++
+			return multiset.New()
+		},
+		func(partial MultisetWriter) { parallel.Combine(partial.(model.Multiset)) },
+	); err != nil {
+		t.Fatalf("ApplyAcceptanceDataToMultisetInParallel: %+v", err)
+	}
+	if partials < 8 {
+		t.Fatalf("high-core block used %d partial multisets, want at least 8", partials)
+	}
+	if !bytes.Equal(parallel.Serialize(), serial.Serialize()) || !parallel.Hash().Equal(serial.Hash()) {
+		t.Fatalf("high-core parallel multiset %s differs from serial replay %s", parallel.Hash(), serial.Hash())
+	}
+}
+
 func BenchmarkApplyAcceptanceDataToMultiset(b *testing.B) {
 	acceptanceData := randomAcceptanceData(rand.New(rand.NewSource(2)), 3, 300)
 	b.Run("serial", func(b *testing.B) {

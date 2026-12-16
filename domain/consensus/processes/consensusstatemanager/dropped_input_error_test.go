@@ -2,7 +2,9 @@ package consensusstatemanager
 
 import (
 	"math/big"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -17,6 +19,39 @@ type failingUTXOLookupStore struct{ model.ConsensusStateStore }
 func (failingUTXOLookupStore) LookupUTXOByOutpoint(model.DBReader, *model.StagingArea, *externalapi.DomainOutpoint) (
 	externalapi.UTXOEntry, bool, error,
 ) {
+	return nil, false, errInjectedDatabaseFailure
+}
+
+type concurrentUTXOLookupStore struct {
+	model.ConsensusStateStore
+	mutex      sync.Mutex
+	active     int
+	maxActive  int
+	bothActive chan struct{}
+}
+
+func (store *concurrentUTXOLookupStore) LookupUTXOByOutpoint(model.DBReader, *model.StagingArea, *externalapi.DomainOutpoint) (
+	externalapi.UTXOEntry, bool, error,
+) {
+	store.mutex.Lock()
+	store.active++
+	if store.active > store.maxActive {
+		store.maxActive = store.active
+		if store.maxActive == 2 {
+			close(store.bothActive)
+		}
+	}
+	store.mutex.Unlock()
+	defer func() {
+		store.mutex.Lock()
+		store.active--
+		store.mutex.Unlock()
+	}()
+
+	select {
+	case <-store.bothActive:
+	case <-time.After(time.Second):
+	}
 	return nil, false, errInjectedDatabaseFailure
 }
 
@@ -63,5 +98,45 @@ func TestBlockTransactionValidationReportsInputLookupFailures(t *testing.T) {
 	err := csm.validateBlockTransactionsAgainstPastUTXO(model.NewStagingArea(), block, nil, nil, nil)
 	if !errors.Is(err, errInjectedDatabaseFailure) {
 		t.Fatalf("expected the input lookup failure to fail validation, got %v", err)
+	}
+}
+
+func TestBlockTransactionInputLookupsRunConcurrently(t *testing.T) {
+	store := &concurrentUTXOLookupStore{bothActive: make(chan struct{})}
+	csm := &consensusStateManager{
+		consensusStateStore:   store,
+		pruningStore:          noPruningPointStore{},
+		ghostdagDataStore:     missingGHOSTDAGDataStore{},
+		pastMedianTimeManager: fixedPastMedianTimeManager{},
+	}
+
+	header := blockheader.NewImmutableBlockHeader(1, nil, &externalapi.DomainHash{}, &externalapi.DomainHash{},
+		&externalapi.DomainHash{}, 0, 0, 0, 1, 0, big.NewInt(0), &externalapi.DomainHash{})
+	coinbase := &externalapi.DomainTransaction{}
+	spending := func(index uint32) *externalapi.DomainTransaction {
+		return &externalapi.DomainTransaction{
+			Inputs: []*externalapi.DomainTransactionInput{{
+				PreviousOutpoint: externalapi.DomainOutpoint{
+					TransactionID: externalapi.DomainTransactionID{},
+					Index:         index,
+				},
+			}},
+		}
+	}
+	block := &externalapi.DomainBlock{
+		Header:       header,
+		Transactions: []*externalapi.DomainTransaction{coinbase, spending(1), spending(2)},
+	}
+
+	err := csm.validateBlockTransactionsAgainstPastUTXO(model.NewStagingArea(), block, nil, nil, nil)
+	if !errors.Is(err, errInjectedDatabaseFailure) {
+		t.Fatalf("expected the input lookup failure to fail validation, got %v", err)
+	}
+
+	store.mutex.Lock()
+	maxActive := store.maxActive
+	store.mutex.Unlock()
+	if maxActive != 2 {
+		t.Fatalf("maximum concurrent input lookups = %d, want 2", maxActive)
 	}
 }

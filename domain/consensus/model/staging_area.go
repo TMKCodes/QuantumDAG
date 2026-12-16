@@ -1,6 +1,8 @@
 package model
 
 import (
+	"sync"
+
 	"github.com/pkg/errors"
 )
 
@@ -21,6 +23,7 @@ type StagingShardID uint64
 // When the StagingArea is being Committed, it goes over all it's shards, and commits those one-by-one.
 // Since Commit happens in a DatabaseTransaction, a StagingArea is atomic.
 type StagingArea struct {
+	mutex       sync.RWMutex
 	shards      map[StagingShardID]StagingShard
 	isCommitted bool
 }
@@ -35,8 +38,19 @@ func NewStagingArea() *StagingArea {
 
 // GetOrCreateShard attempts to retrieve a shard with the given name.
 // If it does not exist - a new shard is created using `createFunc`.
+// Concurrent calls to this method for the same or different IDs are safe.
 func (sa *StagingArea) GetOrCreateShard(shardID StagingShardID, createFunc func() StagingShard) StagingShard {
+	sa.mutex.RLock()
 	shard, ok := sa.shards[shardID]
+	sa.mutex.RUnlock()
+	if ok {
+		return shard
+	}
+
+	sa.mutex.Lock()
+	defer sa.mutex.Unlock()
+
+	shard, ok = sa.shards[shardID]
 	if !ok {
 		shard = createFunc()
 		sa.shards[shardID] = shard
@@ -47,6 +61,9 @@ func (sa *StagingArea) GetOrCreateShard(shardID StagingShardID, createFunc func(
 // Commit goes over all the Shards in the StagingArea and commits them, inside the provided database transaction.
 // Note: the transaction itself is not committed, this is the callers responsibility to commit it.
 func (sa *StagingArea) Commit(dbTx DBTransaction) error {
+	sa.mutex.Lock()
+	defer sa.mutex.Unlock()
+
 	if sa.isCommitted {
 		return errors.New("Attempt to call Commit on already committed stagingArea")
 	}

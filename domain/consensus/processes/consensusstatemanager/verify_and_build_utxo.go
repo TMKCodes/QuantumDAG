@@ -119,7 +119,6 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 	// toRemove is reported as a plain missing coin.
 	var wg sync.WaitGroup
 	var mu sync.Mutex
-	var stagingMu sync.Mutex
 	var firstErr error
 	done := make(chan struct{}) // Signal to stop other goroutines on first error
 
@@ -145,9 +144,7 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 			log.Tracef("Validating transaction %s in block %s against the block's past UTXO", transactionID, blockHash)
 
 			// Populate UTXO entries
-			stagingMu.Lock()
 			err := csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(stagingArea, tx, pastUTXODiff, nil)
-			stagingMu.Unlock()
 			if err != nil {
 				isMissingTxOut := errors.As(err, &ruleerrors.ErrMissingTxOut{})
 				if isMissingTxOut {
