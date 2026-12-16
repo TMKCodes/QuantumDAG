@@ -2,7 +2,10 @@ package consensusstatemanager
 
 import (
 	"fmt"
+	"runtime"
 	"slices"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
@@ -379,7 +382,7 @@ func (csm *consensusStateManager) applyMergeSetBlocks(stagingArea *model.Staging
 func (csm *consensusStateManager) prewarmMergeSetScriptCaches(stagingArea *model.StagingArea,
 	mergeSetBlocks []*externalapi.DomainBlock, selectedParentPastUTXODiff externalapi.UTXODiff, daaScore uint64,
 ) error {
-	var candidates []*externalapi.DomainTransaction
+	var transactions []*externalapi.DomainTransaction
 	seen := make(map[externalapi.DomainTransactionID]struct{})
 	for _, mergeSetBlock := range mergeSetBlocks {
 		for _, transaction := range mergeSetBlock.Transactions {
@@ -395,18 +398,48 @@ func (csm *consensusStateManager) prewarmMergeSetScriptCaches(stagingArea *model
 			}
 			seen[*transactionID] = struct{}{}
 
-			clone := cloneTransactionForScriptPrewarm(transaction)
-			err := csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(stagingArea, clone,
-				selectedParentPastUTXODiff, nil)
-			if err != nil {
-				if errors.As(err, &ruleerrors.RuleError{}) {
-					continue
-				}
-				return err
-			}
-			candidates = append(candidates, clone)
+			transactions = append(transactions, cloneTransactionForScriptPrewarm(transaction))
 		}
 	}
+
+	populationErrors := make([]error, len(transactions))
+	workers := min(runtime.GOMAXPROCS(0), len(transactions))
+	if workers <= 1 {
+		for i, transaction := range transactions {
+			populationErrors[i] = csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(
+				stagingArea, transaction, selectedParentPastUTXODiff, nil)
+		}
+	} else {
+		var next atomic.Int64
+		var wg sync.WaitGroup
+		for range workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for {
+					i := int(next.Add(1)) - 1
+					if i >= len(transactions) {
+						return
+					}
+					populationErrors[i] = csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(
+						stagingArea, transactions[i], selectedParentPastUTXODiff, nil)
+				}
+			}()
+		}
+		wg.Wait()
+	}
+
+	var candidates []*externalapi.DomainTransaction
+	for i, err := range populationErrors {
+		if err != nil {
+			if errors.As(err, &ruleerrors.RuleError{}) {
+				continue
+			}
+			return err
+		}
+		candidates = append(candidates, transactions[i])
+	}
+
 	if len(candidates) > 1 {
 		csm.transactionValidator.PrewarmScriptCaches(candidates, daaScore)
 	}

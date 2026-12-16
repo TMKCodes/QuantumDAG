@@ -1,6 +1,9 @@
 package consensusstatemanager
 
 import (
+	"runtime"
+	"sync"
+
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
@@ -36,15 +39,20 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesFromVirtualO
 	log.Tracef("populateTransactionWithUTXOEntriesFromVirtualOrDiff start for transaction %s", transactionID)
 	defer log.Tracef("populateTransactionWithUTXOEntriesFromVirtualOrDiff end for transaction %s", transactionID)
 
+	const parallelLookupThreshold = 8
+	if len(transaction.Inputs) < parallelLookupThreshold || runtime.GOMAXPROCS(0) <= 1 {
+		return csm.populateTransactionWithUTXOEntriesSerial(stagingArea, transaction, utxoDiff, spentInPass)
+	}
+	return csm.populateTransactionWithUTXOEntriesParallel(stagingArea, transaction, utxoDiff, spentInPass)
+}
+
+func (csm *consensusStateManager) populateTransactionWithUTXOEntriesSerial(stagingArea *model.StagingArea,
+	transaction *externalapi.DomainTransaction, utxoDiff externalapi.UTXODiff,
+	spentInPass map[externalapi.DomainOutpoint]struct{},
+) error {
 	var missingOutpoints []*externalapi.DomainOutpoint
-	// Inputs spent by an earlier transaction in this same merge-set pass. That is a double spend.
-	// An input the set being validated simply does not hold is not, even when virtual's table still
-	// has the coin: whether virtual has it follows which blocks have been resolved, and two nodes
-	// with the same DAG resolve them in different orders. Kept apart so a node whose set is known
-	// to be incomplete can tolerate the second without ever tolerating the first.
 	var spentOutpoints []*externalapi.DomainOutpoint
 	for _, transactionInput := range transaction.Inputs {
-		// skip all inputs that have a pre-filled utxo entry
 		if transactionInput.UTXOEntry != nil {
 			log.Tracef("Skipping outpoint %s:%d because it is already populated",
 				transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
@@ -56,6 +64,73 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesFromVirtualO
 				transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
 			missingOutpoints = append(missingOutpoints, &transactionInput.PreviousOutpoint)
 			spentOutpoints = append(spentOutpoints, &transactionInput.PreviousOutpoint)
+			continue
+		}
+
+		if utxoDiff != nil {
+			if utxoEntry, ok := utxoDiff.ToAdd().Get(&transactionInput.PreviousOutpoint); ok {
+				log.Tracef("Populating outpoint %s:%d from the given utxoDiff",
+					transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
+				transactionInput.UTXOEntry = utxoEntry
+				continue
+			}
+			if utxoDiff.ToRemove().Contains(&transactionInput.PreviousOutpoint) {
+				log.Tracef("Outpoint %s:%d is absent from the UTXO set being validated",
+					transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
+				missingOutpoints = append(missingOutpoints, &transactionInput.PreviousOutpoint)
+				continue
+			}
+		}
+
+		utxoEntry, hasUTXOEntry, err := csm.consensusStateStore.LookupUTXOByOutpoint(
+			csm.databaseContext, stagingArea, &transactionInput.PreviousOutpoint)
+		if err != nil {
+			return err
+		}
+		if !hasUTXOEntry {
+			log.Tracef("Outpoint %s:%d is missing in the database",
+				transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
+			missingOutpoints = append(missingOutpoints, &transactionInput.PreviousOutpoint)
+			continue
+		}
+		log.Tracef("Populating outpoint %s:%d from the database",
+			transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
+		transactionInput.UTXOEntry = utxoEntry
+	}
+
+	if len(missingOutpoints) > 0 {
+		return ruleerrors.NewErrMissingOrSpentTxOut(missingOutpoints, spentOutpoints)
+	}
+	return nil
+}
+
+func (csm *consensusStateManager) populateTransactionWithUTXOEntriesParallel(stagingArea *model.StagingArea,
+	transaction *externalapi.DomainTransaction, utxoDiff externalapi.UTXODiff,
+	spentInPass map[externalapi.DomainOutpoint]struct{},
+) error {
+	var missingOutpoints []*externalapi.DomainOutpoint
+	missingByIndex := make([]bool, len(transaction.Inputs))
+	spentByIndex := make([]bool, len(transaction.Inputs))
+	// Inputs spent by an earlier transaction in this same merge-set pass. That is a double spend.
+	// An input the set being validated simply does not hold is not, even when virtual's table still
+	// has the coin: whether virtual has it follows which blocks have been resolved, and two nodes
+	// with the same DAG resolve them in different orders. Kept apart so a node whose set is known
+	// to be incomplete can tolerate the second without ever tolerating the first.
+	var spentOutpoints []*externalapi.DomainOutpoint
+	needsLookup := make([]bool, len(transaction.Inputs))
+	for i, transactionInput := range transaction.Inputs {
+		// skip all inputs that have a pre-filled utxo entry
+		if transactionInput.UTXOEntry != nil {
+			log.Tracef("Skipping outpoint %s:%d because it is already populated",
+				transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
+			continue
+		}
+
+		if _, spent := spentInPass[transactionInput.PreviousOutpoint]; spent {
+			log.Tracef("Outpoint %s:%d was spent by an earlier transaction in this merge set - double spend",
+				transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
+			missingByIndex[i] = true
+			spentByIndex[i] = true
 			continue
 		}
 
@@ -74,19 +149,73 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesFromVirtualO
 				// makes the verdict depend on virtual's position.
 				log.Tracef("Outpoint %s:%d is absent from the UTXO set being validated",
 					transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
-				missingOutpoints = append(missingOutpoints, &transactionInput.PreviousOutpoint)
+				missingByIndex[i] = true
 				continue
 			}
 		}
+		needsLookup[i] = true
+	}
 
-		// Check for the input's outpoint in virtual's UTXO set. One lookup, which consults the UTXO
-		// cache: asking HasUTXOByOutpoint first read the database for every input, even a cached one.
-		utxoEntry, hasUTXOEntry, err := csm.consensusStateStore.LookupUTXOByOutpoint(
+	// Each worker only reads the transaction input. Applying results afterward avoids concurrent
+	// writes to transaction state and keeps error ordering deterministic.
+	type lookupResult struct {
+		entry externalapi.UTXOEntry
+		found bool
+		err   error
+	}
+	results := make([]lookupResult, len(transaction.Inputs))
+	lookup := func(i int) {
+		transactionInput := transaction.Inputs[i]
+		results[i].entry, results[i].found, results[i].err = csm.consensusStateStore.LookupUTXOByOutpoint(
 			csm.databaseContext, stagingArea, &transactionInput.PreviousOutpoint)
-		if err != nil {
-			return err
+	}
+
+	lookupCount := 0
+	for _, needed := range needsLookup {
+		if needed {
+			lookupCount++
 		}
-		if !hasUTXOEntry {
+	}
+	workers := min(runtime.GOMAXPROCS(0), lookupCount)
+	if workers <= 1 {
+		for i, needed := range needsLookup {
+			if needed {
+				lookup(i)
+			}
+		}
+	} else {
+		var wg sync.WaitGroup
+		for worker := 0; worker < workers; worker++ {
+			wg.Add(1)
+			go func(worker int) {
+				defer wg.Done()
+				for i := worker; i < len(needsLookup); i += workers {
+					if needsLookup[i] {
+						lookup(i)
+					}
+				}
+			}(worker)
+		}
+		wg.Wait()
+	}
+
+	// Apply the concurrent lookup results in input order so missing-outpoint errors remain stable.
+	for i, transactionInput := range transaction.Inputs {
+		if missingByIndex[i] {
+			missingOutpoints = append(missingOutpoints, &transactionInput.PreviousOutpoint)
+			if spentByIndex[i] {
+				spentOutpoints = append(spentOutpoints, &transactionInput.PreviousOutpoint)
+			}
+			continue
+		}
+		if !needsLookup[i] {
+			continue
+		}
+		result := results[i]
+		if result.err != nil {
+			return result.err
+		}
+		if !result.found {
 			log.Tracef("Outpoint %s:%d is missing in the database",
 				transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
 			missingOutpoints = append(missingOutpoints, &transactionInput.PreviousOutpoint)
@@ -95,7 +224,7 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesFromVirtualO
 
 		log.Tracef("Populating outpoint %s:%d from the database",
 			transactionInput.PreviousOutpoint.TransactionID, transactionInput.PreviousOutpoint.Index)
-		transactionInput.UTXOEntry = utxoEntry
+		transactionInput.UTXOEntry = result.entry
 	}
 
 	if len(missingOutpoints) > 0 {

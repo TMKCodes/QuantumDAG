@@ -1,6 +1,7 @@
 package consensusstatemanager
 
 import (
+	"runtime"
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
@@ -92,6 +93,50 @@ func TestVirtualPositionDoesNotChangeMissingInputVerdict(t *testing.T) {
 	if !virtualHoldsC || !virtualLacksC {
 		t.Fatalf("offset-chain acceptance of the same transaction: virtual holds C=%t, virtual lacks C=%t",
 			virtualHoldsC, virtualLacksC)
+	}
+}
+
+func TestParallelInputLookupsPreserveMissingOutpointOrder(t *testing.T) {
+	oldProcs := runtime.GOMAXPROCS(2)
+	defer runtime.GOMAXPROCS(oldProcs)
+
+	script := &externalapi.ScriptPublicKey{Script: []byte{0x51}, Version: 0}
+	removedCoin := outpoint(1, 1)
+	spentCoin := outpoint(1, 4)
+	diff, err := utxo.NewUTXODiffFromCollections(
+		utxo.NewUTXOCollection(nil),
+		utxo.NewUTXOCollection(map[externalapi.DomainOutpoint]externalapi.UTXOEntry{
+			*removedCoin: utxo.NewUTXOEntry(1, script, false, 1),
+		}))
+	if err != nil {
+		t.Fatalf("creating UTXO diff: %v", err)
+	}
+
+	transaction := &externalapi.DomainTransaction{Inputs: make([]*externalapi.DomainTransactionInput, 8)}
+	for i := range transaction.Inputs {
+		transaction.Inputs[i] = &externalapi.DomainTransactionInput{
+			PreviousOutpoint: *outpoint(1, uint32(i)),
+		}
+	}
+	csm := &consensusStateManager{
+		consensusStateStore: virtualCoins{coins: map[externalapi.DomainOutpoint]externalapi.UTXOEntry{}},
+	}
+	err = csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(
+		model.NewStagingArea(), transaction, diff, map[externalapi.DomainOutpoint]struct{}{*spentCoin: {}})
+	var missing ruleerrors.ErrMissingTxOut
+	if !errors.As(err, &missing) {
+		t.Fatalf("expected a missing-outpoint error, got %v", err)
+	}
+	if len(missing.MissingOutpoints) != len(transaction.Inputs) {
+		t.Fatalf("reported %d missing inputs, want %d", len(missing.MissingOutpoints), len(transaction.Inputs))
+	}
+	for i, outpoint := range missing.MissingOutpoints {
+		if outpoint.Index != uint32(i) {
+			t.Fatalf("missing outpoint %d has index %d, want %d", i, outpoint.Index, i)
+		}
+	}
+	if len(missing.SpentOutpoints) != 1 || missing.SpentOutpoints[0].Index != spentCoin.Index {
+		t.Fatalf("spent outpoints = %v, want only index %d", missing.SpentOutpoints, spentCoin.Index)
 	}
 }
 

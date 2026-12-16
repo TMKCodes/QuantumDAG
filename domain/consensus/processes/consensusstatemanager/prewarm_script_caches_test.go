@@ -1,7 +1,9 @@
 package consensusstatemanager
 
 import (
+	"runtime"
 	"testing"
+	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -9,6 +11,22 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 )
+
+type blockingPrewarmStore struct {
+	model.ConsensusStateStore
+	coins   map[externalapi.DomainOutpoint]externalapi.UTXOEntry
+	entered chan struct{}
+	release <-chan struct{}
+}
+
+func (s blockingPrewarmStore) LookupUTXOByOutpoint(_ model.DBReader, _ *model.StagingArea,
+	outpoint *externalapi.DomainOutpoint,
+) (externalapi.UTXOEntry, bool, error) {
+	s.entered <- struct{}{}
+	<-s.release
+	entry, ok := s.coins[*outpoint]
+	return entry, ok, nil
+}
 
 type recordingPrewarmValidator struct {
 	model.TransactionValidator
@@ -143,6 +161,58 @@ func TestPrewarmMergeSetScriptCachesSkipsASingleTransaction(t *testing.T) {
 	}
 	if validator.calls != 0 {
 		t.Fatalf("PrewarmScriptCaches called %d times for a single candidate, want 0", validator.calls)
+	}
+}
+
+func TestPrewarmMergeSetPopulatesUTXOsConcurrently(t *testing.T) {
+	oldProcs := runtime.GOMAXPROCS(2)
+	defer runtime.GOMAXPROCS(oldProcs)
+
+	coinA, coinB := outpoint(1, 0), outpoint(2, 0)
+	script := &externalapi.ScriptPublicKey{Script: []byte{0x51}, Version: 0}
+	entered := make(chan struct{}, 2)
+	release := make(chan struct{})
+	store := blockingPrewarmStore{
+		coins: map[externalapi.DomainOutpoint]externalapi.UTXOEntry{
+			*coinA: utxo.NewUTXOEntry(100, script, false, 1),
+			*coinB: utxo.NewUTXOEntry(100, script, false, 1),
+		},
+		entered: entered,
+		release: release,
+	}
+	validator := &recordingPrewarmValidator{}
+	csm := &consensusStateManager{
+		consensusStateStore:  store,
+		transactionValidator: validator,
+	}
+	mergeSet := []*externalapi.DomainBlock{{
+		Transactions: []*externalapi.DomainTransaction{
+			prewarmTestSpend(coinA, 90),
+			prewarmTestSpend(coinB, 80),
+		},
+	}}
+
+	done := make(chan error, 1)
+	go func() {
+		done <- csm.prewarmMergeSetScriptCaches(model.NewStagingArea(), mergeSet,
+			utxo.NewMutableUTXODiff().ToImmutable(), 1234)
+	}()
+
+	for range 2 {
+		select {
+		case <-entered:
+		case <-time.After(2 * time.Second):
+			close(release)
+			<-done
+			t.Fatal("UTXO population did not run concurrently")
+		}
+	}
+	close(release)
+	if err := <-done; err != nil {
+		t.Fatalf("prewarmMergeSetScriptCaches: %+v", err)
+	}
+	if len(validator.prewarmed) != 2 {
+		t.Fatalf("prewarmed %d transactions, want 2", len(validator.prewarmed))
 	}
 }
 

@@ -2,6 +2,7 @@ package consensusstatemanager
 
 import (
 	"math/big"
+	"runtime"
 	"sync"
 	"testing"
 	"time"
@@ -131,6 +132,35 @@ func TestBlockTransactionInputLookupsRunConcurrently(t *testing.T) {
 	err := csm.validateBlockTransactionsAgainstPastUTXO(model.NewStagingArea(), block, nil, nil, nil)
 	if !errors.Is(err, errInjectedDatabaseFailure) {
 		t.Fatalf("expected the input lookup failure to fail validation, got %v", err)
+	}
+
+	store.mutex.Lock()
+	maxActive := store.maxActive
+	store.mutex.Unlock()
+	if maxActive != 2 {
+		t.Fatalf("maximum concurrent input lookups = %d, want 2", maxActive)
+	}
+}
+
+func TestInputsWithinTransactionLookUpConcurrently(t *testing.T) {
+	oldProcs := runtime.GOMAXPROCS(2)
+	defer runtime.GOMAXPROCS(oldProcs)
+
+	store := &concurrentUTXOLookupStore{bothActive: make(chan struct{})}
+	csm := &consensusStateManager{consensusStateStore: store}
+	transaction := &externalapi.DomainTransaction{
+		Inputs: make([]*externalapi.DomainTransactionInput, 8),
+	}
+	for i := range transaction.Inputs {
+		transaction.Inputs[i] = &externalapi.DomainTransactionInput{
+			PreviousOutpoint: externalapi.DomainOutpoint{Index: uint32(i)},
+		}
+	}
+
+	err := csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(
+		model.NewStagingArea(), transaction, nil, nil)
+	if !errors.Is(err, errInjectedDatabaseFailure) {
+		t.Fatalf("expected the input lookup failure, got %v", err)
 	}
 
 	store.mutex.Lock()
