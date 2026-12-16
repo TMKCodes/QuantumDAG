@@ -10,6 +10,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -71,11 +72,15 @@ func (v *transactionValidator) ValidateTransactionInContextAndPopulateFee(
 	povDAAScore uint64,
 ) error {
 	// 1. Compute the fee – this as it is always needed
+	logEnd := logger.LogAndMeasureExecutionTime(log, "ValidateTransactionInContextAndPopulateFee.checkTransactionInputAmounts")
 	totalSompiIn, err := v.checkTransactionInputAmounts(tx)
+	logEnd()
 	if err != nil {
 		return err
 	}
+	logEnd2 := logger.LogAndMeasureExecutionTime(log, "ValidateTransactionInContextAndPopulateFee.checkTransactionOutputAmounts")
 	totalSompiOut, err := v.checkTransactionOutputAmounts(tx, totalSompiIn)
+	logEnd2()
 	if err != nil {
 		return err
 	}
@@ -90,19 +95,28 @@ func (v *transactionValidator) ValidateTransactionInContextAndPopulateFee(
 	// goroutines cost about as much as the work; callers that validate many transactions already do so
 	// in parallel. Running them in order also makes the error deterministic when several checks fail:
 	// it used to be whichever goroutine finished first.
+	logEnd3 := logger.LogAndMeasureExecutionTime(log, "ValidateTransactionInContextAndPopulateFee.checkTransactionCoinbaseMaturity")
 	err = v.checkTransactionCoinbaseMaturity(stagingArea, povBlockHash, tx, povDAAScore)
+	logEnd3()
 	if err != nil {
 		return err
 	}
+	logEnd4 := logger.LogAndMeasureExecutionTime(log, "ValidateTransactionInContextAndPopulateFee.checkTransactionSequenceLock")
 	err = v.checkTransactionSequenceLock(stagingArea, povBlockHash, tx, povDAAScore)
+	logEnd4()
 	if err != nil {
 		return err
 	}
+	logEnd5 := logger.LogAndMeasureExecutionTime(log, "ValidateTransactionInContextAndPopulateFee.validateTransactionSigOpCounts")
 	err = v.validateTransactionSigOpCounts(tx, scriptFlags)
+	logEnd5()
 	if err != nil {
 		return err
 	}
-	return v.validateTransactionScripts(tx, scriptFlags)
+	logEnd6 := logger.LogAndMeasureExecutionTime(log, "ValidateTransactionInContextAndPopulateFee.validateTransactionScripts")
+	returnValue := v.validateTransactionScripts(tx, scriptFlags)
+	logEnd6()
+	return returnValue
 }
 
 func (v *transactionValidator) checkTransactionCoinbaseMaturity(_ *model.StagingArea,
