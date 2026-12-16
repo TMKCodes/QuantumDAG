@@ -1,51 +1,88 @@
 package utxolrucache
 
 import (
+	"hash/maphash"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 )
 
-// LRUCache is a least-recently-used cache for UTXO entries
-// indexed by DomainOutpoint
-type LRUCache struct {
+const (
+	maxCacheShards     = 32
+	// Keep small caches from losing usable capacity to uneven shard distribution.
+	minEntriesPerShard = 512
+)
+
+type cacheShard struct {
 	lock     sync.RWMutex
 	cache    map[externalapi.DomainOutpoint]externalapi.UTXOEntry
 	capacity int
 }
 
+// LRUCache is a least-recently-used cache for UTXO entries
+// indexed by DomainOutpoint
+type LRUCache struct {
+	shards    []cacheShard
+	shardSeed maphash.Seed
+}
+
 // New creates a new LRUCache
 func New(capacity int, preallocate bool) *LRUCache {
-	var cache map[externalapi.DomainOutpoint]externalapi.UTXOEntry
-	if preallocate {
-		cache = make(map[externalapi.DomainOutpoint]externalapi.UTXOEntry, capacity+1)
-	} else {
-		cache = make(map[externalapi.DomainOutpoint]externalapi.UTXOEntry)
+	shardCount := 1
+	for shardCount < maxCacheShards && capacity >= shardCount*2*minEntriesPerShard {
+		shardCount *= 2
 	}
-	return &LRUCache{
-		cache:    cache,
-		capacity: capacity,
+	cache := &LRUCache{
+		shards:    make([]cacheShard, shardCount),
+		shardSeed: maphash.MakeSeed(),
 	}
+	// Partition the configured capacity exactly across shards.
+	shardCapacity := capacity / shardCount
+	extraCapacity := capacity % shardCount
+
+	for i := range cache.shards {
+		currentCapacity := shardCapacity
+		if i < extraCapacity {
+			currentCapacity++
+		}
+
+		var entries map[externalapi.DomainOutpoint]externalapi.UTXOEntry
+		if preallocate {
+			entries = make(map[externalapi.DomainOutpoint]externalapi.UTXOEntry, currentCapacity+1)
+		} else {
+			entries = make(map[externalapi.DomainOutpoint]externalapi.UTXOEntry)
+		}
+		cache.shards[i].cache = entries
+		cache.shards[i].capacity = currentCapacity
+	}
+
+	return cache
+}
+
+func (c *LRUCache) shardFor(key *externalapi.DomainOutpoint) *cacheShard {
+	hash := maphash.Comparable(c.shardSeed, *key)
+	return &c.shards[hash&uint64(len(c.shards)-1)]
 }
 
 // Add adds an entry to the LRUCache
 func (c *LRUCache) Add(key *externalapi.DomainOutpoint, value externalapi.UTXOEntry) {
-	c.lock.Lock()
-	defer c.lock.Unlock()
+	shard := c.shardFor(key)
+	shard.lock.Lock()
+	defer shard.lock.Unlock()
 
-	c.cache[*key] = value
-
-	if len(c.cache) > c.capacity {
-		c.evictRandom()
+	shard.cache[*key] = value
+	if len(shard.cache) > shard.capacity {
+		shard.evictRandom()
 	}
 }
 
 // Get returns the entry for the given key, or (nil, false) otherwise
 func (c *LRUCache) Get(key *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool) {
-	c.lock.RLock()
-	defer c.lock.RUnlock()
+	shard := c.shardFor(key)
+	shard.lock.RLock()
+	defer shard.lock.RUnlock()
 
-	value, ok := c.cache[*key]
+	value, ok := shard.cache[*key]
 	if !ok {
 		return nil, false
 	}
@@ -54,43 +91,58 @@ func (c *LRUCache) Get(key *externalapi.DomainOutpoint) (externalapi.UTXOEntry, 
 
 // Has returns whether the LRUCache contains the given key
 func (c *LRUCache) Has(key *externalapi.DomainOutpoint) bool {
-	c.lock.RLock()
-	defer c.lock.RUnlock()
+	shard := c.shardFor(key)
+	shard.lock.RLock()
+	defer shard.lock.RUnlock()
 
-	_, ok := c.cache[*key]
+	_, ok := shard.cache[*key]
 	return ok
 }
 
 // Remove removes the entry for the the given key. Does nothing if
 // the entry does not exist
 func (c *LRUCache) Remove(key *externalapi.DomainOutpoint) {
-	c.lock.Lock()
-	defer c.lock.Unlock()
+	shard := c.shardFor(key)
+	shard.lock.Lock()
+	defer shard.lock.Unlock()
 
-	delete(c.cache, *key)
+	delete(shard.cache, *key)
 }
 
 // Clear clears the cache
 func (c *LRUCache) Clear() {
-	c.lock.Lock()
-	defer c.lock.Unlock()
-
-	clear(c.cache)
+	for i := range c.shards {
+		c.shards[i].lock.Lock()
+	}
+	for i := range c.shards {
+		clear(c.shards[i].cache)
+	}
+	for i := len(c.shards) - 1; i >= 0; i-- {
+		c.shards[i].lock.Unlock()
+	}
 }
 
-// Caller must hold c.lock.Lock().
-func (c *LRUCache) evictRandom() {
+// Caller must hold shard.lock.
+func (shard *cacheShard) evictRandom() {
 	var keyToEvict externalapi.DomainOutpoint
-	for key := range c.cache {
+	for key := range shard.cache {
 		keyToEvict = key
 		break
 	}
-	delete(c.cache, keyToEvict)
+	delete(shard.cache, keyToEvict)
 }
 
 func (c *LRUCache) Len() int {
-	c.lock.RLock()
-	defer c.lock.RUnlock()
+	for i := range c.shards {
+		c.shards[i].lock.RLock()
+	}
 
-	return len(c.cache)
+	length := 0
+	for i := range c.shards {
+		length += len(c.shards[i].cache)
+	}
+	for i := len(c.shards) - 1; i >= 0; i-- {
+		c.shards[i].lock.RUnlock()
+	}
+	return length
 }
