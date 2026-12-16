@@ -10,6 +10,7 @@ import (
 	"encoding/binary"
 	"fmt"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 
 	"golang.org/x/crypto/blake2b"
@@ -496,16 +497,16 @@ var opcodeArray = [256]opcode{
 
 	// Undefined opcodes.
 	OpUnknown167: {OpUnknown167, "OP_UNKNOWN167", 1, opcodeInvalid},
-	OpUnknown178: {OpUnknown188, "OP_UNKNOWN178", 1, opcodeInvalid},
-	OpUnknown179: {OpUnknown189, "OP_UNKNOWN179", 1, opcodeInvalid},
-	OpUnknown180: {OpUnknown190, "OP_UNKNOWN180", 1, opcodeInvalid},
-	OpUnknown181: {OpUnknown191, "OP_UNKNOWN181", 1, opcodeInvalid},
-	OpUnknown182: {OpUnknown192, "OP_UNKNOWN182", 1, opcodeInvalid},
-	OpUnknown183: {OpUnknown193, "OP_UNKNOWN183", 1, opcodeInvalid},
-	OpUnknown184: {OpUnknown194, "OP_UNKNOWN184", 1, opcodeInvalid},
-	OpUnknown185: {OpUnknown195, "OP_UNKNOWN185", 1, opcodeInvalid},
-	OpUnknown186: {OpUnknown196, "OP_UNKNOWN186", 1, opcodeInvalid},
-	OpUnknown187: {OpUnknown197, "OP_UNKNOWN187", 1, opcodeInvalid},
+	OpUnknown178: {OpUnknown178, "OP_UNKNOWN178", 1, opcodeInvalid},
+	OpUnknown179: {OpUnknown179, "OP_UNKNOWN179", 1, opcodeInvalid},
+	OpUnknown180: {OpUnknown180, "OP_UNKNOWN180", 1, opcodeInvalid},
+	OpUnknown181: {OpUnknown181, "OP_UNKNOWN181", 1, opcodeInvalid},
+	OpUnknown182: {OpUnknown182, "OP_UNKNOWN182", 1, opcodeInvalid},
+	OpUnknown183: {OpUnknown183, "OP_UNKNOWN183", 1, opcodeInvalid},
+	OpUnknown184: {OpUnknown184, "OP_UNKNOWN184", 1, opcodeInvalid},
+	OpUnknown185: {OpUnknown185, "OP_UNKNOWN185", 1, opcodeInvalid},
+	OpUnknown186: {OpUnknown186, "OP_UNKNOWN186", 1, opcodeInvalid},
+	OpUnknown187: {OpUnknown187, "OP_UNKNOWN187", 1, opcodeInvalid},
 	OpUnknown188: {OpUnknown188, "OP_UNKNOWN188", 1, opcodeInvalid},
 	OpUnknown189: {OpUnknown189, "OP_UNKNOWN189", 1, opcodeInvalid},
 	OpUnknown190: {OpUnknown190, "OP_UNKNOWN190", 1, opcodeInvalid},
@@ -582,25 +583,47 @@ var opcodeArray = [256]opcode{
 // one-line disassembly. This is done to match the output of the reference
 // implementation while not changing the opcode names in the nicer full
 // disassembly.
-var opcodeOnelineRepls = map[string]string{
-	"OP_1NEGATE": "-1",
-	"OP_0":       "0",
-	"OP_1":       "1",
-	"OP_2":       "2",
-	"OP_3":       "3",
-	"OP_4":       "4",
-	"OP_5":       "5",
-	"OP_6":       "6",
-	"OP_7":       "7",
-	"OP_8":       "8",
-	"OP_9":       "9",
-	"OP_10":      "10",
-	"OP_11":      "11",
-	"OP_12":      "12",
-	"OP_13":      "13",
-	"OP_14":      "14",
-	"OP_15":      "15",
-	"OP_16":      "16",
+func onelineOpcodeName(name string) string {
+	switch name {
+	case "OP_1NEGATE":
+		return "-1"
+	case "OP_0":
+		return "0"
+	case "OP_1":
+		return "1"
+	case "OP_2":
+		return "2"
+	case "OP_3":
+		return "3"
+	case "OP_4":
+		return "4"
+	case "OP_5":
+		return "5"
+	case "OP_6":
+		return "6"
+	case "OP_7":
+		return "7"
+	case "OP_8":
+		return "8"
+	case "OP_9":
+		return "9"
+	case "OP_10":
+		return "10"
+	case "OP_11":
+		return "11"
+	case "OP_12":
+		return "12"
+	case "OP_13":
+		return "13"
+	case "OP_14":
+		return "14"
+	case "OP_15":
+		return "15"
+	case "OP_16":
+		return "16"
+	default:
+		return name
+	}
 }
 
 // parsedOpcode represents an opcode that has been parsed and includes any
@@ -746,9 +769,7 @@ func (pop *parsedOpcode) print(oneline bool) string {
 	// opcodes in question when the oneline flag is set.
 	opcodeName := pop.opcode.name
 	if oneline {
-		if replName, ok := opcodeOnelineRepls[opcodeName]; ok {
-			opcodeName = replName
-		}
+		opcodeName = onelineOpcodeName(opcodeName)
 
 		// Nothing more to do for non-data push opcodes.
 		if pop.opcode.length == 1 {
@@ -2202,181 +2223,98 @@ func opcodeBlake2b(_ *parsedOpcode, vm *Engine) error {
 // cryptographic methods against the provided public key.
 //
 // Stack transformation: [... signature pubkey] -> [... bool]
-func opcodeCheckSig(_ *parsedOpcode, vm *Engine) error {
-	pkBytes, err := vm.dstack.PopByteArray()
-	if err != nil {
-		return err
-	}
-
-	fullSigBytes, err := vm.dstack.PopByteArray()
-	if err != nil {
-		return err
-	}
-
-	// The signature actually needs needs to be longer than this, but at
-	// least 1 byte is needed for the hash type below. The full length is
-	// checked depending on the script flags and upon parsing the signature.
-	if len(fullSigBytes) < 1 {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-
-	// Trim off hashtype from the signature string and check if the
-	// signature and pubkey conform to the strict encoding requirements
-	// depending on the flags.
-	//
-	// NOTE: When the strict encoding flags are set, any errors in the
-	// signature or public encoding here result in an immediate script error
-	// (and thus no result bool is pushed to the data stack). This differs
-	// from the logic below where any errors in parsing the signature is
-	// treated as the signature failure resulting in false being pushed to
-	// the data stack. This is required because the more general script
-	// validation consensus rules do not have the new strict encoding
-	// requirements enabled by the flags.
-	hashType := consensushashing.SigHashType(fullSigBytes[len(fullSigBytes)-1])
-	sigBytes := fullSigBytes[:len(fullSigBytes)-1]
-	if !hashType.IsStandardSigHashType() {
-		return scriptError(ErrInvalidSigHashType, fmt.Sprintf("invalid hash type 0x%x", hashType))
-	}
-	if err := vm.checkSignatureLength(sigBytes); err != nil {
-		return err
-	}
-	if err := vm.checkPubKeyEncoding(pkBytes); err != nil {
-		return err
-	}
-
-	// Generate the signature hash based on the signature hash type.
-	sigHash, err := consensushashing.CalculateSignatureHashSchnorr(&vm.tx, vm.txIdx, hashType, vm.sigHashReusedValues)
-	if err != nil {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-
-	secpHash := secp256k1.Hash(*sigHash.ByteArray())
-
-	// Ask the cache before parsing anything: a hit means these exact bytes parsed and verified
-	// before (see ExistsRaw), and parsing the public key costs a square root mod p.
-	valid := vm.sigCache != nil && vm.sigCache.ExistsRaw(secpHash, sigBytes, pkBytes)
-	if !valid {
-		pubKey, err := secp256k1.DeserializeSchnorrPubKey(pkBytes)
-		if err != nil {
-			vm.dstack.PushBool(false)
-			return nil
-		}
-		signature, err := secp256k1.DeserializeSchnorrSignatureFromSlice(sigBytes)
-		if err != nil {
-			vm.dstack.PushBool(false)
-			return nil
-		}
-
-		valid = pubKey.SchnorrVerify(&secpHash, signature)
-		if valid && vm.sigCache != nil {
-			vm.sigCache.AddRaw(secpHash, sigBytes, pkBytes)
-		}
-	}
-
-	if !valid && len(sigBytes) > 0 {
-		str := "signature not empty on failed checksig"
-		return scriptError(ErrNullFail, str)
-	}
-
-	vm.dstack.PushBool(valid)
-	return nil
-}
-
-func opcodeCheckSigECDSA(_ *parsedOpcode, vm *Engine) error {
-	pkBytes, err := vm.dstack.PopByteArray()
-	if err != nil {
-		return err
-	}
-
-	fullSigBytes, err := vm.dstack.PopByteArray()
-	if err != nil {
-		return err
-	}
-
-	// The signature actually needs needs to be longer than this, but at
-	// least 1 byte is needed for the hash type below. The full length is
-	// checked depending on the script flags and upon parsing the signature.
-	if len(fullSigBytes) < 1 {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-
-	// Trim off hashtype from the signature string and check if the
-	// signature and pubkey conform to the strict encoding requirements
-	// depending on the flags.
-	//
-	// NOTE: When the strict encoding flags are set, any errors in the
-	// signature or public encoding here result in an immediate script error
-	// (and thus no result bool is pushed to the data stack). This differs
-	// from the logic below where any errors in parsing the signature is
-	// treated as the signature failure resulting in false being pushed to
-	// the data stack. This is required because the more general script
-	// validation consensus rules do not have the new strict encoding
-	// requirements enabled by the flags.
-	hashType := consensushashing.SigHashType(fullSigBytes[len(fullSigBytes)-1])
-	sigBytes := fullSigBytes[:len(fullSigBytes)-1]
-	if !hashType.IsStandardSigHashType() {
-		return scriptError(ErrInvalidSigHashType, fmt.Sprintf("invalid hash type 0x%x", hashType))
-	}
-	if err := vm.checkSignatureLengthECDSA(sigBytes); err != nil {
-		return err
-	}
-	if err := vm.checkPubKeyEncodingECDSA(pkBytes); err != nil {
-		return err
-	}
-
-	// Generate the signature hash based on the signature hash type.
-	sigHash, err := consensushashing.CalculateSignatureHashECDSA(&vm.tx, vm.txIdx, hashType, vm.sigHashReusedValues)
-	if err != nil {
-		vm.dstack.PushBool(false)
-		return nil
-	}
-
-	secpHash := secp256k1.Hash(*sigHash.ByteArray())
-
-	// Ask the cache before parsing anything: a hit means these exact bytes parsed and verified
-	// before (see ExistsRaw), and parsing the public key costs a square root mod p.
-	valid := vm.sigCacheECDSA != nil && vm.sigCacheECDSA.ExistsRaw(secpHash, sigBytes, pkBytes)
-	if !valid {
-		pubKey, err := secp256k1.DeserializeECDSAPubKey(pkBytes)
-		if err != nil {
-			vm.dstack.PushBool(false)
-			return nil
-		}
-		signature, err := secp256k1.DeserializeECDSASignatureFromSlice(sigBytes)
-		if err != nil {
-			vm.dstack.PushBool(false)
-			return nil
-		}
-
-		valid = pubKey.ECDSAVerify(&secpHash, signature)
-		if valid && vm.sigCacheECDSA != nil {
-			vm.sigCacheECDSA.AddRaw(secpHash, sigBytes, pkBytes)
-		}
-	}
-
-	if !valid && len(sigBytes) > 0 {
-		str := "signature not empty on failed checksig"
-		return scriptError(ErrNullFail, str)
-	}
-
-	vm.dstack.PushBool(valid)
-	return nil
-}
-
-// opcodeCheckSigMLDSA44 is opcodeCheckSig for ML-DSA-44 (FIPS 204) keys. It
-// signs over CalculateSignatureHashMLDSA44 with an empty ML-DSA context string.
-//
-// Until ScriptEnableMLDSA44 is set it is exactly opcodeInvalid, which is what
-// 0xa6 has always been, so enabling it is the hard fork and nothing else is.
+// opcodeCheckSig treats the top 2 items on the stack as a public key and a
+// signature and replaces them with a bool which indicates if the signature was
+// successfully verified.
 //
 // Stack transformation: [... signature pubkey] -> [... bool]
-func opcodeCheckSigMLDSA44(op *parsedOpcode, vm *Engine) error {
-	if vm.flags&ScriptEnableMLDSA44 == 0 {
-		str := fmt.Sprintf("attempt to execute invalid opcode OP_UNKNOWN%d", op.opcode.value)
-		return scriptError(ErrReservedOpcode, str)
+type sigVerifyResult struct {
+	valid  bool
+	parsed bool
+}
+
+type sigScheme struct {
+	preCheck    func(*parsedOpcode, *Engine) error
+	checkSigLen func(*Engine, []byte) error
+	checkPubKey func(*Engine, []byte) error
+	calcSigHash func(*externalapi.DomainTransaction, int, consensushashing.SigHashType, *consensushashing.SighashReusedValues) (*externalapi.DomainHash, error)
+	verify      func(*Engine, *externalapi.DomainHash, []byte, []byte) sigVerifyResult
+}
+
+var (
+	schnorrSigScheme = sigScheme{
+		checkSigLen: (*Engine).checkSignatureLength,
+		checkPubKey: (*Engine).checkPubKeyEncoding,
+		calcSigHash: consensushashing.CalculateSignatureHashSchnorr,
+		verify: func(vm *Engine, sigHash *externalapi.DomainHash, sig, pk []byte) sigVerifyResult {
+			secpHash := secp256k1.Hash(*sigHash.ByteArray())
+			if vm.sigCache != nil && vm.sigCache.ExistsRaw(secpHash, sig, pk) {
+				return sigVerifyResult{valid: true, parsed: true}
+			}
+			pubKey, err := secp256k1.DeserializeSchnorrPubKey(pk)
+			if err != nil {
+				return sigVerifyResult{valid: false, parsed: true}
+			}
+			signature, err := secp256k1.DeserializeSchnorrSignatureFromSlice(sig)
+			if err != nil {
+				return sigVerifyResult{valid: false, parsed: true}
+			}
+			valid := pubKey.SchnorrVerify(&secpHash, signature)
+			if valid && vm.sigCache != nil {
+				vm.sigCache.AddRaw(secp256k1.Hash(*sigHash.ByteArray()), sig, pk)
+			}
+			return sigVerifyResult{valid: valid, parsed: true}
+		},
+	}
+
+	ecdsaSigScheme = sigScheme{
+		checkSigLen: (*Engine).checkSignatureLengthECDSA,
+		checkPubKey: (*Engine).checkPubKeyEncodingECDSA,
+		calcSigHash: consensushashing.CalculateSignatureHashECDSA,
+		verify: func(vm *Engine, sigHash *externalapi.DomainHash, sig, pk []byte) sigVerifyResult {
+			secpHash := secp256k1.Hash(*sigHash.ByteArray())
+			if vm.sigCacheECDSA != nil && vm.sigCacheECDSA.ExistsRaw(secpHash, sig, pk) {
+				return sigVerifyResult{valid: true, parsed: true}
+			}
+			pubKey, err := secp256k1.DeserializeECDSAPubKey(pk)
+			if err != nil {
+				return sigVerifyResult{valid: false, parsed: true}
+			}
+			signature, err := secp256k1.DeserializeECDSASignatureFromSlice(sig)
+			if err != nil {
+				return sigVerifyResult{valid: false, parsed: true}
+			}
+			valid := pubKey.ECDSAVerify(&secpHash, signature)
+			if valid && vm.sigCacheECDSA != nil {
+				vm.sigCacheECDSA.AddRaw(secpHash, sig, pk)
+			}
+			return sigVerifyResult{valid: valid, parsed: true}
+		},
+	}
+
+	mldsa44SigScheme = sigScheme{
+		preCheck: func(op *parsedOpcode, vm *Engine) error {
+			if vm.flags&ScriptEnableMLDSA44 == 0 {
+				str := fmt.Sprintf("attempt to execute invalid opcode OP_UNKNOWN%d", op.opcode.value)
+				return scriptError(ErrReservedOpcode, str)
+			}
+			return nil
+		},
+		checkSigLen: (*Engine).checkSignatureLengthMLDSA44,
+		checkPubKey: (*Engine).checkPubKeyEncodingMLDSA44,
+		calcSigHash: consensushashing.CalculateSignatureHashMLDSA44,
+		verify: func(vm *Engine, sigHash *externalapi.DomainHash, sig, pk []byte) sigVerifyResult {
+			valid, parsed := vm.mldsa44Cache.verify(sigHash, pk, sig)
+			return sigVerifyResult{valid: valid, parsed: parsed}
+		},
+	}
+)
+
+func evalCheckSig(op *parsedOpcode, vm *Engine, scheme *sigScheme) error {
+	if scheme.preCheck != nil {
+		if err := scheme.preCheck(op, vm); err != nil {
+			return err
+		}
 	}
 
 	pkBytes, err := vm.dstack.PopByteArray()
@@ -2389,7 +2327,6 @@ func opcodeCheckSigMLDSA44(op *parsedOpcode, vm *Engine) error {
 		return err
 	}
 
-	// At least 1 byte is needed for the hash type below.
 	if len(fullSigBytes) < 1 {
 		vm.dstack.PushBool(false)
 		return nil
@@ -2400,32 +2337,42 @@ func opcodeCheckSigMLDSA44(op *parsedOpcode, vm *Engine) error {
 	if !hashType.IsStandardSigHashType() {
 		return scriptError(ErrInvalidSigHashType, fmt.Sprintf("invalid hash type 0x%x", hashType))
 	}
-	if err := vm.checkSignatureLengthMLDSA44(sigBytes); err != nil {
+	if err := scheme.checkSigLen(vm, sigBytes); err != nil {
 		return err
 	}
-	if err := vm.checkPubKeyEncodingMLDSA44(pkBytes); err != nil {
+	if err := scheme.checkPubKey(vm, pkBytes); err != nil {
 		return err
 	}
 
-	// Generate the signature hash based on the signature hash type.
-	sigHash, err := consensushashing.CalculateSignatureHashMLDSA44(&vm.tx, vm.txIdx, hashType, vm.sigHashReusedValues)
+	sigHash, err := scheme.calcSigHash(&vm.tx, vm.txIdx, hashType, vm.sigHashReusedValues)
 	if err != nil {
 		vm.dstack.PushBool(false)
 		return nil
 	}
 
-	valid, parsed := vm.mldsa44Cache.verify(sigHash, pkBytes, sigBytes)
-	if !parsed {
+	res := scheme.verify(vm, sigHash, sigBytes, pkBytes)
+	if !res.parsed {
 		vm.dstack.PushBool(false)
 		return nil
 	}
-	if !valid {
-		str := "signature not empty on failed checksig"
-		return scriptError(ErrNullFail, str)
+	if !res.valid {
+		return scriptError(ErrNullFail, "signature not empty on failed checksig")
 	}
 
 	vm.dstack.PushBool(true)
 	return nil
+}
+
+func opcodeCheckSig(op *parsedOpcode, vm *Engine) error {
+	return evalCheckSig(op, vm, &schnorrSigScheme)
+}
+
+func opcodeCheckSigECDSA(op *parsedOpcode, vm *Engine) error {
+	return evalCheckSig(op, vm, &ecdsaSigScheme)
+}
+
+func opcodeCheckSigMLDSA44(op *parsedOpcode, vm *Engine) error {
+	return evalCheckSig(op, vm, &mldsa44SigScheme)
 }
 
 // opcodeCheckSigVerify is a combination of opcodeCheckSig and opcodeVerify.
