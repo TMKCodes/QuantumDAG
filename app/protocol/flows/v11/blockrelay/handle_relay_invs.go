@@ -43,6 +43,7 @@ type RelayInvsContext interface {
 	GetOrphanRoots(orphanHash *externalapi.DomainHash) ([]*externalapi.DomainHash, bool, error)
 	IsOrphan(blockHash *externalapi.DomainHash) bool
 	IsIBDRunning() bool
+	IBDFinished() <-chan struct{}
 	IsRecoverableError(err error) bool
 	IsNearlySynced() (bool, error)
 	UpdatePruningPointIfRequired()
@@ -228,8 +229,18 @@ func (flow *handleRelayInvsFlow) banConnection(offenseTimesOverrule bool) {
 
 func (flow *handleRelayInvsFlow) start() error {
 	for {
-		if flow.IsIBDRunning() {
-			continue
+		// Relay blocks are not processed while IBD runs: they would compete with it for the consensus
+		// lock, and IBD brings the node up to them anyway. Block until it ends rather than poll: the
+		// incoming reader keeps draining the route meanwhile, keeping at most invChan's capacity of invs.
+		ibdFinished := flow.IBDFinished()
+		select {
+		case <-ibdFinished:
+		default:
+			select {
+			case <-ibdFinished:
+			case <-flow.incomingDone:
+				return flow.getIncomingErr()
+			}
 		}
 		log.Debugf("Waiting for inv")
 		inv, err := flow.readInv()

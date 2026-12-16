@@ -52,6 +52,8 @@ type FlowContext struct {
 	ibdPeer         *peerpkg.Peer
 	ibdPeerMutex    sync.RWMutex
 	loweredGCForIBD bool // Tracks if we lowered the GC during TrySetIBDRunning
+	// ibdFinished is closed when the running IBD ends; see IBDFinished. Guarded by ibdPeerMutex.
+	ibdFinished chan struct{}
 
 	peers      map[id.ID]*peerpkg.Peer
 	peersMutex sync.RWMutex

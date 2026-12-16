@@ -190,6 +190,26 @@ func (f *FlowContext) IsIBDRunning() bool {
 	return f.ibdPeer != nil
 }
 
+// closedChannel is returned by IBDFinished when no IBD is running.
+var closedChannel = func() chan struct{} {
+	channel := make(chan struct{})
+	close(channel)
+	return channel
+}()
+
+// IBDFinished returns a channel that is closed once no IBD is running: already closed when none is,
+// otherwise closed by UnsetIBDRunning. Flows that must not run alongside IBD wait on it instead of
+// polling IsIBDRunning, which left each of them spinning a core on ibdPeerMutex for the whole IBD.
+func (f *FlowContext) IBDFinished() <-chan struct{} {
+	f.ibdPeerMutex.RLock()
+	defer f.ibdPeerMutex.RUnlock()
+
+	if f.ibdPeer == nil || f.ibdFinished == nil {
+		return closedChannel
+	}
+	return f.ibdFinished
+}
+
 // Helper to determine what GC percent to restore to
 func getOriginalGCPercent() int {
 	if gcStr := os.Getenv("GOGC"); gcStr != "" {
@@ -214,6 +234,7 @@ func (f *FlowContext) TrySetIBDRunning(ibdPeer *peerpkg.Peer, isNearlySynced boo
 		return false
 	}
 	f.ibdPeer = ibdPeer
+	f.ibdFinished = make(chan struct{})
 
 	// Only trade CPU for memory if this is a MASSIVE initial sync (not nearly synced)
 	// and the user hasn't explicitly disabled it.
@@ -239,6 +260,10 @@ func (f *FlowContext) UnsetIBDRunning() {
 	}
 
 	f.ibdPeer = nil
+	if f.ibdFinished != nil {
+		close(f.ibdFinished)
+		f.ibdFinished = nil
+	}
 
 	// Only restore normal GC behavior if WE were the ones who lowered it
 	if f.loweredGCForIBD {
