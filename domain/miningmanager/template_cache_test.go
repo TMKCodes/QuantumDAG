@@ -152,3 +152,47 @@ func TestGetBlockTemplateConcurrentPollsShareOneBuild(t *testing.T) {
 		t.Fatalf("concurrent polls built %d templates, want 1", builder.builds.Load())
 	}
 }
+
+// TestClearBlockTemplateDoesNotWaitForABuild pins that clearing the cache - which block relay does after
+// every block it adds - returns while a template build is still running, and that the template that
+// build produces is not cached, since it was built before the clear.
+func TestClearBlockTemplateDoesNotWaitForABuild(t *testing.T) {
+	gate := make(chan struct{})
+	builder := &countingBuilder{gate: gate}
+	mm := newCachingManager(builder)
+	coinbase := testCoinbase("miner")
+
+	buildDone := make(chan error, 1)
+	go func() {
+		_, _, err := mm.GetBlockTemplate(coinbase)
+		buildDone <- err
+	}()
+	for builder.builds.Load() == 0 {
+		time.Sleep(time.Millisecond)
+	}
+
+	cleared := make(chan struct{})
+	go func() {
+		mm.ClearBlockTemplate()
+		close(cleared)
+	}()
+	select {
+	case <-cleared:
+	case <-time.After(5 * time.Second):
+		t.Fatal("ClearBlockTemplate waited for the template build in progress")
+	}
+
+	close(gate)
+	if err := <-buildDone; err != nil {
+		t.Fatalf("GetBlockTemplate: %v", err)
+	}
+	if cached, _ := mm.cachedTemplate(); cached != nil {
+		t.Fatal("a template built before a clear was cached after it")
+	}
+	if _, _, err := mm.GetBlockTemplate(coinbase); err != nil {
+		t.Fatalf("GetBlockTemplate after the clear: %v", err)
+	}
+	if builder.builds.Load() != 2 {
+		t.Fatalf("built %d templates, want 2: the poll after the clear must build afresh", builder.builds.Load())
+	}
+}

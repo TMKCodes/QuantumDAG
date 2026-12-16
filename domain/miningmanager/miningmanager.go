@@ -52,8 +52,17 @@ type miningManager struct {
 	blockTemplateBuilder miningmanagermodel.BlockTemplateBuilder
 	cachedBlockTemplate  *externalapi.DomainBlockTemplate
 	cachingTime          time.Time
-	cacheLock            *sync.Mutex
-	disqualifiedBlocks   *disqualifiedBlockQueue
+	// cacheLock guards cachedBlockTemplate, cachingTime and cacheGeneration, and is only ever held for
+	// those few reads and writes - never across a build.
+	cacheLock *sync.Mutex
+	// cacheGeneration counts ClearBlockTemplate calls. A build only caches its template if no clear
+	// happened while it ran, so a template built over the previous virtual is never cached after the
+	// clear that announced the new one.
+	cacheGeneration uint64
+	// buildLock serializes template builds, so concurrent polls that miss the cache wait for one build
+	// instead of each taking the consensus lock to build their own.
+	buildLock          sync.Mutex
+	disqualifiedBlocks *disqualifiedBlockQueue
 }
 
 // blockTemplateCacheMaxAge is how long a built template is reused for identical coinbase data.
@@ -64,36 +73,64 @@ const blockTemplateCacheMaxAge = 100 * time.Millisecond
 
 // GetBlockTemplate obtains a block template for a miner to consume
 func (mm *miningManager) GetBlockTemplate(coinbaseData *externalapi.DomainCoinbaseData) (block *externalapi.DomainBlock, isNearlySynced bool, err error) {
-	mm.cacheLock.Lock()
-	immutableCachedTemplate := mm.getImmutableCachedTemplate()
-	// We first try and use a cached template
-	if immutableCachedTemplate != nil {
-		mm.cacheLock.Unlock()
-		if immutableCachedTemplate.CoinbaseData.Equal(coinbaseData) {
-			return immutableCachedTemplate.Block, immutableCachedTemplate.IsNearlySynced, nil
-		}
-		// Coinbase data is new -- make the minimum changes required
-		// Note we first clone the block template since it is modified by the call
-		modifiedBlockTemplate, err := mm.blockTemplateBuilder.ModifyBlockTemplate(coinbaseData, immutableCachedTemplate.Clone())
-		if err != nil {
-			return nil, false, err
-		}
-
-		// No point in updating cache since we have no reason to believe this coinbase will be used more
-		// than the previous one, and we want to maintain the original template caching time
-		return modifiedBlockTemplate.Block, modifiedBlockTemplate.IsNearlySynced, nil
+	if cached, _ := mm.cachedTemplate(); cached != nil {
+		return mm.templateForCoinbase(cached, coinbaseData)
 	}
-	// Hold the cache lock across the build so concurrent polls wait for this one template instead of
-	// each taking the consensus lock and building their own.
-	defer mm.cacheLock.Unlock()
-	// No relevant cache, build a template
+
+	// Build under buildLock, not cacheLock. ClearBlockTemplate takes cacheLock, and block relay calls it
+	// after every block it adds: when the build held cacheLock - for the whole build, including the wait
+	// for the consensus lock - every relayed block waited out a template build before the relay flow
+	// could ask for the next one, which capped a mining node's relay rate at one block per template build.
+	mm.buildLock.Lock()
+	defer mm.buildLock.Unlock()
+
+	// Another poll may have built and cached a template while this one waited for buildLock.
+	cached, generation := mm.cachedTemplate()
+	if cached != nil {
+		return mm.templateForCoinbase(cached, coinbaseData)
+	}
+
 	blockTemplate, err := mm.blockTemplateBuilder.BuildBlockTemplate(coinbaseData)
 	if err != nil {
 		return nil, false, err
 	}
-	// Cache the built template
-	mm.setImmutableCachedTemplate(blockTemplate)
+
+	mm.cacheLock.Lock()
+	if mm.cacheGeneration == generation {
+		mm.setImmutableCachedTemplate(blockTemplate)
+	}
+	mm.cacheLock.Unlock()
+	// A template built while a clear happened is still returned: it was valid when its build took the
+	// consensus lock, like any template a miner holds when the next block arrives, and the clear's
+	// new-template notification makes the miner ask again.
 	return blockTemplate.Block, blockTemplate.IsNearlySynced, nil
+}
+
+// cachedTemplate returns the cached template, if it is still fresh, and the cache generation it was read at.
+func (mm *miningManager) cachedTemplate() (*externalapi.DomainBlockTemplate, uint64) {
+	mm.cacheLock.Lock()
+	defer mm.cacheLock.Unlock()
+	return mm.getImmutableCachedTemplate(), mm.cacheGeneration
+}
+
+// templateForCoinbase returns the cached template's block for coinbaseData: the block itself for the same
+// coinbase data, otherwise a copy with the coinbase rewritten.
+func (mm *miningManager) templateForCoinbase(immutableCachedTemplate *externalapi.DomainBlockTemplate,
+	coinbaseData *externalapi.DomainCoinbaseData,
+) (*externalapi.DomainBlock, bool, error) {
+	if immutableCachedTemplate.CoinbaseData.Equal(coinbaseData) {
+		return immutableCachedTemplate.Block, immutableCachedTemplate.IsNearlySynced, nil
+	}
+	// Coinbase data is new -- make the minimum changes required
+	// Note we first clone the block template since it is modified by the call
+	modifiedBlockTemplate, err := mm.blockTemplateBuilder.ModifyBlockTemplate(coinbaseData, immutableCachedTemplate.Clone())
+	if err != nil {
+		return nil, false, err
+	}
+
+	// No point in updating cache since we have no reason to believe this coinbase will be used more
+	// than the previous one, and we want to maintain the original template caching time
+	return modifiedBlockTemplate.Block, modifiedBlockTemplate.IsNearlySynced, nil
 }
 
 // getImmutableCachedTemplate returns the cached template while it is younger than
@@ -112,8 +149,10 @@ func (mm *miningManager) setImmutableCachedTemplate(blockTemplate *externalapi.D
 	mm.cachedBlockTemplate = blockTemplate
 }
 
+// ClearBlockTemplate drops the cached template. It never waits for a template build: see GetBlockTemplate.
 func (mm *miningManager) ClearBlockTemplate() {
 	mm.cacheLock.Lock()
+	mm.cacheGeneration++
 	mm.cachingTime = time.Time{}
 	mm.cachedBlockTemplate = nil
 	mm.cacheLock.Unlock()
