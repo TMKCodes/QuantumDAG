@@ -77,6 +77,10 @@ type consensus struct {
 	consensusEventsChan chan externalapi.ConsensusEvent
 	virtualNotUpdated   bool
 	virtualInfoSnapshot atomic.Pointer[externalapi.VirtualInfo]
+	// virtualStateSnapshot is virtual's info without its required difficulty: Bits is zero. It is published
+	// with every move of virtual, while virtualInfoSnapshot, whose Bits takes a scan of virtual's whole DAA
+	// window, is filled in only when GetVirtualInfo is asked. Both are invalidated together.
+	virtualStateSnapshot atomic.Pointer[externalapi.VirtualInfo]
 	// virtualMergeDepthRootSnapshot is virtual's merge depth root, published and invalidated together
 	// with virtualInfoSnapshot so VirtualMergeDepthRoot, asked once per relayed block, needs no lock.
 	virtualMergeDepthRootSnapshot atomic.Pointer[externalapi.DomainHash]
@@ -328,17 +332,20 @@ func (s *consensus) BuildBlockTemplate(coinbaseData *externalapi.DomainCoinbaseD
 
 func (s *consensus) invalidateVirtualInfoSnapshot() {
 	s.virtualInfoSnapshot.Store(nil)
+	s.virtualStateSnapshot.Store(nil)
 	s.virtualMergeDepthRootSnapshot.Store(nil)
 }
 
 // publishVirtualSnapshotNoLock computes virtual's info and merge depth root and publishes them for the
 // lock-free readers. It runs at the end of a block insertion that moved virtual, under the lock the
 // insertion already holds, so readers switch from the previous virtual to the new one atomically and never
-// queue behind block processing to recompute it. The required difficulty in it comes from the memo virtual's
-// update just filled. Should anything fail, the snapshots stay invalidated and readers fall back to computing
-// them under the lock.
+// queue behind block processing to recompute it. It publishes virtual's state, not its required difficulty:
+// that scans virtual's whole DAA window, which no memo holds since virtual's merge set changes with every
+// block, and only GetVirtualInfo asks for it, so GetVirtualInfo computes it once per move of virtual, on
+// demand. Should anything fail, the snapshots stay invalidated and readers fall back to computing them under
+// the lock.
 func (s *consensus) publishVirtualSnapshotNoLock() {
-	virtualInfo, err := s.virtualInfoNoLock()
+	virtualState, err := s.virtualStateNoLock(model.NewStagingArea())
 	if err != nil {
 		s.invalidateVirtualInfoSnapshot()
 		return
@@ -348,7 +355,8 @@ func (s *consensus) publishVirtualSnapshotNoLock() {
 		s.invalidateVirtualInfoSnapshot()
 		return
 	}
-	s.virtualInfoSnapshot.Store(virtualInfo)
+	s.virtualInfoSnapshot.Store(nil)
+	s.virtualStateSnapshot.Store(virtualState)
 	s.virtualMergeDepthRootSnapshot.Store(mergeDepthRoot)
 }
 
@@ -1185,14 +1193,47 @@ func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
 	return cloneVirtualInfo(virtualInfo), nil
 }
 
-func (s *consensus) virtualInfoNoLock() (*externalapi.VirtualInfo, error) {
-	stagingArea := model.NewStagingArea()
+// GetVirtualState returns virtual's info without its required difficulty: Bits is zero. Unlike
+// GetVirtualInfo it never scans virtual's DAA window, and it reads the snapshot block insertion publishes
+// whenever virtual moves, so callers that only need virtual's parents or scores - the relay flow asks
+// twice per relayed block, the UTXO index once per virtual change - take no lock.
+func (s *consensus) GetVirtualState() (*externalapi.VirtualInfo, error) {
+	if snapshot := s.virtualStateSnapshot.Load(); snapshot != nil {
+		return cloneVirtualInfo(snapshot), nil
+	}
 
-	blockRelations, err := s.blockRelationStores[0].BlockRelation(s.databaseContext, stagingArea, model.VirtualBlockHash)
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
+	if snapshot := s.virtualStateSnapshot.Load(); snapshot != nil {
+		return cloneVirtualInfo(snapshot), nil
+	}
+
+	virtualState, err := s.virtualStateNoLock(model.NewStagingArea())
 	if err != nil {
 		return nil, err
 	}
-	bits, err := s.difficultyManager.RequiredDifficulty(stagingArea, model.VirtualBlockHash)
+	s.virtualStateSnapshot.Store(virtualState)
+	return cloneVirtualInfo(virtualState), nil
+}
+
+func (s *consensus) virtualInfoNoLock() (*externalapi.VirtualInfo, error) {
+	stagingArea := model.NewStagingArea()
+
+	virtualInfo, err := s.virtualStateNoLock(stagingArea)
+	if err != nil {
+		return nil, err
+	}
+	virtualInfo.Bits, err = s.difficultyManager.RequiredDifficulty(stagingArea, model.VirtualBlockHash)
+	if err != nil {
+		return nil, err
+	}
+	return virtualInfo, nil
+}
+
+// virtualStateNoLock is virtualInfoNoLock without the required difficulty.
+func (s *consensus) virtualStateNoLock(stagingArea *model.StagingArea) (*externalapi.VirtualInfo, error) {
+	blockRelations, err := s.blockRelationStores[0].BlockRelation(s.databaseContext, stagingArea, model.VirtualBlockHash)
 	if err != nil {
 		return nil, err
 	}
@@ -1216,7 +1257,6 @@ func (s *consensus) virtualInfoNoLock() (*externalapi.VirtualInfo, error) {
 
 	return &externalapi.VirtualInfo{
 		ParentHashes:   externalapi.CloneHashes(blockRelations.Parents),
-		Bits:           bits,
 		PastMedianTime: pastMedianTime,
 		BlueScore:      virtualGHOSTDAGData.BlueScore(),
 		DAAScore:       daaScore,

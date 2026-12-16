@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
@@ -129,5 +130,74 @@ func TestGetVirtualInfoReadsSnapshotWithoutConsensusLock(t *testing.T) {
 	if updated.BlueScore <= first.BlueScore {
 		t.Fatalf("virtual blue score did not advance after block insertion: before=%d after=%d",
 			first.BlueScore, updated.BlueScore)
+	}
+}
+
+// TestGetVirtualStateIsPublishedWithEveryMoveOfVirtual pins that a block insertion which moves virtual
+// publishes virtual's state, so GetVirtualState - asked twice per relayed block - needs neither the
+// consensus lock nor a scan of virtual's DAA window, and that it agrees with GetVirtualInfo on everything
+// but Bits, which it leaves zero and GetVirtualInfo computes on demand.
+func TestGetVirtualStateIsPublishedWithEveryMoveOfVirtual(t *testing.T) {
+	config := &Config{Params: dagconfig.SimnetParams}
+	config.SkipProofOfWork = true
+	tc, teardown, err := NewFactory().NewTestConsensus(config, "TestGetVirtualStateIsPublishedWithEveryMoveOfVirtual")
+	if err != nil {
+		t.Fatalf("NewTestConsensus: %+v", err)
+	}
+	defer teardown(false)
+
+	tip := config.GenesisHash
+	for i := range 5 {
+		tip, _, err = tc.AddBlock([]*externalapi.DomainHash{tip}, nil, nil)
+		if err != nil {
+			t.Fatalf("AddBlock: %+v", err)
+		}
+
+		lock := tc.(*testConsensus).consensus.lock
+		lock.Lock()
+		done := make(chan *externalapi.VirtualInfo, 1)
+		go func() {
+			state, err := tc.GetVirtualState()
+			if err != nil {
+				t.Errorf("GetVirtualState: %+v", err)
+			}
+			done <- state
+		}()
+		var state *externalapi.VirtualInfo
+		select {
+		case state = <-done:
+			lock.Unlock()
+		case <-time.After(200 * time.Millisecond):
+			lock.Unlock()
+			t.Fatalf("GetVirtualState after block %d waited for the consensus lock: the insertion did not "+
+				"publish virtual's state", i)
+		}
+		if state == nil {
+			t.FailNow()
+		}
+
+		info, err := tc.GetVirtualInfo()
+		if err != nil {
+			t.Fatalf("GetVirtualInfo: %+v", err)
+		}
+		if state.Bits != 0 {
+			t.Fatalf("GetVirtualState returned bits %d, expected them left zero", state.Bits)
+		}
+		if !externalapi.HashesEqual(state.ParentHashes, info.ParentHashes) || state.DAAScore != info.DAAScore ||
+			state.BlueScore != info.BlueScore || state.PastMedianTime != info.PastMedianTime {
+			t.Fatalf("GetVirtualState %+v disagrees with GetVirtualInfo %+v", state, info)
+		}
+		if len(state.ParentHashes) != 1 || !state.ParentHashes[0].Equal(tip) {
+			t.Fatalf("virtual's parents are %v, expected only the new tip %s", state.ParentHashes, tip)
+		}
+
+		stagingArea := model.NewStagingArea()
+		bits, err := tc.DifficultyManager().RequiredDifficulty(stagingArea, model.VirtualBlockHash)
+		if err != nil {
+			t.Fatalf("RequiredDifficulty: %+v", err)
+		}
+		if info.Bits != bits {
+			t.Fatalf("GetVirtualInfo returned bits %d, but virtual's required difficulty is %d", info.Bits, bits)
+		}
 	}
 }

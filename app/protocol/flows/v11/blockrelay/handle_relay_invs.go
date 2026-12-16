@@ -372,13 +372,13 @@ func (flow *handleRelayInvsFlow) start() error {
 			}
 		}
 		log.Debugf("Processing block %s", inv.Hash)
-		oldVirtualInfo, err := flow.Domain().Consensus().GetVirtualInfo()
+		oldVirtualInfo, err := flow.Domain().Consensus().GetVirtualState()
 		if err != nil {
 			// If virtual info is missing in the DB, treat it as a transient/missing data
 			// and skip processing this inv rather than returning an error that will
 			// bubble up and cause the flow to panic.
 			if database.IsNotFoundError(err) {
-				log.Infof("GetVirtualInfo returned not-found while processing inv %s; skipping inv", inv.Hash)
+				log.Infof("GetVirtualState returned not-found while processing inv %s; skipping inv", inv.Hash)
 				continue
 			}
 			return err
@@ -433,10 +433,10 @@ func (flow *handleRelayInvsFlow) start() error {
 		}
 		var newVirtualInfo *externalapi.VirtualInfo
 		if newVirtualDAAScore > oldVirtualInfo.DAAScore {
-			newVirtualInfo, err = flow.Domain().Consensus().GetVirtualInfo()
+			newVirtualInfo, err = flow.Domain().Consensus().GetVirtualState()
 			if err != nil {
 				if database.IsNotFoundError(err) {
-					log.Infof("GetVirtualInfo returned not-found while processing inv %s (newVirtualInfo); skipping inv", inv.Hash)
+					log.Infof("GetVirtualState returned not-found while processing inv %s (newVirtualInfo); skipping inv", inv.Hash)
 					continue
 				}
 				return err

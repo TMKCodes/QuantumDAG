@@ -2,6 +2,7 @@ package blockvalidator
 
 import (
 	"fmt"
+	"math/big"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -10,6 +11,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/virtual"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
 	"github.com/pkg/errors"
 )
 
@@ -158,11 +160,31 @@ func (v *blockValidator) setParents(stagingArea *model.StagingArea,
 // The flags modify the behavior of this function as follows:
 //   - BFNoPoWCheck: The check to ensure the block hash is less than the target
 //     difficulty is not performed.
+//
+// computedPoWValuer is implemented by headers that keep the proof-of-work value BlockLevel computed.
+type computedPoWValuer interface {
+	ComputedPoWValue() *big.Int
+}
+
 func (v *blockValidator) checkProofOfWork(header externalapi.BlockHeader, block *externalapi.DomainBlock, trusted bool, powSkip bool) (externalapi.BlockHeader, error) {
+	// setParents asked for the header's block level, which computes its proof-of-work value; reuse it
+	// rather than hashing the header again, and skip building the HoohashV2 matrix, which only the
+	// hash needs.
+	var computedPoWValue *big.Int
+	if valuer, ok := header.(computedPoWValuer); ok {
+		computedPoWValue = valuer.ComputedPoWValue()
+	}
+
 	// The target difficulty must be larger than zero.
 	mutableHeader := header.ToMutable()
-	state := pow.NewState(mutableHeader)
-	target := &state.Target
+	var state *pow.State
+	var target *big.Int
+	if computedPoWValue != nil {
+		target = difficulty.CompactToBig(header.Bits())
+	} else {
+		state = pow.NewState(mutableHeader)
+		target = &state.Target
+	}
 	if target.Sign() <= 0 {
 		return mutableHeader.ToImmutable(), errors.Wrapf(ruleerrors.ErrNegativeTarget, "block target difficulty of %064x is too low",
 			target)
@@ -177,7 +199,14 @@ func (v *blockValidator) checkProofOfWork(header externalapi.BlockHeader, block 
 	// The block pow must be valid unless the flag to avoid proof of work checks is set.
 	// We need the PoW hash for processBlock from P2P, so we don't need to skip here.
 	if !v.skipPoW {
-		valid, powNum := state.CheckProofOfWork(block, powSkip)
+		var valid bool
+		var powNum *big.Int
+		if computedPoWValue != nil {
+			powNum = computedPoWValue
+			valid = pow.CheckProofOfWorkValue(powNum, target, block, powSkip)
+		} else {
+			valid, powNum = state.CheckProofOfWork(block, powSkip)
+		}
 		if !valid {
 			return mutableHeader.ToImmutable(), errors.Wrap(ruleerrors.ErrInvalidPoW, fmt.Sprintf("block has invalid PoW, PoW Hash: %s, Block Version: %d, powSkip: %t, trusted: %t", block.PoWHash, header.Version(), powSkip, trusted))
 		}

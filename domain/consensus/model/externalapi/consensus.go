@@ -52,6 +52,8 @@ type Consensus interface {
 	GetSyncInfo() (*SyncInfo, error)
 	Tips() ([]*DomainHash, error)
 	GetVirtualInfo() (*VirtualInfo, error)
+	// GetVirtualState is GetVirtualInfo without the required difficulty, which it leaves zero.
+	GetVirtualState() (*VirtualInfo, error)
 	GetVirtualDAAScore() (uint64, error)
 	IsValidPruningPoint(blockHash *DomainHash) (bool, error)
 	ValidateLowHashIsFunctionalPruningPoint(lowHash *DomainHash) (*DomainHash, error)

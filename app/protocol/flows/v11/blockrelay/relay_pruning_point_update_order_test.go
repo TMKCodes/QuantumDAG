@@ -61,7 +61,7 @@ func (db *relayOrderDB) Put(key *database.Key, value []byte) error {
 	return db.Database.Put(key, value)
 }
 
-// relayOrderConsensus notes the insertion that moves the pruning point. At the relay flow's next GetVirtualInfo -
+// relayOrderConsensus notes the insertion that moves the pruning point. At the relay flow's next GetVirtualState -
 // between that insertion and the announcement - it asks for the set of the new and of the previous pruning point,
 // as an IBD peer could at that moment.
 type relayOrderConsensus struct {
@@ -92,7 +92,7 @@ func (c *relayOrderConsensus) ValidateAndInsertBlock(block *externalapi.DomainBl
 	return nil
 }
 
-func (c *relayOrderConsensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
+func (c *relayOrderConsensus) GetVirtualState() (*externalapi.VirtualInfo, error) {
 	c.order.mu.Lock()
 	check := c.order.moving != nil && !c.order.requestsChecked
 	c.order.requestsChecked = c.order.requestsChecked || check
@@ -112,11 +112,11 @@ func (c *relayOrderConsensus) GetVirtualInfo() (*externalapi.VirtualInfo, error)
 		c.order.mu.Lock()
 		if c.order.updatesRun != c.order.updatesRunAtMove || !c.order.pending() {
 			c.order.requestErrors = append(c.order.requestErrors,
-				"the pruning point UTXO set update ran between the insertion and the relay flow's GetVirtualInfo")
+				"the pruning point UTXO set update ran between the insertion and the relay flow's GetVirtualState")
 		}
 		c.order.mu.Unlock()
 	}
-	return c.Consensus.GetVirtualInfo()
+	return c.Consensus.GetVirtualState()
 }
 
 func errString(err error) string {
@@ -163,7 +163,7 @@ func (c *relayOrderContext) UpdatePruningPointIfRequired() {
 
 // TestRelayFlowAnnouncesBeforeTheDeferredPruningPointUpdate runs the real relay flow of a node with
 // DeferPruningPointUTXOSetUpdate on, as the node's app sets it, and feeds it blocks until one moves the pruning point.
-// Between that block's insertion and the flow's GetVirtualInfo, requests for the set of the new and of the previous
+// Between that block's insertion and the flow's GetVirtualState, requests for the set of the new and of the previous
 // pruning point must be refused without starting the update. The flow must then announce the block while the update is
 // still pending, and only after that run it.
 func TestRelayFlowAnnouncesBeforeTheDeferredPruningPointUpdate(t *testing.T) {
@@ -265,6 +265,10 @@ func TestRelayFlowAnnouncesBeforeTheDeferredPruningPointUpdate(t *testing.T) {
 
 		if order.moving == nil {
 			t.Fatalf("setup: the pruning point never moved")
+		}
+		if !order.requestsChecked {
+			t.Fatalf("the relay flow never read virtual's state between the insertion that moved the pruning " +
+				"point and its announcement, so the requests were never checked")
 		}
 		for _, message := range order.requestErrors {
 			t.Errorf("%s", message)

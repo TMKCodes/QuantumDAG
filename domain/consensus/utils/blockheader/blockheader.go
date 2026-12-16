@@ -28,6 +28,10 @@ type blockHeader struct {
 	// dagconfig genesis header is validated by every consensus instance
 	// built from the same params, so the cache has to be atomic.
 	cachedBlockLevel atomic.Int64
+	// computedPoWValue is the proof-of-work value BlockLevel computed from this header's fields, or nil.
+	// Block validation asks for the level before it checks the proof of work, and reuses the value
+	// through ComputedPoWValue instead of hashing the header a second time. Atomic like cachedBlockLevel.
+	computedPoWValue atomic.Pointer[big.Int]
 	isPoWValueCached bool
 	powValue         *big.Int
 }
@@ -63,18 +67,21 @@ func (bh *blockHeader) SetPoWValue(powValue *big.Int) {
 
 func (bh *blockHeader) SetNonce(nonce uint64) {
 	bh.cachedBlockLevel.Store(0)
+	bh.computedPoWValue.Store(nil)
 	bh.isPoWValueCached = false
 	bh.nonce = nonce
 }
 
 func (bh *blockHeader) SetTimeInMilliseconds(timeInMilliseconds int64) {
 	bh.cachedBlockLevel.Store(0)
+	bh.computedPoWValue.Store(nil)
 	bh.isPoWValueCached = false
 	bh.timeInMilliseconds = timeInMilliseconds
 }
 
 func (bh *blockHeader) SetHashMerkleRoot(hashMerkleRoot *externalapi.DomainHash) {
 	bh.cachedBlockLevel.Store(0)
+	bh.computedPoWValue.Store(nil)
 	bh.isPoWValueCached = false
 	bh.hashMerkleRoot = hashMerkleRoot
 }
@@ -210,16 +217,31 @@ func (bh *blockHeader) BlockLevel(maxBlockLevel int) int {
 	}
 
 	var blockLevel int
-	if bh.isPoWValueCached {
+	switch {
+	case bh.isPoWValueCached:
 		blockLevel = pow.BlockLevelFromValue(bh.powValue, maxBlockLevel)
-	} else {
+	case len(bh.DirectParents()) == 0:
 		blockLevel = pow.BlockLevel(bh, maxBlockLevel)
+	default:
+		powValue := pow.ProofOfWorkValue(bh)
+		bh.computedPoWValue.Store(powValue)
+		blockLevel = pow.BlockLevelFromValue(powValue, maxBlockLevel)
 	}
 	// Concurrent callers may both compute the level; they get the same value,
 	// so the last store winning is harmless.
 	bh.cachedBlockLevel.Store(int64(blockLevel) + 1)
 
 	return blockLevel
+}
+
+// ComputedPoWValue returns a copy of the proof-of-work value BlockLevel computed from this header's
+// fields, or nil if BlockLevel has not computed one.
+func (bh *blockHeader) ComputedPoWValue() *big.Int {
+	powValue := bh.computedPoWValue.Load()
+	if powValue == nil {
+		return nil
+	}
+	return new(big.Int).Set(powValue)
 }
 
 // NewImmutableBlockHeader returns a new immutable header

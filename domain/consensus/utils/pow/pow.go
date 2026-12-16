@@ -75,20 +75,26 @@ func (state *State) IncrementNonce() {
 // equal the one computed here.
 func (state *State) CheckProofOfWork(block *externalapi.DomainBlock, powSkip bool) (bool, *big.Int) {
 	powNum, _ := state.CalculateProofOfWorkValue()
+	return CheckProofOfWorkValue(powNum, &state.Target, block, powSkip), powNum
+}
+
+// CheckProofOfWorkValue is CheckProofOfWork for a proof-of-work value already computed from the block's
+// header, as ProofOfWorkValue gives it, against target.
+func CheckProofOfWorkValue(powNum *big.Int, target *big.Int, block *externalapi.DomainBlock, powSkip bool) bool {
 	if powSkip {
-		return powNum.Cmp(&state.Target) <= 0, powNum
+		return powNum.Cmp(target) <= 0
 	}
 	powHash, err := externalapi.NewDomainHashFromString(block.PoWHash)
 	if err != nil {
-		return false, powNum
+		return false
 	}
 	if !powHash.Equal(new(externalapi.DomainHash)) {
 		submittedPowNum := toBig(powHash)
 		if submittedPowNum.Cmp(powNum) == 0 {
-			return powNum.Cmp(&state.Target) <= 0, powNum
+			return powNum.Cmp(target) <= 0
 		}
 	}
-	return false, powNum
+	return false
 }
 
 // CheckProofOfWorkByBits check's if the block has a valid PoW according to its Bits field
@@ -118,11 +124,13 @@ func BlockLevel(header externalapi.BlockHeader, maxBlockLevel int) int {
 		return maxBlockLevel
 	}
 
+	return BlockLevelFromValue(ProofOfWorkValue(header), maxBlockLevel)
+}
+
+// ProofOfWorkValue returns the HoohashV2 proof-of-work value of header, as CheckProofOfWork computes it.
+func ProofOfWorkValue(header externalapi.BlockHeader) *big.Int {
 	proofOfWorkValue, _ := NewState(header.ToMutable()).CalculateProofOfWorkValue()
-	level := max(
-		// If the block has a level lower than genesis make it zero.
-		maxBlockLevel-proofOfWorkValue.BitLen(), 0)
-	return level
+	return proofOfWorkValue
 }
 
 func BlockLevelFromValue(powNum *big.Int, maxBlockLevel int) int {

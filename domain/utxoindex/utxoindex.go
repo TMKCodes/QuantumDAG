@@ -184,7 +184,7 @@ func (ui *UTXOIndex) Reset() error {
 		return err
 	}
 
-	virtualInfo, err := ui.domain.Consensus().GetVirtualInfo()
+	virtualInfo, err := ui.domain.Consensus().GetVirtualState()
 	if err != nil {
 		return err
 	}
@@ -278,7 +278,7 @@ func (ui *UTXOIndex) isSynced() (bool, error) {
 		return false, err
 	}
 
-	virtualInfo, err := ui.domain.Consensus().GetVirtualInfo()
+	virtualInfo, err := ui.domain.Consensus().GetVirtualState()
 	if err != nil {
 		return false, err
 	}

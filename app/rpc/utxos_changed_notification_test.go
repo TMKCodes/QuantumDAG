@@ -23,6 +23,10 @@ func (emptyVirtualConsensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) 
 	return &externalapi.VirtualInfo{ParentHashes: []*externalapi.DomainHash{testHash(1)}}, nil
 }
 
+func (c emptyVirtualConsensus) GetVirtualState() (*externalapi.VirtualInfo, error) {
+	return c.GetVirtualInfo()
+}
+
 func (emptyVirtualConsensus) GetVirtualUTXOs([]*externalapi.DomainHash, *externalapi.DomainOutpoint, int,
 ) ([]*externalapi.OutpointAndUTXOEntryPair, error) {
 	return nil, nil
