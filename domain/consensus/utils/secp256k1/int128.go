@@ -12,17 +12,64 @@ func mulU128(a, b uint64) u128 {
 	return u128{hi, lo}
 }
 
+func sumMul2(a0, b0, a1, b1 uint64) u128 {
+	hi0, lo0 := bits.Mul64(a0, b0)
+	hi1, lo1 := bits.Mul64(a1, b1)
+	lo, carry := bits.Add64(lo0, lo1, 0)
+	hi, _ := bits.Add64(hi0, hi1, carry)
+	return u128{hi, lo}
+}
+
+func sumMul3(a0, b0, a1, b1, a2, b2 uint64) u128 {
+	hi0, lo0 := bits.Mul64(a0, b0)
+	hi1, lo1 := bits.Mul64(a1, b1)
+	hi2, lo2 := bits.Mul64(a2, b2)
+
+	lo01, carry01 := bits.Add64(lo0, lo1, 0)
+	lo, carry := bits.Add64(lo01, lo2, 0)
+	hi01, _ := bits.Add64(hi0, hi1, 0)
+	hi, _ := bits.Add64(hi01, hi2, 0)
+	hi, _ = bits.Add64(hi, carry01+carry, 0)
+	return u128{hi, lo}
+}
+
+// sumMul4 groups independent products before propagating their carries.
+func sumMul4(a0, b0, a1, b1, a2, b2, a3, b3 uint64) u128 {
+	hi0, lo0 := bits.Mul64(a0, b0)
+	hi1, lo1 := bits.Mul64(a1, b1)
+	hi2, lo2 := bits.Mul64(a2, b2)
+	hi3, lo3 := bits.Mul64(a3, b3)
+
+	lo01, carry01 := bits.Add64(lo0, lo1, 0)
+	lo23, carry23 := bits.Add64(lo2, lo3, 0)
+	lo, carry := bits.Add64(lo01, lo23, 0)
+
+	hi01, _ := bits.Add64(hi0, hi1, 0)
+	hi23, _ := bits.Add64(hi2, hi3, 0)
+	hi, _ := bits.Add64(hi01, hi23, 0)
+	hi, _ = bits.Add64(hi, carry01+carry23+carry, 0)
+
+	return u128{hi, lo}
+}
+
 // addMul returns x + a*b.
 func (x u128) addMul(a, b uint64) u128 {
 	hi, lo := bits.Mul64(a, b)
 	lo, carry := bits.Add64(x.lo, lo, 0)
-	return u128{x.hi + hi + carry, lo}
+	hi, _ = bits.Add64(x.hi, hi, carry)
+	return u128{hi, lo}
 }
 
 // add64 returns x + a.
 func (x u128) add64(a uint64) u128 {
 	lo, carry := bits.Add64(x.lo, a, 0)
 	return u128{x.hi + carry, lo}
+}
+
+func (x u128) add(y u128) u128 {
+	lo, carry := bits.Add64(x.lo, y.lo, 0)
+	hi, _ := bits.Add64(x.hi, y.hi, carry)
+	return u128{hi, lo}
 }
 
 // rsh52 returns x >> 52.

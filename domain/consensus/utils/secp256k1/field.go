@@ -344,16 +344,16 @@ func (r *fe) sqr(a *fe) {
 	feSqrInner(&r.n, &a.n)
 }
 
-// feMulInner is secp256k1_fe_mul_inner from field_5x52_int128_impl.h.
+// feMulInnerGo is secp256k1_fe_mul_inner from field_5x52_int128_impl.h.
 //
 // [... a b c] is a shorthand for ... + a<<104 + b<<52 + c<<0 mod n. Note that [x 0 0 0 0 0] = [x*R].
-func feMulInner(r *[5]uint64, a, b *[5]uint64) {
+func feMulInnerGo(r *[5]uint64, a, b *[5]uint64) {
 	a0, a1, a2, a3, a4 := a[0], a[1], a[2], a[3], a[4]
 	b0, b1, b2, b3, b4 := b[0], b[1], b[2], b[3], b[4]
 	const M, R = feM52, 0x1000003D10
 
 	// [... a b c] is a shorthand for ... + a<<104 + b<<52 + c<<0 mod n.
-	d := mulU128(a0, b3).addMul(a1, b2).addMul(a2, b1).addMul(a3, b0)
+	d := sumMul4(a0, b3, a1, b2, a2, b1, a3, b0)
 	// [d 0 0 0] = [p3 0 0 0]
 	c := mulU128(a4, b4)
 	// [c 0 0 0 0 d 0 0 0] = [p8 0 0 0 0 p3 0 0 0]
@@ -364,7 +364,7 @@ func feMulInner(r *[5]uint64, a, b *[5]uint64) {
 	d = d.rsh52()
 	// [(c<<12) 0 0 0 0 d t3 0 0 0] = [p8 0 0 0 0 p3 0 0 0]
 
-	d = d.addMul(a0, b4).addMul(a1, b3).addMul(a2, b2).addMul(a3, b1).addMul(a4, b0)
+	d = d.add(sumMul4(a0, b4, a1, b3, a2, b2, a3, b1).addMul(a4, b0))
 	// [(c<<12) 0 0 0 0 d t3 0 0 0] = [p8 0 0 0 p4 p3 0 0 0]
 	d = d.addMul(c.lo, R)
 	// [d t3 0 0 0] = [p8 0 0 0 p4 p3 0 0 0]
@@ -377,7 +377,7 @@ func feMulInner(r *[5]uint64, a, b *[5]uint64) {
 
 	c = mulU128(a0, b0)
 	// [d t4+(tx<<48) t3 0 0 c] = [p8 0 0 0 p4 p3 0 0 p0]
-	d = d.addMul(a1, b4).addMul(a2, b3).addMul(a3, b2).addMul(a4, b1)
+	d = d.add(sumMul4(a1, b4, a2, b3, a3, b2, a4, b1))
 	// [d t4+(tx<<48) t3 0 0 c] = [p8 0 0 p5 p4 p3 0 0 p0]
 	u0 := d.lo & M
 	d = d.rsh52()
@@ -391,9 +391,9 @@ func feMulInner(r *[5]uint64, a, b *[5]uint64) {
 	c = c.rsh52()
 	// [d 0 t4 t3 0 c r0] = [p8 0 0 p5 p4 p3 0 0 p0]
 
-	c = c.addMul(a0, b1).addMul(a1, b0)
+	c = c.add(sumMul2(a0, b1, a1, b0))
 	// [d 0 t4 t3 0 c r0] = [p8 0 0 p5 p4 p3 0 p1 p0]
-	d = d.addMul(a2, b4).addMul(a3, b3).addMul(a4, b2)
+	d = d.add(sumMul3(a2, b4, a3, b3, a4, b2))
 	// [d 0 t4 t3 0 c r0] = [p8 0 p6 p5 p4 p3 0 p1 p0]
 	c = c.addMul(d.lo&M, R)
 	d = d.rsh52()
@@ -402,9 +402,9 @@ func feMulInner(r *[5]uint64, a, b *[5]uint64) {
 	c = c.rsh52()
 	// [d 0 0 t4 t3 c r1 r0] = [p8 0 p6 p5 p4 p3 0 p1 p0]
 
-	c = c.addMul(a0, b2).addMul(a1, b1).addMul(a2, b0)
+	c = c.add(sumMul3(a0, b2, a1, b1, a2, b0))
 	// [d 0 0 t4 t3 c r1 r0] = [p8 0 p6 p5 p4 p3 p2 p1 p0]
-	d = d.addMul(a3, b4).addMul(a4, b3)
+	d = d.add(sumMul2(a3, b4, a4, b3))
 	// [d 0 0 t4 t3 c t1 r0] = [p8 p7 p6 p5 p4 p3 p2 p1 p0]
 	c = c.addMul(d.lo&M, R)
 	d = d.rsh52()
@@ -423,12 +423,12 @@ func feMulInner(r *[5]uint64, a, b *[5]uint64) {
 	r[0], r[1], r[2], r[3], r[4] = r0, r1, r2, r3, c.lo
 }
 
-// feSqrInner is secp256k1_fe_sqr_inner from field_5x52_int128_impl.h.
-func feSqrInner(r *[5]uint64, a *[5]uint64) {
+// feSqrInnerGo is secp256k1_fe_sqr_inner from field_5x52_int128_impl.h.
+func feSqrInnerGo(r *[5]uint64, a *[5]uint64) {
 	a0, a1, a2, a3, a4 := a[0], a[1], a[2], a[3], a[4]
 	const M, R = feM52, 0x1000003D10
 
-	d := mulU128(a0*2, a3).addMul(a1*2, a2)
+	d := sumMul2(a0*2, a3, a1*2, a2)
 	// [d 0 0 0] = [p3 0 0 0]
 	c := mulU128(a4, a4)
 	// [c 0 0 0 0 d 0 0 0] = [p8 0 0 0 0 p3 0 0 0]
@@ -440,7 +440,7 @@ func feSqrInner(r *[5]uint64, a *[5]uint64) {
 	// [(c<<12) 0 0 0 0 d t3 0 0 0] = [p8 0 0 0 0 p3 0 0 0]
 
 	a4 *= 2
-	d = d.addMul(a0, a4).addMul(a1*2, a3).addMul(a2, a2)
+	d = d.add(sumMul3(a0, a4, a1*2, a3, a2, a2))
 	// [(c<<12) 0 0 0 0 d t3 0 0 0] = [p8 0 0 0 p4 p3 0 0 0]
 	d = d.addMul(c.lo, R)
 	// [d t3 0 0 0] = [p8 0 0 0 p4 p3 0 0 0]
@@ -453,7 +453,7 @@ func feSqrInner(r *[5]uint64, a *[5]uint64) {
 
 	c = mulU128(a0, a0)
 	// [d t4+(tx<<48) t3 0 0 c] = [p8 0 0 0 p4 p3 0 0 p0]
-	d = d.addMul(a1, a4).addMul(a2*2, a3)
+	d = d.add(sumMul2(a1, a4, a2*2, a3))
 	// [d t4+(tx<<48) t3 0 0 c] = [p8 0 0 p5 p4 p3 0 0 p0]
 	u0 := d.lo & M
 	d = d.rsh52()
@@ -470,7 +470,7 @@ func feSqrInner(r *[5]uint64, a *[5]uint64) {
 	a0 *= 2
 	c = c.addMul(a0, a1)
 	// [d 0 t4 t3 0 c r0] = [p8 0 0 p5 p4 p3 0 p1 p0]
-	d = d.addMul(a2, a4).addMul(a3, a3)
+	d = d.add(sumMul2(a2, a4, a3, a3))
 	// [d 0 t4 t3 0 c r0] = [p8 0 p6 p5 p4 p3 0 p1 p0]
 	c = c.addMul(d.lo&M, R)
 	d = d.rsh52()
@@ -479,7 +479,7 @@ func feSqrInner(r *[5]uint64, a *[5]uint64) {
 	c = c.rsh52()
 	// [d 0 0 t4 t3 c r1 r0] = [p8 0 p6 p5 p4 p3 0 p1 p0]
 
-	c = c.addMul(a0, a2).addMul(a1, a1)
+	c = c.add(sumMul2(a0, a2, a1, a1))
 	// [d 0 0 t4 t3 c r1 r0] = [p8 0 p6 p5 p4 p3 p2 p1 p0]
 	d = d.addMul(a3, a4)
 	// [d 0 0 t4 t3 c r1 r0] = [p8 p7 p6 p5 p4 p3 p2 p1 p0]
