@@ -47,7 +47,7 @@ func applyDefaultMemoryLimit(
 		GiB = 1024 * 1024 * 1024
 		MiB = 1024 * 1024
 
-		pebbleDefaultCacheMB = 2048 * 2
+		pebbleDefaultCacheMB = 2048
 		pebbleMinCacheMB     = 1280
 		pebbleMaxCacheMB     = pebbleDefaultCacheMB
 
@@ -100,7 +100,11 @@ func applyDefaultMemoryLimit(
 	if !explicitPebbleCache {
 
 		var pebbleCacheMB int
-		if v.Total >= pebbleDefaultAtRAM {
+		if v.Total >= pebbleDefaultAtRAM*4 {
+			pebbleCacheMB = pebbleDefaultCacheMB * 4
+		} else if v.Total >= pebbleDefaultAtRAM*2 {
+			pebbleCacheMB = pebbleDefaultCacheMB * 2
+		} else if v.Total >= pebbleDefaultAtRAM {
 			pebbleCacheMB = pebbleDefaultCacheMB
 		} else {
 			pebbleCacheMB = int(v.Total / (8 * MiB))
