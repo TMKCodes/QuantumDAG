@@ -96,7 +96,7 @@ type consensus struct {
 // release the lock each time we resolve 100 blocks.
 // Note: `virtualResolveChunk` should be smaller than `params.FinalityDuration` in order to avoid a situation
 // where UpdatePruningPointByVirtual skips a pruning point.
-const virtualResolveChunk = 100
+const virtualResolveChunk = 1000
 
 // resolveVirtualChunkSlowLogThreshold is the minimum duration before we log chunk timing at INFO.
 // This helps diagnose cases where resolving virtual appears to stall after IBD.
