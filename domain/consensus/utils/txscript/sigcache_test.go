@@ -6,10 +6,29 @@ package txscript
 
 import (
 	"crypto/rand"
+	"encoding/binary"
+	"sync"
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 )
+
+func sigCacheEntryCount(sigCache *SigCache) int {
+	count := 0
+	for i := range sigCache.shards {
+		shard := &sigCache.shards[i]
+		shard.lock.RLock()
+		count += len(shard.validSigs)
+		shard.lock.RUnlock()
+	}
+	return count
+}
+
+func sigCacheHash(id uint64) secp256k1.Hash {
+	var hash secp256k1.Hash
+	binary.LittleEndian.PutUint64(hash[:8], id)
+	return hash
+}
 
 // genRandomSig returns a random message, a signature of the message under the
 // public key and the public key. This function is used to generate randomized
@@ -88,9 +107,9 @@ func TestSigCacheAddEvictEntry(t *testing.T) {
 	}
 
 	// The sigcache should now have sigCacheSize entries within it.
-	if uint(len(sigCache.validSigs)) != sigCacheSize {
+	if uint(sigCacheEntryCount(sigCache)) != sigCacheSize {
 		t.Fatalf("sigcache should now have %v entries, instead it has %v",
-			sigCacheSize, len(sigCache.validSigs))
+			sigCacheSize, sigCacheEntryCount(sigCache))
 	}
 
 	// Add a new entry, this should cause eviction of a randomly chosen
@@ -102,9 +121,9 @@ func TestSigCacheAddEvictEntry(t *testing.T) {
 	sigCache.Add(*msgNew, sigNew, keyNew)
 
 	// The sigcache should still have sigCache entries.
-	if uint(len(sigCache.validSigs)) != sigCacheSize {
+	if uint(sigCacheEntryCount(sigCache)) != sigCacheSize {
 		t.Fatalf("sigcache should now have %v entries, instead it has %v",
-			sigCacheSize, len(sigCache.validSigs))
+			sigCacheSize, sigCacheEntryCount(sigCache))
 	}
 
 	// The entry added above should be found within the sigcache.
@@ -141,8 +160,84 @@ func TestSigCacheAddMaxEntriesZeroOrNegative(t *testing.T) {
 	}
 
 	// There shouldn't be any entries in the sigCache.
-	if len(sigCache.validSigs) != 0 {
+	if sigCacheEntryCount(sigCache) != 0 {
 		t.Errorf("%v items found in sigcache, no items should have"+
-			"been added", len(sigCache.validSigs))
+			"been added", sigCacheEntryCount(sigCache))
 	}
+}
+
+func TestSigCacheShardsPreserveConfiguredCapacity(t *testing.T) {
+	const maxEntries = uint(4096)
+	sigCache := NewSigCache(maxEntries)
+	if len(sigCache.shards) < 2 {
+		t.Fatal("expected a large cache to use multiple shards")
+	}
+
+	var totalCapacity uint
+	for i := range sigCache.shards {
+		totalCapacity += sigCache.shards[i].maxEntries
+	}
+	if totalCapacity != maxEntries {
+		t.Fatalf("shard capacities total %d, want %d", totalCapacity, maxEntries)
+	}
+
+	signature := make([]byte, secp256k1.SerializedSchnorrSignatureSize)
+	pubKey := make([]byte, secp256k1.SerializedSchnorrPublicKeySize)
+	var nextID uint64
+	for i := range sigCache.shards {
+		shard := &sigCache.shards[i]
+		for uint(len(shard.validSigs)) < shard.maxEntries {
+			hash := sigCacheHash(nextID)
+			nextID++
+			if sigCache.shardFor(hash) != shard {
+				continue
+			}
+			sigCache.AddRaw(hash, signature, pubKey)
+		}
+	}
+
+	if got := sigCacheEntryCount(sigCache); uint(got) != maxEntries {
+		t.Fatalf("filled cache has %d entries, want %d", got, maxEntries)
+	}
+
+	for {
+		hash := sigCacheHash(nextID)
+		nextID++
+		if sigCache.shardFor(hash) != &sigCache.shards[0] {
+			continue
+		}
+		sigCache.AddRaw(hash, signature, pubKey)
+		if got := sigCacheEntryCount(sigCache); uint(got) != maxEntries {
+			t.Fatalf("cache has %d entries after eviction, want %d", got, maxEntries)
+		}
+		if !sigCache.ExistsRaw(hash, signature, pubKey) {
+			t.Fatal("new entry was not retained after eviction")
+		}
+		break
+	}
+}
+
+func TestSigCacheConcurrentAccess(t *testing.T) {
+	sigCache := NewSigCache(4096)
+	signature := make([]byte, secp256k1.SerializedSchnorrSignatureSize)
+	pubKey := make([]byte, secp256k1.SerializedSchnorrPublicKeySize)
+
+	const workers = 16
+	const entries = 512
+	var wg sync.WaitGroup
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range entries {
+				hash := sigCacheHash(uint64(i))
+				sigCache.AddRaw(hash, signature, pubKey)
+				if !sigCache.ExistsRaw(hash, signature, pubKey) {
+					t.Errorf("entry %d missing after concurrent add", i)
+					return
+				}
+			}
+		}()
+	}
+	wg.Wait()
 }

@@ -5,9 +5,15 @@
 package txscript
 
 import (
+	"hash/maphash"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
+)
+
+const (
+	maxSigCacheShards     = 32
+	minEntriesPerSigShard = 512
 )
 
 // sigCacheEntry represents an entry in the SigCache. Entries within the
@@ -21,6 +27,12 @@ type sigCacheEntry struct {
 	pubKey [secp256k1.SerializedSchnorrPublicKeySize]byte
 }
 
+type sigCacheShard struct {
+	lock       sync.RWMutex
+	validSigs  map[secp256k1.Hash]sigCacheEntry
+	maxEntries uint
+}
+
 // SigCache implements an Schnorr signature verification cache with a randomized
 // entry eviction policy. Only valid signatures will be added to the cache. The
 // benefits of SigCache are two fold. Firstly, usage of SigCache mitigates a DoS
@@ -32,8 +44,8 @@ type sigCacheEntry struct {
 // optimization which speeds up the validation of transactions within a block,
 // if they've already been seen and verified within the mempool.
 type SigCache struct {
-	lock       *sync.RWMutex
-	validSigs  map[secp256k1.Hash]sigCacheEntry
+	shards     []sigCacheShard
+	shardSeed  maphash.Seed
 	maxEntries uint
 }
 
@@ -43,11 +55,34 @@ type SigCache struct {
 // to make room for new entries that would cause the number of entries in the
 // cache to exceed the max.
 func NewSigCache(maxEntries uint) *SigCache {
-	return &SigCache{
-		lock:       &sync.RWMutex{},
-		validSigs:  make(map[secp256k1.Hash]sigCacheEntry, maxEntries),
+	shardCount := 1
+	for shardCount < maxSigCacheShards && maxEntries >= uint(shardCount*2*minEntriesPerSigShard) {
+		shardCount *= 2
+	}
+
+	sigCache := &SigCache{
+		shards:     make([]sigCacheShard, shardCount),
+		shardSeed:  maphash.MakeSeed(),
 		maxEntries: maxEntries,
 	}
+
+	shardCapacity := maxEntries / uint(shardCount)
+	extraCapacity := maxEntries % uint(shardCount)
+	for i := range sigCache.shards {
+		capacity := shardCapacity
+		if uint(i) < extraCapacity {
+			capacity++
+		}
+		sigCache.shards[i].maxEntries = capacity
+		sigCache.shards[i].validSigs = make(map[secp256k1.Hash]sigCacheEntry, int(capacity))
+	}
+
+	return sigCache
+}
+
+func (s *SigCache) shardFor(sigHash secp256k1.Hash) *sigCacheShard {
+	index := maphash.Comparable(s.shardSeed, sigHash) & uint64(len(s.shards)-1)
+	return &s.shards[index]
 }
 
 // ExistsRaw reports whether the serialized signature sig over sigHash, under the serialized public
@@ -63,9 +98,10 @@ func (s *SigCache) ExistsRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) 
 	if len(sig) != secp256k1.SerializedSchnorrSignatureSize || len(pubKey) != secp256k1.SerializedSchnorrPublicKeySize {
 		return false
 	}
-	s.lock.RLock()
-	entry, ok := s.validSigs[sigHash]
-	s.lock.RUnlock()
+	shard := s.shardFor(sigHash)
+	shard.lock.RLock()
+	entry, ok := shard.validSigs[sigHash]
+	shard.lock.RUnlock()
 
 	return ok && string(entry.sig[:]) == string(sig) && string(entry.pubKey[:]) == string(pubKey)
 }
@@ -81,13 +117,14 @@ func (s *SigCache) AddRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) {
 	if s.maxEntries == 0 || len(sig) != secp256k1.SerializedSchnorrSignatureSize || len(pubKey) != secp256k1.SerializedSchnorrPublicKeySize {
 		return
 	}
+	shard := s.shardFor(sigHash)
 	var entry sigCacheEntry
 	copy(entry.sig[:], sig)
 	copy(entry.pubKey[:], pubKey)
 
-	s.lock.Lock()
-	defer s.lock.Unlock()
-	if _, exists := s.validSigs[sigHash]; !exists && uint(len(s.validSigs)) >= s.maxEntries {
+	shard.lock.Lock()
+	defer shard.lock.Unlock()
+	if _, exists := shard.validSigs[sigHash]; !exists && uint(len(shard.validSigs)) >= shard.maxEntries {
 		// Remove a random entry from the map. Relying on the random
 		// starting point of Go's map iteration. It's worth noting that
 		// the random iteration starting point is not 100% guaranteed
@@ -97,12 +134,12 @@ func (s *SigCache) AddRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) {
 		// would need to be able to execute preimage attacks on the
 		// hashing function in order to start eviction at a specific
 		// entry.
-		for sigEntry := range s.validSigs {
-			delete(s.validSigs, sigEntry)
+		for sigEntry := range shard.validSigs {
+			delete(shard.validSigs, sigEntry)
 			break
 		}
 	}
-	s.validSigs[sigHash] = entry
+	shard.validSigs[sigHash] = entry
 }
 
 // Exists is ExistsRaw for a parsed signature and public key.

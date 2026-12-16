@@ -23,6 +23,37 @@ func newTestFlow() *handleRelayedTransactionsFlow {
 	}
 }
 
+type pendingReadinessContext struct {
+	TransactionsRelayContext
+	ibdRunning   bool
+	nearlySynced bool
+}
+
+func (context *pendingReadinessContext) IsIBDRunning() bool {
+	return context.ibdRunning
+}
+
+func (context *pendingReadinessContext) IsNearlySynced() (bool, error) {
+	return context.nearlySynced, nil
+}
+
+func TestReadyToProcessTransactionsWaitsForIBDCompletion(t *testing.T) {
+	context := &pendingReadinessContext{
+		ibdRunning:   true,
+		nearlySynced: true,
+	}
+	flow := &handleRelayedTransactionsFlow{TransactionsRelayContext: context}
+
+	if flow.readyToProcessTransactions() {
+		t.Fatal("should defer mempool validation while IBD is running, even when nearly synced")
+	}
+
+	context.ibdRunning = false
+	if !flow.readyToProcessTransactions() {
+		t.Fatal("should resume mempool validation after IBD completes")
+	}
+}
+
 // TestHoldTransactionDeduplicates pins that re-holding the same transaction is a no-op, so a repeated
 // inv for something already fetched and waiting cannot grow the buffer.
 func TestHoldTransactionDeduplicates(t *testing.T) {

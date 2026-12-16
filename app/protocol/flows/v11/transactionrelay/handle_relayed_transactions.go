@@ -150,23 +150,11 @@ func (flow *handleRelayedTransactionsFlow) start() error {
 }
 
 // readyToProcessTransactions reports whether relayed transactions can be handed to the mempool now.
-//
-// They cannot be, while this node is performing IBD and is not yet nearly synced: the UTXO set is
-// far behind, so fillInputsAndGetMissingParents fails to resolve almost every input, the stream
-// would land in the bounded orphan pool and churn it, and the node is not mining so nothing consumes
-// the mempool.
-//
-// The IsIBDRunning() condition matters as much as the sync one. IsNearlySynced() only asks whether
-// the selected tip's timestamp falls inside the DAA window - it says nothing about IBD - so on its
-// own it also suspended processing for a node that finished IBD long ago, holds a complete UTXO set,
-// and can validate transactions perfectly well, but whose virtual stalled momentarily (a
-// disqualification cascade, a slow restorePastUTXO walk, clock skew, a brief loss of peers). That
-// node has no reason to defer anything.
-func (flow *handleRelayedTransactionsFlow) readyToProcessTransactions() (bool, error) {
-	if !flow.IsIBDRunning() {
-		return true, nil
-	}
-	return flow.IsNearlySynced()
+// Wait for IBD to finish even if the virtual selected parent's timestamp is recent: the nearly-synced
+// heuristic does not mean block-body validation is complete, and draining a held mempool backlog then
+// competes with IBD for transaction validation and UTXO reads.
+func (flow *handleRelayedTransactionsFlow) readyToProcessTransactions() bool {
+	return !flow.IsIBDRunning()
 }
 
 // holdTransaction stores a fetched transaction until this node can process it.
@@ -214,11 +202,7 @@ func (flow *handleRelayedTransactionsFlow) processPendingTransactions() error {
 		return nil
 	}
 
-	ready, err := flow.readyToProcessTransactions()
-	if err != nil {
-		return err
-	}
-	if !ready {
+	if !flow.readyToProcessTransactions() {
 		return nil
 	}
 
@@ -372,12 +356,8 @@ func (flow *handleRelayedTransactionsFlow) receiveTransactions(requestedTransact
 	// clean from any pending transactions.
 	defer flow.SharedRequestedTransactions().RemoveMany(requestedTransactions)
 
-	// Evaluated once for the batch rather than per transaction: IsNearlySynced reads consensus state,
-	// and the answer cannot meaningfully change within a single batch of responses.
-	readyToProcess, err := flow.readyToProcessTransactions()
-	if err != nil {
-		return err
-	}
+	// Evaluate once per response batch so every transaction in it is either held or processed.
+	readyToProcess := flow.readyToProcessTransactions()
 
 	for _, expectedID := range requestedTransactions {
 		msgTx, msgTxNotFound, err := flow.readMsgTxOrNotFound()
