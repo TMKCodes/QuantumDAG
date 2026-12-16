@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"golang.org/x/crypto/blake2b"
 )
@@ -64,9 +65,11 @@ func (c *MLDSA44Cache) verify(sigHash *externalapi.DomainHash, pkBytes, sigBytes
 	publicKeyKey := blake2b.Sum256(pkBytes)
 
 	c.lock.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "sigcache_mldsa44.verify.c.lock.RLock")
 	_, isKnownValid := c.validSigs[sigKey]
 	publicKey := c.publicKeys[publicKeyKey]
 	c.lock.RUnlock()
+	_lockTiming1()
 	if isKnownValid {
 		return true, true
 	}
@@ -85,6 +88,8 @@ func (c *MLDSA44Cache) verify(sigHash *externalapi.DomainHash, pkBytes, sigBytes
 	}
 
 	c.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "sigcache_mldsa44.verify.c.lock.Lock")
+	defer _lockTiming2()
 	defer c.lock.Unlock()
 	addWithRandomEviction(c.validSigs, c.maxValidSigs, sigKey, struct{}{})
 	if !publicKeyIsCached {

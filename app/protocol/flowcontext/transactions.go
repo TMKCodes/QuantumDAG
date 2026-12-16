@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // TransactionIDPropagationInterval is the interval between transaction IDs propagations
@@ -71,6 +72,8 @@ func (f *FlowContext) OnTransactionAddedToMempool() {
 // The broadcast itself may happen only during a subsequent call to this method
 func (f *FlowContext) EnqueueTransactionIDsForPropagation(transactionIDs []*externalapi.DomainTransactionID) error {
 	f.transactionIDPropagationLock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "transactions.EnqueueTransactionIDsForPropagation.f.transactionIDPropagationLock.Lock")
+	defer _lockTiming1()
 	defer f.transactionIDPropagationLock.Unlock()
 
 	f.transactionIDsToPropagate = append(f.transactionIDsToPropagate, transactionIDs...)

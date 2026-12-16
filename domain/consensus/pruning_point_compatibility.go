@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
 	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
 	infrastructuredatabase "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 type pruningDowngradeLock struct{}
@@ -23,6 +24,8 @@ func (pruningDowngradeLock) Unlock() {}
 func (s *consensus) PreparePruningPointDowngrade(ctx context.Context) error {
 	s.Close()
 	s.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "pruning_point_compatibility.PreparePruningPointDowngrade.s.lock.Lock")
+	defer _lockTiming1()
 	defer s.lock.Unlock()
 	// The outer consensus lock excludes every mutation throughout normalization.
 	if err := s.pruningManager.ScanPruningPointUTXOSet(ctx, pruningDowngradeLock{}); err != nil {

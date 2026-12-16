@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // handleSubmit checks a mining.submit: [worker, jobID, nonce] or [worker, jobID, nonce, powHash].
@@ -14,8 +15,10 @@ import (
 // that meets the network target is submitted as a block.
 func (c *client) handleSubmit(req *request) error {
 	c.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "share.handleSubmit.c.lock.Lock")
 	subscribed, ws := c.subscribed, c.workerStats
 	c.lock.Unlock()
+	_lockTiming1()
 	if ws == nil {
 		return c.reply(req, nil, errUnauthorized)
 	}
@@ -57,8 +60,10 @@ func (c *client) handleSubmit(req *request) error {
 
 	c.bridge.stats.share(ws, sj.diff)
 	c.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "share.handleSubmit.c.lock.Lock.2")
 	c.vardiff.shares++
 	c.lock.Unlock()
+	_lockTiming2()
 	if powNum.Cmp(&state.Target) <= 0 {
 		c.bridge.submitBlock(c, j, nonce, powHash)
 	}

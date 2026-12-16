@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -46,6 +47,8 @@ func NewRouter(name string) *Router {
 // its buffered channel.
 func (r *Router) Reset(name string) {
 	r.incomingRoutesLock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "router.Reset.r.incomingRoutesLock.Lock")
+	defer _lockTiming1()
 	defer r.incomingRoutesLock.Unlock()
 
 	// Move unique incoming routes into the reusable pool.
@@ -85,6 +88,8 @@ func (r *Router) AddIncomingRouteWithCapacity(name string, capacity int, message
 	routeName := fmt.Sprintf("%s - incoming", name)
 
 	r.incomingRoutesLock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "router.AddIncomingRouteWithCapacity.r.incomingRoutesLock.Lock")
+	defer _lockTiming2()
 	defer r.incomingRoutesLock.Unlock()
 
 	// Some one-time flows don't expect to receive any messages and therefore
@@ -159,6 +164,8 @@ func (r *Router) getReusableIncomingRoute(name string, minCapacity int) *Route {
 // the router
 func (r *Router) RemoveRoute(messageTypes []appmessage.MessageCommand) error {
 	r.incomingRoutesLock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "router.RemoveRoute.r.incomingRoutesLock.Lock")
+	defer _lockTiming3()
 	defer r.incomingRoutesLock.Unlock()
 
 	// Track routes that might have become unused after we delete messageType mappings.
@@ -195,6 +202,8 @@ func (r *Router) RemoveRoute(messageTypes []appmessage.MessageCommand) error {
 // messageTypes slice.
 func (r *Router) ReleaseRoute(route *Route) {
 	r.incomingRoutesLock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "router.ReleaseRoute.r.incomingRoutesLock.Lock")
+	defer _lockTiming4()
 	defer r.incomingRoutesLock.Unlock()
 
 	if route == nil {
@@ -227,6 +236,8 @@ func (r *Router) OutgoingRoute() *Route {
 // incoming routes and the outgoing route
 func (r *Router) Close() {
 	r.incomingRoutesLock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "router.Close.r.incomingRoutesLock.Lock")
+	defer _lockTiming5()
 	defer r.incomingRoutesLock.Unlock()
 
 	incomingRoutes := make(map[*Route]struct{})
@@ -244,6 +255,8 @@ func (r *Router) Close() {
 
 func (r *Router) incomingRoute(messageType appmessage.MessageCommand) (*Route, bool) {
 	r.incomingRoutesLock.RLock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "router.incomingRoute.r.incomingRoutesLock.RLock")
+	defer _lockTiming6()
 	defer r.incomingRoutesLock.RUnlock()
 
 	route, ok := r.incomingRoutes[messageType]

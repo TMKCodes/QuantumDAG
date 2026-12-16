@@ -6,6 +6,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
 )
 
@@ -32,6 +33,8 @@ var (
 
 func bindDisqualifiedStreakRecovery(d domain.Domain, shutdownInstead bool) {
 	disqualifiedStreakMu.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "bindDisqualifiedStreakRecovery")
+	defer onEnd()
 	defer disqualifiedStreakMu.Unlock()
 	disqualifiedStreakDomain = d
 	shutdownOnDisqualified = shutdownInstead
@@ -54,9 +57,11 @@ func recoverDisqualifiedTipChains(consensus disqualifiedTipRepairer) (uint64, er
 // peer connections alive. Operators can retain the old fail-stop behavior explicitly.
 func recoverFromDisqualifiedBlockStreak(streak int, lastBlock *externalapi.DomainHash) {
 	disqualifiedStreakMu.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "recoverFromDisqualifiedBlockStreak.snapshot")
 	shutdown := shutdownOnDisqualified
 	d := disqualifiedStreakDomain
 	disqualifiedStreakMu.Unlock()
+	onEnd()
 
 	if shutdown {
 		log.Criticalf("Stopping the node after %d consecutive disqualified blocks, the last %s", streak, lastBlock)
@@ -70,22 +75,28 @@ func recoverFromDisqualifiedBlockStreak(streak int, lastBlock *externalapi.Domai
 		"tip chains and resolving virtual; peer connections stay up.", streak, lastBlock)
 	spawn("recoverFromDisqualifiedBlockStreak", func() {
 		disqualifiedStreakMu.Lock()
+		onEnd := logger.LogAndMeasureExecutionTime(log, "recoverFromDisqualifiedBlockStreak.repairDisqualifiedTipChains.claim")
 		if disqualifiedRecoveryBusy {
 			disqualifiedStreakMu.Unlock()
+			onEnd()
 			return
 		}
 		if d == nil {
 			disqualifiedStreakMu.Unlock()
+			onEnd()
 			log.Errorf("Cannot repair disqualified tip chains before the domain is bound; stopping the node")
 			signal.ShutdownRequestChannel <- struct{}{}
 			return
 		}
 		disqualifiedRecoveryBusy = true
 		disqualifiedStreakMu.Unlock()
+		onEnd()
 		defer func() {
 			disqualifiedStreakMu.Lock()
+			onEnd := logger.LogAndMeasureExecutionTime(log, "recoverFromDisqualifiedBlockStreak.repairDisqualifiedTipChains.onEnd")
 			disqualifiedRecoveryBusy = false
 			disqualifiedStreakMu.Unlock()
+			onEnd()
 		}()
 
 		resetCount, err := recoverDisqualifiedTipChains(d.Consensus())

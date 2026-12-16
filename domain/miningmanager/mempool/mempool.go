@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
@@ -63,6 +64,8 @@ func (mp *mempool) ValidateAndInsertTransactionReplacement(transaction *external
 	acceptedTransactions []*externalapi.DomainTransaction, replacedTransaction *externalapi.DomainTransaction, err error,
 ) {
 	mp.mtx.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "mempool.ValidateAndInsertTransactionReplacement.mp.mtx.Lock")
+	defer _lockTiming1()
 	defer mp.mtx.Unlock()
 
 	return mp.validateAndInsertTransactionReplacement(transaction, isHighPriority)
@@ -76,6 +79,8 @@ func (mp *mempool) GetTransaction(transactionID *externalapi.DomainTransactionID
 	found bool,
 ) {
 	mp.mtx.RLock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "mempool.GetTransaction.mp.mtx.RLock")
+	defer _lockTiming2()
 	defer mp.mtx.RUnlock()
 
 	var transactionfound bool
@@ -101,6 +106,8 @@ func (mp *mempool) GetTransactionNoClone(transactionID *externalapi.DomainTransa
 	found bool,
 ) {
 	mp.mtx.RLock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "mempool.GetTransactionNoClone.mp.mtx.RLock")
+	defer _lockTiming3()
 	defer mp.mtx.RUnlock()
 
 	var transactionfound bool
@@ -123,6 +130,8 @@ func (mp *mempool) AllTransactions(includeTransactionPool bool, includeOrphanPoo
 	orphanPoolTransactions []*externalapi.DomainTransaction,
 ) {
 	mp.mtx.RLock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "mempool.AllTransactions.mp.mtx.RLock")
+	defer _lockTiming4()
 	defer mp.mtx.RUnlock()
 
 	if includeTransactionPool {
@@ -141,6 +150,8 @@ func (mp *mempool) AllTransactionsNoClone(includeTransactionPool bool, includeOr
 	orphanPoolTransactions []*externalapi.DomainTransaction,
 ) {
 	mp.mtx.RLock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "mempool.AllTransactionsNoClone.mp.mtx.RLock")
+	defer _lockTiming5()
 	defer mp.mtx.RUnlock()
 
 	if includeTransactionPool {
@@ -156,6 +167,8 @@ func (mp *mempool) AllTransactionsNoClone(includeTransactionPool bool, includeOr
 
 func (mp *mempool) TransactionCount(includeTransactionPool bool, includeOrphanPool bool) int {
 	mp.mtx.RLock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "mempool.TransactionCount.mp.mtx.RLock")
+	defer _lockTiming6()
 	defer mp.mtx.RUnlock()
 
 	transactionCount := 0
@@ -174,6 +187,8 @@ func (mp *mempool) HandleNewBlockTransactions(transactions []*externalapi.Domain
 	acceptedOrphans []*externalapi.DomainTransaction, err error,
 ) {
 	mp.mtx.Lock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "mempool.HandleNewBlockTransactions.mp.mtx.Lock")
+	defer _lockTiming7()
 	defer mp.mtx.Unlock()
 
 	return mp.handleNewBlockTransactions(transactions)
@@ -197,6 +212,8 @@ func (mp *mempool) HandleNewBlockTransactions(transactions []*externalapi.Domain
 // one per block after the run stopped.
 func (mp *mempool) BlockCandidates() []miningmanagermodel.BlockCandidate {
 	mp.mtx.RLock()
+	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "mempool.BlockCandidates.mp.mtx.RLock")
+	defer _lockTiming8()
 	defer mp.mtx.RUnlock()
 
 	return mp.transactionsPool.blockCandidates()
@@ -207,6 +224,8 @@ func (mp *mempool) BlockCandidates() []miningmanagermodel.BlockCandidate {
 // has gained a parent in the pool, is left out.
 func (mp *mempool) TransactionsForBlockTemplate(transactionIDs []externalapi.DomainTransactionID) []*externalapi.DomainTransaction {
 	mp.mtx.RLock()
+	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "mempool.TransactionsForBlockTemplate.mp.mtx.RLock")
+	defer _lockTiming9()
 	defer mp.mtx.RUnlock()
 
 	return mp.transactionsPool.transactionsForBlockTemplate(transactionIDs)
@@ -214,6 +233,8 @@ func (mp *mempool) TransactionsForBlockTemplate(transactionIDs []externalapi.Dom
 
 func (mp *mempool) RevalidateHighPriorityTransactions() (validTransactions []*externalapi.DomainTransaction, err error) {
 	mp.mtx.Lock()
+	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "mempool.RevalidateHighPriorityTransactions.mp.mtx.Lock")
+	defer _lockTiming10()
 	defer mp.mtx.Unlock()
 
 	return mp.revalidateHighPriorityTransactions()
@@ -221,6 +242,8 @@ func (mp *mempool) RevalidateHighPriorityTransactions() (validTransactions []*ex
 
 func (mp *mempool) RemoveInvalidTransactions(err *ruleerrors.ErrInvalidTransactionsInNewBlock) error {
 	mp.mtx.Lock()
+	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "mempool.RemoveInvalidTransactions.mp.mtx.Lock")
+	defer _lockTiming11()
 	defer mp.mtx.Unlock()
 
 	for _, tx := range err.InvalidTransactions {
@@ -236,6 +259,8 @@ func (mp *mempool) RemoveInvalidTransactions(err *ruleerrors.ErrInvalidTransacti
 
 func (mp *mempool) RemoveTransaction(transactionID *externalapi.DomainTransactionID, removeRedeemers bool) error {
 	mp.mtx.Lock()
+	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "mempool.RemoveTransaction.mp.mtx.Lock")
+	defer _lockTiming12()
 	defer mp.mtx.Unlock()
 
 	return mp.removeTransaction(transactionID, removeRedeemers)
@@ -244,6 +269,8 @@ func (mp *mempool) RemoveTransaction(transactionID *externalapi.DomainTransactio
 // FreezeWallet adds an address to the frozen wallets list
 func (mp *mempool) FreezeWallet(address string) error {
 	mp.mtx.Lock()
+	_lockTiming13 := logger.LogAndMeasureExecutionTime(log, "mempool.FreezeWallet.mp.mtx.Lock")
+	defer _lockTiming13()
 	defer mp.mtx.Unlock()
 
 	mp.walletFreezingManager.freezeWallet(address)
@@ -254,6 +281,8 @@ func (mp *mempool) FreezeWallet(address string) error {
 // UnfreezeWallet removes an address from the frozen wallets list
 func (mp *mempool) UnfreezeWallet(address string) error {
 	mp.mtx.Lock()
+	_lockTiming14 := logger.LogAndMeasureExecutionTime(log, "mempool.UnfreezeWallet.mp.mtx.Lock")
+	defer _lockTiming14()
 	defer mp.mtx.Unlock()
 
 	mp.walletFreezingManager.unfreezeWallet(address)
@@ -264,6 +293,8 @@ func (mp *mempool) UnfreezeWallet(address string) error {
 // IsFrozen checks if a specific address is frozen
 func (mp *mempool) IsFrozen(address string) bool {
 	mp.mtx.RLock()
+	_lockTiming15 := logger.LogAndMeasureExecutionTime(log, "mempool.IsFrozen.mp.mtx.RLock")
+	defer _lockTiming15()
 	defer mp.mtx.RUnlock()
 
 	return mp.walletFreezingManager.isFrozen(address)
@@ -272,6 +303,8 @@ func (mp *mempool) IsFrozen(address string) bool {
 // GetFrozenWallets returns a list of all frozen wallet addresses
 func (mp *mempool) GetFrozenWallets() []string {
 	mp.mtx.RLock()
+	_lockTiming16 := logger.LogAndMeasureExecutionTime(log, "mempool.GetFrozenWallets.mp.mtx.RLock")
+	defer _lockTiming16()
 	defer mp.mtx.RUnlock()
 
 	return mp.walletFreezingManager.getFrozenWallets()

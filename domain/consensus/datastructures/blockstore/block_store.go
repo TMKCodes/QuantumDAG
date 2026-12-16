@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/lrucache"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
 	"github.com/pkg/errors"
@@ -131,10 +132,12 @@ func (bs *blockStore) initializeCount(dbContext model.DBReader) error {
 		count -= deleted - counted
 	}
 	bs.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "block_store.initializeCount.bs.lock.Lock")
 	bs.countCached = count
 	bs.deletedCount = deleted
 	bs.legacyCountStale = stale
 	bs.lock.Unlock()
+	_lockTiming1()
 	return nil
 }
 
@@ -288,8 +291,10 @@ func (bs *blockStore) committedHasBlock(dbContext model.DBReader, blockHash *ext
 	cachedHas := bs.cache.Has(blockHash)
 	if !cachedHas {
 		bs.lock.Lock()
+		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "block_store.committedHasBlock.bs.lock.Lock")
 		_, cachedHas = bs.existsCache.Get(blockHash)
 		bs.lock.Unlock()
+		_lockTiming2()
 	}
 	if cachedHas {
 		return true, nil
@@ -310,8 +315,10 @@ func (bs *blockStore) committedHasBlock(dbContext model.DBReader, blockHash *ext
 
 	if addToCache {
 		bs.lock.Lock()
+		_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "block_store.committedHasBlock.bs.lock.Lock.2")
 		bs.existsCache.Add(blockHash, struct{}{})
 		bs.lock.Unlock()
+		_lockTiming3()
 	}
 	return true, nil
 }
@@ -336,8 +343,10 @@ func (bs *blockStore) Delete(stagingArea *model.StagingArea, blockHash *external
 	stagingShard := bs.stagingShard(stagingArea)
 	bs.cache.Remove(blockHash)
 	bs.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "block_store.Delete.bs.lock.Lock")
 	bs.existsCache.Remove(blockHash)
 	bs.lock.Unlock()
+	_lockTiming4()
 
 	if _, ok := stagingShard.toAdd[*blockHash]; ok {
 		delete(stagingShard.toAdd, *blockHash)
@@ -373,8 +382,10 @@ func (bs *blockStore) Count(stagingArea *model.StagingArea) uint64 {
 
 func (bs *blockStore) count(stagingShard *blockStagingShard) uint64 {
 	bs.lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "block_store.count.bs.lock.Lock")
 	countCached := bs.countCached
 	bs.lock.Unlock()
+	_lockTiming5()
 	return countCached + uint64(len(stagingShard.toAdd)) - uint64(len(stagingShard.toDelete))
 }
 

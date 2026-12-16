@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
@@ -65,15 +66,18 @@ func HandleGetBalancesByAddresses(context *rpccontext.Context, _ *router.Router,
 	cacheKey := cacheKeyBuilder.String()
 
 	balancesByAddressesCacheMutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "get_balances_by_addresses.HandleGetBalancesByAddresses.balancesByAddressesCacheMutex.Lock")
 	now := time.Now()
 	purgeExpiredBalancesByAddressesCache(now)
 	cached, found := balancesByAddressesCache[cacheKey]
 	if found {
 		balancesByAddressesCacheMutex.Unlock()
+		_lockTiming1()
 		response := appmessage.NewGetBalancesByAddressesResponse(cached.balances)
 		return response, nil
 	}
 	balancesByAddressesCacheMutex.Unlock()
+	_lockTiming1()
 
 	allEntries := (*balancesByAddressesPool.Get().(*[]*appmessage.BalancesByAddressesEntry))[:0]
 	if cap(allEntries) < len(getBalancesByAddressesRequest.Addresses) {
@@ -100,6 +104,7 @@ func HandleGetBalancesByAddresses(context *rpccontext.Context, _ *router.Router,
 	responseEntries := make([]*appmessage.BalancesByAddressesEntry, len(allEntries))
 	copy(responseEntries, allEntries)
 	balancesByAddressesCacheMutex.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "get_balances_by_addresses.HandleGetBalancesByAddresses.balancesByAddressesCacheMutex.Lock.2")
 	purgeExpiredBalancesByAddressesCache(now)
 	balancesByAddressesCache[cacheKey] = struct {
 		balances  []*appmessage.BalancesByAddressesEntry
@@ -109,6 +114,7 @@ func HandleGetBalancesByAddresses(context *rpccontext.Context, _ *router.Router,
 		timestamp: now,
 	}
 	balancesByAddressesCacheMutex.Unlock()
+	_lockTiming2()
 	response := appmessage.NewGetBalancesByAddressesResponse(responseEntries)
 	return response, nil
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
@@ -34,8 +35,10 @@ func (s *server) syncLoop() error {
 
 	s.warnOfUnscannableLastUsedIndexes()
 	s.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "sync.syncLoop.s.lock.Lock")
 	s.warnOfMLDSA44ScanGap()
 	s.lock.Unlock()
+	_lockTiming1()
 	err := s.collectRecentAddresses(false)
 	if err != nil {
 		return err
@@ -123,6 +126,8 @@ func (s *server) lastUsedIndexes() (external, internal uint32) {
 
 func (s *server) warnOfUnscannableLastUsedIndexes() {
 	s.lock.RLock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "sync.warnOfUnscannableLastUsedIndexes.s.lock.RLock")
+	defer _lockTiming2()
 	defer s.lock.RUnlock()
 	for name, index := range map[string]uint32{
 		"external": s.keysFile.LastUsedExternalIndex(),
@@ -210,6 +215,8 @@ func (s *server) addressesToQuery(start, end uint32) (walletAddressSet, error) {
 // from the last point it stopped in the previous call.
 func (s *server) collectFarAddresses() error {
 	s.lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "sync.collectFarAddresses.s.lock.Lock")
+	defer _lockTiming3()
 	defer s.lock.Unlock()
 	scanned, err := s.collectAddresses(s.nextSyncStartIndex, s.nextSyncStartIndex+numIndexesToQueryForFarAddresses)
 	if err != nil {
@@ -226,6 +233,8 @@ func (s *server) collectFarAddresses() error {
 
 func (s *server) maxUsedIndexWithLock() uint32 {
 	s.lock.RLock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "sync.maxUsedIndexWithLock.s.lock.RLock")
+	defer _lockTiming4()
 	defer s.lock.RUnlock()
 
 	return s.maxUsedIndex()
@@ -260,6 +269,8 @@ func (s *server) collectRecentAddresses(forced bool) error {
 	}
 
 	s.lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "sync.collectRecentAddresses.s.lock.Lock")
+	defer _lockTiming5()
 	defer s.lock.Unlock()
 	if index > s.nextSyncStartIndex {
 		s.nextSyncStartIndex = index
@@ -270,6 +281,8 @@ func (s *server) collectRecentAddresses(forced bool) error {
 
 func (s *server) shouldPollRecentBatch(start uint32, forced bool) bool {
 	s.lock.RLock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "sync.shouldPollRecentBatch.s.lock.RLock")
+	defer _lockTiming6()
 	defer s.lock.RUnlock()
 
 	if !s.recentScannerOwnsBatch(start) {
@@ -285,6 +298,8 @@ func (s *server) shouldPollRecentBatch(start uint32, forced bool) bool {
 
 func (s *server) collectRecentBatch(start uint32) (bool, error) {
 	s.lock.Lock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "sync.collectRecentBatch.s.lock.Lock")
+	defer _lockTiming7()
 	defer s.lock.Unlock()
 
 	requestStarted := s.clock()
@@ -418,6 +433,8 @@ func (s *server) collectOldAddresses() error {
 // collectRecentAddresses scans. It reports false only when a closed route skipped the scan.
 func (s *server) collectNextOldBatch() (scanned bool, err error) {
 	s.lock.Lock()
+	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "sync.collectNextOldBatch.s.lock.Lock")
+	defer _lockTiming8()
 	defer s.lock.Unlock()
 
 	roundStarted := false
@@ -493,6 +510,8 @@ func (s *server) clock() time.Time {
 // recheckOldBatch scans the first due check. A closed route leaves the check queued.
 func (s *server) recheckOldBatch() (scanned bool, err error) {
 	s.lock.Lock()
+	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "sync.recheckOldBatch.s.lock.Lock")
+	defer _lockTiming9()
 	defer s.lock.Unlock()
 
 	requestStarted := s.clock()

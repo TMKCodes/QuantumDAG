@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/pkg/errors"
 )
@@ -194,6 +195,8 @@ func (s *server) ShowAddresses(ctx context.Context, request *pb.ShowAddressesReq
 
 func (s *server) snapshotShownAddresses(request *pb.ShowAddressesRequest) (*pb.ShowAddressesResponse, bool, error) {
 	s.lock.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "address.snapshotShownAddresses.s.lock.RLock")
+	defer _lockTiming1()
 	defer s.lock.RUnlock()
 
 	if !s.isSynced() {
@@ -279,6 +282,8 @@ func (s *server) NewAddress(ctx context.Context, request *pb.NewAddressRequest) 
 	}
 
 	s.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "address.NewAddress.s.lock.Lock")
+	defer _lockTiming2()
 	defer s.lock.Unlock()
 
 	if !s.isSynced() {

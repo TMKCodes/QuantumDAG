@@ -3,10 +3,9 @@ package mempool
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // consensusValidation is the outcome of validating a transaction against virtual: its inputs are
@@ -42,9 +41,11 @@ func (mp *mempool) validateBeforeLocking(transaction *externalapi.DomainTransact
 	mp.consensusReference.Consensus().PopulateMass(transaction)
 
 	mp.mtx.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "validate_and_insert_transaction.validateBeforeLocking.mp.mtx.RLock")
 	err := mp.validateTransactionPreUTXOEntry(transaction)
 	newBlockGeneration := mp.newBlockGeneration
 	mp.mtx.RUnlock()
+	_lockTiming1()
 	if err != nil {
 		return nil, err
 	}
@@ -111,9 +112,11 @@ func (mp *mempool) insertValidatedTransaction(transaction *externalapi.DomainTra
 		}
 
 		mp.mtx.Lock()
+		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "validate_and_insert_transaction.insertValidatedTransaction.mp.mtx.Lock")
 		acceptedTransactions, err = mp.validateAndInsertTransaction(
 			transaction, isHighPriority, allowOrphan, isLocalSubmission, validation)
 		mp.mtx.Unlock()
+		_lockTiming2()
 		return acceptedTransactions, err
 	}
 }

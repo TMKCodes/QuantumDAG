@@ -5,6 +5,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"github.com/pkg/errors"
@@ -171,6 +172,8 @@ func (c *gRPCConnection) receive() (*protowire.QDAGMessage, error) {
 	// in parallel. closeSend(), however, must not have either
 	// receive() nor send() running while it's running.
 	c.streamLock.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "grpc_connection.receive.c.streamLock.RLock")
+	defer _lockTiming1()
 	defer c.streamLock.RUnlock()
 
 	if c.stream == nil {
@@ -184,6 +187,8 @@ func (c *gRPCConnection) send(message *protowire.QDAGMessage) error {
 	// in parallel. closeSend(), however, must not have either
 	// receive() nor send() running while it's running.
 	c.streamLock.RLock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "grpc_connection.send.c.streamLock.RLock")
+	defer _lockTiming2()
 	defer c.streamLock.RUnlock()
 
 	if c.stream == nil {
@@ -202,6 +207,8 @@ func (c *gRPCConnection) closeSend() {
 	}
 
 	c.streamLock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "grpc_connection.closeSend.c.streamLock.Lock")
+	defer _lockTiming3()
 	defer c.streamLock.Unlock()
 
 	if c.stream == nil {

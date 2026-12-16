@@ -6,6 +6,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
@@ -24,6 +25,8 @@ func (s *server) GetExternalSpendableUTXOs(ctx context.Context, request *pb.GetE
 	}
 
 	s.lock.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "external_spendable_utxos.GetExternalSpendableUTXOs.s.lock.RLock")
+	defer _lockTiming1()
 	defer s.lock.RUnlock()
 
 	externalUTXOs, err := s.rpcClient.GetUTXOsByAddresses([]string{request.Address}, 0)

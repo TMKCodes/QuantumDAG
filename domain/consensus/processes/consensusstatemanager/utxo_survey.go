@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -72,6 +73,8 @@ func (bs *blockSurvey) noteFailure(step string, err error) {
 		return
 	}
 	bs.mu.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "utxo_survey.noteFailure.bs.mu.Lock")
+	defer _lockTiming1()
 	defer bs.mu.Unlock()
 	bs.steps = append(bs.steps, surveyStepFailure{step: step, err: err})
 }
@@ -89,6 +92,8 @@ func (bs *blockSurvey) noteMissingOutpointsFromError(spendingTransactionID strin
 	}
 
 	bs.mu.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "utxo_survey.noteMissingOutpointsFromError.bs.mu.Lock")
+	defer _lockTiming2()
 	defer bs.mu.Unlock()
 	for _, outpoint := range missingTxOut.MissingOutpoints {
 		if outpoint == nil {
@@ -108,6 +113,8 @@ func (bs *blockSurvey) failed() bool {
 		return false
 	}
 	bs.mu.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "utxo_survey.failed.bs.mu.Lock")
+	defer _lockTiming3()
 	defer bs.mu.Unlock()
 	return len(bs.steps) > 0 || len(bs.missing) > 0
 }
@@ -187,6 +194,8 @@ func (csm *consensusStateManager) recordBlockSurvey(stagingArea *model.StagingAr
 		return
 	}
 	survey.mu.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "utxo_survey.recordBlockSurvey.survey.mu.Lock")
+	defer _lockTiming4()
 	defer survey.mu.Unlock()
 
 	record := &utxosurvey.Record{
@@ -286,14 +295,17 @@ func (csm *consensusStateManager) noteVerifiedBlock(blockHash *externalapi.Domai
 	}
 
 	csm.verifiedBlocksMutex.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "utxo_survey.noteVerifiedBlock.csm.verifiedBlocksMutex.Lock")
 	csm.verifiedBlocksSinceCheckpoint++
 	count := csm.verifiedBlocksSinceCheckpoint
 	if count < every {
 		csm.verifiedBlocksMutex.Unlock()
+		_lockTiming5()
 		return
 	}
 	csm.verifiedBlocksSinceCheckpoint = 0
 	csm.verifiedBlocksMutex.Unlock()
+	_lockTiming5()
 
 	record := &utxosurvey.Record{
 		BlockHash:      blockHash.String(),

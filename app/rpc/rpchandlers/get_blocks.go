@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 )
 
@@ -95,17 +96,20 @@ func HandleGetBlocks(context *rpccontext.Context, _ *router.Router, request appm
 	cacheKey += "|includeTransactions=" + strconv.FormatBool(getBlocksRequest.IncludeTransactions)
 
 	getBlocksCacheMutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "get_blocks.HandleGetBlocks.getBlocksCacheMutex.Lock")
 	now := time.Now()
 	purgeExpiredGetBlocksCache(now)
 	cached, found := getBlocksCache[cacheKey]
 	if found {
 		getBlocksCacheMutex.Unlock()
+		_lockTiming1()
 		response := appmessage.NewGetBlocksResponseMessage()
 		response.Blocks = cached.RPCBlocks
 		response.BlockHashes = cached.BlockHashes
 		return response, nil
 	}
 	getBlocksCacheMutex.Unlock()
+	_lockTiming1()
 
 	// Get hashes between lowHash and virtualSelectedParent
 	virtualSelectedParent, err := context.Domain.Consensus().GetVirtualSelectedParent()
@@ -178,6 +182,7 @@ func HandleGetBlocks(context *rpccontext.Context, _ *router.Router, request appm
 	}
 
 	getBlocksCacheMutex.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "get_blocks.HandleGetBlocks.getBlocksCacheMutex.Lock.2")
 	purgeExpiredGetBlocksCache(now)
 	getBlocksCache[cacheKey] = struct {
 		RPCBlocks   []*appmessage.RPCBlock
@@ -189,6 +194,7 @@ func HandleGetBlocks(context *rpccontext.Context, _ *router.Router, request appm
 		timestamp:   now,
 	}
 	getBlocksCacheMutex.Unlock()
+	_lockTiming2()
 
 	return response, nil
 }

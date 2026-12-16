@@ -174,6 +174,8 @@ func (ui *UTXOIndex) Reset() error {
 	defer ui.syncing.Store(false)
 
 	ui.mutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "utxoindex.Reset.ui.mutex.Lock")
+	defer _lockTiming1()
 	defer ui.mutex.Unlock()
 
 	log.Infof("Starting UTXO index reset")
@@ -252,8 +254,10 @@ func (ui *UTXOIndex) readLockOrSyncingError() (func(), error) {
 	}
 
 	ui.mutex.RLock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "utxoindex.readLockOrSyncingError.ui.mutex.RLock")
 	if ui.syncing.Load() {
 		ui.mutex.RUnlock()
+		_lockTiming2()
 		return nil, ErrUTXOIndexSyncing
 	}
 
@@ -298,6 +302,8 @@ func (ui *UTXOIndex) Update(virtualChangeSet *externalapi.VirtualChangeSet, hasL
 	defer onEnd()
 
 	ui.mutex.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "utxoindex.Update.ui.mutex.Lock")
+	defer _lockTiming3()
 	defer ui.mutex.Unlock()
 
 	if virtualChangeSet.EarlierChangeSetsDropped {

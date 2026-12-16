@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/pkg/errors"
 )
@@ -98,6 +99,8 @@ func MarshalOffHeap(message SizedMarshaler) (*memory.Block[byte], error) {
 // cached; on a hit the error is decode's.
 func (c *OffHeap[M]) Decode(key *externalapi.DomainHash, decode func(bytes []byte, meta M) error) (bool, error) {
 	c.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "offheap.Decode.c.lock.Lock")
+	defer _lockTiming1()
 	defer c.lock.Unlock()
 	entry, ok := c.state.lru.Get(key)
 	if !ok {
@@ -121,6 +124,8 @@ func (c *OffHeap[M]) Add(key *externalapi.DomainHash, bytes []byte, meta M) {
 // removal, or right away if it does not fit the budget.
 func (c *OffHeap[M]) AddBuffer(key *externalapi.DomainHash, buffer *memory.Block[byte], meta M) {
 	c.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "offheap.AddBuffer.c.lock.Lock")
+	defer _lockTiming2()
 	defer c.lock.Unlock()
 	s := c.state
 	s.remove(key)
@@ -140,6 +145,8 @@ func (c *OffHeap[M]) AddBuffer(key *externalapi.DomainHash, buffer *memory.Block
 // Remove drops key from the cache, if it is there, and frees its buffer.
 func (c *OffHeap[M]) Remove(key *externalapi.DomainHash) {
 	c.lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "offheap.Remove.c.lock.Lock")
+	defer _lockTiming3()
 	defer c.lock.Unlock()
 	c.state.remove(key)
 }
@@ -147,6 +154,8 @@ func (c *OffHeap[M]) Remove(key *externalapi.DomainHash) {
 // Has reports whether key is cached, without changing LRU order.
 func (c *OffHeap[M]) Has(key *externalapi.DomainHash) bool {
 	c.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "offheap.Has.c.lock.Lock")
+	defer _lockTiming4()
 	defer c.lock.Unlock()
 	return c.state.lru.Has(key)
 }
@@ -154,6 +163,8 @@ func (c *OffHeap[M]) Has(key *externalapi.DomainHash) bool {
 // Clear empties the cache and frees every buffer.
 func (c *OffHeap[M]) Clear() {
 	c.lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "offheap.Clear.c.lock.Lock")
+	defer _lockTiming5()
 	defer c.lock.Unlock()
 	c.state.freeAll()
 }
@@ -161,6 +172,8 @@ func (c *OffHeap[M]) Clear() {
 // Len returns the number of cached entries.
 func (c *OffHeap[M]) Len() int {
 	c.lock.Lock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "offheap.Len.c.lock.Lock")
+	defer _lockTiming6()
 	defer c.lock.Unlock()
 	return c.state.lru.Len()
 }
@@ -168,6 +181,8 @@ func (c *OffHeap[M]) Len() int {
 // Bytes returns the total weight of the cached entries.
 func (c *OffHeap[M]) Bytes() int {
 	c.lock.Lock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "offheap.Bytes.c.lock.Lock")
+	defer _lockTiming7()
 	defer c.lock.Unlock()
 	return c.state.bytes
 }

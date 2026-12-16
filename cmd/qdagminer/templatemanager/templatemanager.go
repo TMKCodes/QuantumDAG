@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // Job is an immutable unit of work handed to the mining threads. A thread copies State once
@@ -51,6 +52,8 @@ func Generation() uint64 {
 // SetMinSolveInterval sets the minimum time between two solutions. Zero means no limit.
 func SetMinSolveInterval(interval time.Duration) {
 	lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "templatemanager.SetMinSolveInterval.lock.Lock")
+	defer _lockTiming1()
 	defer lock.Unlock()
 	minSolveInterval = interval
 }
@@ -59,6 +62,8 @@ func SetMinSolveInterval(interval time.Duration) {
 // channel that is closed on the next state change and the earliest time mining may resume.
 func Current() (job *Job, changedChan <-chan struct{}, resumeAt time.Time) {
 	lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "templatemanager.Current.lock.Lock")
+	defer _lockTiming2()
 	defer lock.Unlock()
 	if current == nil || parentsKey == solvedParentsKey {
 		return nil, changed, time.Time{}
@@ -72,6 +77,8 @@ func Current() (job *Job, changedChan <-chan struct{}, resumeAt time.Time) {
 // HasTemplate returns whether any template was received yet, and whether the node reported itself synced.
 func HasTemplate() (hasTemplate bool, isSynced bool) {
 	lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "templatemanager.HasTemplate.lock.Lock")
+	defer _lockTiming3()
 	defer lock.Unlock()
 	if current == nil {
 		return false, false
@@ -82,6 +89,8 @@ func HasTemplate() (hasTemplate bool, isSynced bool) {
 // Clear removes the current job and wakes mining threads waiting on it.
 func Clear() {
 	lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "templatemanager.Clear.lock.Lock")
+	defer _lockTiming4()
 	defer lock.Unlock()
 	if current == nil {
 		return
@@ -101,6 +110,8 @@ func Set(template *appmessage.GetBlockTemplateResponseMessage) error {
 	newParentsKey := keyOfParents(block.Header.DirectParents())
 
 	lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "templatemanager.Set.lock.Lock")
+	defer _lockTiming5()
 	defer lock.Unlock()
 
 	// The template is polled far more often than it changes. Restarting the threads on an
@@ -129,6 +140,8 @@ func Set(template *appmessage.GetBlockTemplateResponseMessage) error {
 // it would be a sibling of a block we already found.
 func MarkSolved(jobID uint64) bool {
 	lock.Lock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "templatemanager.MarkSolved.lock.Lock")
+	defer _lockTiming6()
 	defer lock.Unlock()
 	if current == nil || current.ID != jobID || parentsKey == solvedParentsKey {
 		return false
@@ -146,6 +159,8 @@ func MarkSolved(jobID uint64) bool {
 // which the node produces as soon as it has added our block.
 func SubmitFailed(block *externalapi.DomainBlock) {
 	lock.Lock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "templatemanager.SubmitFailed.lock.Lock")
+	defer _lockTiming7()
 	defer lock.Unlock()
 	if solvedParentsKey != keyOfParents(block.Header.DirectParents()) {
 		return

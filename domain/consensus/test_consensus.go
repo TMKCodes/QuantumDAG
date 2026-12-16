@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -38,6 +39,8 @@ func (tc *testConsensus) BuildBlockWithParents(parentHashes []*externalapi.Domai
 ) {
 	// Require write lock because BuildBlockWithParents stages temporary data
 	tc.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "test_consensus.BuildBlockWithParents.tc.lock.Lock")
+	defer _lockTiming1()
 	defer tc.lock.Unlock()
 
 	block, diff, err := tc.testBlockBuilder.BuildBlockWithParents(parentHashes, coinbaseData, transactions)
@@ -53,6 +56,8 @@ func (tc *testConsensus) AddBlock(parentHashes []*externalapi.DomainHash, coinba
 ) (*externalapi.DomainHash, *externalapi.VirtualChangeSet, error) {
 	// Require write lock because BuildBlockWithParents stages temporary data
 	tc.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "test_consensus.AddBlock.tc.lock.Lock")
+	defer _lockTiming2()
 	defer tc.lock.Unlock()
 
 	block, _, err := tc.testBlockBuilder.BuildBlockWithParents(parentHashes, coinbaseData, transactions)
@@ -84,6 +89,8 @@ func (tc *testConsensus) AddUTXOInvalidHeader(parentHashes []*externalapi.Domain
 ) {
 	// Require write lock because BuildBlockWithParents stages temporary data
 	tc.lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "test_consensus.AddUTXOInvalidHeader.tc.lock.Lock")
+	defer _lockTiming3()
 	defer tc.lock.Unlock()
 
 	header, err := tc.testBlockBuilder.BuildUTXOInvalidHeader(parentHashes)
@@ -107,6 +114,8 @@ func (tc *testConsensus) AddUTXOInvalidBlock(parentHashes []*externalapi.DomainH
 ) {
 	// Require write lock because BuildBlockWithParents stages temporary data
 	tc.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "test_consensus.AddUTXOInvalidBlock.tc.lock.Lock")
+	defer _lockTiming4()
 	defer tc.lock.Unlock()
 
 	block, err := tc.testBlockBuilder.BuildUTXOInvalidBlock(parentHashes)
@@ -124,6 +133,8 @@ func (tc *testConsensus) AddUTXOInvalidBlock(parentHashes []*externalapi.DomainH
 
 func (tc *testConsensus) ResolveVirtualWithMaxParam(maxBlocksToResolve uint64) (*externalapi.VirtualChangeSet, bool, error) {
 	tc.lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "test_consensus.ResolveVirtualWithMaxParam.tc.lock.Lock")
+	defer _lockTiming5()
 	defer tc.lock.Unlock()
 
 	return tc.resolveVirtualChunkNoLock(maxBlocksToResolve)
@@ -264,6 +275,8 @@ func (tc *testConsensus) ToJSON(w io.Writer) error {
 func (tc *testConsensus) BuildUTXOInvalidBlock(parentHashes []*externalapi.DomainHash) (*externalapi.DomainBlock, error) {
 	// Require write lock because BuildBlockWithParents stages temporary data
 	tc.lock.Lock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "test_consensus.BuildUTXOInvalidBlock.tc.lock.Lock")
+	defer _lockTiming6()
 	defer tc.lock.Unlock()
 
 	return tc.testBlockBuilder.BuildUTXOInvalidBlock(parentHashes)
@@ -272,6 +285,8 @@ func (tc *testConsensus) BuildUTXOInvalidBlock(parentHashes []*externalapi.Domai
 func (tc *testConsensus) BuildHeaderWithParents(parentHashes []*externalapi.DomainHash) (externalapi.BlockHeader, error) {
 	// Require write lock because BuildUTXOInvalidHeader stages temporary data
 	tc.lock.Lock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "test_consensus.BuildHeaderWithParents.tc.lock.Lock")
+	defer _lockTiming7()
 	defer tc.lock.Unlock()
 
 	return tc.testBlockBuilder.BuildUTXOInvalidHeader(parentHashes)
@@ -279,6 +294,8 @@ func (tc *testConsensus) BuildHeaderWithParents(parentHashes []*externalapi.Doma
 
 func (tc *testConsensus) UpdatePruningPointByVirtual() error {
 	tc.lock.Lock()
+	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "test_consensus.UpdatePruningPointByVirtual.tc.lock.Lock")
+	defer _lockTiming8()
 	defer tc.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()

@@ -11,6 +11,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/collectors"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
+
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // Kinds of rejected shares, the "type" label of qdag_stratum_invalid_shares_total.
@@ -103,6 +105,8 @@ func workerKey(wallet, worker string) string {
 // acquire returns the stats of wallet.worker, creating them, and takes a reference to them.
 func (s *stats) acquire(wallet, worker string) *workerStats {
 	s.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "stats.acquire.s.lock.Lock")
+	defer _lockTiming1()
 	defer s.lock.Unlock()
 	key := workerKey(wallet, worker)
 	ws, ok := s.workers[key]
@@ -117,6 +121,8 @@ func (s *stats) acquire(wallet, worker string) *workerStats {
 // release drops a reference taken by acquire.
 func (s *stats) release(ws *workerStats) {
 	s.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "stats.release.s.lock.Lock")
+	defer _lockTiming2()
 	defer s.lock.Unlock()
 	ws.refs--
 	if ws.refs > 0 {
@@ -131,22 +137,26 @@ func (s *stats) release(ws *workerStats) {
 
 func (s *stats) share(ws *workerStats, diff float64) {
 	s.lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "stats.share.s.lock.Lock")
 	ws.shares++
 	ws.windowDiff += diff
 	ws.lastShare = time.Now()
 	s.lock.Unlock()
+	_lockTiming3()
 	s.shares.WithLabelValues(ws.wallet, ws.worker).Inc()
 	s.shareDiff.WithLabelValues(ws.wallet, ws.worker).Add(diff)
 }
 
 func (s *stats) invalidShare(ws *workerStats, kind string) {
 	s.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "stats.invalidShare.s.lock.Lock")
 	if kind == invalidStale {
 		ws.stale++
 	} else {
 		ws.invalid++
 	}
 	s.lock.Unlock()
+	_lockTiming4()
 	s.invalidShares.WithLabelValues(ws.wallet, ws.worker, kind).Inc()
 }
 
@@ -156,8 +166,10 @@ func (s *stats) block(ws *workerStats, accepted bool) {
 		return
 	}
 	s.lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "stats.block.s.lock.Lock")
 	ws.blocks++
 	s.lock.Unlock()
+	_lockTiming5()
 	s.blocks.WithLabelValues(ws.wallet, ws.worker).Inc()
 }
 
@@ -169,6 +181,8 @@ func (s *stats) job(ws *workerStats) {
 // the previous report, and starts a new window.
 func (s *stats) report() string {
 	s.lock.Lock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "stats.report.s.lock.Lock")
+	defer _lockTiming6()
 	defer s.lock.Unlock()
 	now := time.Now()
 	elapsed := now.Sub(s.windowStart).Seconds()

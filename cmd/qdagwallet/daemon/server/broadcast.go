@@ -11,11 +11,14 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
 func (s *server) Broadcast(_ context.Context, request *pb.BroadcastRequest) (*pb.BroadcastResponse, error) {
 	s.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "broadcast.Broadcast.s.lock.Lock")
+	defer _lockTiming1()
 	defer s.lock.Unlock()
 
 	txIDs, err := s.broadcast(request.Transactions, request.IsDomain, request.AllowOrphan, request.IsHighPriority)

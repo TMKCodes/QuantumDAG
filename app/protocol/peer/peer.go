@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
@@ -114,6 +115,8 @@ func (p *Peer) UpdateFieldsFromMsgVersion(msg *appmessage.MsgVersion, maxProtoco
 // SetPingPending sets the ping state of the peer to 'pending'
 func (p *Peer) SetPingPending(nonce uint64) {
 	p.pingLock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "peer.SetPingPending.p.pingLock.Lock")
+	defer _lockTiming1()
 	defer p.pingLock.Unlock()
 
 	p.lastPingNonce = nonce
@@ -123,6 +126,8 @@ func (p *Peer) SetPingPending(nonce uint64) {
 // SetPingIdle sets the ping state of the peer to 'idle'
 func (p *Peer) SetPingIdle() {
 	p.pingLock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "peer.SetPingIdle.p.pingLock.Lock")
+	defer _lockTiming2()
 	defer p.pingLock.Unlock()
 
 	p.lastPingNonce = 0
@@ -142,6 +147,8 @@ func (p *Peer) Address() string {
 // this peer
 func (p *Peer) LastPingDuration() time.Duration {
 	p.pingLock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "peer.LastPingDuration.p.pingLock.Lock")
+	defer _lockTiming3()
 	defer p.pingLock.Unlock()
 
 	return p.lastPingDuration

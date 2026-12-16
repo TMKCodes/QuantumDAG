@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
 	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // MiningManager creates block templates for mining as well as maintaining
@@ -65,6 +66,8 @@ const blockTemplateCacheMaxAge = 100 * time.Millisecond
 // GetBlockTemplate obtains a block template for a miner to consume
 func (mm *miningManager) GetBlockTemplate(coinbaseData *externalapi.DomainCoinbaseData) (block *externalapi.DomainBlock, isNearlySynced bool, err error) {
 	mm.cacheLock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "miningmanager.GetBlockTemplate.mm.cacheLock.Lock")
+	defer _lockTiming1()
 	immutableCachedTemplate := mm.getImmutableCachedTemplate()
 	// We first try and use a cached template
 	if immutableCachedTemplate != nil {
@@ -114,9 +117,11 @@ func (mm *miningManager) setImmutableCachedTemplate(blockTemplate *externalapi.D
 
 func (mm *miningManager) ClearBlockTemplate() {
 	mm.cacheLock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "miningmanager.ClearBlockTemplate.mm.cacheLock.Lock")
 	mm.cachingTime = time.Time{}
 	mm.cachedBlockTemplate = nil
 	mm.cacheLock.Unlock()
+	_lockTiming2()
 }
 
 func (mm *miningManager) GetBlockTemplateBuilder() miningmanagermodel.BlockTemplateBuilder {

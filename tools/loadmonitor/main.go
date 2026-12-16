@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/jessevdk/go-flags"
 )
@@ -139,10 +140,12 @@ func main() {
 			elapsed := now.Sub(last).Seconds()
 			last = now
 			m.mu.Lock()
+			_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "main.main.m.mu.Lock")
 			s := m.cur
 			m.cur = stats{}
 			m.prune(now)
 			m.mu.Unlock()
+			_lockTiming1()
 
 			nodeFields := make([]string, 0, 4*len(clients))
 			var nodeText strings.Builder
@@ -215,6 +218,8 @@ func (m *monitor) onBlockAdded(notification *appmessage.BlockAddedNotificationMe
 	ids := notification.Block.VerboseData.TransactionIDs
 	now := time.Now()
 	m.mu.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "main.onBlockAdded.m.mu.Lock")
+	defer _lockTiming2()
 	defer m.mu.Unlock()
 	m.cur.blocks++
 	if len(ids) == 0 {
@@ -238,6 +243,8 @@ func (m *monitor) onBlockAdded(notification *appmessage.BlockAddedNotificationMe
 func (m *monitor) onChainChanged(notification *appmessage.VirtualSelectedParentChainChangedNotificationMessage) {
 	now := time.Now()
 	m.mu.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "main.onChainChanged.m.mu.Lock")
+	defer _lockTiming3()
 	defer m.mu.Unlock()
 	for _, removed := range notification.RemovedChainBlockHashes {
 		m.cur.chainRemoved++

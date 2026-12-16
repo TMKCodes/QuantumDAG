@@ -7,6 +7,8 @@ import (
 
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // compressionFramingErrorMessage is what grpc-go reports when a message arrives flagged as
@@ -55,6 +57,8 @@ func newCompressionFallback() *compressionFallback {
 // shouldCompress reports whether an outbound stream to address should request gzip.
 func (f *compressionFallback) shouldCompress(address string) bool {
 	f.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "compression_fallback.shouldCompress.f.lock.Lock")
+	defer _lockTiming1()
 	defer f.lock.Unlock()
 
 	until, ok := f.until[address]
@@ -71,6 +75,8 @@ func (f *compressionFallback) shouldCompress(address string) bool {
 // disableFor makes connections to address skip compression for compressionFallbackDuration.
 func (f *compressionFallback) disableFor(address string) {
 	f.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "compression_fallback.disableFor.f.lock.Lock")
+	defer _lockTiming2()
 	defer f.lock.Unlock()
 
 	now := f.now()

@@ -6,6 +6,7 @@ import (
 	"unsafe"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -48,6 +49,8 @@ func (d *domain) Consensus() externalapi.Consensus {
 
 func (d *domain) StagingConsensus() externalapi.Consensus {
 	d.stagingConsensusLock.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "domain.StagingConsensus.d.stagingConsensusLock.RLock")
+	defer _lockTiming1()
 	defer d.stagingConsensusLock.RUnlock()
 	if d.stagingConsensus == nil {
 		return nil
@@ -67,6 +70,8 @@ func (d *domain) InitStagingConsensusWithoutGenesis() error {
 
 func (d *domain) initStagingConsensus(cfg *consensus.Config) error {
 	d.stagingConsensusLock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "domain.initStagingConsensus.d.stagingConsensusLock.Lock")
+	defer _lockTiming2()
 	defer d.stagingConsensusLock.Unlock()
 
 	// The datadir-repair passes are one-shot recovery steps for the consensus this node has been
@@ -125,6 +130,8 @@ func (d *domain) initStagingConsensus(cfg *consensus.Config) error {
 
 func (d *domain) CommitStagingConsensus() error {
 	d.stagingConsensusLock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "domain.CommitStagingConsensus.d.stagingConsensusLock.Lock")
+	defer _lockTiming3()
 	defer d.stagingConsensusLock.Unlock()
 
 	dbTx, err := d.db.Begin()
@@ -196,6 +203,8 @@ func (d *domain) CommitStagingConsensus() error {
 
 func (d *domain) DeleteStagingConsensus() error {
 	d.stagingConsensusLock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "domain.DeleteStagingConsensus.d.stagingConsensusLock.Lock")
+	defer _lockTiming4()
 	defer d.stagingConsensusLock.Unlock()
 
 	if d.stagingConsensus != nil {

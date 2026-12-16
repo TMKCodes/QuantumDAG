@@ -130,8 +130,10 @@ func (c *RPCClient) connect() error {
 
 	c.GRPCClient = rpcClient
 	c.rpcRouterMutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "rpcclient.connect.c.rpcRouterMutex.Lock")
 	c.rpcRouter = rpcRouter
 	c.rpcRouterMutex.Unlock()
+	_lockTiming1()
 	c.wakeNotificationDeliveries()
 
 	log.Debugf("Connected to %s", c.rpcAddress)
@@ -143,8 +145,10 @@ func (c *RPCClient) connect() error {
 	if err != nil {
 		c.activeClient.CompareAndSwap(rpcClient, nil)
 		c.rpcRouterMutex.RLock()
+		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "rpcclient.connect.c.rpcRouterMutex.RLock")
 		rpcRouter := c.rpcRouter
 		c.rpcRouterMutex.RUnlock()
+		_lockTiming2()
 		if rpcRouter != nil {
 			rpcRouter.router.Close()
 		}
@@ -237,10 +241,12 @@ func (c *RPCClient) releaseClient() {
 	client := c.activeClient.Swap(nil)
 
 	c.rpcRouterMutex.RLock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "rpcclient.releaseClient.c.rpcRouterMutex.RLock")
 	if c.rpcRouter != nil {
 		c.rpcRouter.router.Close()
 	}
 	c.rpcRouterMutex.RUnlock()
+	_lockTiming3()
 
 	if client != nil {
 		err := client.Close()
@@ -253,10 +259,12 @@ func (c *RPCClient) releaseClient() {
 func (c *RPCClient) handleClientDisconnected() {
 	c.isConnected.Store(0)
 	c.rpcRouterMutex.RLock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "rpcclient.handleClientDisconnected.c.rpcRouterMutex.RLock")
 	if c.rpcRouter != nil {
 		c.rpcRouter.router.Close()
 	}
 	c.rpcRouterMutex.RUnlock()
+	_lockTiming4()
 	if c.isConnecting.Load() == 1 {
 		return
 	}
@@ -300,10 +308,12 @@ func (c *RPCClient) Close() error {
 	}
 	c.activeClient.Store(nil)
 	c.rpcRouterMutex.RLock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "rpcclient.Close.c.rpcRouterMutex.RLock")
 	if c.rpcRouter != nil {
 		c.rpcRouter.router.Close()
 	}
 	c.rpcRouterMutex.RUnlock()
+	_lockTiming5()
 	c.wakeNotificationDeliveries()
 	return c.GRPCClient.Close()
 }
@@ -315,6 +325,8 @@ func (c *RPCClient) Address() string {
 
 func (c *RPCClient) route(command appmessage.MessageCommand) *routerpkg.Route {
 	c.rpcRouterMutex.RLock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "rpcclient.route.c.rpcRouterMutex.RLock")
+	defer _lockTiming6()
 	defer c.rpcRouterMutex.RUnlock()
 	return c.rpcRouter.routes[command]
 }
@@ -322,6 +334,8 @@ func (c *RPCClient) route(command appmessage.MessageCommand) *routerpkg.Route {
 // currentRPCRouter returns the router of the current connection.
 func (c *RPCClient) currentRPCRouter() *rpcRouter {
 	c.rpcRouterMutex.RLock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "rpcclient.currentRPCRouter.c.rpcRouterMutex.RLock")
+	defer _lockTiming7()
 	defer c.rpcRouterMutex.RUnlock()
 	return c.rpcRouter
 }
@@ -331,6 +345,8 @@ func (c *RPCClient) currentRPCRouter() *rpcRouter {
 func (c *RPCClient) notificationRegistration(requestCommand, responseCommand appmessage.MessageCommand,
 ) *notificationRegistration {
 	c.notificationsMutex.Lock()
+	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "rpcclient.notificationRegistration.c.notificationsMutex.Lock")
+	defer _lockTiming8()
 	defer c.notificationsMutex.Unlock()
 	if c.notificationRegistrations == nil {
 		c.notificationRegistrations = make(map[appmessage.MessageCommand]*notificationRegistration)
@@ -352,6 +368,8 @@ func (c *RPCClient) registerForNotifications(requestCommand, responseCommand app
 	registration := c.notificationRegistration(requestCommand, responseCommand)
 	// Not bounded by the call timeout, see the notificationRegistration type.
 	registration.mutex.Lock()
+	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "rpcclient.registerForNotifications.registration.mutex.Lock")
+	defer _lockTiming9()
 	defer registration.mutex.Unlock()
 	return c.registerLocked(registration, c.currentRPCRouter(), register, register, handlers)
 }
@@ -400,11 +418,13 @@ func (c *RPCClient) sendNotificationRequest(registration *notificationRegistrati
 // once all of them are done.
 func (c *RPCClient) reregisterNotifications(router *rpcRouter) {
 	c.notificationsMutex.Lock()
+	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "rpcclient.reregisterNotifications.c.notificationsMutex.Lock")
 	registrations := make(map[appmessage.MessageCommand]*notificationRegistration, len(c.notificationRegistrations))
 	for requestCommand, registration := range c.notificationRegistrations {
 		registrations[requestCommand] = registration
 	}
 	c.notificationsMutex.Unlock()
+	_lockTiming10()
 
 	var waitGroup sync.WaitGroup
 	for requestCommand, registration := range registrations {
@@ -428,9 +448,11 @@ func (c *RPCClient) reregisterNotification(requestCommand appmessage.MessageComm
 ) {
 	for {
 		registration.mutex.Lock()
+		_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "rpcclient.reregisterNotification.registration.mutex.Lock")
 		if registration.register == nil || registration.registeredOn == router ||
 			router != c.currentRPCRouter() || c.isClosed.Load() == 1 {
 			registration.mutex.Unlock()
+			_lockTiming11()
 			return
 		}
 		err := c.sendNotificationRequest(registration, router, registration.responseCommand, registration.register)
@@ -438,6 +460,7 @@ func (c *RPCClient) reregisterNotification(requestCommand appmessage.MessageComm
 			registration.registeredOn = router
 		}
 		registration.mutex.Unlock()
+		_lockTiming11()
 
 		switch {
 		case err == nil || errors.Is(err, routerpkg.ErrRouteClosed):
@@ -457,6 +480,8 @@ func (c *RPCClient) reregisterNotification(requestCommand appmessage.MessageComm
 // the delivery worker of a command that has none yet.
 func (c *RPCClient) setNotificationHandlers(handlers notificationHandlers) {
 	c.notificationsMutex.Lock()
+	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "rpcclient.setNotificationHandlers.c.notificationsMutex.Lock")
+	defer _lockTiming12()
 	defer c.notificationsMutex.Unlock()
 	if c.notificationDeliveries == nil {
 		c.notificationDeliveries = make(map[appmessage.MessageCommand]*notificationDelivery)
@@ -498,8 +523,10 @@ func (c *RPCClient) deliverNotifications(command appmessage.MessageCommand, deli
 				panic(err)
 			}
 			c.notificationsMutex.Lock()
+			_lockTiming13 := logger.LogAndMeasureExecutionTime(log, "rpcclient.deliverNotifications.c.notificationsMutex.Lock")
 			handler := delivery.handler
 			c.notificationsMutex.Unlock()
+			_lockTiming13()
 			handler(notification)
 		}
 	}
@@ -508,6 +535,8 @@ func (c *RPCClient) deliverNotifications(command appmessage.MessageCommand, deli
 // wakeNotificationDeliveries wakes the delivery workers waiting for a new router or for the client to close.
 func (c *RPCClient) wakeNotificationDeliveries() {
 	c.notificationsMutex.Lock()
+	_lockTiming14 := logger.LogAndMeasureExecutionTime(log, "rpcclient.wakeNotificationDeliveries.c.notificationsMutex.Lock")
+	defer _lockTiming14()
 	defer c.notificationsMutex.Unlock()
 	for _, delivery := range c.notificationDeliveries {
 		select {
@@ -523,6 +552,8 @@ func (c *RPCClient) wakeNotificationDeliveries() {
 // that write - the same class of bug route() above was already written to avoid.
 func (c *RPCClient) outgoingRoute() *routerpkg.Route {
 	c.rpcRouterMutex.RLock()
+	_lockTiming15 := logger.LogAndMeasureExecutionTime(log, "rpcclient.outgoingRoute.c.rpcRouterMutex.RLock")
+	defer _lockTiming15()
 	defer c.rpcRouterMutex.RUnlock()
 	return c.rpcRouter.outgoingRoute()
 }

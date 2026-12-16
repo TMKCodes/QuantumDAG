@@ -186,11 +186,13 @@ func (b *Bridge) Stop() {
 			_ = b.listener.Close()
 		}
 		b.lock.Lock()
+		_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "bridge.Stop.b.lock.Lock")
 		clients := make([]*client, 0, len(b.clients))
 		for c := range b.clients {
 			clients = append(clients, c)
 		}
 		b.lock.Unlock()
+		_lockTiming1()
 		for _, c := range clients {
 			c.close()
 		}
@@ -244,8 +246,10 @@ func (b *Bridge) acceptLoop() {
 			continue
 		}
 		b.lock.Lock()
+		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "bridge.acceptLoop.b.lock.Lock")
 		if len(b.clients) >= b.cfg.MaxConnections {
 			b.lock.Unlock()
+			_lockTiming2()
 			b.log.Warnf("Refusing miner %s: %d connections already open", conn.RemoteAddr(), b.cfg.MaxConnections)
 			_ = conn.Close()
 			continue
@@ -253,6 +257,7 @@ func (b *Bridge) acceptLoop() {
 		c := newClient(b, conn, b.extranonceLocked())
 		b.clients[c] = struct{}{}
 		b.lock.Unlock()
+		_lockTiming2()
 		b.stats.connections.Inc()
 		b.spawn("stratumClient", c.run)
 	}
@@ -272,6 +277,8 @@ func (b *Bridge) extranonceLocked() string {
 // authorized moves c to the wallet it authorized with and returns that wallet's current job, if any.
 func (b *Bridge) authorized(c *client, previousWallet, address string) *job {
 	b.lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "bridge.authorized.b.lock.Lock")
+	defer _lockTiming3()
 	defer b.lock.Unlock()
 	if previous, ok := b.wallets[previousWallet]; ok && previousWallet != address {
 		delete(previous.clients, c)
@@ -291,6 +298,8 @@ func (b *Bridge) authorized(c *client, previousWallet, address string) *job {
 // disconnected forgets c.
 func (b *Bridge) disconnected(c *client, address string) {
 	b.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "bridge.disconnected.b.lock.Lock")
+	defer _lockTiming4()
 	defer b.lock.Unlock()
 	delete(b.clients, c)
 	if w, ok := b.wallets[address]; ok {
@@ -319,11 +328,13 @@ func (b *Bridge) templateLoop() {
 // refreshTemplates fetches a template for every wallet with miners and sends the ones that changed.
 func (b *Bridge) refreshTemplates() {
 	b.lock.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "bridge.refreshTemplates.b.lock.Lock")
 	addresses := make([]string, 0, len(b.wallets))
 	for address := range b.wallets {
 		addresses = append(addresses, address)
 	}
 	b.lock.Unlock()
+	_lockTiming5()
 	for _, address := range addresses {
 		b.refreshWallet(address)
 	}
@@ -331,8 +342,10 @@ func (b *Bridge) refreshTemplates() {
 
 func (b *Bridge) refreshWallet(address string) {
 	b.templateLock.Lock()
+	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "bridge.refreshWallet.b.templateLock.Lock")
 	template, err := b.node.GetBlockTemplate(address, b.cfg.ExtraData)
 	b.templateLock.Unlock()
+	_lockTiming6()
 	if err != nil {
 		if nativeerrors.Is(err, rpcclient.ErrNodeIsInIBD) {
 			b.pauseForIBD()
@@ -356,14 +369,17 @@ func (b *Bridge) refreshWallet(address string) {
 	}
 
 	b.lock.Lock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "bridge.refreshWallet.b.lock.Lock")
 	w, ok := b.wallets[address]
 	if !ok {
 		b.lock.Unlock()
+		_lockTiming7()
 		return
 	}
 	if w.job != nil && w.job.isSynced == template.IsSynced && w.job.block.Header.Equal(block.Header) {
 		// Templates are polled far more often than they change; resending one only costs the miners.
 		b.lock.Unlock()
+		_lockTiming7()
 		return
 	}
 	j := newJob(b.jobIDs.Add(1), address, block, template.IsSynced)
@@ -381,6 +397,7 @@ func (b *Bridge) refreshWallet(address string) {
 		b.lastSyncedLog = time.Now()
 	}
 	b.lock.Unlock()
+	_lockTiming7()
 
 	b.stats.networkDiff.Set(j.networkDiff)
 	if logNotSynced {
@@ -403,6 +420,7 @@ func (b *Bridge) pauseForIBD() {
 	b.stats.synced.Set(0)
 
 	b.lock.Lock()
+	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "bridge.pauseForIBD.b.lock.Lock")
 	clients := make([]*client, 0, len(b.clients))
 	for c := range b.clients {
 		clients = append(clients, c)
@@ -411,6 +429,7 @@ func (b *Bridge) pauseForIBD() {
 		w.job = nil
 	}
 	b.lock.Unlock()
+	_lockTiming8()
 
 	for _, c := range clients {
 		c.clearJobs()
@@ -420,16 +439,19 @@ func (b *Bridge) pauseForIBD() {
 // submitBlock submits the block a share of j with nonce solved. The share was already counted.
 func (b *Bridge) submitBlock(c *client, j *job, nonce uint64, powHash *externalapi.DomainHash) {
 	b.lock.Lock()
+	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "bridge.submitBlock.b.lock.Lock")
 	w, ok := b.wallets[j.wallet]
 	if ok {
 		if w.solvedParentsKey == j.parentsKey {
 			b.lock.Unlock()
+			_lockTiming9()
 			b.log.Debugf("Dropping a block of %s on parents it already mined on", j.wallet)
 			return
 		}
 		w.solvedParentsKey = j.parentsKey
 	}
 	b.lock.Unlock()
+	_lockTiming9()
 
 	block := *j.block
 	header := block.Header.ToMutable()
@@ -439,14 +461,18 @@ func (b *Bridge) submitBlock(c *client, j *job, nonce uint64, powHash *externala
 	blockHash := consensushashing.BlockHash(&block)
 
 	b.submitLock.Lock()
+	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "bridge.submitBlock.b.submitLock.Lock")
 	rejectReason, err := b.node.SubmitBlock(&block, block.PoWHash)
 	b.submitLock.Unlock()
+	_lockTiming10()
 	if err != nil {
 		b.lock.Lock()
+		_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "bridge.submitBlock.b.lock.Lock.2")
 		if w, ok := b.wallets[j.wallet]; ok && w.solvedParentsKey == j.parentsKey {
 			w.solvedParentsKey = ""
 		}
 		b.lock.Unlock()
+		_lockTiming11()
 		c.stats(func(ws *workerStats) { b.stats.block(ws, false) })
 		switch rejectReason {
 		case appmessage.RejectReasonIsInIBD:
@@ -491,11 +517,13 @@ func (b *Bridge) vardiffLoop() {
 			return
 		case now := <-ticker.C:
 			b.lock.Lock()
+			_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "bridge.vardiffLoop.b.lock.Lock")
 			clients := make([]*client, 0, len(b.clients))
 			for c := range b.clients {
 				clients = append(clients, c)
 			}
 			b.lock.Unlock()
+			_lockTiming12()
 			for _, c := range clients {
 				c.updateVardiff(now)
 			}

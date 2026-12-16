@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 
@@ -42,6 +43,8 @@ func newMempoolUTXOSet(mp *mempool) *mempoolUTXOSet {
 
 func (mpus *mempoolUTXOSet) addTransaction(transaction *model.MempoolTransaction) {
 	mpus.rwMutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "mempool_utxo_set.addTransaction.mpus.rwMutex.Lock")
+	defer _lockTiming1()
 	defer mpus.rwMutex.Unlock()
 
 	outpoint := &externalapi.DomainOutpoint{TransactionID: *transaction.TransactionID()}
@@ -75,6 +78,8 @@ func (mpus *mempoolUTXOSet) removeTransaction(transaction *model.MempoolTransact
 	}
 
 	mpus.rwMutex.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "mempool_utxo_set.removeTransaction.mpus.rwMutex.Lock")
+	defer _lockTiming2()
 	defer mpus.rwMutex.Unlock()
 	for i, input := range inputs {
 		if restoreUTXO[i] {
@@ -93,6 +98,8 @@ func (mpus *mempoolUTXOSet) removeTransaction(transaction *model.MempoolTransact
 
 func (mpus *mempoolUTXOSet) checkDoubleSpends(transaction *externalapi.DomainTransaction) error {
 	mpus.rwMutex.RLock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "mempool_utxo_set.checkDoubleSpends.mpus.rwMutex.RLock")
+	defer _lockTiming3()
 	defer mpus.rwMutex.RUnlock()
 
 	outpoint := externalapi.DomainOutpoint{TransactionID: *consensushashing.TransactionID(transaction)}

@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 const (
@@ -100,8 +101,10 @@ func (s *SigCache) ExistsRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) 
 	}
 	shard := s.shardFor(sigHash)
 	shard.lock.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "sigcache.ExistsRaw.shard.lock.RLock")
 	entry, ok := shard.validSigs[sigHash]
 	shard.lock.RUnlock()
+	_lockTiming1()
 
 	return ok && string(entry.sig[:]) == string(sig) && string(entry.pubKey[:]) == string(pubKey)
 }
@@ -123,6 +126,8 @@ func (s *SigCache) AddRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte) {
 	copy(entry.pubKey[:], pubKey)
 
 	shard.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "sigcache.AddRaw.shard.lock.Lock")
+	defer _lockTiming2()
 	defer shard.lock.Unlock()
 	if _, exists := shard.validSigs[sigHash]; !exists && uint(len(shard.validSigs)) >= shard.maxEntries {
 		// Remove a random entry from the map. Relying on the random

@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
@@ -194,11 +195,14 @@ func scriptPublicKeyIdentifier(scriptPublicKey *externalapi.ScriptPublicKey) str
 // getOrCreateTracker gets or creates an address tracker for the given address
 func (rtl *compoundTxRateLimiter) getOrCreateTracker(address string) *addressTxTracker {
 	rtl.globalMutex.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.getOrCreateTracker.rtl.globalMutex.RLock")
 	tracker, exists := rtl.addressTracker[address]
 	rtl.globalMutex.RUnlock()
+	_lockTiming1()
 
 	if !exists {
 		rtl.globalMutex.Lock()
+		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.getOrCreateTracker.rtl.globalMutex.Lock")
 		// Double-check after acquiring write lock
 		if tracker, exists = rtl.addressTracker[address]; !exists {
 			tracker = &addressTxTracker{
@@ -208,14 +212,17 @@ func (rtl *compoundTxRateLimiter) getOrCreateTracker(address string) *addressTxT
 			rtl.addressTracker[address] = tracker
 		}
 		rtl.globalMutex.Unlock()
+		_lockTiming2()
 	}
 
 	// Update lastSeen (cheap under write lock)
 	rtl.globalMutex.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.getOrCreateTracker.rtl.globalMutex.Lock.2")
 	if t, ok := rtl.addressTracker[address]; ok {
 		t.lastSeen = time.Now()
 	}
 	rtl.globalMutex.Unlock()
+	_lockTiming3()
 
 	return tracker
 }
@@ -223,6 +230,8 @@ func (rtl *compoundTxRateLimiter) getOrCreateTracker(address string) *addressTxT
 // cleanupOldSubmissions removes submissions older than the rate limit window
 func (rtl *compoundTxRateLimiter) cleanupOldSubmissions(tracker *addressTxTracker) {
 	tracker.mutex.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.cleanupOldSubmissions.tracker.mutex.Lock")
+	defer _lockTiming4()
 	defer tracker.mutex.Unlock()
 
 	windowDuration, err := checkedDurationFromUint64Minutes(rtl.config.CompoundTxRateLimitWindowMinutes)
@@ -250,6 +259,8 @@ func (rtl *compoundTxRateLimiter) cleanupOldSubmissions(tracker *addressTxTracke
 // Called opportunistically from hot paths.
 func (rtl *compoundTxRateLimiter) cleanupEmptyTrackers() {
 	rtl.globalMutex.Lock()
+	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.cleanupEmptyTrackers.rtl.globalMutex.Lock")
+	defer _lockTiming5()
 	defer rtl.globalMutex.Unlock()
 
 	if time.Since(rtl.lastCleanup) < rtl.cleanupInterval {
@@ -262,9 +273,11 @@ func (rtl *compoundTxRateLimiter) cleanupEmptyTrackers() {
 
 	for addr, tracker := range rtl.addressTracker {
 		tracker.mutex.RLock()
+		_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.cleanupEmptyTrackers.tracker.mutex.RLock")
 		empty := len(tracker.submissions) == 0
 		lastSeen := tracker.lastSeen
 		tracker.mutex.RUnlock()
+		_lockTiming6()
 
 		if empty && lastSeen.Before(cutoff) {
 			delete(rtl.addressTracker, addr)
@@ -284,8 +297,10 @@ func (rtl *compoundTxRateLimiter) checkRateLimit(address string) bool {
 	rtl.cleanupOldSubmissions(tracker)
 
 	tracker.mutex.RLock()
+	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.checkRateLimit.tracker.mutex.RLock")
 	currentCount := uint64(len(tracker.submissions))
 	tracker.mutex.RUnlock()
+	_lockTiming7()
 
 	return currentCount < rtl.config.MaxCompoundTxPerAddressPerMinute
 }
@@ -317,6 +332,7 @@ func (rtl *compoundTxRateLimiter) recordTransactionAt(transaction *externalapi.D
 		rtl.cleanupOldSubmissions(tracker)
 
 		tracker.mutex.Lock()
+		_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "compound_tx_rate_limiter.recordTransactionAt.tracker.mutex.Lock")
 		// Deduplicate by txID for this address within the window
 		alreadyRecorded := false
 		for _, submission := range tracker.submissions {
@@ -332,6 +348,7 @@ func (rtl *compoundTxRateLimiter) recordTransactionAt(transaction *externalapi.D
 			})
 		}
 		tracker.mutex.Unlock()
+		_lockTiming8()
 	}
 }
 

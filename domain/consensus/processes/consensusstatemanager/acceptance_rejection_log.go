@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -68,6 +69,8 @@ func (csm *consensusStateManager) noteAcceptanceRejection(blockHash *externalapi
 	}
 
 	csm.missingInputMutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "acceptance_rejection_log.noteAcceptanceRejection.csm.missingInputMutex.Lock")
+	defer _lockTiming1()
 	defer csm.missingInputMutex.Unlock()
 
 	csm.missingInputRejections++

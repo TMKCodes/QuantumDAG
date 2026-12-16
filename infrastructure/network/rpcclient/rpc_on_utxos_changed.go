@@ -4,6 +4,7 @@ import (
 	"slices"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // RegisterForUTXOsChangedNotifications sends an RPC request respective to the function's name and returns the RPC server's response.
@@ -16,6 +17,8 @@ func (c *RPCClient) RegisterForUTXOsChangedNotifications(addresses []string,
 	registration := c.notificationRegistration(appmessage.CmdNotifyUTXOsChangedRequestMessage,
 		appmessage.CmdNotifyUTXOsChangedResponseMessage)
 	registration.mutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "rpc_on_utxos_changed.RegisterForUTXOsChangedNotifications.registration.mutex.Lock")
+	defer _lockTiming1()
 	defer registration.mutex.Unlock()
 
 	allAddresses := slices.Clone(registration.addresses)

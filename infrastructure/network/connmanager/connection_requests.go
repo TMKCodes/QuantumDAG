@@ -3,6 +3,7 @@ package connmanager
 import (
 	"time"
 
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 )
 
@@ -15,6 +16,8 @@ const (
 // While doing so, it filters out of connSet all connections that were initiated as a connectionRequest
 func (c *ConnectionManager) checkRequestedConnections(connSet connectionSet) {
 	c.connectionRequestsLock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "connection_requests.checkRequestedConnections.c.connectionRequestsLock.Lock")
+	defer _lockTiming1()
 	defer c.connectionRequestsLock.Unlock()
 
 	now := time.Now()
@@ -129,6 +132,8 @@ func (c *ConnectionManager) AddConnectionRequest(address string, isPermanent boo
 
 func (c *ConnectionManager) addConnectionRequest(address string, isPermanent bool) {
 	c.connectionRequestsLock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "connection_requests.addConnectionRequest.c.connectionRequestsLock.Lock")
+	defer _lockTiming2()
 	defer c.connectionRequestsLock.Unlock()
 	if _, ok := c.activeRequested[address]; ok {
 		return

@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -70,8 +71,10 @@ func (pm *pruningManager) ScanPruningPointUTXOSet(ctx context.Context, lock sync
 
 func (pm *pruningManager) scanPruningPointUTXOSet(ctx context.Context, lock sync.Locker) (resultErr error) {
 	lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "pruning_point_utxo_set_scan.scanPruningPointUTXOSet.lock.Lock")
 	pruningPoint, utxoSetIterator, generation, err := pm.openPruningPointUTXOSetScan()
 	lock.Unlock()
+	_lockTiming1()
 	if err != nil || utxoSetIterator == nil {
 		return err
 	}
@@ -92,6 +95,8 @@ func (pm *pruningManager) scanPruningPointUTXOSet(ctx context.Context, lock sync
 	elapsed := time.Since(start)
 
 	lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "pruning_point_utxo_set_scan.scanPruningPointUTXOSet.lock.Lock.2")
+	defer _lockTiming2()
 	defer lock.Unlock()
 	if ctx.Err() != nil {
 		return nil

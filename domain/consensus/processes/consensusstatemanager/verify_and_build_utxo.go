@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 
@@ -149,11 +150,13 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 			// return without setting firstErr: the transaction's inputs went unvalidated, the block was
 			// stored as UTXO-valid, and a transient local fault became a durable status difference.
 			mu.Lock()
+			_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "verify_and_build_utxo.validateBlockTransactionsAgainstPastUTXO.mu.Lock")
 			if firstErr == nil {
 				firstErr = errors.Wrapf(err, "transaction %s", transactionID)
 				close(done) // Signal others to stop
 			}
 			mu.Unlock()
+			_lockTiming1()
 			return
 		}
 
@@ -167,11 +170,13 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 				survey.noteMissingOutpointsFromError(transactionID.String(), err)
 			}
 			mu.Lock()
+			_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "verify_and_build_utxo.validateBlockTransactionsAgainstPastUTXO.mu.Lock.2")
 			if firstErr == nil {
 				firstErr = errors.Wrapf(err, "transaction %s", transactionID)
 				close(done)
 			}
 			mu.Unlock()
+			_lockTiming2()
 			return
 		}
 

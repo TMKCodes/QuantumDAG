@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
@@ -58,6 +59,8 @@ func NewMinimalNetAdapter(cfg *config.Config) (*MinimalNetAdapter, error) {
 // IncomingRoute - for all incoming messages (excluding handshake messages)
 func (mna *MinimalNetAdapter) Connect(address string) (*Routes, error) {
 	mna.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "minimal_net_adapter.Connect.mna.lock.Lock")
+	defer _lockTiming1()
 	defer mna.lock.Unlock()
 
 	err := mna.netAdapter.P2PConnect(address)

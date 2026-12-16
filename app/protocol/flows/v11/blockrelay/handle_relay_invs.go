@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/connmanager"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
@@ -95,8 +96,10 @@ func HandleRelayInvs(context RelayInvsContext, connectionManager *connmanager.Co
 	// Clean up offenseTracker entry when the connection ends, regardless of how it exits
 	defer func() {
 		offenseTrackerLock.Lock()
+		_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "handle_relay_invs.HandleRelayInvs.offenseTrackerLock.Lock")
 		delete(offenseTracker, netConnection.Address())
 		offenseTrackerLock.Unlock()
+		_lockTiming1()
 	}()
 
 	flow.startIncomingReader()
@@ -162,6 +165,8 @@ func (flow *handleRelayInvsFlow) startIncomingReader() {
 
 func (flow *handleRelayInvsFlow) setIncomingErr(err error) {
 	flow.incomingErrMu.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "handle_relay_invs.setIncomingErr.flow.incomingErrMu.Lock")
+	defer _lockTiming2()
 	defer flow.incomingErrMu.Unlock()
 	if flow.incomingErr == nil {
 		flow.incomingErr = err
@@ -170,6 +175,8 @@ func (flow *handleRelayInvsFlow) setIncomingErr(err error) {
 
 func (flow *handleRelayInvsFlow) getIncomingErr() error {
 	flow.incomingErrMu.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "handle_relay_invs.getIncomingErr.flow.incomingErrMu.Lock")
+	defer _lockTiming3()
 	defer flow.incomingErrMu.Unlock()
 	if flow.incomingErr != nil {
 		return flow.incomingErr
@@ -190,6 +197,7 @@ func (flow *handleRelayInvsFlow) banConnection(offenseTimesOverrule bool) {
 	now := time.Now()
 
 	offenseTrackerLock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "handle_relay_invs.banConnection.offenseTrackerLock.Lock")
 	// Track offenses
 	offenseTimes := offenseTracker[address]
 	offenseTimes = append(offenseTimes, now)
@@ -203,6 +211,7 @@ func (flow *handleRelayInvsFlow) banConnection(offenseTimesOverrule bool) {
 	}
 	offenseTracker[address] = recentOffenses
 	offenseTrackerLock.Unlock()
+	_lockTiming4()
 
 	if len(recentOffenses) >= maxOffenses || offenseTimesOverrule {
 		// Like protocol errors (protocol.go), a ban needs --enablebanning. These offences

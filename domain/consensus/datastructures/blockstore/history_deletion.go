@@ -4,6 +4,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // DeleteBlockDataDirect writes into dbTx the delete a staging shard commit writes for
@@ -19,8 +20,10 @@ func (bs *blockStore) DeleteBlockDataDirect(dbTx model.DBWriter, blockHash *exte
 // its own EvictDeleted between its batches.
 func (bs *blockStore) PutDeletionCountsDirect(dbTx model.DBWriter, deletedBlocks uint64) error {
 	bs.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "history_deletion.PutDeletionCountsDirect.bs.lock.Lock")
 	deleted := bs.deletedCount + deletedBlocks
 	bs.lock.Unlock()
+	_lockTiming1()
 	deletedBytes, err := bs.serializeBlockCount(deleted)
 	if err != nil {
 		return err
@@ -34,9 +37,11 @@ func (bs *blockStore) PutDeletionCountsDirect(dbTx model.DBWriter, deletedBlocks
 // finds an exact count too. Call at startup, before anything else commits.
 func (bs *blockStore) RewriteStaleLegacyCountDirect(dbTx model.DBWriter) (bool, error) {
 	bs.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "history_deletion.RewriteStaleLegacyCountDirect.bs.lock.Lock")
 	stale, count, deleted := bs.legacyCountStale, bs.countCached, bs.deletedCount
 	bs.legacyCountStale = false
 	bs.lock.Unlock()
+	_lockTiming2()
 	if !stale {
 		return false, nil
 	}
@@ -61,9 +66,11 @@ func (bs *blockStore) RewriteStaleLegacyCountDirect(dbTx model.DBWriter) (bool, 
 // the consensus lock, with no history deletion job left, and commit dbTx right after.
 func (bs *blockStore) NormalizeCountsForDowngradeDirect(dbTx model.DBWriter) error {
 	bs.lock.Lock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "history_deletion.NormalizeCountsForDowngradeDirect.bs.lock.Lock")
 	count := bs.countCached
 	bs.deletedCount = 0
 	bs.lock.Unlock()
+	_lockTiming3()
 	countBytes, err := bs.serializeBlockCount(count)
 	if err != nil {
 		return err
@@ -94,6 +101,8 @@ func (bs *blockStore) EvictDeleted(blockHashes []*externalapi.DomainHash) {
 		bs.cache.Remove(blockHash)
 	}
 	bs.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "history_deletion.EvictDeleted.bs.lock.Lock")
+	defer _lockTiming4()
 	defer bs.lock.Unlock()
 	for _, blockHash := range blockHashes {
 		bs.existsCache.Remove(blockHash)

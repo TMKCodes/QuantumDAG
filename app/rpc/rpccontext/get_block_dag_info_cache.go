@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // GetBlockDAGInfoCache is a small TTL cache for the GetBlockDAGInfo RPC response.
@@ -18,6 +19,8 @@ type GetBlockDAGInfoCache struct {
 
 func (c *GetBlockDAGInfoCache) Get(now time.Time) (*appmessage.GetBlockDAGInfoResponseMessage, bool) {
 	c.mu.RLock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "get_block_dag_info_cache.Get.c.mu.RLock")
+	defer _lockTiming1()
 	defer c.mu.RUnlock()
 
 	if c.response == nil || now.After(c.expiresAt) {
@@ -29,6 +32,8 @@ func (c *GetBlockDAGInfoCache) Get(now time.Time) (*appmessage.GetBlockDAGInfoRe
 
 func (c *GetBlockDAGInfoCache) Set(response *appmessage.GetBlockDAGInfoResponseMessage, ttl time.Duration, now time.Time) {
 	c.mu.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "get_block_dag_info_cache.Set.c.mu.Lock")
+	defer _lockTiming2()
 	defer c.mu.Unlock()
 
 	c.response = cloneGetBlockDAGInfoResponse(response)

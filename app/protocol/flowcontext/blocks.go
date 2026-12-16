@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
@@ -185,6 +186,8 @@ func (f *FlowContext) UpdatePruningPointIfRequired() {
 // IsIBDRunning returns true if IBD is currently marked as running
 func (f *FlowContext) IsIBDRunning() bool {
 	f.ibdPeerMutex.RLock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.IsIBDRunning")
+	defer onEnd()
 	defer f.ibdPeerMutex.RUnlock()
 
 	return f.ibdPeer != nil
@@ -208,6 +211,8 @@ func getOriginalGCPercent() int {
 // initial sync or just a small catch-up sync.
 func (f *FlowContext) TrySetIBDRunning(ibdPeer *peerpkg.Peer, isNearlySynced bool) bool {
 	f.ibdPeerMutex.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.TrySetIBDRunning")
+	defer onEnd()
 	defer f.ibdPeerMutex.Unlock()
 
 	if f.ibdPeer != nil {
@@ -232,6 +237,8 @@ func (f *FlowContext) TrySetIBDRunning(ibdPeer *peerpkg.Peer, isNearlySynced boo
 // UnsetIBDRunning unsets isInIBD
 func (f *FlowContext) UnsetIBDRunning() {
 	f.ibdPeerMutex.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.UnsetIBDRunning")
+	defer onEnd()
 	defer f.ibdPeerMutex.Unlock()
 
 	if f.ibdPeer == nil {
@@ -253,6 +260,8 @@ func (f *FlowContext) UnsetIBDRunning() {
 // in IBD
 func (f *FlowContext) IBDPeer() *peerpkg.Peer {
 	f.ibdPeerMutex.RLock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.IBDPeer")
+	defer onEnd()
 	defer f.ibdPeerMutex.RUnlock()
 
 	return f.ibdPeer

@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 	mempoolpkg "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -31,6 +32,8 @@ func newDisqualifiedBlockQueue() *disqualifiedBlockQueue {
 
 func (q *disqualifiedBlockQueue) add(blockHash *externalapi.DomainHash) {
 	q.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "disqualified_blocks.add.q.lock.Lock")
+	defer _lockTiming1()
 	defer q.lock.Unlock()
 
 	if _, ok := q.queued[*blockHash]; ok {
@@ -46,6 +49,8 @@ func (q *disqualifiedBlockQueue) add(blockHash *externalapi.DomainHash) {
 
 func (q *disqualifiedBlockQueue) take() (hashes []*externalapi.DomainHash, dropped int) {
 	q.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "disqualified_blocks.take.q.lock.Lock")
+	defer _lockTiming2()
 	defer q.lock.Unlock()
 
 	hashes, dropped = q.hashes, q.dropped

@@ -2,6 +2,7 @@ package rpcclient
 
 import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // RegisterPruningPointUTXOSetNotifications sends an RPC request respective to the function's name and returns the RPC server's response.
@@ -39,6 +40,8 @@ func (c *RPCClient) UnregisterPruningPointUTXOSetNotifications() error {
 	registration := c.notificationRegistration(appmessage.CmdNotifyPruningPointUTXOSetOverrideRequestMessage,
 		appmessage.CmdNotifyPruningPointUTXOSetOverrideResponseMessage)
 	registration.mutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "rpc_on_pruning_point_utxo_set_override.UnregisterPruningPointUTXOSetNotifications.registration.mutex.Lock")
+	defer _lockTiming1()
 	defer registration.mutex.Unlock()
 	err := c.sendNotificationRequest(registration, c.currentRPCRouter(),
 		appmessage.CmdStopNotifyingPruningPointUTXOSetOverrideResponseMessage, func(router *rpcRouter) error {

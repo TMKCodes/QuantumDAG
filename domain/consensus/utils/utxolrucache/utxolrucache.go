@@ -5,10 +5,11 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 const (
-	maxCacheShards     = 32
+	maxCacheShards = 32
 	// Keep small caches from losing usable capacity to uneven shard distribution.
 	minEntriesPerShard = 512
 )
@@ -68,6 +69,8 @@ func (c *LRUCache) shardFor(key *externalapi.DomainOutpoint) *cacheShard {
 func (c *LRUCache) Add(key *externalapi.DomainOutpoint, value externalapi.UTXOEntry) {
 	shard := c.shardFor(key)
 	shard.lock.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "utxolrucache.Add.shard.lock.Lock")
+	defer _lockTiming1()
 	defer shard.lock.Unlock()
 
 	shard.cache[*key] = value
@@ -80,6 +83,8 @@ func (c *LRUCache) Add(key *externalapi.DomainOutpoint, value externalapi.UTXOEn
 func (c *LRUCache) Get(key *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool) {
 	shard := c.shardFor(key)
 	shard.lock.RLock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "utxolrucache.Get.shard.lock.RLock")
+	defer _lockTiming2()
 	defer shard.lock.RUnlock()
 
 	value, ok := shard.cache[*key]
@@ -93,6 +98,8 @@ func (c *LRUCache) Get(key *externalapi.DomainOutpoint) (externalapi.UTXOEntry, 
 func (c *LRUCache) Has(key *externalapi.DomainOutpoint) bool {
 	shard := c.shardFor(key)
 	shard.lock.RLock()
+	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "utxolrucache.Has.shard.lock.RLock")
+	defer _lockTiming3()
 	defer shard.lock.RUnlock()
 
 	_, ok := shard.cache[*key]
@@ -104,6 +111,8 @@ func (c *LRUCache) Has(key *externalapi.DomainOutpoint) bool {
 func (c *LRUCache) Remove(key *externalapi.DomainOutpoint) {
 	shard := c.shardFor(key)
 	shard.lock.Lock()
+	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "utxolrucache.Remove.shard.lock.Lock")
+	defer _lockTiming4()
 	defer shard.lock.Unlock()
 
 	delete(shard.cache, *key)
@@ -111,14 +120,17 @@ func (c *LRUCache) Remove(key *externalapi.DomainOutpoint) {
 
 // Clear clears the cache
 func (c *LRUCache) Clear() {
+	onEnd := make([]func(), len(c.shards))
 	for i := range c.shards {
 		c.shards[i].lock.Lock()
+		onEnd[i] = logger.LogAndMeasureExecutionTime(log, "utxolrucache.Clear.c.shards[i].lock.Lock")
 	}
 	for i := range c.shards {
 		clear(c.shards[i].cache)
 	}
 	for i := len(c.shards) - 1; i >= 0; i-- {
 		c.shards[i].lock.Unlock()
+		onEnd[i]()
 	}
 }
 
@@ -133,8 +145,10 @@ func (shard *cacheShard) evictRandom() {
 }
 
 func (c *LRUCache) Len() int {
+	onEnd := make([]func(), len(c.shards))
 	for i := range c.shards {
 		c.shards[i].lock.RLock()
+		onEnd[i] = logger.LogAndMeasureExecutionTime(log, "utxolrucache.Len.c.shards[i].lock.RLock")
 	}
 
 	length := 0
@@ -143,6 +157,7 @@ func (c *LRUCache) Len() int {
 	}
 	for i := len(c.shards) - 1; i >= 0; i-- {
 		c.shards[i].lock.RUnlock()
+		onEnd[i]()
 	}
 	return length
 }

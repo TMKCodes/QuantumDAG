@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -67,6 +68,8 @@ func (lam *localAddressManager) addLocalNetAddress(netAddress *appmessage.NetAdd
 	}
 
 	lam.mutex.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "localaddressmanager.addLocalNetAddress.lam.mutex.Lock")
+	defer _lockTiming1()
 	defer lam.mutex.Unlock()
 
 	addressKey := netAddressKey(netAddress)
@@ -88,6 +91,8 @@ func (lam *localAddressManager) addLocalNetAddress(netAddress *appmessage.NetAdd
 // for the given remote address.
 func (lam *localAddressManager) bestLocalAddress(remoteAddress *appmessage.NetAddress) *appmessage.NetAddress {
 	lam.mutex.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "localaddressmanager.bestLocalAddress.lam.mutex.Lock")
+	defer _lockTiming2()
 	defer lam.mutex.Unlock()
 
 	bestReach := 0

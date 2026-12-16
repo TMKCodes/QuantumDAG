@@ -4,6 +4,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
 	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/connmanager"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 	"github.com/pkg/errors"
@@ -21,6 +22,8 @@ func (f *FlowContext) ConnectionManager() *connmanager.ConnectionManager {
 
 func (f *FlowContext) HasPeer(peer *peerpkg.Peer) bool {
 	f.peersMutex.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.HasPeer")
+	defer onEnd()
 	defer f.peersMutex.Unlock()
 	if _, ok := f.peers[*peer.ID()]; ok {
 		return true
@@ -30,6 +33,8 @@ func (f *FlowContext) HasPeer(peer *peerpkg.Peer) bool {
 
 func (f *FlowContext) GetPeer(peer *peerpkg.Peer) *peerpkg.Peer {
 	f.peersMutex.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.GetPeer")
+	defer onEnd()
 	defer f.peersMutex.Unlock()
 	peer, ok := f.peers[*peer.ID()]
 	if !ok {
@@ -41,6 +46,8 @@ func (f *FlowContext) GetPeer(peer *peerpkg.Peer) *peerpkg.Peer {
 // AddToPeers marks this peer as ready and adds it to the ready peers list.
 func (f *FlowContext) AddToPeers(peer *peerpkg.Peer) error {
 	f.peersMutex.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.AddToPeers")
+	defer onEnd()
 	defer f.peersMutex.Unlock()
 
 	if _, ok := f.peers[*peer.ID()]; ok {
@@ -56,6 +63,8 @@ func (f *FlowContext) AddToPeers(peer *peerpkg.Peer) error {
 // since is left alone: the old connection removes its peer once more after its flows have returned.
 func (f *FlowContext) RemoveFromPeers(peer *peerpkg.Peer) {
 	f.peersMutex.Lock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.RemoveFromPeers")
+	defer onEnd()
 	defer f.peersMutex.Unlock()
 
 	if f.peers[*peer.ID()] == peer {
@@ -66,6 +75,8 @@ func (f *FlowContext) RemoveFromPeers(peer *peerpkg.Peer) {
 // readyPeerConnections returns the NetConnections of all the ready peers except excluded, which may be nil.
 func (f *FlowContext) readyPeerConnections(excluded *peerpkg.Peer) []*netadapter.NetConnection {
 	f.peersMutex.RLock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.readyPeerConnections")
+	defer onEnd()
 	defer f.peersMutex.RUnlock()
 	peerConnections := make([]*netadapter.NetConnection, 0, len(f.peers))
 	for _, peer := range f.peers {
@@ -89,6 +100,8 @@ func (f *FlowContext) BroadcastExcept(message appmessage.Message, excluded *peer
 // Peers returns the currently active peers
 func (f *FlowContext) Peers() []*peerpkg.Peer {
 	f.peersMutex.RLock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.Peers")
+	defer onEnd()
 	defer f.peersMutex.RUnlock()
 
 	peers := make([]*peerpkg.Peer, len(f.peers))
@@ -103,6 +116,8 @@ func (f *FlowContext) Peers() []*peerpkg.Peer {
 // HasPeers returns whether there are currently active peers
 func (f *FlowContext) HasPeers() bool {
 	f.peersMutex.RLock()
+	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.HasPeers")
+	defer onEnd()
 	defer f.peersMutex.RUnlock()
 	return len(f.peers) > 0
 }

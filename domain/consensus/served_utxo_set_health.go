@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -41,6 +42,8 @@ type servedUTXOSetCheck struct {
 // snapshot may predate or straddle a rewrite of the bucket, and the answer is discarded as not Ready.
 func (s *consensus) CheckUTXOHealth(pruningPointHash *externalapi.DomainHash) (*externalapi.ServedUTXOSetHealth, error) {
 	s.servedUTXOSetCheck.mu.Lock()
+	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "served_utxo_set_health.CheckUTXOHealth.s.servedUTXOSetCheck.mu.Lock")
+	defer _lockTiming1()
 	defer s.servedUTXOSetCheck.mu.Unlock()
 
 	// Capture before admission and recheck after hashing/cached lookup: same-hash
@@ -108,6 +111,8 @@ func (s *consensus) servedUTXOSetState(pruningPointHash *externalapi.DomainHash)
 	headerCommitment *externalapi.DomainHash, updating bool, err error,
 ) {
 	s.lock.Lock()
+	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "served_utxo_set_health.servedUTXOSetState.s.lock.Lock")
+	defer _lockTiming2()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
