@@ -15,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
 	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/pkg/errors"
@@ -188,11 +187,9 @@ func (u *Updater) checkForUpdates() {
 	defer u.wg.Done()
 
 	u.statusMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "updater.checkForUpdates.u.statusMutex.Lock")
 	u.status.LastCheckTime = time.Now()
 	u.status.LastCheckError = ""
 	u.statusMutex.Unlock()
-	_lockTiming1()
 
 	log.Info("Checking for updates...")
 
@@ -201,10 +198,8 @@ func (u *Updater) checkForUpdates() {
 	if currentVersion == "" {
 		currentVersion = version.Version()
 		u.statusMutex.Lock()
-		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "updater.checkForUpdates.u.statusMutex.Lock.2")
 		u.status.CurrentVersion = currentVersion
 		u.statusMutex.Unlock()
-		_lockTiming2()
 	}
 
 	log.Debugf("Current version: %s", currentVersion)
@@ -213,10 +208,8 @@ func (u *Updater) checkForUpdates() {
 	release, err := u.github.GetNewestValidRelease(u.ctx, u.config.UpdateChannel)
 	if err != nil {
 		u.statusMutex.Lock()
-		_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "updater.checkForUpdates.u.statusMutex.Lock.3")
 		u.status.LastCheckError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming3()
 		log.Errorf("Failed to get latest release: %v", err)
 		u.reportErrorToGitHub(err)
 		return
@@ -229,10 +222,8 @@ func (u *Updater) checkForUpdates() {
 	if !IsNewerVersion(currentVersion, latestVersion) {
 		log.Infof("No update available (current: %s, latest: %s)", currentVersion, latestVersion)
 		u.statusMutex.Lock()
-		_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "updater.checkForUpdates.u.statusMutex.Lock.4")
 		u.status.LatestVersion = latestVersion
 		u.statusMutex.Unlock()
-		_lockTiming4()
 		return
 	}
 
@@ -240,11 +231,9 @@ func (u *Updater) checkForUpdates() {
 
 	// Store the available version
 	u.statusMutex.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "updater.checkForUpdates.u.statusMutex.Lock.5")
 	u.status.AvailableVersion = latestVersion
 	u.status.LatestVersion = latestVersion
 	u.statusMutex.Unlock()
-	_lockTiming5()
 
 	// Notify about available update
 	if u.onUpdateAvailable != nil {
@@ -266,10 +255,8 @@ func (u *Updater) checkForUpdates() {
 // downloadUpdate downloads the update
 func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	u.statusMutex.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "updater.downloadUpdate.u.statusMutex.Lock")
 	if u.status.UpdateInProgress {
 		u.statusMutex.Unlock()
-		_lockTiming6()
 		log.Info("Download already in progress, skipping")
 		return
 	}
@@ -277,14 +264,11 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	u.status.DownloadProgress = 0
 	u.status.DownloadCompleted = false
 	u.statusMutex.Unlock()
-	_lockTiming6()
 
 	defer func() {
 		u.statusMutex.Lock()
-		_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "updater.downloadUpdate.u.statusMutex.Lock.2")
 		u.status.UpdateInProgress = false
 		u.statusMutex.Unlock()
-		_lockTiming7()
 	}()
 
 	log.Infof("Downloading update: %s", release.TagName)
@@ -294,10 +278,8 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	assetName, assetURL, err := release.GetAssetForPlatform()
 	if err != nil {
 		u.statusMutex.Lock()
-		_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "updater.downloadUpdate.u.statusMutex.Lock.3")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming8()
 		log.Errorf("Failed to find asset for current platform: %v", err)
 		u.reportErrorToGitHub(err)
 		return
@@ -312,10 +294,8 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	_, err = u.downloader.DownloadFile(u.ctx, assetURL, downloadPath)
 	if err != nil {
 		u.statusMutex.Lock()
-		_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "updater.downloadUpdate.u.statusMutex.Lock.4")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming9()
 		log.Errorf("Failed to download update: %v", err)
 		u.reportErrorToGitHub(err)
 		return
@@ -328,10 +308,8 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	// arrives, and so the file is never recorded as installable in the first place.
 	if err := u.verifyDownloadedArchive(release, assetName, downloadPath); err != nil {
 		u.statusMutex.Lock()
-		_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "updater.downloadUpdate.u.statusMutex.Lock.5")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming10()
 		log.Errorf("Refusing the downloaded update %s: %v", release.TagName, err)
 		u.reportErrorToGitHub(err)
 		if removeErr := os.Remove(downloadPath); removeErr != nil && !os.IsNotExist(removeErr) {
@@ -341,11 +319,9 @@ func (u *Updater) downloadUpdate(release *GitHubRelease) {
 	}
 
 	u.statusMutex.Lock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "updater.downloadUpdate.u.statusMutex.Lock.6")
 	u.status.DownloadProgress = 100
 	u.status.DownloadCompleted = true
 	u.statusMutex.Unlock()
-	_lockTiming11()
 	u.downloadedBinaryPath = downloadPath
 
 	// Notify about download completion
@@ -401,19 +377,15 @@ func (u *Updater) verifyDownloadedArchive(release *GitHubRelease, assetName, arc
 // installUpdate installs the downloaded update
 func (u *Updater) installUpdate(version string) {
 	u.statusMutex.Lock()
-	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock")
 	u.status.UpdateInProgress = true
 	u.status.InstallPending = true
 	u.statusMutex.Unlock()
-	_lockTiming12()
 
 	defer func() {
 		u.statusMutex.Lock()
-		_lockTiming13 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.2")
 		u.status.UpdateInProgress = false
 		u.status.InstallPending = false
 		u.statusMutex.Unlock()
-		_lockTiming13()
 	}()
 
 	log.Infof("Installing update: %s", version)
@@ -423,10 +395,8 @@ func (u *Updater) installUpdate(version string) {
 	if downloadPath == "" {
 		err := errors.New("no downloaded binary found")
 		u.statusMutex.Lock()
-		_lockTiming14 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.3")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming14()
 		if u.onUpdateComplete != nil {
 			u.onUpdateComplete("", err)
 		}
@@ -440,10 +410,8 @@ func (u *Updater) installUpdate(version string) {
 		err := errors.Errorf("refusing to install %s: it has not been verified against a signed "+
 			"checksum list", downloadPath)
 		u.statusMutex.Lock()
-		_lockTiming15 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.4")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming15()
 		log.Error(err.Error())
 		if u.onUpdateComplete != nil {
 			u.onUpdateComplete("", err)
@@ -461,10 +429,8 @@ func (u *Updater) installUpdate(version string) {
 	_, err := ExtractArchive(downloadPath, extractDir)
 	if err != nil {
 		u.statusMutex.Lock()
-		_lockTiming16 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.5")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming16()
 		log.Errorf("Failed to extract archive: %v", err)
 		u.reportErrorToGitHub(err)
 		if u.onUpdateComplete != nil {
@@ -477,10 +443,8 @@ func (u *Updater) installUpdate(version string) {
 	binaryPath, err := FindBinaryInDirectory(extractDir)
 	if err != nil {
 		u.statusMutex.Lock()
-		_lockTiming17 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.6")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming17()
 		log.Errorf("Failed to find binary in extracted archive: %v", err)
 		u.reportErrorToGitHub(err)
 		// Try to clean up
@@ -496,10 +460,8 @@ func (u *Updater) installUpdate(version string) {
 	// Verify the binary is valid (basic check)
 	if err := verifyBinary(binaryPath); err != nil {
 		u.statusMutex.Lock()
-		_lockTiming18 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.7")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming18()
 		log.Errorf("Binary verification failed: %v", err)
 		u.reportErrorToGitHub(err)
 		CleanupExtractedFiles(extractDir)
@@ -519,10 +481,8 @@ func (u *Updater) installUpdate(version string) {
 	// Install the new binary
 	if err := installBinary(binaryPath, u.currentBinaryPath); err != nil {
 		u.statusMutex.Lock()
-		_lockTiming19 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.8")
 		u.status.LastUpdateError = err.Error()
 		u.statusMutex.Unlock()
-		_lockTiming19()
 		log.Errorf("Failed to install binary: %v", err)
 		u.reportErrorToGitHub(err)
 		// Restore backup if it exists
@@ -556,12 +516,10 @@ func (u *Updater) installUpdate(version string) {
 
 	// Update status
 	u.statusMutex.Lock()
-	_lockTiming20 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.9")
 	u.status.CurrentVersion = version
 	u.status.LastUpdateError = ""
 	u.status.DownloadCompleted = false
 	u.statusMutex.Unlock()
-	_lockTiming20()
 	u.downloadedBinaryPath = ""
 
 	log.Infof("Update to version %s installed successfully", version)
@@ -576,10 +534,8 @@ func (u *Updater) installUpdate(version string) {
 		log.Info("Auto-restarting node with new version...")
 		if err := u.RestartNode(); err != nil {
 			u.statusMutex.Lock()
-			_lockTiming21 := logger.LogAndMeasureExecutionTime(log, "updater.installUpdate.u.statusMutex.Lock.10")
 			u.status.LastUpdateError = err.Error()
 			u.statusMutex.Unlock()
-			_lockTiming21()
 			log.Errorf("Failed to restart node: %v", err)
 		}
 	}
@@ -601,16 +557,13 @@ func (u *Updater) InstallUpdate() {
 	}
 
 	u.statusMutex.Lock()
-	_lockTiming22 := logger.LogAndMeasureExecutionTime(log, "updater.InstallUpdate.u.statusMutex.Lock")
 	if !u.status.DownloadCompleted {
 		u.statusMutex.Unlock()
-		_lockTiming22()
 		log.Info("No downloaded update available to install")
 		return
 	}
 	version := u.status.AvailableVersion
 	u.statusMutex.Unlock()
-	_lockTiming22()
 
 	if version == "" {
 		log.Info("No update version available")
@@ -631,8 +584,6 @@ func (u *Updater) InstallUpdate() {
 // GetStatus returns the current update status
 func (u *Updater) GetStatus() UpdateStatus {
 	u.statusMutex.RLock()
-	_lockTiming23 := logger.LogAndMeasureExecutionTime(log, "updater.GetStatus.u.statusMutex.RLock")
-	defer _lockTiming23()
 	defer u.statusMutex.RUnlock()
 	return u.status
 }

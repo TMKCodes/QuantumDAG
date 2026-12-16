@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
@@ -91,8 +90,6 @@ func (c *GRPCClient) Close() error {
 // Disconnect disconnects from the RPC server
 func (c *GRPCClient) Disconnect() error {
 	c.sendMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "grpcclient.Disconnect.c.sendMutex.Lock")
-	defer _lockTiming1()
 	defer c.sendMutex.Unlock()
 	return c.stream.CloseSend()
 }
@@ -146,8 +143,6 @@ func (c *GRPCClient) send(requestAppMessage appmessage.Message) error {
 		return errors.Wrapf(err, "error converting the request")
 	}
 	c.sendMutex.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "grpcclient.send.c.sendMutex.Lock")
-	defer _lockTiming2()
 	defer c.sendMutex.Unlock()
 	return c.stream.Send(request)
 }

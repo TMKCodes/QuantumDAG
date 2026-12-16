@@ -6,7 +6,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
@@ -27,12 +26,10 @@ func newWalletFreezingManager(config *Config) *walletFreezingManager {
 
 	// Initialize with addresses from config
 	wfm.mutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "wallet_freezing_manager.newWalletFreezingManager.wfm.mutex.Lock")
 	for _, address := range config.FrozenAddresses {
 		wfm.frozenWallets[address] = true
 	}
 	wfm.mutex.Unlock()
-	_lockTiming1()
 
 	return wfm
 }
@@ -117,8 +114,6 @@ func (wfm *walletFreezingManager) isWalletFrozen(transaction *externalapi.Domain
 	}
 
 	wfm.mutex.RLock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "wallet_freezing_manager.isWalletFrozen.wfm.mutex.RLock")
-	defer _lockTiming2()
 	defer wfm.mutex.RUnlock()
 
 	// Extracting and encoding every input and output address is most of this check's cost, and with
@@ -142,8 +137,6 @@ func (wfm *walletFreezingManager) isWalletFrozen(transaction *externalapi.Domain
 // freezeWallet adds an address to the frozen wallets list
 func (wfm *walletFreezingManager) freezeWallet(address string) {
 	wfm.mutex.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "wallet_freezing_manager.freezeWallet.wfm.mutex.Lock")
-	defer _lockTiming3()
 	defer wfm.mutex.Unlock()
 	wfm.frozenWallets[address] = true
 }
@@ -151,8 +144,6 @@ func (wfm *walletFreezingManager) freezeWallet(address string) {
 // unfreezeWallet removes an address from the frozen wallets list
 func (wfm *walletFreezingManager) unfreezeWallet(address string) {
 	wfm.mutex.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "wallet_freezing_manager.unfreezeWallet.wfm.mutex.Lock")
-	defer _lockTiming4()
 	defer wfm.mutex.Unlock()
 	delete(wfm.frozenWallets, address)
 }
@@ -160,8 +151,6 @@ func (wfm *walletFreezingManager) unfreezeWallet(address string) {
 // getFrozenWallets returns a list of all frozen wallet addresses
 func (wfm *walletFreezingManager) getFrozenWallets() []string {
 	wfm.mutex.RLock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "wallet_freezing_manager.getFrozenWallets.wfm.mutex.RLock")
-	defer _lockTiming5()
 	defer wfm.mutex.RUnlock()
 
 	addresses := make([]string, 0, len(wfm.frozenWallets))
@@ -178,8 +167,6 @@ func (wfm *walletFreezingManager) isFrozen(address string) bool {
 	}
 
 	wfm.mutex.RLock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "wallet_freezing_manager.isFrozen.wfm.mutex.RLock")
-	defer _lockTiming6()
 	defer wfm.mutex.RUnlock()
 	return wfm.frozenWallets[address]
 }

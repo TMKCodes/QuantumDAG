@@ -2,7 +2,6 @@ package grpcclient
 
 import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/encoding/protojson"
@@ -54,10 +53,8 @@ func (c *GRPCClient) PostAppMessage(requestAppMessage appmessage.Message) (appme
 // returns the response
 func (c *GRPCClient) Post(request *protowire.QDAGMessage) (*protowire.QDAGMessage, error) {
 	c.sendMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "post.Post.c.sendMutex.Lock")
 	err := c.stream.Send(request)
 	c.sendMutex.Unlock()
-	_lockTiming1()
 	if err != nil {
 		return nil, errors.Wrapf(err, "error sending the request to the RPC server")
 	}

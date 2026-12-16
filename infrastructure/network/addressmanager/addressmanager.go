@@ -10,7 +10,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
@@ -194,8 +193,6 @@ func (am *AddressManager) removeAddressNoLock(address *appmessage.NetAddress) er
 // seeding lookup that returns later, for one, still adds what it found.
 func (am *AddressManager) Stop() {
 	am.mutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "addressmanager.Stop.am.mutex.Lock")
-	defer _lockTiming1()
 	defer am.mutex.Unlock()
 	am.store.stopped = true
 }
@@ -203,8 +200,6 @@ func (am *AddressManager) Stop() {
 // AddAddress adds address to the address manager
 func (am *AddressManager) AddAddress(address *appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "addressmanager.AddAddress.am.mutex.Lock")
-	defer _lockTiming2()
 	defer am.mutex.Unlock()
 
 	return am.addAddressNoLock(address)
@@ -213,8 +208,6 @@ func (am *AddressManager) AddAddress(address *appmessage.NetAddress) error {
 // AddAddresses adds addresses to the address manager
 func (am *AddressManager) AddAddresses(addresses ...*appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "addressmanager.AddAddresses.am.mutex.Lock")
-	defer _lockTiming3()
 	defer am.mutex.Unlock()
 
 	for _, address := range addresses {
@@ -229,8 +222,6 @@ func (am *AddressManager) AddAddresses(addresses ...*appmessage.NetAddress) erro
 // RemoveAddress removes addresses from the address manager
 func (am *AddressManager) RemoveAddress(address *appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "addressmanager.RemoveAddress.am.mutex.Lock")
-	defer _lockTiming4()
 	defer am.mutex.Unlock()
 
 	return am.removeAddressNoLock(address)
@@ -240,8 +231,6 @@ func (am *AddressManager) RemoveAddress(address *appmessage.NetAddress) error {
 // has failed to connect
 func (am *AddressManager) MarkConnectionFailure(address *appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "addressmanager.MarkConnectionFailure.am.mutex.Lock")
-	defer _lockTiming5()
 	defer am.mutex.Unlock()
 
 	key := netAddressKey(address)
@@ -274,8 +263,6 @@ func (am *AddressManager) MarkConnectionFailure(address *appmessage.NetAddress) 
 // has successfully connected
 func (am *AddressManager) MarkConnectionSuccess(address *appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "addressmanager.MarkConnectionSuccess.am.mutex.Lock")
-	defer _lockTiming6()
 	defer am.mutex.Unlock()
 
 	key := netAddressKey(address)
@@ -296,8 +283,6 @@ func (am *AddressManager) MarkConnectionSuccess(address *appmessage.NetAddress) 
 // Addresses returns all addresses
 func (am *AddressManager) Addresses() []*appmessage.NetAddress {
 	am.mutex.Lock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "addressmanager.Addresses.am.mutex.Lock")
-	defer _lockTiming7()
 	defer am.mutex.Unlock()
 
 	return am.store.getAllNotBannedNetAddresses()
@@ -306,8 +291,6 @@ func (am *AddressManager) Addresses() []*appmessage.NetAddress {
 // BannedAddresses returns all banned addresses
 func (am *AddressManager) BannedAddresses() []*appmessage.NetAddress {
 	am.mutex.Lock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "addressmanager.BannedAddresses.am.mutex.Lock")
-	defer _lockTiming8()
 	defer am.mutex.Unlock()
 
 	return am.store.getAllBannedNetAddresses()
@@ -316,8 +299,6 @@ func (am *AddressManager) BannedAddresses() []*appmessage.NetAddress {
 // notBannedAddressesWithException returns all not banned addresses with exception
 func (am *AddressManager) notBannedAddressesWithException(exceptions []*appmessage.NetAddress) []*address {
 	am.mutex.Lock()
-	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "addressmanager.notBannedAddressesWithException.am.mutex.Lock")
-	defer _lockTiming9()
 	defer am.mutex.Unlock()
 
 	return am.store.getAllNotBannedNetAddressesWithout(exceptions)
@@ -338,8 +319,6 @@ func (am *AddressManager) BestLocalAddress(remoteAddress *appmessage.NetAddress)
 // Ban marks the given address as banned
 func (am *AddressManager) Ban(addressToBan *appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "addressmanager.Ban.am.mutex.Lock")
-	defer _lockTiming10()
 	defer am.mutex.Unlock()
 
 	keyToBan := netAddressKey(addressToBan)
@@ -364,8 +343,6 @@ func (am *AddressManager) Ban(addressToBan *appmessage.NetAddress) error {
 // Unban unmarks the given address as banned
 func (am *AddressManager) Unban(address *appmessage.NetAddress) error {
 	am.mutex.Lock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "addressmanager.Unban.am.mutex.Lock")
-	defer _lockTiming11()
 	defer am.mutex.Unlock()
 
 	key := netAddressKey(address)
@@ -380,8 +357,6 @@ func (am *AddressManager) Unban(address *appmessage.NetAddress) error {
 // IsBanned returns true if the given address is marked as banned
 func (am *AddressManager) IsBanned(address *appmessage.NetAddress) (bool, error) {
 	am.mutex.Lock()
-	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "addressmanager.IsBanned.am.mutex.Lock")
-	defer _lockTiming12()
 	defer am.mutex.Unlock()
 
 	key := netAddressKey(address)

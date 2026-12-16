@@ -12,7 +12,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	rawdb "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // ConfigureJournalWorker runs before any background goroutine. The on-disk marker
@@ -288,7 +287,6 @@ func (pm *pruningManager) RunJournalWorker(ctx context.Context, lock sync.Locker
 			return e
 		}
 		lock.Lock()
-		_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "pruning_point_journal_worker.RunJournalWorker.lock.Lock")
 		state, snapshot, target, begin, err := pm.captureJournalJob()
 		if state != nil && target != nil {
 			testLockTarget(lock, target)
@@ -296,7 +294,6 @@ func (pm *pruningManager) RunJournalWorker(ctx context.Context, lock sync.Locker
 			testLockPhase(lock, "idle")
 		}
 		lock.Unlock()
-		_lockTiming1()
 		if err != nil || state == nil {
 			return err
 		}
@@ -311,10 +308,8 @@ func (pm *pruningManager) RunJournalWorker(ctx context.Context, lock sync.Locker
 				}
 				testLockPhase(lock, "fallback")
 				lock.Lock()
-				_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "pruning_point_journal_worker.RunJournalWorker.lock.Lock.2")
 				next, target, err = pm.journalDiskFallback(err)
 				lock.Unlock()
-				_lockTiming2()
 				if err != nil {
 					return err
 				}
@@ -342,13 +337,11 @@ func (pm *pruningManager) RunJournalWorker(ctx context.Context, lock sync.Locker
 		}
 		testLockPhase(lock, "admit")
 		lock.Lock()
-		_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "pruning_point_journal_worker.RunJournalWorker.lock.Lock.3")
 		// Only COMPLETE admits a scanner. This assignment and phase check are under the
 		// same lock as scan admission; generation alone never authorizes partial data.
 		pm.appliedUTXOSetDiff = &appliedUTXOSetDiff{pruningPoint: target, method: state.Method, toAdd: state.Added, toRemove: state.Removed}
 		current, e := pm.pruningStore.PruningPoint(pm.databaseContext, model.NewStagingArea())
 		lock.Unlock()
-		_lockTiming3()
 		if e != nil {
 			return e
 		}

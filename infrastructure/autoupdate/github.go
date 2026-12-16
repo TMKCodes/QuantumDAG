@@ -20,8 +20,6 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
-
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // GitHubRelease represents a GitHub release API response
@@ -407,8 +405,6 @@ func (gc *GitHubClient) shouldReportError(err error) bool {
 	fingerprint := gc.errorFingerprint(err)
 
 	gc.errorReportMu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "github.shouldReportError.gc.errorReportMu.Lock")
-	defer _lockTiming1()
 	defer gc.errorReportMu.Unlock()
 
 	if gc.errorReports == nil {

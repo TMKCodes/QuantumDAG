@@ -4,8 +4,6 @@ import (
 	"sync"
 
 	"github.com/pkg/errors"
-
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // StagingShard is an interface that enables every store to have it's own Commit logic
@@ -43,17 +41,13 @@ func NewStagingArea() *StagingArea {
 // Concurrent calls to this method for the same or different IDs are safe.
 func (sa *StagingArea) GetOrCreateShard(shardID StagingShardID, createFunc func() StagingShard) StagingShard {
 	sa.mutex.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "staging_area.GetOrCreateShard.sa.mutex.RLock")
 	shard, ok := sa.shards[shardID]
 	sa.mutex.RUnlock()
-	_lockTiming1()
 	if ok {
 		return shard
 	}
 
 	sa.mutex.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "staging_area.GetOrCreateShard.sa.mutex.Lock")
-	defer _lockTiming2()
 	defer sa.mutex.Unlock()
 
 	shard, ok = sa.shards[shardID]
@@ -68,8 +62,6 @@ func (sa *StagingArea) GetOrCreateShard(shardID StagingShardID, createFunc func(
 // Note: the transaction itself is not committed, this is the callers responsibility to commit it.
 func (sa *StagingArea) Commit(dbTx DBTransaction) error {
 	sa.mutex.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "staging_area.Commit.sa.mutex.Lock")
-	defer _lockTiming3()
 	defer sa.mutex.Unlock()
 
 	if sa.isCommitted {

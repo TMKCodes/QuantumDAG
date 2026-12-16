@@ -6,7 +6,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -14,8 +13,6 @@ import (
 // address is derived at. It reads the same addresses as GetBalance, so the two always agree.
 func (s *server) GetUTXOs(_ context.Context, _ *pb.GetUTXOsRequest) (*pb.GetUTXOsResponse, error) {
 	s.lock.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "utxos.GetUTXOs.s.lock.RLock")
-	defer _lockTiming1()
 	defer s.lock.RUnlock()
 
 	if !s.isSynced() {

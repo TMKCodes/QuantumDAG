@@ -9,7 +9,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 type (
@@ -32,8 +31,6 @@ func (s *server) GetBalance(ctx context.Context, _ *pb.GetBalanceRequest) (*pb.G
 		return nil, err
 	}
 	s.lock.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "balance.GetBalance.s.lock.RLock")
-	defer _lockTiming1()
 	defer s.lock.RUnlock()
 
 	if !s.isSynced() {

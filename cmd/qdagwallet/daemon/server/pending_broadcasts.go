@@ -8,7 +8,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
@@ -80,7 +79,6 @@ const (
 func (s *server) checkPendingBroadcasts(now time.Time) {
 	var due []*pendingBroadcast
 	s.lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "pending_broadcasts.checkPendingBroadcasts.s.lock.Lock")
 	for transactionID, pending := range s.pendingBroadcasts {
 		if now.Sub(pending.broadcastTime) > pendingBroadcastMaxAge {
 			delete(s.pendingBroadcasts, transactionID)
@@ -94,7 +92,6 @@ func (s *server) checkPendingBroadcasts(now time.Time) {
 		due = append(due, pending)
 	}
 	s.lock.Unlock()
-	_lockTiming1()
 
 	for _, pending := range due {
 		// The node is asked without holding s.lock, so user requests are not held up by it.
@@ -102,14 +99,12 @@ func (s *server) checkPendingBroadcasts(now time.Time) {
 			continue
 		}
 		s.lock.Lock()
-		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "pending_broadcasts.checkPendingBroadcasts.s.lock.Lock.2")
 		for _, outpoint := range pending.inputOutpoints {
 			delete(s.usedOutpoints, outpoint)
 		}
 		s.forgetSettledInputs(pending.inputOutpoints)
 		delete(s.pendingBroadcasts, *consensushashing.TransactionID(pending.transaction))
 		s.lock.Unlock()
-		_lockTiming2()
 	}
 }
 

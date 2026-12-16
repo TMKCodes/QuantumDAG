@@ -25,8 +25,6 @@ const maxOrphans = 600
 // The check runs under orphansMutex, as UnorphanBlocks does, so a parent added after it still finds the orphan.
 func (f *FlowContext) AddOrphan(orphanBlock *externalapi.DomainBlock) (bool, error) {
 	f.orphansMutex.Lock()
-	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.AddOrphan")
-	defer onEnd()
 	defer f.orphansMutex.Unlock()
 
 	hasAllParents := true
@@ -69,8 +67,6 @@ func (f *FlowContext) evictRandomOrphan() {
 // IsOrphan returns whether the given blockHash belongs to an orphan block
 func (f *FlowContext) IsOrphan(blockHash *externalapi.DomainHash) bool {
 	f.orphansMutex.RLock()
-	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.IsOrphan")
-	defer onEnd()
 	defer f.orphansMutex.RUnlock()
 
 	_, ok := f.orphans[*blockHash]
@@ -80,8 +76,6 @@ func (f *FlowContext) IsOrphan(blockHash *externalapi.DomainHash) bool {
 // UnorphanBlocks removes the block from the orphan set, and remove all of the blocks that are not orphans anymore.
 func (f *FlowContext) UnorphanBlocks(rootBlock *externalapi.DomainBlock) ([]*externalapi.DomainBlock, error) {
 	f.orphansMutex.Lock()
-	onEnd := logger.LogAndMeasureExecutionTime(log, "flowContext.UnorphanBlocks")
-	defer onEnd()
 	defer f.orphansMutex.Unlock()
 
 	// Find all the children of rootBlock among the orphans
@@ -182,8 +176,6 @@ func (f *FlowContext) GetOrphanRoots(orphan *externalapi.DomainHash) ([]*externa
 	defer onEnd()
 
 	f.orphansMutex.RLock()
-	onEnd2 := logger.LogAndMeasureExecutionTime(log, "flowContext.GetOrphanRoots")
-	defer onEnd2()
 	defer f.orphansMutex.RUnlock()
 
 	_, ok := f.orphans[*orphan]

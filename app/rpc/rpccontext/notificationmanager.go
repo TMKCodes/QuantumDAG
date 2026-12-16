@@ -4,7 +4,6 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
@@ -58,8 +57,6 @@ func NewNotificationManager(params *dagconfig.Params) *NotificationManager {
 // AddListener registers a listener with the given router
 func (nm *NotificationManager) AddListener(router *routerpkg.Router) {
 	nm.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.AddListener.nm.Lock")
-	defer _lockTiming1()
 	defer nm.Unlock()
 
 	listener := newNotificationListener(nm.params)
@@ -69,8 +66,6 @@ func (nm *NotificationManager) AddListener(router *routerpkg.Router) {
 // RemoveListener unregisters the given router
 func (nm *NotificationManager) RemoveListener(router *routerpkg.Router) {
 	nm.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.RemoveListener.nm.Lock")
-	defer _lockTiming2()
 	defer nm.Unlock()
 
 	delete(nm.listeners, router)
@@ -79,8 +74,6 @@ func (nm *NotificationManager) RemoveListener(router *routerpkg.Router) {
 // Listener retrieves the listener registered with the given router
 func (nm *NotificationManager) Listener(router *routerpkg.Router) (*NotificationListener, error) {
 	nm.RLock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.Listener.nm.RLock")
-	defer _lockTiming3()
 	defer nm.RUnlock()
 
 	listener, ok := nm.listeners[router]
@@ -93,8 +86,6 @@ func (nm *NotificationManager) Listener(router *routerpkg.Router) (*Notification
 // HasBlockAddedListeners indicates if the notification manager has any listeners for `BlockAdded` events
 func (nm *NotificationManager) HasBlockAddedListeners() bool {
 	nm.RLock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.HasBlockAddedListeners.nm.RLock")
-	defer _lockTiming4()
 	defer nm.RUnlock()
 
 	for _, listener := range nm.listeners {
@@ -108,8 +99,6 @@ func (nm *NotificationManager) HasBlockAddedListeners() bool {
 // HasUTXOsChangedListeners indicates if the notification manager has any listeners for `UTXOsChanged` events
 func (nm *NotificationManager) HasUTXOsChangedListeners() bool {
 	nm.RLock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.HasUTXOsChangedListeners.nm.RLock")
-	defer _lockTiming5()
 	defer nm.RUnlock()
 
 	for _, listener := range nm.listeners {
@@ -123,8 +112,6 @@ func (nm *NotificationManager) HasUTXOsChangedListeners() bool {
 // NotifyBlockAdded notifies the notification manager that a block has been added to the DAG
 func (nm *NotificationManager) NotifyBlockAdded(notification *appmessage.BlockAddedNotificationMessage) error {
 	nm.RLock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyBlockAdded.nm.RLock")
-	defer _lockTiming6()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -143,8 +130,6 @@ func (nm *NotificationManager) NotifyVirtualSelectedParentChainChanged(
 	notification *appmessage.VirtualSelectedParentChainChangedNotificationMessage,
 ) error {
 	nm.RLock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyVirtualSelectedParentChainChanged.nm.RLock")
-	defer _lockTiming7()
 	defer nm.RUnlock()
 
 	notificationWithoutAcceptedTransactionIDs := &appmessage.VirtualSelectedParentChainChangedNotificationMessage{
@@ -175,8 +160,6 @@ func (nm *NotificationManager) NotifyVirtualSelectedParentChainChanged(
 // to include AcceptedTransactionIDs.
 func (nm *NotificationManager) HasListenersThatPropagateVirtualSelectedParentChainChanged() (hasListeners, hasListenersThatRequireAcceptedTransactionIDs bool) {
 	nm.RLock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.HasListenersThatPropagateVirtualSelectedParentChainChanged.nm.RLock")
-	defer _lockTiming8()
 	defer nm.RUnlock()
 
 	hasListeners = false
@@ -199,8 +182,6 @@ func (nm *NotificationManager) HasListenersThatPropagateVirtualSelectedParentCha
 // NotifyFinalityConflict notifies the notification manager that there's a finality conflict in the DAG
 func (nm *NotificationManager) NotifyFinalityConflict(notification *appmessage.FinalityConflictNotificationMessage) error {
 	nm.RLock()
-	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyFinalityConflict.nm.RLock")
-	defer _lockTiming9()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -217,8 +198,6 @@ func (nm *NotificationManager) NotifyFinalityConflict(notification *appmessage.F
 // NotifyFinalityConflictResolved notifies the notification manager that a finality conflict in the DAG has been resolved
 func (nm *NotificationManager) NotifyFinalityConflictResolved(notification *appmessage.FinalityConflictResolvedNotificationMessage) error {
 	nm.RLock()
-	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyFinalityConflictResolved.nm.RLock")
-	defer _lockTiming10()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -235,8 +214,6 @@ func (nm *NotificationManager) NotifyFinalityConflictResolved(notification *appm
 // NotifyUTXOsChanged notifies the notification manager that UTXOs have been changed
 func (nm *NotificationManager) NotifyUTXOsChanged(utxoChanges *utxoindex.UTXOChanges) error {
 	nm.RLock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyUTXOsChanged.nm.RLock")
-	defer _lockTiming11()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -268,8 +245,6 @@ func (nm *NotificationManager) NotifyVirtualSelectedParentBlueScoreChanged(
 	notification *appmessage.VirtualSelectedParentBlueScoreChangedNotificationMessage,
 ) error {
 	nm.RLock()
-	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyVirtualSelectedParentBlueScoreChanged.nm.RLock")
-	defer _lockTiming12()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -289,8 +264,6 @@ func (nm *NotificationManager) NotifyVirtualDaaScoreChanged(
 	notification *appmessage.VirtualDaaScoreChangedNotificationMessage,
 ) error {
 	nm.RLock()
-	_lockTiming13 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyVirtualDaaScoreChanged.nm.RLock")
-	defer _lockTiming13()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -310,8 +283,6 @@ func (nm *NotificationManager) NotifyNewBlockTemplate(
 	notification *appmessage.NewBlockTemplateNotificationMessage,
 ) error {
 	nm.RLock()
-	_lockTiming14 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyNewBlockTemplate.nm.RLock")
-	defer _lockTiming14()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -329,8 +300,6 @@ func (nm *NotificationManager) NotifyNewBlockTemplate(
 // reset due to pruning point change via IBD.
 func (nm *NotificationManager) NotifyPruningPointUTXOSetOverride() error {
 	nm.RLock()
-	_lockTiming15 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.NotifyPruningPointUTXOSetOverride.nm.RLock")
-	defer _lockTiming15()
 	defer nm.RUnlock()
 
 	for router, listener := range nm.listeners {
@@ -397,8 +366,6 @@ func (nl *NotificationListener) PropagateFinalityConflictResolvedNotifications()
 func (nm *NotificationManager) PropagateUTXOsChangedNotifications(nl *NotificationListener, addresses []*UTXOsChangedNotificationAddress) {
 	// Apply a write-lock since the internal listener address map is modified
 	nm.Lock()
-	_lockTiming16 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.PropagateUTXOsChangedNotifications.nm.Lock")
-	defer _lockTiming16()
 	defer nm.Unlock()
 
 	if !nl.propagateUTXOsChangedNotifications {
@@ -417,8 +384,6 @@ func (nm *NotificationManager) PropagateUTXOsChangedNotifications(nl *Notificati
 func (nm *NotificationManager) StopPropagatingUTXOsChangedNotifications(nl *NotificationListener, addresses []*UTXOsChangedNotificationAddress) {
 	// Apply a write-lock since the internal listener address map is modified
 	nm.Lock()
-	_lockTiming17 := logger.LogAndMeasureExecutionTime(log, "notificationmanager.StopPropagatingUTXOsChangedNotifications.nm.Lock")
-	defer _lockTiming17()
 	defer nm.Unlock()
 
 	if !nl.propagateUTXOsChangedNotifications {

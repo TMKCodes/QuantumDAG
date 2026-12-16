@@ -9,7 +9,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
 	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server"
@@ -116,13 +115,11 @@ func (na *NetAdapter) Stop() error {
 	// checked under the same lock) and disconnects itself. Disconnect runs outside the lock because it
 	// calls back into the disconnected handler, which takes the lock.
 	na.p2pConnectionsLock.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "netadapter.Stop.na.p2pConnectionsLock.RLock")
 	connections := make([]*NetConnection, 0, len(na.p2pConnections))
 	for connection := range na.p2pConnections {
 		connections = append(connections, connection)
 	}
 	na.p2pConnectionsLock.RUnlock()
-	_lockTiming1()
 	for _, connection := range connections {
 		connection.Disconnect()
 	}
@@ -157,8 +154,6 @@ func (na *NetAdapter) P2PConnect(address string) error {
 // P2PConnections returns a list of p2p connections currently connected and active
 func (na *NetAdapter) P2PConnections() []*NetConnection {
 	na.p2pConnectionsLock.RLock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "netadapter.P2PConnections.na.p2pConnectionsLock.RLock")
-	defer _lockTiming2()
 	defer na.p2pConnectionsLock.RUnlock()
 
 	netConnections := make([]*NetConnection, 0, len(na.p2pConnections))
@@ -173,8 +168,6 @@ func (na *NetAdapter) P2PConnections() []*NetConnection {
 // P2PConnectionCount returns the count of the connected p2p connections
 func (na *NetAdapter) P2PConnectionCount() int {
 	na.p2pConnectionsLock.RLock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "netadapter.P2PConnectionCount.na.p2pConnectionsLock.RLock")
-	defer _lockTiming3()
 	defer na.p2pConnectionsLock.RUnlock()
 
 	return len(na.p2pConnections)
@@ -194,7 +187,6 @@ func (na *NetAdapter) onP2PConnectedHandler(connection server.Connection) error 
 	var routerForConnection *routerpkg.Router
 	if connection.IsOutbound() {
 		na.outboundP2PRoutersLock.Lock()
-		_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "netadapter.onP2PConnectedHandler.na.outboundP2PRoutersLock.Lock")
 		routerForConnection = na.outboundP2PRouters[peerAddress]
 		if routerForConnection == nil {
 			routerForConnection = routerpkg.NewRouter(routerName)
@@ -203,7 +195,6 @@ func (na *NetAdapter) onP2PConnectedHandler(connection server.Connection) error 
 			routerForConnection.Reset(routerName)
 		}
 		na.outboundP2PRoutersLock.Unlock()
-		_lockTiming4()
 	} else {
 		routerForConnection = routerpkg.NewRouter(routerName)
 	}
@@ -215,8 +206,6 @@ func (na *NetAdapter) onP2PConnectedHandler(connection server.Connection) error 
 			return
 		}
 		na.outboundP2PRoutersLock.Lock()
-		_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "netadapter.onP2PConnectedHandler.na.outboundP2PRoutersLock.Lock.2")
-		defer _lockTiming5()
 		defer na.outboundP2PRoutersLock.Unlock()
 		if na.outboundP2PRouters[peerAddress] == routerForConnection {
 			delete(na.outboundP2PRouters, peerAddress)
@@ -231,8 +220,6 @@ func (na *NetAdapter) onP2PConnectedHandler(connection server.Connection) error 
 	}
 
 	na.p2pConnectionsLock.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "netadapter.onP2PConnectedHandler.na.p2pConnectionsLock.Lock")
-	defer _lockTiming6()
 	// Stop may have run while the router was being initialized. Checked under the lock Stop takes for
 	// its snapshot, so the connection is either in that snapshot or rejected here.
 	if na.stop.Load() != 0 {
@@ -246,10 +233,8 @@ func (na *NetAdapter) onP2PConnectedHandler(connection server.Connection) error 
 	netConnection.setOnDisconnectedHandler(func() {
 		// 1. Remove from the active connections map
 		na.p2pConnectionsLock.Lock()
-		_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "netadapter.onP2PConnectedHandler.na.p2pConnectionsLock.Lock.2")
 		delete(na.p2pConnections, netConnection)
 		na.p2pConnectionsLock.Unlock()
-		_lockTiming7()
 
 		// 2. Immediately purge the router from the outbound cache if applicable
 		forgetOutboundRouter()
@@ -312,8 +297,6 @@ func (na *NetAdapter) ID() *id.ID {
 // to each NetConnection in the given netConnections
 func (na *NetAdapter) P2PBroadcast(netConnections []*NetConnection, message appmessage.Message) error {
 	na.p2pConnectionsLock.RLock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "netadapter.P2PBroadcast.na.p2pConnectionsLock.RLock")
-	defer _lockTiming8()
 	defer na.p2pConnectionsLock.RUnlock()
 
 	for _, netConnection := range netConnections {

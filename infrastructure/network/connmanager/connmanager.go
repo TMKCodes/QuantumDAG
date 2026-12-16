@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/dnsseed"
 	"github.com/pkg/errors"
 
@@ -203,8 +202,6 @@ func (c *ConnectionManager) waitTillNextIteration() {
 
 func (c *ConnectionManager) isPermanent(addressString string) bool {
 	c.connectionRequestsLock.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "connmanager.isPermanent.c.connectionRequestsLock.RLock")
-	defer _lockTiming1()
 	defer c.connectionRequestsLock.RUnlock()
 
 	connReq, _, err := c.findRequestedConnection(addressString)
@@ -218,8 +215,6 @@ func (c *ConnectionManager) isPermanent(addressString string) bool {
 
 func (c *ConnectionManager) ipHasPermanentConnection(ip net.IP) (bool, error) {
 	c.connectionRequestsLock.RLock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "connmanager.ipHasPermanentConnection.c.connectionRequestsLock.RLock")
-	defer _lockTiming2()
 	defer c.connectionRequestsLock.RUnlock()
 
 	for addr, conn := range c.activeRequested {

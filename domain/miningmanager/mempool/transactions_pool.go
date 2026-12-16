@@ -9,7 +9,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
 	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 type transactionsPool struct {
@@ -63,8 +62,6 @@ func (tp *transactionsPool) addTransactionAt(transaction *externalapi.DomainTran
 
 func (tp *transactionsPool) addMempoolTransaction(transaction *model.MempoolTransaction) error {
 	tp.rwMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.addMempoolTransaction.tp.rwMutex.Lock")
-	defer _lockTiming1()
 	defer tp.rwMutex.Unlock()
 
 	tp.allTransactions[*transaction.TransactionID()] = transaction
@@ -93,8 +90,6 @@ func (tp *transactionsPool) addMempoolTransaction(transaction *model.MempoolTran
 
 func (tp *transactionsPool) hasTransaction(transactionID *externalapi.DomainTransactionID) bool {
 	tp.rwMutex.RLock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.hasTransaction.tp.rwMutex.RLock")
-	defer _lockTiming2()
 	defer tp.rwMutex.RUnlock()
 
 	_, ok := tp.allTransactions[*transactionID]
@@ -103,8 +98,6 @@ func (tp *transactionsPool) hasTransaction(transactionID *externalapi.DomainTran
 
 func (tp *transactionsPool) blockCandidates() []miningmanagermodel.BlockCandidate {
 	tp.rwMutex.RLock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.blockCandidates.tp.rwMutex.RLock")
-	defer _lockTiming3()
 	defer tp.rwMutex.RUnlock()
 
 	candidates := make([]miningmanagermodel.BlockCandidate, 0, len(tp.allTransactions))
@@ -130,8 +123,6 @@ func (tp *transactionsPool) blockCandidates() []miningmanagermodel.BlockCandidat
 
 func (tp *transactionsPool) transactionsForBlockTemplate(transactionIDs []externalapi.DomainTransactionID) []*externalapi.DomainTransaction {
 	tp.rwMutex.RLock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.transactionsForBlockTemplate.tp.rwMutex.RLock")
-	defer _lockTiming4()
 	defer tp.rwMutex.RUnlock()
 
 	transactions := make([]*externalapi.DomainTransaction, 0, len(transactionIDs))
@@ -172,8 +163,6 @@ func (tp *transactionsPool) removeFromChainedList(parentID externalapi.DomainTra
 
 func (tp *transactionsPool) removeTransaction(transaction *model.MempoolTransaction) error {
 	tp.rwMutex.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.removeTransaction.tp.rwMutex.Lock")
-	defer _lockTiming5()
 	defer tp.rwMutex.Unlock()
 
 	// Clean up this transaction's pointer from all of its parents' chained lists.
@@ -205,8 +194,6 @@ func (tp *transactionsPool) removeTransaction(transaction *model.MempoolTransact
 
 func (tp *transactionsPool) shouldRunExpireScan(virtualDAAScore uint64) bool {
 	tp.rwMutex.RLock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.shouldRunExpireScan.tp.rwMutex.RLock")
-	defer _lockTiming6()
 	defer tp.rwMutex.RUnlock()
 
 	return virtualDAAScore-tp.lastExpireScanDAAScore >= tp.mempool.config.transactionExpireScanIntervalDAAScore() &&
@@ -215,8 +202,6 @@ func (tp *transactionsPool) shouldRunExpireScan(virtualDAAScore uint64) bool {
 
 func (tp *transactionsPool) collectExpiredTransactions(virtualDAAScore uint64) []*model.MempoolTransaction {
 	tp.rwMutex.RLock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.collectExpiredTransactions.tp.rwMutex.RLock")
-	defer _lockTiming7()
 	defer tp.rwMutex.RUnlock()
 
 	var expiredTransactions []*model.MempoolTransaction
@@ -239,8 +224,6 @@ func (tp *transactionsPool) collectExpiredTransactions(virtualDAAScore uint64) [
 
 func (tp *transactionsPool) updateLastExpireScan(virtualDAAScore uint64) {
 	tp.rwMutex.Lock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.updateLastExpireScan.tp.rwMutex.Lock")
-	defer _lockTiming8()
 	defer tp.rwMutex.Unlock()
 
 	tp.lastExpireScanDAAScore = virtualDAAScore
@@ -283,8 +266,6 @@ func (tp *transactionsPool) getParentTransactionsInPool(
 	transaction *externalapi.DomainTransaction,
 ) model.IDToTransactionMap {
 	tp.rwMutex.RLock()
-	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.getParentTransactionsInPool.tp.rwMutex.RLock")
-	defer _lockTiming9()
 	defer tp.rwMutex.RUnlock()
 
 	parentsTransactionsInPool := model.IDToTransactionMap{}
@@ -305,8 +286,6 @@ func (tp *transactionsPool) getParentTransactionsInPool(
 // chain length while holding the mempool lock, and callers removed the same transaction repeatedly.
 func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) []*model.MempoolTransaction {
 	tp.rwMutex.RLock()
-	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.getRedeemers.tp.rwMutex.RLock")
-	defer _lockTiming10()
 	defer tp.rwMutex.RUnlock()
 
 	stack := []*model.MempoolTransaction{transaction}
@@ -333,8 +312,6 @@ func (tp *transactionsPool) getRedeemers(transaction *model.MempoolTransaction) 
 // getDirectRedeemers returns only children that directly depend on transaction.
 func (tp *transactionsPool) getDirectRedeemers(transaction *model.MempoolTransaction) []*model.MempoolTransaction {
 	tp.rwMutex.RLock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.getDirectRedeemers.tp.rwMutex.RLock")
-	defer _lockTiming11()
 	defer tp.rwMutex.RUnlock()
 
 	children := tp.chainedTransactionsByParentID[*transaction.TransactionID()]
@@ -343,8 +320,6 @@ func (tp *transactionsPool) getDirectRedeemers(transaction *model.MempoolTransac
 
 func (tp *transactionsPool) nextEvictionCandidate(maximum uint64) (*model.MempoolTransaction, bool, int) {
 	tp.rwMutex.RLock()
-	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.nextEvictionCandidate.tp.rwMutex.RLock")
-	defer _lockTiming12()
 	defer tp.rwMutex.RUnlock()
 
 	count := len(tp.allTransactions)
@@ -392,8 +367,6 @@ func (tp *transactionsPool) limitTransactionCount() error {
 
 func (tp *transactionsPool) getTransaction(transactionID *externalapi.DomainTransactionID, clone bool) (*externalapi.DomainTransaction, bool) {
 	tp.rwMutex.RLock()
-	_lockTiming13 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.getTransaction.tp.rwMutex.RLock")
-	defer _lockTiming13()
 	defer tp.rwMutex.RUnlock()
 
 	if mempoolTransaction, ok := tp.allTransactions[*transactionID]; ok {
@@ -407,8 +380,6 @@ func (tp *transactionsPool) getTransaction(transactionID *externalapi.DomainTran
 
 func (tp *transactionsPool) getAllTransactions(clone bool) []*externalapi.DomainTransaction {
 	tp.rwMutex.RLock()
-	_lockTiming14 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.getAllTransactions.tp.rwMutex.RLock")
-	defer _lockTiming14()
 	defer tp.rwMutex.RUnlock()
 
 	allTransactions := make([]*externalapi.DomainTransaction, len(tp.allTransactions))
@@ -425,8 +396,6 @@ func (tp *transactionsPool) getAllTransactions(clone bool) []*externalapi.Domain
 
 func (tp *transactionsPool) transactionCount() int {
 	tp.rwMutex.RLock()
-	_lockTiming15 := logger.LogAndMeasureExecutionTime(log, "transactions_pool.transactionCount.tp.rwMutex.RLock")
-	defer _lockTiming15()
 	defer tp.rwMutex.RUnlock()
 
 	return len(tp.allTransactions)

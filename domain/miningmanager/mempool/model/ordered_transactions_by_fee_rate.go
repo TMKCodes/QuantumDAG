@@ -5,7 +5,6 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/RaduBerinde/btreemap"
 	"github.com/pkg/errors"
 )
@@ -69,8 +68,6 @@ func (tobf *TransactionsOrderedByFeeRate) Push(transaction *MempoolTransaction) 
 			"populated fee and mass")
 	}
 	tobf.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "ordered_transactions_by_fee_rate.Push.tobf.mu.Lock")
-	defer _lockTiming1()
 	defer tobf.mu.Unlock()
 	tobf.init()
 
@@ -91,8 +88,6 @@ var ErrTransactionNotFound = errors.New("Couldn't find transaction in mp.ordered
 // Returns an error if transaction does not exist in the set.
 func (tobf *TransactionsOrderedByFeeRate) Remove(transaction *MempoolTransaction) error {
 	tobf.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "ordered_transactions_by_fee_rate.Remove.tobf.mu.Lock")
-	defer _lockTiming2()
 	defer tobf.mu.Unlock()
 	transactionID := *transaction.TransactionID()
 	key, ok := tobf.keys[transactionID]
@@ -111,8 +106,6 @@ func (tobf *TransactionsOrderedByFeeRate) LowestFeeRate(count int,
 	include func(*MempoolTransaction) bool,
 ) []*MempoolTransaction {
 	tobf.mu.RLock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "ordered_transactions_by_fee_rate.LowestFeeRate.tobf.mu.RLock")
-	defer _lockTiming3()
 	defer tobf.mu.RUnlock()
 	if count <= 0 || tobf.tree == nil {
 		return nil

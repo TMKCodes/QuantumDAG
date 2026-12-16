@@ -8,7 +8,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
@@ -35,7 +34,6 @@ func HandleGetBalanceByAddress(context *rpccontext.Context, _ *router.Router, re
 	cacheKey := getBalanceByAddressRequest.Address
 
 	balanceByAddressCacheMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "get_balance_by_address.HandleGetBalanceByAddress.balanceByAddressCacheMutex.Lock")
 	for key, entry := range balanceByAddressCache {
 		if time.Since(entry.timestamp) >= time.Second {
 			delete(balanceByAddressCache, key)
@@ -44,12 +42,10 @@ func HandleGetBalanceByAddress(context *rpccontext.Context, _ *router.Router, re
 	cached, found := balanceByAddressCache[cacheKey]
 	if found && time.Since(cached.timestamp) < time.Second {
 		balanceByAddressCacheMutex.Unlock()
-		_lockTiming1()
 		response := appmessage.NewGetBalanceByAddressResponse(cached.balance)
 		return response, nil
 	}
 	balanceByAddressCacheMutex.Unlock()
-	_lockTiming1()
 
 	balance, err := getBalanceByAddress(context, getBalanceByAddressRequest.Address)
 	if err != nil {
@@ -62,7 +58,6 @@ func HandleGetBalanceByAddress(context *rpccontext.Context, _ *router.Router, re
 		return errorMessage, nil
 	}
 	balanceByAddressCacheMutex.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "get_balance_by_address.HandleGetBalanceByAddress.balanceByAddressCacheMutex.Lock.2")
 	balanceByAddressCache[cacheKey] = struct {
 		balance   uint64
 		timestamp time.Time
@@ -71,7 +66,6 @@ func HandleGetBalanceByAddress(context *rpccontext.Context, _ *router.Router, re
 		timestamp: time.Now(),
 	}
 	balanceByAddressCacheMutex.Unlock()
-	_lockTiming2()
 	response := appmessage.NewGetBalanceByAddressResponse(balance)
 	return response, nil
 }

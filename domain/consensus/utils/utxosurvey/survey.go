@@ -30,8 +30,6 @@ import (
 	"strconv"
 	"sync"
 	"time"
-
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // Classification is the A/B/C verdict for one failing block. Written into Record.Classification.
@@ -302,8 +300,6 @@ func envInt(key string, fallback int) int {
 // logger dependency of its own). Safe to call more than once; the last one wins.
 func SetLogger(logf func(format string, args ...any)) {
 	w.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "survey.SetLogger.w.mu.Lock")
-	defer _lockTiming1()
 	defer w.mu.Unlock()
 	w.logf = logf
 }
@@ -319,8 +315,6 @@ func (wr *writer) log(format string, args ...any) {
 // the survey off pays nothing beyond this comparison.
 func Enabled() bool {
 	w.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "survey.Enabled.w.mu.Lock")
-	defer _lockTiming2()
 	defer w.mu.Unlock()
 	return w.enabledLocked()
 }
@@ -336,8 +330,6 @@ func (wr *writer) enabledLocked() bool {
 // Path returns the configured output file, or "" when the survey is off.
 func Path() string {
 	w.mu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "survey.Path.w.mu.Lock")
-	defer _lockTiming3()
 	defer w.mu.Unlock()
 	w.loadConfigLocked()
 	return w.path
@@ -346,8 +338,6 @@ func Path() string {
 // MaxTxIDs is the per-record cap on each transaction-ID list.
 func MaxTxIDs() int {
 	w.mu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "survey.MaxTxIDs.w.mu.Lock")
-	defer _lockTiming4()
 	defer w.mu.Unlock()
 	w.loadConfigLocked()
 	return w.maxTxIDs
@@ -358,8 +348,6 @@ func MaxTxIDs() int {
 // does not fill the file with good news.
 func VerifiedCheckpointEvery() int {
 	w.mu.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "survey.VerifiedCheckpointEvery.w.mu.Lock")
-	defer _lockTiming5()
 	defer w.mu.Unlock()
 	w.loadConfigLocked()
 	return w.verifiedEvery
@@ -370,8 +358,6 @@ func VerifiedCheckpointEvery() int {
 // rationed rather than run per failing block.
 func TakeDeepBudget() bool {
 	w.mu.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "survey.TakeDeepBudget.w.mu.Lock")
-	defer _lockTiming6()
 	defer w.mu.Unlock()
 	w.loadConfigLocked()
 	if w.deep <= 0 {
@@ -386,8 +372,6 @@ func TakeDeepBudget() bool {
 // Errors are logged and swallowed: instrumentation must never be able to fail a sync.
 func Write(record *Record) {
 	w.mu.Lock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "survey.Write.w.mu.Lock")
-	defer _lockTiming7()
 	defer w.mu.Unlock()
 
 	if !w.enabledLocked() {
@@ -452,8 +436,6 @@ func (wr *writer) closeLocked() {
 // one process; production code has no reason to call it.
 func Reset() {
 	w.mu.Lock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "survey.Reset.w.mu.Lock")
-	defer _lockTiming8()
 	defer w.mu.Unlock()
 	w.closeLocked()
 	// Field by field, not *w = writer{}: the mutex being held is one of those fields, and replacing

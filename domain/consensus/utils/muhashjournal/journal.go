@@ -36,7 +36,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // Operation names as they appear in the journal.
@@ -184,8 +183,6 @@ var runID = fmt.Sprintf("%d-%d", time.Now().UTC().Unix(), os.Getpid())
 // a leaf dependency.
 func SetLogger(logf func(format string, args ...any)) {
 	w.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "journal.SetLogger.w.mu.Lock")
-	defer _lockTiming1()
 	defer w.mu.Unlock()
 	w.logf = logf
 }
@@ -200,8 +197,6 @@ func (wr *writer) log(format string, args ...any) {
 // startup from --muhash-journal, before consensus is built.
 func SetPath(path string) {
 	w.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "journal.SetPath.w.mu.Lock")
-	defer _lockTiming2()
 	defer w.mu.Unlock()
 	w.closeLocked()
 	w.path = path
@@ -216,8 +211,6 @@ func (wr *writer) enabledLocked() bool {
 // any of the recording work.
 func Enabled() bool {
 	w.mu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "journal.Enabled.w.mu.Lock")
-	defer _lockTiming3()
 	defer w.mu.Unlock()
 	return w.enabledLocked()
 }
@@ -226,8 +219,6 @@ func Enabled() bool {
 // logged and swallowed: instrumentation must never fail block processing.
 func Write(record *Record) {
 	w.mu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "journal.Write.w.mu.Lock")
-	defer _lockTiming4()
 	defer w.mu.Unlock()
 	if !w.enabledLocked() {
 		return

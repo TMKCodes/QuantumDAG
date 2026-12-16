@@ -19,7 +19,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/util"
@@ -846,8 +845,6 @@ func (d *File) TryLock() error {
 
 func tryLockKeysFile(path string) (func() error, error) {
 	flockMu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "keys.tryLockKeysFile.flockMu.Lock")
-	defer _lockTiming1()
 	defer flockMu.Unlock()
 	if _, ok := flockMap[path]; ok {
 		return nil, errors.Errorf("file %s is already locked", path)
@@ -863,8 +860,6 @@ func tryLockKeysFile(path string) (func() error, error) {
 	flockMap[path] = lockFile
 	return func() error {
 		flockMu.Lock()
-		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "keys.tryLockKeysFile.flockMu.Lock.2")
-		defer _lockTiming2()
 		defer flockMu.Unlock()
 		if flockMap[path] != lockFile {
 			return nil

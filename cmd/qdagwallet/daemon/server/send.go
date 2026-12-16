@@ -6,14 +6,11 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
 func (s *server) Send(_ context.Context, request *pb.SendRequest) (*pb.SendResponse, error) {
 	s.lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "send.Send.s.lock.Lock")
-	defer _lockTiming1()
 	defer s.lock.Unlock()
 
 	limit := uint32(10000)

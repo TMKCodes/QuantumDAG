@@ -6,7 +6,6 @@ import (
 	"sync/atomic"
 
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/pkg/errors"
 
@@ -48,15 +47,11 @@ func NewManager(cfg *config.Config, domain domain.Domain, netAdapter *netadapter
 // finish.
 func (m *Manager) Close() {
 	m.routersLock.Lock()
-	onEnd := logger.LogAndMeasureExecutionTime(log, "protocolManager.Close.routersLock.Lock")
-
 	if !m.isClosed.CompareAndSwap(0, 1) {
 		m.routersLock.Unlock()
-		onEnd()
 		panic(errors.New("The protocol manager was already closed"))
 	}
 	m.routersLock.Unlock()
-	onEnd()
 
 	m.isClosed.Store(1)
 	m.context.Close()
@@ -66,9 +61,6 @@ func (m *Manager) Close() {
 // addRouter registers a router with routersWaitGroup, unless the manager is closed.
 func (m *Manager) addRouter() bool {
 	m.routersLock.Lock()
-	onEnd := logger.LogAndMeasureExecutionTime(log, "protocolManager.addRouter")
-	defer onEnd()
-	log.Info("Locking at addRouter")
 	defer m.routersLock.Unlock()
 	if m.isClosed.Load() == 1 {
 		return false

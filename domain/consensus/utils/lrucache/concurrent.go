@@ -4,7 +4,6 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // ConcurrentLRUCache is an LRUCache whose methods take a mutex, for the caches a goroutine
@@ -26,8 +25,6 @@ func NewConcurrent[V any](capacity int, preallocate bool) *ConcurrentLRUCache[V]
 // Add is LRUCache.Add under the mutex.
 func (c *ConcurrentLRUCache[V]) Add(key *externalapi.DomainHash, value V) {
 	c.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "concurrent.Add.c.mu.Lock")
-	defer _lockTiming1()
 	defer c.mu.Unlock()
 	c.cache.Add(key, value)
 }
@@ -35,8 +32,6 @@ func (c *ConcurrentLRUCache[V]) Add(key *externalapi.DomainHash, value V) {
 // Get is LRUCache.Get under the mutex.
 func (c *ConcurrentLRUCache[V]) Get(key *externalapi.DomainHash) (V, bool) {
 	c.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "concurrent.Get.c.mu.Lock")
-	defer _lockTiming2()
 	defer c.mu.Unlock()
 	return c.cache.Get(key)
 }
@@ -44,8 +39,6 @@ func (c *ConcurrentLRUCache[V]) Get(key *externalapi.DomainHash) (V, bool) {
 // Has is LRUCache.Has under the mutex.
 func (c *ConcurrentLRUCache[V]) Has(key *externalapi.DomainHash) bool {
 	c.mu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "concurrent.Has.c.mu.Lock")
-	defer _lockTiming3()
 	defer c.mu.Unlock()
 	return c.cache.Has(key)
 }
@@ -53,8 +46,6 @@ func (c *ConcurrentLRUCache[V]) Has(key *externalapi.DomainHash) bool {
 // Remove is LRUCache.Remove under the mutex.
 func (c *ConcurrentLRUCache[V]) Remove(key *externalapi.DomainHash) {
 	c.mu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "concurrent.Remove.c.mu.Lock")
-	defer _lockTiming4()
 	defer c.mu.Unlock()
 	c.cache.Remove(key)
 }
@@ -62,8 +53,6 @@ func (c *ConcurrentLRUCache[V]) Remove(key *externalapi.DomainHash) {
 // Clear is LRUCache.Clear under the mutex.
 func (c *ConcurrentLRUCache[V]) Clear() {
 	c.mu.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "concurrent.Clear.c.mu.Lock")
-	defer _lockTiming5()
 	defer c.mu.Unlock()
 	c.cache.Clear()
 }
@@ -71,8 +60,6 @@ func (c *ConcurrentLRUCache[V]) Clear() {
 // Len is LRUCache.Len under the mutex.
 func (c *ConcurrentLRUCache[V]) Len() int {
 	c.mu.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "concurrent.Len.c.mu.Lock")
-	defer _lockTiming6()
 	defer c.mu.Unlock()
 	return c.cache.Len()
 }

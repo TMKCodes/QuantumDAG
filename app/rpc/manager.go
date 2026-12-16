@@ -127,10 +127,8 @@ func (m *Manager) WaitForConsensusEventsHandler(timeout time.Duration) bool {
 // say - used a database cursor that the database close was closing under it.
 func (m *Manager) StopRequestHandlers(timeout time.Duration) bool {
 	m.handlersLock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "manager.StopRequestHandlers.m.handlersLock.Lock")
 	m.handlersStopped = true
 	m.handlersLock.Unlock()
-	_lockTiming1()
 
 	returned := make(chan struct{})
 	spawn("StopRequestHandlers", func() {
@@ -148,8 +146,6 @@ func (m *Manager) StopRequestHandlers(timeout time.Duration) bool {
 // startRequestHandler registers a request handler as running, unless StopRequestHandlers was called.
 func (m *Manager) startRequestHandler() bool {
 	m.handlersLock.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "manager.startRequestHandler.m.handlersLock.Lock")
-	defer _lockTiming2()
 	defer m.handlersLock.Unlock()
 	if m.handlersStopped {
 		return false

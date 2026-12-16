@@ -9,7 +9,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -106,8 +105,6 @@ func (p *coinPool) readyAtFor(entry externalapi.UTXOEntry) uint64 {
 
 func (p *coinPool) setVirtualDAAScore(score uint64) {
 	p.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "pool.setVirtualDAAScore.p.mu.Lock")
-	defer _lockTiming1()
 	defer p.mu.Unlock()
 	p.virtualDAAScore = score
 	p.promoteLocked()
@@ -125,8 +122,6 @@ func (p *coinPool) promoteLocked() {
 // ignored. A coin not yet accepted by a block has no age and is never added.
 func (p *coinPool) add(outpoint externalapi.DomainOutpoint, entry externalapi.UTXOEntry, now time.Time) {
 	p.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "pool.add.p.mu.Lock")
-	defer _lockTiming2()
 	defer p.mu.Unlock()
 	p.addLocked(outpoint, entry, now)
 }
@@ -157,8 +152,6 @@ func (p *coinPool) addLocked(outpoint externalapi.DomainOutpoint, entry external
 // accepted.
 func (p *coinPool) remove(outpoint externalapi.DomainOutpoint, now time.Time) {
 	p.mu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "pool.remove.p.mu.Lock")
-	defer _lockTiming3()
 	defer p.mu.Unlock()
 	p.removed[outpoint] = now
 	c, ok := p.coins[outpoint]
@@ -186,8 +179,6 @@ func (p *coinPool) deleteLocked(c *coin) {
 // dropped on the way.
 func (p *coinPool) take(n int, now time.Time) []*coin {
 	p.mu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "pool.take.p.mu.Lock")
-	defer _lockTiming4()
 	defer p.mu.Unlock()
 	taken := make([]*coin, 0, n)
 	for len(taken) < n && len(p.ready) > 0 {
@@ -215,8 +206,6 @@ func (p *coinPool) take(n int, now time.Time) []*coin {
 // submitted records that coins were spent by a transaction the node may have accepted.
 func (p *coinPool) submitted(coins []*coin, now time.Time) {
 	p.mu.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "pool.submitted.p.mu.Lock")
-	defer _lockTiming5()
 	defer p.mu.Unlock()
 	for _, c := range coins {
 		if p.coins[c.outpoint] == c {
@@ -228,8 +217,6 @@ func (p *coinPool) submitted(coins []*coin, now time.Time) {
 // release gives coins back, spendable from delayDAA units after the current virtual DAA score.
 func (p *coinPool) release(coins []*coin, delayDAA uint64) {
 	p.mu.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "pool.release.p.mu.Lock")
-	defer _lockTiming6()
 	defer p.mu.Unlock()
 	for _, c := range coins {
 		p.releaseLocked(c, p.virtualDAAScore+delayDAA)
@@ -249,8 +236,6 @@ func (p *coinPool) releaseLocked(c *coin, readyAt uint64) {
 // drop forgets coins the node says do not exist. A later snapshot brings back any that do.
 func (p *coinPool) drop(coins []*coin) {
 	p.mu.Lock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "pool.drop.p.mu.Lock")
-	defer _lockTiming7()
 	defer p.mu.Unlock()
 	for _, c := range coins {
 		if p.coins[c.outpoint] == c {
@@ -264,8 +249,6 @@ func (p *coinPool) drop(coins []*coin) {
 // it, so spending it again is safe.
 func (p *coinPool) expirePending(now time.Time, timeout time.Duration) int {
 	p.mu.Lock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "pool.expirePending.p.mu.Lock")
-	defer _lockTiming8()
 	defer p.mu.Unlock()
 	expired := 0
 	for _, c := range p.coins {
@@ -307,8 +290,6 @@ func (p *coinPool) applySnapshot(entries []*appmessage.UTXOsByAddressesEntry, fe
 	}
 
 	p.mu.Lock()
-	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "pool.applySnapshot.p.mu.Lock")
-	defer _lockTiming9()
 	defer p.mu.Unlock()
 	for _, c := range p.coins {
 		if _, ok := inSnapshot[c.outpoint]; ok || !c.seenAt.Before(fetchStart) {
@@ -365,8 +346,6 @@ type poolCounts struct {
 
 func (p *coinPool) counts() poolCounts {
 	p.mu.Lock()
-	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "pool.counts.p.mu.Lock")
-	defer _lockTiming10()
 	defer p.mu.Unlock()
 	counts := poolCounts{
 		total:            len(p.coins),
@@ -397,8 +376,6 @@ func (p *coinPool) counts() poolCounts {
 // size is the number of coins the pool holds in any state.
 func (p *coinPool) size() int {
 	p.mu.Lock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "pool.size.p.mu.Lock")
-	defer _lockTiming11()
 	defer p.mu.Unlock()
 	return len(p.coins)
 }

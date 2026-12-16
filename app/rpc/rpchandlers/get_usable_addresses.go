@@ -9,7 +9,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
@@ -49,16 +48,13 @@ func getUsabilityOfAddress(context *rpccontext.Context, addressString string) (b
 	// NOTE: We intentionally do not cache syncing errors (ErrUTXOIndexSyncing).
 	now := time.Now()
 	usableAddressesCacheMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "get_usable_addresses.getUsabilityOfAddress.usableAddressesCacheMutex.Lock")
 	if entry, ok := usableAddressesCache[addressString]; ok {
 		if now.Sub(entry.checkedAt) <= usableAddressesCacheTTL {
 			usableAddressesCacheMutex.Unlock()
-			_lockTiming1()
 			return entry.usable, nil
 		}
 	}
 	usableAddressesCacheMutex.Unlock()
-	_lockTiming1()
 
 	hasUTXOs, err := holdsSpendableCoin(context.UTXOIndex, context.Domain.Consensus(), scriptPublicKey, addressString)
 	if err != nil {
@@ -69,14 +65,12 @@ func getUsabilityOfAddress(context *rpccontext.Context, addressString string) (b
 	}
 
 	usableAddressesCacheMutex.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "get_usable_addresses.getUsabilityOfAddress.usableAddressesCacheMutex.Lock.2")
 	// Simple safety bound: if the cache grows too big (e.g. scanning huge ranges), clear it.
 	if len(usableAddressesCache) >= usableAddressesCacheMaxEntries {
 		usableAddressesCache = make(map[string]usableAddressCacheEntry)
 	}
 	usableAddressesCache[addressString] = usableAddressCacheEntry{usable: hasUTXOs, checkedAt: now}
 	usableAddressesCacheMutex.Unlock()
-	_lockTiming2()
 
 	return hasUTXOs, nil
 }

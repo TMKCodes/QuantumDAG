@@ -58,17 +58,14 @@ func NewStats() *Stats {
 // Start begins the periodic logging of RPC statistics
 func (s *Stats) Start() {
 	s.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "rpcstats.Start.s.Lock")
 	if s.running {
 		s.Unlock()
-		_lockTiming1()
 		return
 	}
 	s.stopChan = make(chan struct{})
 	s.running = true
 	stopChan := s.stopChan
 	s.Unlock()
-	_lockTiming1()
 
 	spawn("rpcstats-logging", func() {
 		ticker := time.NewTicker(statsLoggingInterval)
@@ -89,17 +86,14 @@ func (s *Stats) Start() {
 // Stop stops the statistics tracker
 func (s *Stats) Stop() {
 	s.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "rpcstats.Stop.s.Lock")
 	if !s.running {
 		s.Unlock()
-		_lockTiming2()
 		return
 	}
 	close(s.stopChan)
 	s.stopChan = nil
 	s.running = false
 	s.Unlock()
-	_lockTiming2()
 
 	log.Infof("RPC statistics tracking stopped")
 }
@@ -110,8 +104,6 @@ func (s *Stats) RecordRequest(address string, method string) {
 	ip := extractIP(address)
 
 	s.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "rpcstats.RecordRequest.s.Lock")
-	defer _lockTiming3()
 	defer s.Unlock()
 
 	s.requestsByIP[ip]++
@@ -156,8 +148,6 @@ func normalizeIP(addr netip.Addr) string {
 // logAndReset logs the current statistics and resets the counters
 func (s *Stats) logAndReset() {
 	s.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "rpcstats.logAndReset.s.Lock")
-	defer _lockTiming4()
 	defer s.Unlock()
 
 	elapsed := time.Since(s.startTime)

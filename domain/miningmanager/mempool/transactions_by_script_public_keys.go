@@ -4,7 +4,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 
@@ -27,8 +26,6 @@ func (mp *mempool) GetTransactionsByScriptPublicKeys(scriptPublicKeys []*externa
 	index := newScriptPublicKeyIndex(scriptPublicKeys)
 
 	mp.mtx.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "transactions_by_script_public_keys.GetTransactionsByScriptPublicKeys.mp.mtx.RLock")
-	defer _lockTiming1()
 	defer mp.mtx.RUnlock()
 
 	if includeTransactionPool {

@@ -10,7 +10,6 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/pkg/errors"
 )
@@ -79,8 +78,6 @@ func newClient(b *Bridge, conn net.Conn, extranonce string) *client {
 
 func (c *client) String() string {
 	c.lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "client.String.c.lock.Lock")
-	defer _lockTiming1()
 	defer c.lock.Unlock()
 	return c.nameLocked()
 }
@@ -99,13 +96,11 @@ func (c *client) run() {
 	scanner.Buffer(make([]byte, 0, 1024), maxLineLength)
 	for {
 		c.lock.Lock()
-		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "client.run.c.lock.Lock")
 		timeout := handshakeTimeout
 		if c.wallet != "" {
 			timeout = idleTimeout
 		}
 		c.lock.Unlock()
-		_lockTiming2()
 		_ = c.conn.SetReadDeadline(time.Now().Add(timeout))
 		if !scanner.Scan() {
 			if err := scanner.Err(); err != nil && !c.closed.Load() {
@@ -136,11 +131,9 @@ func (c *client) close() {
 	}
 	_ = c.conn.Close()
 	c.lock.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "client.close.c.lock.Lock")
 	wallet, ws := c.wallet, c.workerStats
 	name := c.nameLocked()
 	c.lock.Unlock()
-	_lockTiming3()
 	c.bridge.disconnected(c, wallet)
 	c.bridge.stats.connections.Dec()
 	if ws != nil {
@@ -177,12 +170,10 @@ func (c *client) handleSubscribe(req *request) error {
 		}
 	}
 	c.lock.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "client.handleSubscribe.c.lock.Lock")
 	c.subscribed = true
 	c.remoteApp = remoteApp
 	c.bigJob = c.bridge.cfg.BigJobRegex.MatchString(remoteApp)
 	c.lock.Unlock()
-	_lockTiming4()
 	c.bridge.log.Debugf("Miner %s subscribed with %q", c, remoteApp)
 	return c.reply(req, []any{true, "EthereumStratum/1.0.0"}, nil)
 }
@@ -205,11 +196,9 @@ func (c *client) handleAuthorize(req *request) error {
 	}
 
 	c.lock.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "client.handleAuthorize.c.lock.Lock")
 	c.authorizations++
 	if c.authorizations > maxAuthorizations {
 		c.lock.Unlock()
-		_lockTiming5()
 		return errors.Errorf("more than %d authorizations on one connection", maxAuthorizations)
 	}
 	previousWallet, previousStats := c.wallet, c.workerStats
@@ -221,7 +210,6 @@ func (c *client) handleAuthorize(req *request) error {
 	}
 	c.vardiff.reset(time.Now())
 	c.lock.Unlock()
-	_lockTiming5()
 	if previousStats != nil {
 		c.bridge.stats.release(previousStats)
 	}
@@ -247,15 +235,11 @@ func (c *client) handleAuthorize(req *request) error {
 // sendJob sends j to the miner, preceded by its share difficulty when that changed.
 func (c *client) sendJob(j *job) {
 	c.jobLock.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "client.sendJob.c.jobLock.Lock")
-	defer _lockTiming6()
 	defer c.jobLock.Unlock()
 
 	c.lock.Lock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "client.sendJob.c.lock.Lock")
 	if c.bridge.inIBD.Load() || c.wallet != j.wallet || c.closed.Load() {
 		c.lock.Unlock()
-		_lockTiming7()
 		return
 	}
 	diff := c.diff
@@ -269,7 +253,6 @@ func (c *client) sendJob(j *job) {
 	c.nextJob = (c.nextJob + 1) % jobHistory
 	bigJob, ws := c.bigJob, c.workerStats
 	c.lock.Unlock()
-	_lockTiming7()
 
 	if sendDiff {
 		if err := c.send(notification{Version: jsonRPCVersion, Method: methodSetDifficulty, Params: []any{diff}}); err != nil {
@@ -285,8 +268,6 @@ func (c *client) sendJob(j *job) {
 // findJob returns the job with the given ID among those recently sent to the miner.
 func (c *client) findJob(id uint64) (sentJob, bool) {
 	c.lock.Lock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "client.findJob.c.lock.Lock")
-	defer _lockTiming8()
 	defer c.lock.Unlock()
 	for _, sj := range c.jobs {
 		if sj.job != nil && sj.job.id == id {
@@ -298,16 +279,12 @@ func (c *client) findJob(id uint64) (sentJob, bool) {
 
 func (c *client) clearJobs() {
 	c.lock.Lock()
-	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "client.clearJobs.c.lock.Lock")
-	defer _lockTiming9()
 	defer c.lock.Unlock()
 	c.jobs = [jobHistory]sentJob{}
 }
 
 func (c *client) updateVardiff(now time.Time) {
 	c.lock.Lock()
-	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "client.updateVardiff.c.lock.Lock")
-	defer _lockTiming10()
 	defer c.lock.Unlock()
 	if c.wallet == "" {
 		return
@@ -323,10 +300,8 @@ func (c *client) updateVardiff(now time.Time) {
 // stats runs f on the miner's worker stats, if it authorized.
 func (c *client) stats(f func(ws *workerStats)) {
 	c.lock.Lock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "client.stats.c.lock.Lock")
 	ws := c.workerStats
 	c.lock.Unlock()
-	_lockTiming11()
 	if ws != nil {
 		f(ws)
 	}
@@ -344,8 +319,6 @@ func (c *client) send(message any) error {
 	}
 	encoded = append(encoded, '\n')
 	c.writeLock.Lock()
-	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "client.send.c.writeLock.Lock")
-	defer _lockTiming12()
 	defer c.writeLock.Unlock()
 	if c.closed.Load() {
 		return errors.New("connection closed")

@@ -3,7 +3,6 @@ package blockstore
 import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
@@ -45,10 +44,8 @@ func (bss *blockStagingShard) Commit(dbTx model.DBTransaction) error {
 		}
 		bss.store.cache.Remove(&hash)
 		bss.store.lock.Lock()
-		_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "block_staging_shard.Commit.bss.store.lock.Lock")
 		bss.store.existsCache.Remove(&hash)
 		bss.store.lock.Unlock()
-		_lockTiming1()
 	}
 
 	err := bss.commitCount(dbTx)
@@ -65,11 +62,9 @@ func (bss *blockStagingShard) Commit(dbTx model.DBTransaction) error {
 // deletions in one section under bs.lock.
 func (bss *blockStagingShard) commitCount(dbTx model.DBTransaction) error {
 	bss.store.lock.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "block_staging_shard.commitCount.bss.store.lock.Lock")
 	delta := uint64(len(bss.toAdd)) - uint64(len(bss.toDelete))
 	count, deleted := bss.store.countCached+delta, bss.store.deletedCount
 	bss.store.lock.Unlock()
-	_lockTiming2()
 	countBytes, err := bss.store.serializeBlockCount(count)
 	if err != nil {
 		return err
@@ -92,10 +87,8 @@ func (bss *blockStagingShard) commitCount(dbTx model.DBTransaction) error {
 	// Publish only after both writes succeed. Apply the delta rather than the
 	// captured count because history eviction can decrement it during the writes.
 	bss.store.lock.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "block_staging_shard.commitCount.bss.store.lock.Lock.2")
 	bss.store.countCached += delta
 	bss.store.lock.Unlock()
-	_lockTiming3()
 	return nil
 }
 

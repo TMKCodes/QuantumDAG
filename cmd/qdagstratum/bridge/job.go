@@ -9,7 +9,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // job is one block template handed to the miners of one wallet. It is immutable except for the set
@@ -46,8 +45,6 @@ func newJob(id uint64, wallet string, block *externalapi.DomainBlock, isSynced b
 // claimNonce records nonce as submitted and reports whether it was new.
 func (j *job) claimNonce(nonce uint64) bool {
 	j.noncesLock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "job.claimNonce.j.noncesLock.Lock")
-	defer _lockTiming1()
 	defer j.noncesLock.Unlock()
 	if _, ok := j.nonces[nonce]; ok {
 		return false

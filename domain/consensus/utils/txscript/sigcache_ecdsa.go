@@ -8,7 +8,6 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // sigCacheEntryECDSA represents an entry in the SigCache. Entries within the
@@ -65,10 +64,8 @@ func (s *SigCacheECDSA) ExistsRaw(sigHash secp256k1.Hash, sig []byte, pubKey []b
 		return false
 	}
 	s.lock.RLock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "sigcache_ecdsa.ExistsRaw.s.lock.RLock")
 	entry, ok := s.validSigs[sigHash]
 	s.lock.RUnlock()
-	_lockTiming1()
 
 	return ok && string(entry.sig[:]) == string(sig) && string(entry.pubKey[:]) == string(pubKey)
 }
@@ -89,8 +86,6 @@ func (s *SigCacheECDSA) AddRaw(sigHash secp256k1.Hash, sig []byte, pubKey []byte
 	copy(entry.pubKey[:], pubKey)
 
 	s.lock.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "sigcache_ecdsa.AddRaw.s.lock.Lock")
-	defer _lockTiming2()
 	defer s.lock.Unlock()
 	if _, exists := s.validSigs[sigHash]; !exists && uint(len(s.validSigs)) >= s.maxEntries {
 		// Remove a random entry from the map. Relying on the random

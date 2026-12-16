@@ -4,7 +4,6 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // ConcurrentWeighted is a ConcurrentLRUCache bounded by a weight budget as well as by entry count,
@@ -39,8 +38,6 @@ func NewConcurrentWeighted[V any](capacity, budget int, preallocate bool) *Concu
 // older value under key is dropped either way.
 func (c *ConcurrentWeighted[V]) Add(key *externalapi.DomainHash, value V, weight int) {
 	c.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "weighted.Add.c.mu.Lock")
-	defer _lockTiming1()
 	defer c.mu.Unlock()
 	c.remove(key)
 	if key == nil || weight > c.budget {
@@ -57,8 +54,6 @@ func (c *ConcurrentWeighted[V]) Add(key *externalapi.DomainHash, value V, weight
 // Get returns the value cached under key and promotes it to most recently used.
 func (c *ConcurrentWeighted[V]) Get(key *externalapi.DomainHash) (V, bool) {
 	c.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "weighted.Get.c.mu.Lock")
-	defer _lockTiming2()
 	defer c.mu.Unlock()
 	entry, ok := c.lru.Get(key)
 	return entry.value, ok
@@ -67,8 +62,6 @@ func (c *ConcurrentWeighted[V]) Get(key *externalapi.DomainHash) (V, bool) {
 // Has reports whether key is cached, without changing LRU order.
 func (c *ConcurrentWeighted[V]) Has(key *externalapi.DomainHash) bool {
 	c.mu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "weighted.Has.c.mu.Lock")
-	defer _lockTiming3()
 	defer c.mu.Unlock()
 	return c.lru.Has(key)
 }
@@ -76,8 +69,6 @@ func (c *ConcurrentWeighted[V]) Has(key *externalapi.DomainHash) bool {
 // Remove drops key from the cache, if it is there.
 func (c *ConcurrentWeighted[V]) Remove(key *externalapi.DomainHash) {
 	c.mu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "weighted.Remove.c.mu.Lock")
-	defer _lockTiming4()
 	defer c.mu.Unlock()
 	c.remove(key)
 }
@@ -85,8 +76,6 @@ func (c *ConcurrentWeighted[V]) Remove(key *externalapi.DomainHash) {
 // Clear empties the cache.
 func (c *ConcurrentWeighted[V]) Clear() {
 	c.mu.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "weighted.Clear.c.mu.Lock")
-	defer _lockTiming5()
 	defer c.mu.Unlock()
 	c.lru.Clear()
 	c.weight = 0
@@ -95,8 +84,6 @@ func (c *ConcurrentWeighted[V]) Clear() {
 // Len returns the number of cached entries.
 func (c *ConcurrentWeighted[V]) Len() int {
 	c.mu.Lock()
-	_lockTiming6 := logger.LogAndMeasureExecutionTime(log, "weighted.Len.c.mu.Lock")
-	defer _lockTiming6()
 	defer c.mu.Unlock()
 	return c.lru.Len()
 }
@@ -104,8 +91,6 @@ func (c *ConcurrentWeighted[V]) Len() int {
 // Weight returns the total weight of the cached entries.
 func (c *ConcurrentWeighted[V]) Weight() int {
 	c.mu.Lock()
-	_lockTiming7 := logger.LogAndMeasureExecutionTime(log, "weighted.Weight.c.mu.Lock")
-	defer _lockTiming7()
 	defer c.mu.Unlock()
 	return c.weight
 }

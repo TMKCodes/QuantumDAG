@@ -9,7 +9,6 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	crdberrors "github.com/cockroachdb/errors"
 	"github.com/cockroachdb/pebble/v2"
 	"github.com/pkg/errors"
@@ -115,10 +114,8 @@ func (db *DB) Close() error {
 	// Close all tracked cursors. Iterate over a snapshot: each cursor's Close deregisters it from
 	// db.cursors, and ranging over the live slice while it shrank skipped every other cursor.
 	db.mu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "pebble.Close.db.mu.Lock")
 	cursors := slices.Clone(db.cursors)
 	db.mu.Unlock()
-	_lockTiming1()
 	for _, cursor := range cursors {
 		if !cursor.isClosed {
 			if err := cursor.Close(); err != nil {
@@ -127,10 +124,8 @@ func (db *DB) Close() error {
 		}
 	}
 	db.mu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "pebble.Close.db.mu.Lock.2")
 	db.cursors = nil // Clear cursors
 	db.mu.Unlock()
-	_lockTiming2()
 
 	// Without the write-ahead log, writes still in the memtables exist nowhere else, and pebble's Close
 	// does not flush them, so a clean shutdown lost them.
@@ -206,8 +201,6 @@ func (db *DB) Delete(key *database.Key) error {
 // registerCursor registers a cursor with the database for tracking.
 func (db *DB) registerCursor(cursor *DBCursor) {
 	db.mu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "pebble.registerCursor.db.mu.Lock")
-	defer _lockTiming3()
 	defer db.mu.Unlock()
 	db.cursors = append(db.cursors, cursor)
 }
@@ -215,8 +208,6 @@ func (db *DB) registerCursor(cursor *DBCursor) {
 // deregisterCursor removes a cursor from the database's tracking.
 func (db *DB) deregisterCursor(cursor *DBCursor) {
 	db.mu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "pebble.deregisterCursor.db.mu.Lock")
-	defer _lockTiming4()
 	defer db.mu.Unlock()
 	for i, c := range db.cursors {
 		if c == cursor {

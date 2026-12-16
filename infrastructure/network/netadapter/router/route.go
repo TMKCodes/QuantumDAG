@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/pkg/errors"
@@ -74,8 +73,6 @@ func NewRouteWithCapacity(name string, capacity int) *Route {
 // It drains any queued messages, reopens the route, and resets its name and capacity handler.
 func (r *Route) Reset(name string) {
 	r.closeLock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "route.Reset.r.closeLock.Lock")
-	defer _lockTiming1()
 	defer r.closeLock.Unlock()
 
 	r.name = name
@@ -99,16 +96,13 @@ drained:
 // Enqueue enqueues a message to the Route
 func (r *Route) Enqueue(message appmessage.Message) error {
 	r.closeLock.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "route.Enqueue.r.closeLock.Lock")
 	if r.closed {
 		r.closeLock.Unlock()
-		_lockTiming2()
 		return errors.WithStack(ErrRouteClosed)
 	}
 	if len(r.channel) == r.capacity {
 		handler := r.onCapacityReachedHandler
 		r.closeLock.Unlock()
-		_lockTiming2()
 		if handler != nil {
 			handler(r, message)
 		}
@@ -116,7 +110,6 @@ func (r *Route) Enqueue(message appmessage.Message) error {
 	}
 	r.channel <- message
 	r.closeLock.Unlock()
-	_lockTiming2()
 	return nil
 }
 
@@ -129,23 +122,19 @@ func (r *Route) EnqueueWithTimeout(message appmessage.Message, timeout time.Dura
 	deadline := time.Now().Add(timeout)
 	for {
 		r.closeLock.Lock()
-		_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "route.EnqueueWithTimeout.r.closeLock.Lock")
 		if r.closed {
 			r.closeLock.Unlock()
-			_lockTiming3()
 			return errors.WithStack(ErrRouteClosed)
 		}
 		if 2*len(r.channel) < r.capacity {
 			// Every send happens under closeLock and readers only shrink the channel, so this cannot block.
 			r.channel <- message
 			r.closeLock.Unlock()
-			_lockTiming3()
 			return nil
 		}
 		closedChan := r.closedChan
 		handler := r.onCapacityReachedHandler
 		r.closeLock.Unlock()
-		_lockTiming3()
 
 		wait := time.Until(deadline)
 		if wait <= 0 {
@@ -226,8 +215,6 @@ func (r *Route) DequeueWithTimeoutAndRetry(timeout time.Duration, maxRetries int
 // Close closes this route
 func (r *Route) Close() {
 	r.closeLock.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "route.Close.r.closeLock.Lock")
-	defer _lockTiming4()
 	defer r.closeLock.Unlock()
 
 	if r.closed {
@@ -256,8 +243,6 @@ func (r *Route) Capacity() int {
 // SetOnCapacityReachedHandler registers a callback for queue saturation.
 func (r *Route) SetOnCapacityReachedHandler(handler OnRouteCapacityReachedHandler) {
 	r.closeLock.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "route.SetOnCapacityReachedHandler.r.closeLock.Lock")
-	defer _lockTiming5()
 	defer r.closeLock.Unlock()
 
 	if handler == nil {

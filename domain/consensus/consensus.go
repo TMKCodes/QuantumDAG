@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/QuantumDAG/QDAG/v2/util/mstime"
@@ -19,6 +18,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
 	"github.com/pkg/errors"
 )
@@ -108,8 +108,6 @@ const resolveVirtualChunkHeartbeat = 30 * time.Second
 
 func (s *consensus) ValidateAndInsertBlockWithTrustedData(block *externalapi.BlockWithTrustedData, validateUTXO bool) error {
 	s.lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "consensus.ValidateAndInsertBlockWithTrustedData.s.lock.Lock")
-	defer _lockTiming1()
 	defer s.lock.Unlock()
 
 	s.invalidateVirtualInfoSnapshot()
@@ -125,8 +123,6 @@ func (s *consensus) ValidateAndInsertBlockWithTrustedData(block *externalapi.Blo
 // Init initializes consensus
 func (s *consensus) Init(skipAddingGenesis bool) error {
 	s.lock.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "consensus.Init.s.lock.Lock")
-	defer _lockTiming2()
 	defer s.lock.Unlock()
 
 	s.invalidateVirtualInfoSnapshot()
@@ -275,8 +271,6 @@ func (s *consensus) displayMemUse() {
 
 func (s *consensus) PruningPointAndItsAnticone() ([]*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "consensus.PruningPointAndItsAnticone.s.lock.Lock")
-	defer _lockTiming3()
 	defer s.lock.Unlock()
 
 	return s.pruningManager.PruningPointAndItsAnticone()
@@ -288,17 +282,9 @@ func (s *consensus) BuildBlock(coinbaseData *externalapi.DomainCoinbaseData,
 	transactions []*externalapi.DomainTransaction,
 ) (*externalapi.DomainBlock, error) {
 	s.lock.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "consensus.BuildBlock.s.lock.Lock")
-	var onEndRelockedLock func()
-	defer func() {
-		s.lock.Unlock()
-		if onEndRelockedLock != nil {
-			onEndRelockedLock()
-		}
-		_lockTiming4()
-	}()
+	defer s.lock.Unlock()
 
-	if err := s.ensureVirtualUpdatedNoLock(&onEndRelockedLock); err != nil {
+	if err := s.ensureVirtualUpdatedNoLock(); err != nil {
 		return nil, err
 	}
 
@@ -313,17 +299,9 @@ func (s *consensus) BuildBlockTemplate(coinbaseData *externalapi.DomainCoinbaseD
 	transactions []*externalapi.DomainTransaction,
 ) (*externalapi.DomainBlockTemplate, error) {
 	s.lock.Lock()
-	_lockTiming5 := logger.LogAndMeasureExecutionTime(log, "consensus.BuildBlockTemplate.s.lock.Lock")
-	var onEndRelockedLock func()
-	defer func() {
-		s.lock.Unlock()
-		if onEndRelockedLock != nil {
-			onEndRelockedLock()
-		}
-		_lockTiming5()
-	}()
+	defer s.lock.Unlock()
 
-	if err := s.ensureVirtualUpdatedNoLock(&onEndRelockedLock); err != nil {
+	if err := s.ensureVirtualUpdatedNoLock(); err != nil {
 		return nil, err
 	}
 
@@ -364,7 +342,6 @@ func cloneVirtualInfo(info *externalapi.VirtualInfo) *externalapi.VirtualInfo {
 func (s *consensus) ValidateAndInsertBlock(block *externalapi.DomainBlock, updateVirtual bool, powSkip bool) error {
 	if updateVirtual {
 		s.lock.Lock()
-		onEnd := logger.LogAndMeasureExecutionTime(log, "consensus.ValidateAndInsertBlock.s.lock.Lock")
 		if s.virtualNotUpdated {
 			startDAAScore, _ := s.virtualDrainDAAScoresNoLock()
 			progress := newVirtualDrainProgress("before inserting a block", startDAAScore)
@@ -373,7 +350,6 @@ func (s *consensus) ValidateAndInsertBlock(block *externalapi.DomainBlock, updat
 				_, isCompletelyResolved, err := s.resolveVirtualChunkNoLock(virtualResolveChunk)
 				if err != nil {
 					s.lock.Unlock()
-					onEnd()
 					return err
 				}
 				daaScore, targetDAAScore := s.virtualDrainDAAScoresNoLock()
@@ -385,7 +361,6 @@ func (s *consensus) ValidateAndInsertBlock(block *externalapi.DomainBlock, updat
 					_, err = s.validateAndInsertBlockNoLock(block, updateVirtual, powSkip)
 					// Finally, unlock for the last iteration and return
 					s.lock.Unlock()
-					onEnd()
 					if err != nil {
 						return err
 					}
@@ -393,15 +368,12 @@ func (s *consensus) ValidateAndInsertBlock(block *externalapi.DomainBlock, updat
 				}
 				// Unlock to allow other threads to enter consensus
 				s.lock.Unlock()
-				onEnd()
 				// Lock for the next iteration
 				s.lock.Lock()
-				onEnd = logger.LogAndMeasureExecutionTime(log, "consensus.ValidateAndInsertBlock.s.lock.Lock.2")
 			}
 		}
 		_, err := s.validateAndInsertBlockNoLock(block, updateVirtual, powSkip)
 		s.lock.Unlock()
-		onEnd()
 		if err != nil {
 			return err
 		}
@@ -426,16 +398,12 @@ func (s *consensus) UpdatePruningPointIfRequired() error {
 	}
 
 	s.lock.Lock()
-	_lockTiming8 := logger.LogAndMeasureExecutionTime(log, "consensus.UpdatePruningPointIfRequired.s.lock.Lock")
-	defer _lockTiming8()
 	defer s.lock.Unlock()
 	return s.pruningManager.UpdatePruningPointIfRequired()
 }
 
 func (s *consensus) validateAndInsertBlockWithLock(block *externalapi.DomainBlock, updateVirtual bool, powSkip bool) error {
 	s.lock.Lock()
-	_lockTiming9 := logger.LogAndMeasureExecutionTime(log, "consensus.validateAndInsertBlockWithLock.s.lock.Lock")
-	defer _lockTiming9()
 	defer s.lock.Unlock()
 
 	_, err := s.validateAndInsertBlockNoLock(block, updateVirtual, powSkip)
@@ -579,8 +547,6 @@ func (s *consensus) populateTransactionWithConsensusData(transaction *externalap
 	*model.StagingArea, uint64, error,
 ) {
 	s.lock.Lock()
-	_lockTiming10 := logger.LogAndMeasureExecutionTime(log, "consensus.populateTransactionWithConsensusData.s.lock.Lock")
-	defer _lockTiming10()
 	defer s.lock.Unlock()
 	stagingArea := model.NewStagingArea()
 
@@ -740,8 +706,6 @@ func (s *consensus) GetBlockRelations(blockHash *externalapi.DomainHash) (
 ) {
 	// Reads through the stores' caches need the lock: see GetVirtualInfo.
 	s.lock.Lock()
-	_lockTiming11 := logger.LogAndMeasureExecutionTime(log, "consensus.GetBlockRelations.s.lock.Lock")
-	defer _lockTiming11()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -757,8 +721,6 @@ func (s *consensus) GetBlockRelations(blockHash *externalapi.DomainHash) (
 func (s *consensus) GetBlockAcceptanceData(blockHash *externalapi.DomainHash) (externalapi.AcceptanceData, error) {
 	// Reads through the stores' caches need the lock: see GetVirtualInfo.
 	s.lock.Lock()
-	_lockTiming12 := logger.LogAndMeasureExecutionTime(log, "consensus.GetBlockAcceptanceData.s.lock.Lock")
-	defer _lockTiming12()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -774,8 +736,6 @@ func (s *consensus) GetBlockAcceptanceData(blockHash *externalapi.DomainHash) (e
 func (s *consensus) GetBlocksAcceptanceData(blockHashes []*externalapi.DomainHash) ([]externalapi.AcceptanceData, error) {
 	// Reads through the stores' caches need the lock: see GetVirtualInfo.
 	s.lock.Lock()
-	_lockTiming13 := logger.LogAndMeasureExecutionTime(log, "consensus.GetBlocksAcceptanceData.s.lock.Lock")
-	defer _lockTiming13()
 	defer s.lock.Unlock()
 
 	blocksAcceptanceData := make([]externalapi.AcceptanceData, len(blockHashes))
@@ -804,8 +764,6 @@ func (s *consensus) GetHashesBetween(lowHash, highHash *externalapi.DomainHash, 
 	hashes []*externalapi.DomainHash, actualHighHash *externalapi.DomainHash, err error,
 ) {
 	s.lock.Lock()
-	_lockTiming14 := logger.LogAndMeasureExecutionTime(log, "consensus.GetHashesBetween.s.lock.Lock")
-	defer _lockTiming14()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -826,8 +784,6 @@ func (s *consensus) GetAnticone(blockHash, contextHash *externalapi.DomainHash,
 	maxBlocks uint64,
 ) (hashes []*externalapi.DomainHash, err error) {
 	s.lock.Lock()
-	_lockTiming15 := logger.LogAndMeasureExecutionTime(log, "consensus.GetAnticone.s.lock.Lock")
-	defer _lockTiming15()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -846,8 +802,6 @@ func (s *consensus) GetAnticone(blockHash, contextHash *externalapi.DomainHash,
 
 func (s *consensus) GetMissingBlockBodyHashes(highHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming16 := logger.LogAndMeasureExecutionTime(log, "consensus.GetMissingBlockBodyHashes.s.lock.Lock")
-	defer _lockTiming16()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -864,8 +818,6 @@ func (s *consensus) GetPruningPointUTXOs(expectedPruningPointHash *externalapi.D
 	fromOutpoint *externalapi.DomainOutpoint, limit int,
 ) ([]*externalapi.OutpointAndUTXOEntryPair, error) {
 	s.lock.Lock()
-	_lockTiming17 := logger.LogAndMeasureExecutionTime(log, "consensus.GetPruningPointUTXOs.s.lock.Lock")
-	defer _lockTiming17()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1063,8 +1015,6 @@ func (s *consensus) GetVirtualUTXOs(expectedVirtualParents []*externalapi.Domain
 	fromOutpoint *externalapi.DomainOutpoint, limit int,
 ) ([]*externalapi.OutpointAndUTXOEntryPair, error) {
 	s.lock.Lock()
-	_lockTiming18 := logger.LogAndMeasureExecutionTime(log, "consensus.GetVirtualUTXOs.s.lock.Lock")
-	defer _lockTiming18()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1089,8 +1039,6 @@ func (s *consensus) GetVirtualUTXOs(expectedVirtualParents []*externalapi.Domain
 
 func (s *consensus) PruningPoint() (*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming19 := logger.LogAndMeasureExecutionTime(log, "consensus.PruningPoint.s.lock.Lock")
-	defer _lockTiming19()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1100,8 +1048,6 @@ func (s *consensus) PruningPoint() (*externalapi.DomainHash, error) {
 
 func (s *consensus) PruningPointHeaders() ([]externalapi.BlockHeader, error) {
 	s.lock.Lock()
-	_lockTiming20 := logger.LogAndMeasureExecutionTime(log, "consensus.PruningPointHeaders.s.lock.Lock")
-	defer _lockTiming20()
 	defer s.lock.Unlock()
 
 	lastPruningPointIndex, err := s.pruningStore.CurrentPruningPointIndex(s.databaseContext, model.NewStagingArea())
@@ -1132,8 +1078,6 @@ func (s *consensus) PruningPointHeaders() ([]externalapi.BlockHeader, error) {
 
 func (s *consensus) ClearImportedPruningPointData() error {
 	s.lock.Lock()
-	_lockTiming21 := logger.LogAndMeasureExecutionTime(log, "consensus.ClearImportedPruningPointData.s.lock.Lock")
-	defer _lockTiming21()
 	defer s.lock.Unlock()
 
 	return s.pruningManager.ClearImportedPruningPointData()
@@ -1141,8 +1085,6 @@ func (s *consensus) ClearImportedPruningPointData() error {
 
 func (s *consensus) AppendImportedPruningPointUTXOs(outpointAndUTXOEntryPairs []*externalapi.OutpointAndUTXOEntryPair) error {
 	s.lock.Lock()
-	_lockTiming22 := logger.LogAndMeasureExecutionTime(log, "consensus.AppendImportedPruningPointUTXOs.s.lock.Lock")
-	defer _lockTiming22()
 	defer s.lock.Unlock()
 
 	return s.pruningManager.AppendImportedPruningPointUTXOs(outpointAndUTXOEntryPairs)
@@ -1150,8 +1092,6 @@ func (s *consensus) AppendImportedPruningPointUTXOs(outpointAndUTXOEntryPairs []
 
 func (s *consensus) ValidateAndInsertImportedPruningPoint(newPruningPoint *externalapi.DomainHash) error {
 	s.lock.Lock()
-	_lockTiming23 := logger.LogAndMeasureExecutionTime(log, "consensus.ValidateAndInsertImportedPruningPoint.s.lock.Lock")
-	defer _lockTiming23()
 	defer s.lock.Unlock()
 
 	s.invalidateVirtualInfoSnapshot()
@@ -1169,8 +1109,6 @@ func (s *consensus) ValidateAndInsertImportedPruningPoint(newPruningPoint *exter
 
 func (s *consensus) GetVirtualSelectedParent() (*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming24 := logger.LogAndMeasureExecutionTime(log, "consensus.GetVirtualSelectedParent.s.lock.Lock")
-	defer _lockTiming24()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1188,8 +1126,6 @@ func (s *consensus) GetVirtualSelectedParent() (*externalapi.DomainHash, error) 
 
 func (s *consensus) Tips() ([]*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming25 := logger.LogAndMeasureExecutionTime(log, "consensus.Tips.s.lock.Lock")
-	defer _lockTiming25()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1205,8 +1141,6 @@ func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
 	}
 
 	s.lock.Lock()
-	_lockTiming26 := logger.LogAndMeasureExecutionTime(log, "consensus.GetVirtualInfo.s.lock.Lock")
-	defer _lockTiming26()
 	defer s.lock.Unlock()
 
 	if snapshot := s.virtualInfoSnapshot.Load(); snapshot != nil {
@@ -1270,8 +1204,6 @@ func (s *consensus) GetVirtualDAAScore() (uint64, error) {
 	}
 
 	s.lock.Lock()
-	_lockTiming27 := logger.LogAndMeasureExecutionTime(log, "consensus.GetVirtualDAAScore.s.lock.Lock")
-	defer _lockTiming27()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1281,8 +1213,6 @@ func (s *consensus) GetVirtualDAAScore() (uint64, error) {
 
 func (s *consensus) CreateBlockLocatorFromPruningPoint(highHash *externalapi.DomainHash, limit uint32) (externalapi.BlockLocator, error) {
 	s.lock.Lock()
-	_lockTiming28 := logger.LogAndMeasureExecutionTime(log, "consensus.CreateBlockLocatorFromPruningPoint.s.lock.Lock")
-	defer _lockTiming28()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1302,8 +1232,6 @@ func (s *consensus) CreateBlockLocatorFromPruningPoint(highHash *externalapi.Dom
 
 func (s *consensus) CreateFullHeadersSelectedChainBlockLocator() (externalapi.BlockLocator, error) {
 	s.lock.Lock()
-	_lockTiming29 := logger.LogAndMeasureExecutionTime(log, "consensus.CreateFullHeadersSelectedChainBlockLocator.s.lock.Lock")
-	defer _lockTiming29()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1325,8 +1253,6 @@ func (s *consensus) CreateFullHeadersSelectedChainBlockLocator() (externalapi.Bl
 
 func (s *consensus) CreateHeadersSelectedChainBlockLocator(lowHash, highHash *externalapi.DomainHash) (externalapi.BlockLocator, error) {
 	s.lock.Lock()
-	_lockTiming30 := logger.LogAndMeasureExecutionTime(log, "consensus.CreateHeadersSelectedChainBlockLocator.s.lock.Lock")
-	defer _lockTiming30()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1336,8 +1262,6 @@ func (s *consensus) CreateHeadersSelectedChainBlockLocator(lowHash, highHash *ex
 
 func (s *consensus) GetSyncInfo() (*externalapi.SyncInfo, error) {
 	s.lock.Lock()
-	_lockTiming31 := logger.LogAndMeasureExecutionTime(log, "consensus.GetSyncInfo.s.lock.Lock")
-	defer _lockTiming31()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1347,8 +1271,6 @@ func (s *consensus) GetSyncInfo() (*externalapi.SyncInfo, error) {
 
 func (s *consensus) IsValidPruningPoint(blockHash *externalapi.DomainHash) (bool, error) {
 	s.lock.Lock()
-	_lockTiming32 := logger.LogAndMeasureExecutionTime(log, "consensus.IsValidPruningPoint.s.lock.Lock")
-	defer _lockTiming32()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1363,8 +1285,6 @@ func (s *consensus) IsValidPruningPoint(blockHash *externalapi.DomainHash) (bool
 
 func (s *consensus) ValidateLowHashIsFunctionalPruningPoint(lowHash *externalapi.DomainHash) (*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming33 := logger.LogAndMeasureExecutionTime(log, "consensus.ValidateLowHashIsFunctionalPruningPoint.s.lock.Lock")
-	defer _lockTiming33()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1397,8 +1317,6 @@ func (s *consensus) ValidateLowHashIsFunctionalPruningPoint(lowHash *externalapi
 
 func (s *consensus) ArePruningPointsViolatingFinality(pruningPoints []externalapi.BlockHeader) (bool, error) {
 	s.lock.Lock()
-	_lockTiming34 := logger.LogAndMeasureExecutionTime(log, "consensus.ArePruningPointsViolatingFinality.s.lock.Lock")
-	defer _lockTiming34()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1408,8 +1326,6 @@ func (s *consensus) ArePruningPointsViolatingFinality(pruningPoints []externalap
 
 func (s *consensus) ImportPruningPoints(pruningPoints []externalapi.BlockHeader) error {
 	s.lock.Lock()
-	_lockTiming35 := logger.LogAndMeasureExecutionTime(log, "consensus.ImportPruningPoints.s.lock.Lock")
-	defer _lockTiming35()
 	defer s.lock.Unlock()
 	if pruningmanager.JournalActive(s.pruningManager) {
 		return errors.New("pruning journal: active instance refuses pruning-list import; use staging consensus")
@@ -1431,8 +1347,6 @@ func (s *consensus) ImportPruningPoints(pruningPoints []externalapi.BlockHeader)
 
 func (s *consensus) GetVirtualSelectedParentChainFromBlock(blockHash *externalapi.DomainHash) (*externalapi.SelectedChainPath, error) {
 	s.lock.Lock()
-	_lockTiming36 := logger.LogAndMeasureExecutionTime(log, "consensus.GetVirtualSelectedParentChainFromBlock.s.lock.Lock")
-	defer _lockTiming36()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1462,8 +1376,6 @@ func (s *consensus) validateBlockHashExists(stagingArea *model.StagingArea, bloc
 
 func (s *consensus) IsInSelectedParentChainOf(blockHashA *externalapi.DomainHash, blockHashB *externalapi.DomainHash) (bool, error) {
 	s.lock.Lock()
-	_lockTiming37 := logger.LogAndMeasureExecutionTime(log, "consensus.IsInSelectedParentChainOf.s.lock.Lock")
-	defer _lockTiming37()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1482,8 +1394,6 @@ func (s *consensus) IsInSelectedParentChainOf(blockHashA *externalapi.DomainHash
 
 func (s *consensus) GetHeadersSelectedTip() (*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming38 := logger.LogAndMeasureExecutionTime(log, "consensus.GetHeadersSelectedTip.s.lock.Lock")
-	defer _lockTiming38()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1493,8 +1403,6 @@ func (s *consensus) GetHeadersSelectedTip() (*externalapi.DomainHash, error) {
 
 func (s *consensus) Anticone(blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming39 := logger.LogAndMeasureExecutionTime(log, "consensus.Anticone.s.lock.Lock")
-	defer _lockTiming39()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1514,8 +1422,6 @@ func (s *consensus) Anticone(blockHash *externalapi.DomainHash) ([]*externalapi.
 
 func (s *consensus) EstimateNetworkHashesPerSecond(startHash *externalapi.DomainHash, windowSize int) (uint64, error) {
 	s.lock.Lock()
-	_lockTiming40 := logger.LogAndMeasureExecutionTime(log, "consensus.EstimateNetworkHashesPerSecond.s.lock.Lock")
-	defer _lockTiming40()
 	defer s.lock.Unlock()
 
 	return s.difficultyManager.EstimateNetworkHashesPerSecond(startHash, windowSize)
@@ -1597,7 +1503,6 @@ func (s *consensus) ResolveVirtual(progressReportCallback func(uint64, uint64)) 
 func (s *consensus) resolveVirtualChunkWithLock(maxBlocksToResolve uint64) (virtualChangeSet *externalapi.VirtualChangeSet, isCompletelyResolved bool, err error) {
 	lockWaitStart := time.Now()
 	s.lock.Lock()
-	_lockTiming41 := logger.LogAndMeasureExecutionTime(log, "consensus.resolveVirtualChunkWithLock.s.lock.Lock")
 	lockWait := time.Since(lockWaitStart)
 	chunkStart := time.Now()
 
@@ -1620,7 +1525,6 @@ func (s *consensus) resolveVirtualChunkWithLock(maxBlocksToResolve uint64) (virt
 		}
 
 		s.lock.Unlock()
-		_lockTiming41()
 	}()
 
 	virtualChangeSet, isCompletelyResolved, err = s.resolveVirtualChunkNoLock(maxBlocksToResolve)
@@ -1633,7 +1537,7 @@ func (s *consensus) resolveVirtualChunkWithLock(maxBlocksToResolve uint64) (virt
 // IBD or a large reorg, resolved in virtualResolveChunk-sized steps) reads blue score/DAA
 // score/parents off an intermediate virtual snapshot that's about to be superseded, rather
 // than the state real validation will eventually judge the mined block against.
-func (s *consensus) ensureVirtualUpdatedNoLock(onEndRelockedLock *func()) error {
+func (s *consensus) ensureVirtualUpdatedNoLock() error {
 	if !s.virtualNotUpdated {
 		return nil
 	}
@@ -1652,12 +1556,7 @@ func (s *consensus) ensureVirtualUpdatedNoLock(onEndRelockedLock *func()) error 
 		}
 		// Unlock to allow other threads to enter consensus, then relock for the next chunk.
 		s.lock.Unlock()
-		if *onEndRelockedLock != nil {
-			(*onEndRelockedLock)()
-			*onEndRelockedLock = nil
-		}
 		s.lock.Lock()
-		*onEndRelockedLock = logger.LogAndMeasureExecutionTime(log, "consensus.ensureVirtualUpdatedNoLock.s.lock.Lock")
 	}
 	return nil
 }
@@ -1696,8 +1595,6 @@ func (s *consensus) resolveVirtualChunkNoLock(maxBlocksToResolve uint64) (*exter
 
 func (s *consensus) BuildPruningPointProof() (*externalapi.PruningPointProof, error) {
 	s.lock.Lock()
-	_lockTiming43 := logger.LogAndMeasureExecutionTime(log, "consensus.BuildPruningPointProof.s.lock.Lock")
-	defer _lockTiming43()
 	defer s.lock.Unlock()
 
 	return s.pruningProofManager.BuildPruningPointProof(model.NewStagingArea())
@@ -1705,8 +1602,6 @@ func (s *consensus) BuildPruningPointProof() (*externalapi.PruningPointProof, er
 
 func (s *consensus) ValidatePruningPointProof(pruningPointProof *externalapi.PruningPointProof) error {
 	s.lock.Lock()
-	_lockTiming44 := logger.LogAndMeasureExecutionTime(log, "consensus.ValidatePruningPointProof.s.lock.Lock")
-	defer _lockTiming44()
 	defer s.lock.Unlock()
 
 	log.Infof("Validating the pruning point proof")
@@ -1721,8 +1616,6 @@ func (s *consensus) ValidatePruningPointProof(pruningPointProof *externalapi.Pru
 
 func (s *consensus) ApplyPruningPointProof(pruningPointProof *externalapi.PruningPointProof) error {
 	s.lock.Lock()
-	_lockTiming45 := logger.LogAndMeasureExecutionTime(log, "consensus.ApplyPruningPointProof.s.lock.Lock")
-	defer _lockTiming45()
 	defer s.lock.Unlock()
 
 	s.invalidateVirtualInfoSnapshot()
@@ -1738,8 +1631,6 @@ func (s *consensus) ApplyPruningPointProof(pruningPointProof *externalapi.Prunin
 
 func (s *consensus) BlockDAAWindowHashes(blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming46 := logger.LogAndMeasureExecutionTime(log, "consensus.BlockDAAWindowHashes.s.lock.Lock")
-	defer _lockTiming46()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1748,8 +1639,6 @@ func (s *consensus) BlockDAAWindowHashes(blockHash *externalapi.DomainHash) ([]*
 
 func (s *consensus) TrustedDataDataDAAHeader(trustedBlockHash, daaBlockHash *externalapi.DomainHash, daaBlockWindowIndex uint64) (*externalapi.TrustedDataDataDAAHeader, error) {
 	s.lock.Lock()
-	_lockTiming47 := logger.LogAndMeasureExecutionTime(log, "consensus.TrustedDataDataDAAHeader.s.lock.Lock")
-	defer _lockTiming47()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1883,8 +1772,6 @@ func (s *consensus) trustedWindowAnchor(stagingArea *model.StagingArea, blockHas
 
 func (s *consensus) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming48 := logger.LogAndMeasureExecutionTime(log, "consensus.TrustedBlockAssociatedGHOSTDAGDataBlockHashes.s.lock.Lock")
-	defer _lockTiming48()
 	defer s.lock.Unlock()
 
 	return s.pruningManager.TrustedBlockAssociatedGHOSTDAGDataBlockHashes(model.NewStagingArea(), blockHash)
@@ -1892,8 +1779,6 @@ func (s *consensus) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(blockHash *ext
 
 func (s *consensus) TrustedGHOSTDAGData(blockHash *externalapi.DomainHash) (*externalapi.BlockGHOSTDAGData, error) {
 	s.lock.Lock()
-	_lockTiming49 := logger.LogAndMeasureExecutionTime(log, "consensus.TrustedGHOSTDAGData.s.lock.Lock")
-	defer _lockTiming49()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1908,8 +1793,6 @@ func (s *consensus) TrustedGHOSTDAGData(blockHash *externalapi.DomainHash) (*ext
 
 func (s *consensus) IsChainBlock(blockHash *externalapi.DomainHash) (bool, error) {
 	s.lock.Lock()
-	_lockTiming50 := logger.LogAndMeasureExecutionTime(log, "consensus.IsChainBlock.s.lock.Lock")
-	defer _lockTiming50()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1927,8 +1810,6 @@ func (s *consensus) IsChainBlock(blockHash *externalapi.DomainHash) (bool, error
 
 func (s *consensus) VirtualMergeDepthRoot() (*externalapi.DomainHash, error) {
 	s.lock.Lock()
-	_lockTiming51 := logger.LogAndMeasureExecutionTime(log, "consensus.VirtualMergeDepthRoot.s.lock.Lock")
-	defer _lockTiming51()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -1948,8 +1829,6 @@ func (s *consensus) IsNearlySynced() (bool, error) {
 // correct" are different questions, and this answers the second one.
 func (s *consensus) UTXOSetHealth() (*externalapi.UTXOSetHealth, error) {
 	s.lock.Lock()
-	_lockTiming52 := logger.LogAndMeasureExecutionTime(log, "consensus.UTXOSetHealth.s.lock.Lock")
-	defer _lockTiming52()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -2056,8 +1935,6 @@ func mapLegacyBlockStatus(oldStatus externalapi.BlockStatus) externalapi.BlockSt
 // this time. It returns how many blocks it reset.
 func (s *consensus) RepairDisqualifiedTipChains() (uint64, error) {
 	s.lock.Lock()
-	_lockTiming53 := logger.LogAndMeasureExecutionTime(log, "consensus.RepairDisqualifiedTipChains.s.lock.Lock")
-	defer _lockTiming53()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -2137,8 +2014,6 @@ func (s *consensus) repairDisqualifiedChains(stagingArea *model.StagingArea, tip
 // It returns how many blocks it reset.
 func (s *consensus) RepairMissingMultisets() (uint64, error) {
 	s.lock.Lock()
-	_lockTiming54 := logger.LogAndMeasureExecutionTime(log, "consensus.RepairMissingMultisets.s.lock.Lock")
-	defer _lockTiming54()
 	defer s.lock.Unlock()
 
 	stagingArea := model.NewStagingArea()
@@ -2211,8 +2086,6 @@ func (s *consensus) RepairBlockStatuses() error {
 	log.Info("Starting block status repair (setting all non-invalid blocks to StatusUTXOValid)...")
 
 	s.lock.Lock()
-	_lockTiming55 := logger.LogAndMeasureExecutionTime(log, "consensus.RepairBlockStatuses.s.lock.Lock")
-	defer _lockTiming55()
 	defer s.lock.Unlock()
 
 	// Clear the block status cache to ensure we read from the database
@@ -2306,8 +2179,6 @@ func (s *consensus) ReresolveInvalidBlocks() error {
 	log.Info("Starting re-resolution of all StatusInvalid blocks...")
 
 	s.lock.Lock()
-	_lockTiming56 := logger.LogAndMeasureExecutionTime(log, "consensus.ReresolveInvalidBlocks.s.lock.Lock")
-	defer _lockTiming56()
 	defer s.lock.Unlock()
 
 	// Clear the block status cache to ensure we read from the database
@@ -2470,8 +2341,6 @@ func (s *consensus) CheckMergeSetBluesAndIfBlockExistsInThem(searchedBlock *exte
 	log.Info("Starting CheckMergeSetBluesAndIfBlockExistsInThem ...")
 
 	s.lock.Lock()
-	_lockTiming57 := logger.LogAndMeasureExecutionTime(log, "consensus.CheckMergeSetBluesAndIfBlockExistsInThem.s.lock.Lock")
-	defer _lockTiming57()
 	defer s.lock.Unlock()
 
 	iterator, err := s.blockStore.AllBlockHashesIterator(s.databaseContext)

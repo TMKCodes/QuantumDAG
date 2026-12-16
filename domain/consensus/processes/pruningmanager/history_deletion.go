@@ -26,7 +26,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/ghostdagmanager"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/reachabilitymanager"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/virtual"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // History below a deletion point D is deleted by a durable job . The finish of a
@@ -338,7 +337,6 @@ func (pm *pruningManager) planHistoryDeletionOnSnapshot(ctx context.Context, loc
 	}
 	testLockPhase(lock, "deletion-snapshot")
 	lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "history_deletion.planHistoryDeletionOnSnapshot.lock.Lock")
 	testHistoryTarget(pm, lock, job.Index)
 	var snapshot *database.ReadSnapshot
 	_, err = pm.pruningStore.PruningPointByIndex(pm.databaseContext, model.NewStagingArea(), job.Index)
@@ -348,7 +346,6 @@ func (pm *pruningManager) planHistoryDeletionOnSnapshot(ctx context.Context, loc
 		}).NewSnapshot()
 	}
 	lock.Unlock()
-	_lockTiming1()
 	if err != nil {
 		return nil, err
 	}
@@ -440,8 +437,6 @@ func (pm *pruningManager) historyDataStores() []historyDeletionStore {
 func (pm *pruningManager) historyHold(lock sync.Locker, f func()) {
 	if lock != nil {
 		lock.Lock()
-		_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "history_deletion.historyHold.lock.Lock")
-		defer _lockTiming2()
 		defer lock.Unlock()
 	}
 	f()

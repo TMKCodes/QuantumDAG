@@ -7,7 +7,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // [ACCEPT-STATE] journal - diagnostic only, never affects a verdict.
@@ -99,10 +98,8 @@ func (csm *consensusStateManager) journalMissingInputVerdict(stagingArea *model.
 	}
 	key := blockHash.String() + ":" + transactionID
 	acceptStateJournalMutex.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "accept_state_journal.journalMissingInputVerdict.acceptStateJournalMutex.Lock")
 	if _, seen := acceptStateJournalSeen[key]; seen {
 		acceptStateJournalMutex.Unlock()
-		_lockTiming1()
 		return
 	}
 	if len(acceptStateJournalSeen) >= acceptStateJournalMaxSeen {
@@ -110,7 +107,6 @@ func (csm *consensusStateManager) journalMissingInputVerdict(stagingArea *model.
 	}
 	acceptStateJournalSeen[key] = struct{}{}
 	acceptStateJournalMutex.Unlock()
-	_lockTiming1()
 
 	var missing []string
 	for _, input := range transaction.Inputs {

@@ -8,7 +8,6 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server"
 	"github.com/QuantumDAG/QDAG/v2/util/panics"
 	"github.com/pkg/errors"
@@ -199,21 +198,16 @@ func (s *gRPCServer) handleInboundConnection(ctx context.Context, stream grpcStr
 // maxInboundConnections. The returned function frees the slot.
 func (s *gRPCServer) admitInbound(address *net.TCPAddr) (release func(), err error) {
 	s.inboundConnectionCountLock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "grpc_server.admitInbound.s.inboundConnectionCountLock.Lock")
 	if s.refuseAllInbound {
 		s.inboundConnectionCountLock.Unlock()
-		_lockTiming1()
 		return nil, status.Errorf(codes.ResourceExhausted, "%s accepts no inbound connections", s.name)
 	}
 	key := net.JoinHostPort(address.IP.String(), strconv.Itoa(address.Port))
 	if taken, ok := s.requestedPeerSlots[key]; ok && !taken {
 		s.requestedPeerSlots[key] = true
 		s.inboundConnectionCountLock.Unlock()
-		_lockTiming1()
 		return func() {
 			s.inboundConnectionCountLock.Lock()
-			_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "grpc_server.admitInbound.s.inboundConnectionCountLock.Lock.2")
-			defer _lockTiming2()
 			defer s.inboundConnectionCountLock.Unlock()
 			s.requestedPeerSlots[key] = false
 		}, nil
@@ -228,8 +222,6 @@ func (s *gRPCServer) admitInbound(address *net.TCPAddr) (release func(), err err
 
 func (s *gRPCServer) incrementInboundConnectionCountAndLimitIfRequired() (int, error) {
 	s.inboundConnectionCountLock.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "grpc_server.incrementInboundConnectionCountAndLimitIfRequired.s.inboundConnectionCountLock.Lock")
-	defer _lockTiming3()
 	defer s.inboundConnectionCountLock.Unlock()
 
 	if s.maxInboundConnections > 0 && s.inboundConnectionCount == s.maxInboundConnections {
@@ -244,8 +236,6 @@ func (s *gRPCServer) incrementInboundConnectionCountAndLimitIfRequired() (int, e
 
 func (s *gRPCServer) decrementInboundConnectionCount() {
 	s.inboundConnectionCountLock.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "grpc_server.decrementInboundConnectionCount.s.inboundConnectionCountLock.Lock")
-	defer _lockTiming4()
 	defer s.inboundConnectionCountLock.Unlock()
 
 	s.inboundConnectionCount--

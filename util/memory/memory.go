@@ -6,8 +6,6 @@ import (
 	"sync"
 	"sync/atomic"
 	"unsafe"
-
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
 // Block is n elements of T in mmap'ed memory the garbage collector neither manages nor scans.
@@ -176,8 +174,6 @@ func LogLeaks() int {
 		return 0
 	}
 	allocationsMu.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "memory.LogLeaks.allocationsMu.Lock")
-	defer _lockTiming1()
 	defer allocationsMu.Unlock()
 
 	for _, allocation := range allocations {
@@ -192,8 +188,6 @@ func registerAllocation[T any](b *Block[T], byteSize int) {
 		return
 	}
 	allocationsMu.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "memory.registerAllocation.allocationsMu.Lock")
-	defer _lockTiming2()
 	defer allocationsMu.Unlock()
 
 	allocations[b.id] = allocationInfo{
@@ -210,8 +204,6 @@ func unregisterAllocation(id uint64) {
 		return
 	}
 	allocationsMu.Lock()
-	_lockTiming3 := logger.LogAndMeasureExecutionTime(log, "memory.unregisterAllocation.allocationsMu.Lock")
-	defer _lockTiming3()
 	defer allocationsMu.Unlock()
 
 	delete(allocations, id)
@@ -222,8 +214,6 @@ func outstandingAllocationsCount() int {
 		return 0
 	}
 	allocationsMu.Lock()
-	_lockTiming4 := logger.LogAndMeasureExecutionTime(log, "memory.outstandingAllocationsCount.allocationsMu.Lock")
-	defer _lockTiming4()
 	defer allocationsMu.Unlock()
 
 	return len(allocations)

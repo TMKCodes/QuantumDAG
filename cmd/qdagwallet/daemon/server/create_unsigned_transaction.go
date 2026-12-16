@@ -15,7 +15,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc"
@@ -42,8 +41,6 @@ func (s *server) CreateUnsignedTransactions(_ context.Context, request *pb.Creat
 		return nil, err
 	}
 	s.lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "create_unsigned_transaction.CreateUnsignedTransactions.s.lock.Lock")
-	defer _lockTiming1()
 	defer s.lock.Unlock()
 
 	limit := uint32(10000)
@@ -81,8 +78,6 @@ func (s *server) CreateUnsignedCompoundTransaction(ctx context.Context, request 
 		return nil, err
 	}
 	s.lock.Lock()
-	_lockTiming2 := logger.LogAndMeasureExecutionTime(log, "create_unsigned_transaction.CreateUnsignedCompoundTransaction.s.lock.Lock")
-	defer _lockTiming2()
 	defer s.lock.Unlock()
 
 	limit := uint32(10000)

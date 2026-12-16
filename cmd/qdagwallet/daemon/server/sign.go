@@ -4,15 +4,12 @@ import (
 	"context"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 )
 
 func (s *server) Sign(_ context.Context, request *pb.SignRequest) (*pb.SignResponse, error) {
 	s.lock.Lock()
-	_lockTiming1 := logger.LogAndMeasureExecutionTime(log, "sign.Sign.s.lock.Lock")
-	defer _lockTiming1()
 	defer s.lock.Unlock()
 
 	signedTransactions, err := s.signTransactions(request.UnsignedTransactions, request.Password)
