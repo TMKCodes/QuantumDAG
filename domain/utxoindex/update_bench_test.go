@@ -83,7 +83,7 @@ func newLoadedPebbleIndex(tb testing.TB, preload int) (*UTXOIndex, *loadShapedCh
 			load.live = append(load.live, outpoint)
 			pairs = append(pairs, &externalapi.OutpointAndUTXOEntryPair{Outpoint: &outpoint, UTXOEntry: load.entry(outpoint)})
 		}
-		if err := index.store.addAndCommitOutpointsWithoutTransaction(pairs); err != nil {
+		if err := index.store.addAndCommitOutpoints(pairs); err != nil {
 			tb.Fatalf("preloading: %s", err)
 		}
 	}

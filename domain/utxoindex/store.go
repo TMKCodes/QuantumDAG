@@ -371,75 +371,50 @@ func storedUTXOAmount(accessor database.DataAccessor, key *database.Key) (uint64
 	return amount, true, nil
 }
 
-func (uis *utxoIndexStore) addAndCommitOutpointsWithoutTransaction(utxoPairs []*externalapi.OutpointAndUTXOEntryPair) error {
-	var (
-		wg         sync.WaitGroup
-		errChan    = make(chan error, len(utxoPairs))
-		amountChan = make(chan uint64, len(utxoPairs))
-	)
+func (uis *utxoIndexStore) addAndCommitOutpoints(utxoPairs []*externalapi.OutpointAndUTXOEntryPair) error {
+	transaction, err := uis.database.BeginUnindexed()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = transaction.RollbackUnlessClosed() }()
+
+	writes := make(map[*database.Key][]byte, len(utxoPairs))
 	countDeltas := make(map[ScriptPublicKeyString]int64)
+	toAddSompiSupply := uint64(0)
 	for _, pair := range utxoPairs {
-		countDeltas[ScriptPublicKeyString(pair.UTXOEntry.ScriptPublicKey().String())]++
-	}
-
-	for _, pair := range utxoPairs {
-		wg.Add(1)
-		go func(pair *externalapi.OutpointAndUTXOEntryPair) {
-			defer wg.Done()
-
-			bucket := uis.bucketForScriptPublicKey(pair.UTXOEntry.ScriptPublicKey())
-			key, err := uis.convertOutpointToKey(bucket, pair.Outpoint)
-			if err != nil {
-				errChan <- err
-				return
-			}
-
-			serializedUTXOEntry, err := serializeUTXOEntry(pair.UTXOEntry)
-			if err != nil {
-				errChan <- err
-				return
-			}
-
-			err = uis.database.Put(key, serializedUTXOEntry)
-			if err != nil {
-				errChan <- err
-				return
-			}
-
-			amountChan <- pair.UTXOEntry.Amount()
-		}(pair)
-	}
-
-	// Wait for all goroutines to finish
-	wg.Wait()
-	close(errChan)
-	close(amountChan)
-
-	// Check for any errors
-	for err := range errChan {
+		bucket := uis.bucketForScriptPublicKey(pair.UTXOEntry.ScriptPublicKey())
+		key, err := uis.convertOutpointToKey(bucket, pair.Outpoint)
 		if err != nil {
 			return err
 		}
+
+		serializedUTXOEntry, err := serializeUTXOEntry(pair.UTXOEntry)
+		if err != nil {
+			return err
+		}
+
+		writes[key] = serializedUTXOEntry
+		countDeltas[ScriptPublicKeyString(pair.UTXOEntry.ScriptPublicKey().String())]++
+		toAddSompiSupply += pair.UTXOEntry.Amount()
 	}
 
-	// Sum all amounts
-	toAddSompiSupply := uint64(0)
-	for amount := range amountChan {
-		toAddSompiSupply += amount
-	}
-
-	err := uis.applyUTXOCountDeltasToAccessor(uis.database, countDeltas)
-	if err != nil {
+	if err := transaction.BatchPut(writes); err != nil {
 		return err
 	}
 
-	err = uis.database.Put(utxoCountsInitializedKey, []byte{1})
-	if err != nil {
+	if err := uis.applyUTXOCountDeltasToAccessor(transaction, countDeltas); err != nil {
 		return err
 	}
 
-	// Final update
-	return uis.updateCirculatingSompiSupplyWithoutTransaction(toAddSompiSupply, 0)
+	if err := transaction.Put(utxoCountsInitializedKey, []byte{1}); err != nil {
+		return err
+	}
+
+	if err := uis.updateCirculatingSompiSupply(transaction, toAddSompiSupply, 0); err != nil {
+		return err
+	}
+
+	return transaction.Commit()
 }
 
 func (uis *utxoIndexStore) updateAndCommitVirtualParentsWithoutTransaction(virtualParents []*externalapi.DomainHash) error {

@@ -202,7 +202,7 @@ func (ui *UTXOIndex) Reset() error {
 			return err
 		}
 
-		err = ui.store.addAndCommitOutpointsWithoutTransaction(virtualUTXOs)
+		err = ui.store.addAndCommitOutpoints(virtualUTXOs)
 		if err != nil {
 			return err
 		}

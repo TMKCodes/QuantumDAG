@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	pebbledb "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
@@ -92,6 +93,81 @@ func TestHasUTXOsUsesTrackedCounts(t *testing.T) {
 	}
 	if hasUTXOs {
 		t.Fatal("HasUTXOs unexpectedly returned true after removing all UTXOs")
+	}
+}
+
+func TestAddAndCommitOutpointsUpdatesUTXOIndexAccounting(t *testing.T) {
+	path, err := os.MkdirTemp("", "utxoindex-store")
+	if err != nil {
+		t.Fatalf("MkdirTemp unexpectedly failed: %s", err)
+	}
+	defer os.RemoveAll(path)
+
+	db, err := pebbledb.NewPebbleDB(path, 8)
+	if err != nil {
+		t.Fatalf("NewPebbleDB unexpectedly failed: %s", err)
+	}
+	defer func() {
+		if err := db.Close(); err != nil {
+			t.Fatalf("Close unexpectedly failed: %s", err)
+		}
+	}()
+
+	store := newUTXOIndexStore(db)
+	scriptPublicKey := &externalapi.ScriptPublicKey{Script: []byte{0x51, 0x21, 0x02}, Version: 0}
+	if err := db.Put(circulatingSupplyKey, binaryserialization.SerializeUint64(0)); err != nil {
+		t.Fatalf("initializing circulating supply unexpectedly failed: %s", err)
+	}
+
+	entry1 := consensusutxo.NewUTXOEntry(1000, scriptPublicKey, false, 100)
+	entry2 := consensusutxo.NewUTXOEntry(2500, scriptPublicKey, false, 100)
+	outpoint1 := &externalapi.DomainOutpoint{TransactionID: *externalapi.NewDomainTransactionIDFromByteArray(&[32]byte{1}), Index: 0}
+	outpoint2 := &externalapi.DomainOutpoint{TransactionID: *externalapi.NewDomainTransactionIDFromByteArray(&[32]byte{2}), Index: 1}
+	pairs := []*externalapi.OutpointAndUTXOEntryPair{
+		{Outpoint: outpoint1, UTXOEntry: entry1},
+		{Outpoint: outpoint2, UTXOEntry: entry2},
+	}
+
+	if err := store.addAndCommitOutpoints(pairs); err != nil {
+		t.Fatalf("addAndCommitOutpoints unexpectedly failed: %s", err)
+	}
+
+	for _, pair := range pairs {
+		key, err := store.convertOutpointToKey(store.bucketForScriptPublicKey(scriptPublicKey), pair.Outpoint)
+		if err != nil {
+			t.Fatalf("convertOutpointToKey unexpectedly failed: %s", err)
+		}
+		amount, exists, err := storedUTXOAmount(db, key)
+		if err != nil {
+			t.Fatalf("storedUTXOAmount unexpectedly failed: %s", err)
+		}
+		if !exists || amount != pair.UTXOEntry.Amount() {
+			t.Fatalf("stored amount is (%d, %t), want (%d, true)", amount, exists, pair.UTXOEntry.Amount())
+		}
+	}
+
+	hasUTXOs, err := store.HasUTXOs(scriptPublicKey)
+	if err != nil {
+		t.Fatalf("HasUTXOs unexpectedly failed: %s", err)
+	}
+	if !hasUTXOs {
+		t.Fatal("HasUTXOs unexpectedly returned false after batch insert")
+	}
+
+	circulatingSupply, err := store.getCirculatingSompiSupply()
+	if err != nil {
+		t.Fatalf("getCirculatingSompiSupply unexpectedly failed: %s", err)
+	}
+	if circulatingSupply != entry1.Amount()+entry2.Amount() {
+		t.Fatalf("circulating supply is %d, want %d", circulatingSupply, entry1.Amount()+entry2.Amount())
+	}
+
+	initialized, err := db.Has(utxoCountsInitializedKey)
+	if err != nil {
+		t.Fatalf("checking UTXO counts initialization unexpectedly failed: %s", err)
+	}
+	if !initialized {
+		t.Fatal("UTXO counts were not marked initialized")
 	}
 }
 
