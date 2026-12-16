@@ -237,6 +237,9 @@ func (flow *handleRelayInvsFlow) banConnection(offenseTimesOverrule bool) {
 
 func (flow *handleRelayInvsFlow) start() error {
 	for {
+		if flow.IsIBDRunning() {
+			continue
+		}
 		log.Debugf("Waiting for inv")
 		inv, err := flow.readInv()
 		if err != nil {
