@@ -223,31 +223,31 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	}
 
 	// Data Structures
-	mergeDepthRootStore := mergedepthrootstore.New(prefixBucket, 1000, preallocateCaches)
+	mergeDepthRootStore := mergedepthrootstore.New(prefixBucket, 50_000, preallocateCaches)
 	daaWindowStore := daawindowstore.New(prefixBucket, 50_000, preallocateCaches)
-	acceptanceDataStore := acceptancedatastore.New(prefixBucket, 1000, acceptanceDataCacheBytes, preallocateCaches)
+	acceptanceDataStore := acceptancedatastore.New(prefixBucket, 50_000, acceptanceDataCacheBytes, preallocateCaches)
 	blockCacheBytes := parseBlockCacheBytes(os.Getenv("QDAG_BLOCK_CACHE_MB"))
-	blockStore, err := blockstore.New(dbManager, prefixBucket, 10_000, blockCacheBytes, preallocateCaches)
+	blockStore, err := blockstore.New(dbManager, prefixBucket, 50_000, blockCacheBytes, preallocateCaches)
 	if err != nil {
 		return nil, false, err
 	}
-	blockHeaderStore, err := blockheaderstore.New(dbManager, prefixBucket, 10_000, preallocateCaches)
+	blockHeaderStore, err := blockheaderstore.New(dbManager, prefixBucket, 50_000, preallocateCaches)
 	if err != nil {
 		return nil, false, err
 	}
 
 	blockStatusStore := blockstatusstore.New(prefixBucket, pruningWindowSizePlusFinalityDepthForCache, preallocateCaches)
-	multisetStore := multisetstore.New(prefixBucket, 1000, preallocateCaches)
+	multisetStore := multisetstore.New(prefixBucket, 50_000, preallocateCaches)
 	pruningStore := pruningstore.New(prefixBucket, 2, preallocateCaches)
 	utxoDiffCacheBytes := parseCacheBytes(os.Getenv("QDAG_UTXO_DIFF_CACHE_MB"), defaultUTXODiffCacheMB)
-	utxoDiffStore := utxodiffstore.New(prefixBucket, 250_000, utxoDiffCacheBytes, preallocateCaches)
+	utxoDiffStore := utxodiffstore.New(prefixBucket, 500_000, utxoDiffCacheBytes, preallocateCaches)
 	consensusStateStore := consensusstatestore.New(prefixBucket, 50_000, preallocateCaches)
 
 	headersSelectedTipStore := headersselectedtipstore.New(prefixBucket)
-	finalityStore := finalitystore.New(prefixBucket, 1000, preallocateCaches)
+	finalityStore := finalitystore.New(prefixBucket, 50_000, preallocateCaches)
 	headersSelectedChainStore := headersselectedchainstore.New(prefixBucket, pruningWindowSizeForCaches, preallocateCaches)
 	daaBlocksStore := daablocksstore.New(prefixBucket, pruningWindowSizeForCaches, finalityWindowSizeForCaches, preallocateCaches)
-	windowHeapSliceStore := blockwindowheapslicestore.New(10_000, preallocateCaches)
+	windowHeapSliceStore := blockwindowheapslicestore.New(50_000, preallocateCaches)
 
 	newReachabilityDataStore := reachabilitydatastore.New(prefixBucket, pruningWindowSizePlusFinalityDepthForCache*2, preallocateCaches)
 	blockRelationStores, reachabilityDataStores, ghostdagDataStores := dagStores(config, prefixBucket, pruningWindowSizePlusFinalityDepthForCache, pruningWindowSizeForCaches, preallocateCaches)
