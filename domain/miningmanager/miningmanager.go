@@ -1,6 +1,7 @@
 package miningmanager
 
 import (
+	"sync"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -51,23 +52,23 @@ type miningManager struct {
 	blockTemplateBuilder miningmanagermodel.BlockTemplateBuilder
 	cachedBlockTemplate  *externalapi.DomainBlockTemplate
 	cachingTime          time.Time
-	// cacheLock            *sync.Mutex
-	disqualifiedBlocks *disqualifiedBlockQueue
+	cacheLock            *sync.Mutex
+	disqualifiedBlocks   *disqualifiedBlockQueue
 }
 
 // blockTemplateCacheMaxAge is how long a built template is reused for identical coinbase data.
 // Miners poll GetBlockTemplate many times a second; each build takes the consensus lock. Reusing
-// the template for 250ms, and rebuilding whenever a new block clears the cache, keeps that lock
+// the template for 100ms, and rebuilding whenever a new block clears the cache, keeps that lock
 // off the polling path. A new block still invalidates the cache immediately through ClearBlockTemplate.
 const blockTemplateCacheMaxAge = 100 * time.Millisecond
 
 // GetBlockTemplate obtains a block template for a miner to consume
 func (mm *miningManager) GetBlockTemplate(coinbaseData *externalapi.DomainCoinbaseData) (block *externalapi.DomainBlock, isNearlySynced bool, err error) {
-	// mm.cacheLock.Lock()
+	mm.cacheLock.Lock()
 	immutableCachedTemplate := mm.getImmutableCachedTemplate()
 	// We first try and use a cached template
 	if immutableCachedTemplate != nil {
-		// mm.cacheLock.Unlock()
+		mm.cacheLock.Unlock()
 		if immutableCachedTemplate.CoinbaseData.Equal(coinbaseData) {
 			return immutableCachedTemplate.Block, immutableCachedTemplate.IsNearlySynced, nil
 		}
@@ -84,7 +85,7 @@ func (mm *miningManager) GetBlockTemplate(coinbaseData *externalapi.DomainCoinba
 	}
 	// Hold the cache lock across the build so concurrent polls wait for this one template instead of
 	// each taking the consensus lock and building their own.
-	// defer mm.cacheLock.Unlock()
+	defer mm.cacheLock.Unlock()
 	// No relevant cache, build a template
 	blockTemplate, err := mm.blockTemplateBuilder.BuildBlockTemplate(coinbaseData)
 	if err != nil {
@@ -112,10 +113,10 @@ func (mm *miningManager) setImmutableCachedTemplate(blockTemplate *externalapi.D
 }
 
 func (mm *miningManager) ClearBlockTemplate() {
-	// mm.cacheLock.Lock()
+	mm.cacheLock.Lock()
 	mm.cachingTime = time.Time{}
 	mm.cachedBlockTemplate = nil
-	// mm.cacheLock.Unlock()
+	mm.cacheLock.Unlock()
 }
 
 func (mm *miningManager) GetBlockTemplateBuilder() miningmanagermodel.BlockTemplateBuilder {

@@ -1,6 +1,7 @@
 package miningmanager
 
 import (
+	"sync"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
@@ -28,8 +29,8 @@ func (f *factory) NewMiningManager(consensusReference consensusreference.Consens
 		mempool:              mempool,
 		blockTemplateBuilder: blockTemplateBuilder,
 		cachingTime:          time.Time{},
-		// cacheLock:            &sync.Mutex{},
-		disqualifiedBlocks: newDisqualifiedBlockQueue(),
+		cacheLock:            &sync.Mutex{},
+		disqualifiedBlocks:   newDisqualifiedBlockQueue(),
 	}
 }
 
