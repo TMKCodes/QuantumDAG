@@ -241,7 +241,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	pruningStore := pruningstore.New(prefixBucket, 2, preallocateCaches)
 	utxoDiffCacheBytes := parseCacheBytes(os.Getenv("QDAG_UTXO_DIFF_CACHE_MB"), defaultUTXODiffCacheMB)
 	utxoDiffStore := utxodiffstore.New(prefixBucket, 500_000, utxoDiffCacheBytes, preallocateCaches)
-	consensusStateStore := consensusstatestore.New(prefixBucket, 50_000, preallocateCaches)
+	consensusStateStore := consensusstatestore.New(prefixBucket, 500_000, preallocateCaches)
 
 	headersSelectedTipStore := headersselectedtipstore.New(prefixBucket)
 	finalityStore := finalitystore.New(prefixBucket, 50_000, preallocateCaches)
