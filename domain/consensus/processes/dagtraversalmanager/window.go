@@ -272,3 +272,16 @@ func (dtm *dagTraversalManager) tryPushMergeSet(windowHeap *sizedUpBlockHeap, cu
 	// rest of the walk - has a lower DAA score still and cannot enter the window either.
 	return !added, nil
 }
+
+// HasTrustedDAAWindow returns whether blockHash has a DAA window of its own in the trusted data store,
+// which calculateBlockWindowHeap then uses instead of deriving the window from the block's merge set.
+func (dtm *dagTraversalManager) HasTrustedDAAWindow(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error) {
+	_, err := dtm.daaWindowStore.DAAWindowBlock(dtm.databaseContext, stagingArea, blockHash, 0)
+	if database.IsNotFoundError(err) {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	return true, nil
+}

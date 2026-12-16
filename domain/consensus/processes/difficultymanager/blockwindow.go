@@ -6,7 +6,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
 	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
@@ -48,27 +47,35 @@ func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startin
 		minTimestampIndex: 0,
 	}
 
-	hashes := make([]*externalapi.DomainHash, 0, len(windowPairs))
-	for _, pair := range windowPairs {
-		hashes = append(hashes, pair.Hash)
-	}
-
-	headers, err := dm.headerStore.BlockHeaders(dm.databaseContext, stagingArea, hashes)
-	if err != nil {
-		window.free()
-		return blockWindow{}, err
-	}
-
-	for i, header := range headers {
-		var hTime int64
-		var bits uint32
-
-		hTime, bits = header.TimeAndBits()
-		window.blocks[i] = difficultyBlock{
-			timeInMilliseconds: hTime,
-			bits:               bits,
+	// Read each block's timestamp and bits from the time-bits cache, and only the misses from the header
+	// store, in one batch.
+	var missingIndexes []int
+	var missingHashes []*externalapi.DomainHash
+	for i, pair := range windowPairs {
+		block, ok := dm.timeBits.get(pair.Hash)
+		if !ok {
+			missingIndexes = append(missingIndexes, i)
+			missingHashes = append(missingHashes, pair.Hash)
+			continue
 		}
+		window.blocks[i] = block
+	}
+	if len(missingHashes) > 0 {
+		headers, err := dm.headerStore.BlockHeaders(dm.databaseContext, stagingArea, missingHashes)
+		if err != nil {
+			window.free()
+			return blockWindow{}, err
+		}
+		for j, header := range headers {
+			hTime, bits := header.TimeAndBits()
+			block := difficultyBlock{timeInMilliseconds: hTime, bits: bits}
+			window.blocks[missingIndexes[j]] = block
+			dm.timeBits.add(missingHashes[j], block)
+		}
+	}
 
+	for i := range window.blocks {
+		hTime := window.blocks[i].timeInMilliseconds
 		// Ties on the minimum timestamp go to the block the DAA window ranks lower (DAA score, then
 		// hash), so the choice is the same on every node.
 		if hTime < window.minTimestamp ||
@@ -100,12 +107,55 @@ func (window *blockWindow) remove(n int) {
 	window.blocks = window.blocks[:len(window.blocks)-1]
 }
 
+// averageTarget returns the integer mean of the targets of the window's blocks: their exact sum, divided
+// by the window length, as difficulty.CompactToBig would give for each block.
+//
+// A compact target is mantissa << 8*(exponent-3) (or mantissa >> 8*(3-exponent) at exponent 3 or below),
+// negated when the sign bit is set. Summing the mantissas of each exponent and sign first and shifting each
+// bucket's sum once gives exactly the same integer, since integer addition is associative, while touching
+// big.Int once per bucket instead of once per block. A window's blocks share one or two exponents, and a
+// bucket's mantissa sum stays below 2^23 times the window size, far within a uint64.
 func (window blockWindow) averageTarget() *big.Int {
 	averageTarget := new(big.Int)
-	targetTmp := new(big.Int)
+	if len(window.blocks) == 0 {
+		// Matches the division by zero the per-block sum would have reached.
+		return averageTarget.Div(averageTarget, big.NewInt(0))
+	}
+
+	var positive, negative [256]uint64
+	var usedExponents [256]bool
+	var smallPositive, smallNegative uint64
 	for _, block := range window.blocks {
-		difficulty.CompactToBigWithDestination(block.bits, targetTmp)
-		averageTarget.Add(averageTarget, targetTmp)
+		mantissa := uint64(block.bits & 0x007fffff)
+		isNegative := block.bits&0x00800000 != 0
+		exponent := block.bits >> 24
+		if exponent <= 3 {
+			mantissa >>= 8 * (3 - exponent)
+			if isNegative {
+				smallNegative += mantissa
+			} else {
+				smallPositive += mantissa
+			}
+			continue
+		}
+		usedExponents[exponent] = true
+		if isNegative {
+			negative[exponent] += mantissa
+		} else {
+			positive[exponent] += mantissa
+		}
+	}
+
+	averageTarget.SetUint64(smallPositive)
+	term := new(big.Int)
+	averageTarget.Sub(averageTarget, term.SetUint64(smallNegative))
+	for exponent := 4; exponent < 256; exponent++ {
+		if !usedExponents[exponent] {
+			continue
+		}
+		shift := uint(8 * (exponent - 3))
+		averageTarget.Add(averageTarget, term.Lsh(term.SetUint64(positive[exponent]), shift))
+		averageTarget.Sub(averageTarget, term.Lsh(term.SetUint64(negative[exponent]), shift))
 	}
 	return averageTarget.Div(averageTarget, big.NewInt(int64(len(window.blocks))))
 }

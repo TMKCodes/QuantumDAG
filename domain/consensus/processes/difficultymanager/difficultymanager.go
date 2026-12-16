@@ -31,6 +31,10 @@ type difficultyManager struct {
 	disableDifficultyAdjustment    bool
 	targetTimePerBlock             time.Duration
 	genesisBits                    uint32
+	// timeBits holds the timestamp and bits of recent DAA window blocks; see timeBitsCache.
+	timeBits *timeBitsCache
+	// requiredDifficulties remembers the required difficulty of recent windows; see requiredDifficultyMemo.
+	requiredDifficulties *requiredDifficultyMemo
 }
 
 // New instantiates a new DifficultyManager
@@ -63,6 +67,12 @@ func New(databaseContext model.DBReader,
 		targetTimePerBlock:             targetTimePerBlock,
 		genesisHash:                    genesisHash,
 		genesisBits:                    genesisBits,
+		// Four windows' worth: the windows of a block, of virtual and of a block template overlap almost
+		// entirely, and a generation change keeps the previous generation, so this holds them all.
+		timeBits: newTimeBitsCache(4 * difficultyAdjustmentWindowSize),
+		// A few seconds of blocks, virtuals and templates; a template's window is the one virtual's
+		// update computed moments before.
+		requiredDifficulties: newRequiredDifficultyMemo(1024),
 	}
 }
 
@@ -81,8 +91,9 @@ func (dm *difficultyManager) StageDAADataAndReturnRequiredDifficulty(
 	onEnd := logger.LogAndMeasureExecutionTime(log, "StageDAADataAndReturnRequiredDifficulty")
 	defer onEnd()
 
-	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize)
-	defer targetsWindow.free()
+	// A block with trusted data has its DAA window in daaWindowStore rather than derived from its merge
+	// set, so the memo, keyed by the merge set, does not describe it.
+	bits, err := dm.requiredDifficulty(stagingArea, blockHash, !isBlockWithTrustedData)
 	if err != nil {
 		return 0, err
 	}
@@ -91,8 +102,7 @@ func (dm *difficultyManager) StageDAADataAndReturnRequiredDifficulty(
 	if err != nil {
 		return 0, err
 	}
-
-	return dm.requiredDifficultyFromTargetsWindow(targetsWindow)
+	return bits, nil
 }
 
 func (dm *difficultyManager) StageDAAData(
@@ -110,13 +120,78 @@ func (dm *difficultyManager) StageDAAData(
 
 // RequiredDifficulty returns the difficulty required for some block
 func (dm *difficultyManager) RequiredDifficulty(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (uint32, error) {
+	// Only virtual is known here to have no trusted DAA window of its own; any other block may have one.
+	return dm.requiredDifficulty(stagingArea, blockHash, true)
+}
+
+// trustedDAAWindowChecker is implemented by the DAG traversal manager; see HasTrustedDAAWindow.
+type trustedDAAWindowChecker interface {
+	HasTrustedDAAWindow(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error)
+}
+
+// canMemoize returns whether blockHash's window is derived from its merge set, which the memo key
+// describes: virtual's always is; any other block's is unless it has a trusted DAA window of its own.
+func (dm *difficultyManager) canMemoize(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error) {
+	if blockHash.Equal(model.VirtualBlockHash) {
+		return true, nil
+	}
+	checker, ok := dm.dagTraversalManager.(trustedDAAWindowChecker)
+	if !ok {
+		return false, nil
+	}
+	hasTrustedWindow, err := checker.HasTrustedDAAWindow(stagingArea, blockHash)
+	if err != nil {
+		return false, err
+	}
+	return !hasTrustedWindow, nil
+}
+
+// requiredDifficulty returns blockHash's required difficulty, from the memo when useMemo is set and an
+// identical window was computed recently. The block's window heap slice is still obtained on a hit: for a
+// block other than virtual, BlockWindowHeapSlice stages it, and its children's windows are built from it.
+// That is cheap - the selected parent's slice and the merge set pushed into it - unlike the scan of every
+// window block that computing the difficulty takes.
+func (dm *difficultyManager) requiredDifficulty(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+	useMemo bool,
+) (uint32, error) {
+	var memoKey string
+	if useMemo {
+		var err error
+		useMemo, err = dm.canMemoize(stagingArea, blockHash)
+		if err != nil {
+			return 0, err
+		}
+	}
+	if useMemo {
+		ghostdagData, err := dm.ghostdagStore.Get(dm.databaseContext, stagingArea, blockHash, false)
+		if err != nil {
+			return 0, err
+		}
+		memoKey = requiredDifficultyMemoKey(ghostdagData)
+		if bits, ok := dm.requiredDifficulties.get(memoKey); ok {
+			if !blockHash.Equal(model.VirtualBlockHash) {
+				_, err := dm.dagTraversalManager.BlockWindowHeapSlice(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize, true)
+				if err != nil {
+					return 0, err
+				}
+			}
+			return bits, nil
+		}
+	}
+
 	targetsWindow, err := dm.blockWindow(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize)
 	defer targetsWindow.free()
 	if err != nil {
 		return 0, err
 	}
-
-	return dm.requiredDifficultyFromTargetsWindow(targetsWindow)
+	bits, err := dm.requiredDifficultyFromTargetsWindow(targetsWindow)
+	if err != nil {
+		return 0, err
+	}
+	if useMemo {
+		dm.requiredDifficulties.add(memoKey, bits)
+	}
+	return bits, nil
 }
 
 func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow blockWindow) (uint32, error) {
