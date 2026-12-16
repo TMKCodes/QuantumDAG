@@ -129,26 +129,19 @@ func (dtm *dagTraversalManager) calculateBlockWindowHeap(stagingArea *model.Stag
 	}
 
 	if isNonTrustedBlock && currentGHOSTDAGData.SelectedParent() != nil {
-		windowHeapSlice, err := dtm.windowHeapSliceStore.Get(stagingArea, currentGHOSTDAGData.SelectedParent(), windowSize, includeTrustedWindow)
-		selectedParentNotCached := database.IsNotFoundError(err)
-		if !selectedParentNotCached && err != nil {
+		windowHeap, ok, err := dtm.windowHeapFromCachedSelectedParent(stagingArea, currentGHOSTDAGData, windowSize, includeTrustedWindow)
+		if err != nil {
 			return nil, err
 		}
-		if !selectedParentNotCached {
-			windowHeap := dtm.newSizedUpHeapFromSlice(stagingArea, windowHeapSlice)
-			if !currentGHOSTDAGData.SelectedParent().Equal(dtm.genesisHash) {
-				selectedParentGHOSTDAGData, err := dtm.ghostdagDataStore.Get(
-					dtm.databaseContext, stagingArea, currentGHOSTDAGData.SelectedParent(), false)
-				if err != nil {
-					return nil, err
-				}
+		if ok {
+			return windowHeap, nil
+		}
 
-				_, err = dtm.tryPushMergeSet(windowHeap, currentGHOSTDAGData, selectedParentGHOSTDAGData)
-				if err != nil {
-					return nil, err
-				}
-			}
-
+		windowHeap, ok, err = dtm.windowHeapThroughSelectedParent(stagingArea, currentGHOSTDAGData, windowSize, includeTrustedWindow)
+		if err != nil {
+			return nil, err
+		}
+		if ok {
 			return windowHeap, nil
 		}
 	}
@@ -238,6 +231,83 @@ func (dtm *dagTraversalManager) calculateBlockWindowHeap(stagingArea *model.Stag
 	}
 
 	return windowHeap, nil
+}
+
+// windowHeapFromCachedSelectedParent builds the window of the block with ghostdagData from its selected
+// parent's cached window slice and its merge set, when that slice is cached. The block's past is its
+// selected parent's past and its merge set, so its window - the top of its past by DAA score - is the top
+// of the selected parent's window and its merge set.
+func (dtm *dagTraversalManager) windowHeapFromCachedSelectedParent(stagingArea *model.StagingArea,
+	ghostdagData *externalapi.BlockGHOSTDAGData, windowSize int, includeTrustedWindow bool,
+) (*sizedUpBlockHeap, bool, error) {
+	selectedParent := ghostdagData.SelectedParent()
+	windowHeapSlice, err := dtm.windowHeapSliceStore.Get(stagingArea, selectedParent, windowSize, includeTrustedWindow)
+	if database.IsNotFoundError(err) {
+		return nil, false, nil
+	}
+	if err != nil {
+		return nil, false, err
+	}
+
+	windowHeap := dtm.newSizedUpHeapFromSlice(stagingArea, windowHeapSlice)
+	if !selectedParent.Equal(dtm.genesisHash) {
+		selectedParentGHOSTDAGData, err := dtm.ghostdagDataStore.Get(dtm.databaseContext, stagingArea, selectedParent, false)
+		if err != nil {
+			return nil, false, err
+		}
+
+		_, err = dtm.tryPushMergeSet(windowHeap, ghostdagData, selectedParentGHOSTDAGData)
+		if err != nil {
+			return nil, false, err
+		}
+	}
+	return windowHeap, true, nil
+}
+
+// windowHeapThroughSelectedParent handles a selected parent whose window slice is not cached but whose own
+// selected parent's is: it builds the selected parent's window from that one, stages it, and extends it
+// with the block's merge set. Without it such a block's window was rebuilt by walking down the selected
+// chain until the window filled - thousands of blocks at 10 blocks per second. During IBD that was every
+// body: the headers synced before the bodies churn the slice cache, and virtual's own window is never
+// cached, so each new virtual found its selected parent uncached and walked. With it, each step caches the
+// slice the next one extends.
+func (dtm *dagTraversalManager) windowHeapThroughSelectedParent(stagingArea *model.StagingArea,
+	ghostdagData *externalapi.BlockGHOSTDAGData, windowSize int, includeTrustedWindow bool,
+) (*sizedUpBlockHeap, bool, error) {
+	selectedParent := ghostdagData.SelectedParent()
+	if selectedParent.Equal(dtm.genesisHash) || selectedParent.Equal(model.VirtualGenesisBlockHash) {
+		return nil, false, nil
+	}
+
+	// A selected parent with a trusted window of its own has that window instead of the derived one.
+	_, err := dtm.daaWindowStore.DAAWindowBlock(dtm.databaseContext, stagingArea, selectedParent, 0)
+	if err == nil {
+		return nil, false, nil
+	}
+	if !database.IsNotFoundError(err) {
+		return nil, false, err
+	}
+
+	selectedParentGHOSTDAGData, err := dtm.ghostdagDataStore.Get(dtm.databaseContext, stagingArea, selectedParent, false)
+	if err != nil {
+		return nil, false, err
+	}
+	if selectedParentGHOSTDAGData.SelectedParent() == nil {
+		return nil, false, nil
+	}
+	selectedParentWindowHeap, ok, err := dtm.windowHeapFromCachedSelectedParent(
+		stagingArea, selectedParentGHOSTDAGData, windowSize, includeTrustedWindow)
+	if err != nil || !ok {
+		return nil, false, err
+	}
+	dtm.windowHeapSliceStore.Stage(stagingArea, selectedParent, windowSize, includeTrustedWindow, selectedParentWindowHeap.impl.slice)
+
+	windowHeap := dtm.newSizedUpHeapFromSlice(stagingArea, selectedParentWindowHeap.impl.slice)
+	_, err = dtm.tryPushMergeSet(windowHeap, ghostdagData, selectedParentGHOSTDAGData)
+	if err != nil {
+		return nil, false, err
+	}
+	return windowHeap, true, nil
 }
 
 func (dtm *dagTraversalManager) tryPushMergeSet(windowHeap *sizedUpBlockHeap, currentGHOSTDAGData, selectedParentGHOSTDAGData *externalapi.BlockGHOSTDAGData) (bool, error) {
