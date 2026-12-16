@@ -225,48 +225,58 @@ func (v *transactionValidator) scriptFlagsForDAAScore(povDAAScore uint64) txscri
 
 func (v *transactionValidator) validateTransactionScripts(tx *externalapi.DomainTransaction, flags txscript.ScriptFlags) error {
 	var missingOutpoints []*externalapi.DomainOutpoint
-	sighashReusedValues := &consensushashing.SighashReusedValues{}
-
-	for i := 0; i < len(tx.Inputs); i++ {
-		// Create a new script engine for the script pair.
-		sigScript := tx.Inputs[i].SignatureScript
-		utxoEntry := tx.Inputs[i].UTXOEntry
-		if utxoEntry == nil {
+	for i := range tx.Inputs {
+		if tx.Inputs[i].UTXOEntry == nil {
 			missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
-			continue
 		}
-
-		scriptPubKey := utxoEntry.ScriptPublicKey()
-		vm := v.enginePool.Get().(*txscript.Engine)
-		err := vm.Init(scriptPubKey, tx, i, flags, v.sigCache, v.sigCacheECDSA, v.mldsa44Cache, sighashReusedValues)
-		if err != nil {
-			vm.Reset()
-			v.enginePool.Put(vm)
-			return errors.Wrapf(ruleerrors.ErrScriptMalformed, "failed to parse input "+
-				"%d which references output %s - "+
-				"%s (input script bytes %x, prev "+
-				"output script bytes %x)",
-				i,
-				tx.Inputs[i].PreviousOutpoint, err, sigScript, scriptPubKey)
-		}
-
-		// Execute the script pair.
-		if err := vm.Execute(); err != nil {
-			vm.Reset()
-			v.enginePool.Put(vm)
-			return errors.Wrapf(ruleerrors.ErrScriptValidation, "failed to validate input "+
-				"%d which references output %s - "+
-				"%s (input script bytes %x, prev output "+
-				"script bytes %x)",
-				i,
-				tx.Inputs[i].PreviousOutpoint, err, sigScript, scriptPubKey)
-		}
-		vm.Reset()
-		v.enginePool.Put(vm)
 	}
 	if len(missingOutpoints) > 0 {
 		return ruleerrors.NewErrMissingTxOut(missingOutpoints)
 	}
+
+	sighashReusedValues := &consensushashing.SighashReusedValues{}
+	for i := range tx.Inputs {
+		if err := v.validateInputScript(tx, i, flags, sighashReusedValues); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (v *transactionValidator) validateInputScript(
+	tx *externalapi.DomainTransaction,
+	inputIndex int,
+	flags txscript.ScriptFlags,
+	sighashReusedValues *consensushashing.SighashReusedValues,
+) error {
+	input := tx.Inputs[inputIndex]
+	sigScript := input.SignatureScript
+	scriptPubKey := input.UTXOEntry.ScriptPublicKey()
+
+	vm := v.enginePool.Get().(*txscript.Engine)
+	defer func() {
+		vm.Reset()
+		v.enginePool.Put(vm)
+	}()
+
+	if err := vm.Init(scriptPubKey, tx, inputIndex, flags, v.sigCache, v.sigCacheECDSA, v.mldsa44Cache, sighashReusedValues); err != nil {
+		return errors.Wrapf(ruleerrors.ErrScriptMalformed, "failed to parse input "+
+			"%d which references output %s - "+
+			"%s (input script bytes %x, prev "+
+			"output script bytes %x)",
+			inputIndex,
+			input.PreviousOutpoint, err, sigScript, scriptPubKey)
+	}
+
+	if err := vm.Execute(); err != nil {
+		return errors.Wrapf(ruleerrors.ErrScriptValidation, "failed to validate input "+
+			"%d which references output %s - "+
+			"%s (input script bytes %x, prev output "+
+			"script bytes %x)",
+			inputIndex,
+			input.PreviousOutpoint, err, sigScript, scriptPubKey)
+	}
+
 	return nil
 }
 

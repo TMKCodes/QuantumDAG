@@ -65,7 +65,7 @@ type Engine struct {
 	mldsa44Cache        *MLDSA44Cache
 	sigHashReusedValues *consensushashing.SighashReusedValues
 	isP2SH              bool     // treat execution as pay-to-script-hash
-	savedFirstStack     [][]byte // stack from first script for ps2h scripts
+	savedFirstStack     [][]byte // stack from first script for p2sh scripts
 }
 
 // Reset clears the Engine state for reuse, preserving slice capacities.
@@ -82,7 +82,14 @@ func (vm *Engine) Reset() {
 	vm.condStack = vm.condStack[:0]
 	vm.numOps = 0
 	vm.isP2SH = false
-	vm.savedFirstStack = nil
+	vm.tx = externalapi.DomainTransaction{}
+	vm.txIdx = 0
+	vm.sigCache = nil
+	vm.sigCacheECDSA = nil
+	vm.mldsa44Cache = nil
+	vm.sigHashReusedValues = nil
+	clear(vm.savedFirstStack)
+	vm.savedFirstStack = vm.savedFirstStack[:0]
 }
 
 // isBranchExecuting returns whether or not the current conditional branch is
@@ -90,24 +97,28 @@ func (vm *Engine) Reset() {
 // and an OP_IF is encountered, the branch is inactive until an OP_ELSE or
 // OP_ENDIF is encountered. It properly handles nested conditionals.
 func (vm *Engine) isBranchExecuting() bool {
-	if len(vm.condStack) == 0 {
+	n := len(vm.condStack)
+	if n == 0 {
 		return true
 	}
-	return vm.condStack[len(vm.condStack)-1] == OpCondTrue
+	return vm.condStack[n-1] == OpCondTrue
 }
 
-// executeOpcode peforms execution on the passed opcode. It takes into account
+// executeOpcode performs execution on the passed opcode. It takes into account
 // whether or not it is hidden by conditionals, but some rules still must be
 // tested in this case.
 func (vm *Engine) executeOpcode(pop *parsedOpcode) error {
+	allowDisabled := vm.flags&ScriptEnableDisabledOpcodes != 0
+	allowMLDSA44 := vm.flags&ScriptEnableMLDSA44 != 0
+
 	// Disabled opcodes fail on program counter unless explicitly enabled.
-	if pop.isDisabled() && vm.flags&ScriptEnableDisabledOpcodes == 0 {
+	if pop.isDisabled() && !allowDisabled {
 		str := fmt.Sprintf("attempt to execute disabled opcode %s",
 			pop.opcode.name)
 		return scriptError(ErrDisabledOpcode, str)
 	}
 
-	// Always-illegal opcodes are fail on program counter.
+	// Always-illegal opcodes fail on program counter.
 	if pop.alwaysIllegal() {
 		str := fmt.Sprintf("attempt to execute reserved opcode %s",
 			pop.opcode.name)
@@ -122,25 +133,24 @@ func (vm *Engine) executeOpcode(pop *parsedOpcode) error {
 				MaxOpsPerScript)
 			return scriptError(ErrTooManyOperations, str)
 		}
-
 	} else if len(pop.data) > MaxScriptElementSize &&
-		!(vm.flags&ScriptEnableMLDSA44 != 0 && isMLDSA44ElementSize(len(pop.data))) {
+		!(allowMLDSA44 && isMLDSA44ElementSize(len(pop.data))) {
 		str := fmt.Sprintf("element size %d exceeds max allowed size %d",
 			len(pop.data), MaxScriptElementSize)
 		return scriptError(ErrElementTooBig, str)
 	}
 
+	isExecuting := vm.isBranchExecuting()
+
 	// Nothing left to do when this is not a conditional opcode and it is
 	// not in an executing branch.
-	if !vm.isBranchExecuting() && !pop.isConditional() {
+	if !isExecuting && !pop.isConditional() {
 		return nil
 	}
 
 	// Ensure all executed data push opcodes use the minimal encoding when
-	// the minimal data verification flag is set.
-	if vm.isBranchExecuting() &&
-		pop.opcode.value != 0 && pop.opcode.value <= OpPushData4 {
-
+	// executing an active branch.
+	if isExecuting && pop.opcode.value != 0 && pop.opcode.value <= OpPushData4 {
 		if err := pop.checkMinimalDataPush(); err != nil {
 			return err
 		}
@@ -217,7 +227,7 @@ func (vm *Engine) DisasmScript(idx int) (string, error) {
 }
 
 // CheckErrorCondition returns nil if the running script has ended and was
-// successful, leaving a a true boolean on the stack. An error otherwise,
+// successful, leaving a true boolean on the stack. An error otherwise,
 // including if the script has not finished.
 func (vm *Engine) CheckErrorCondition(finalScript bool) error {
 	// Check execution is actually done. When pc is past the end of script
@@ -228,11 +238,11 @@ func (vm *Engine) CheckErrorCondition(finalScript bool) error {
 	}
 
 	if finalScript {
-		if vm.dstack.Depth() > 1 {
-			str := fmt.Sprintf("stack contains %d unexpected items",
-				vm.dstack.Depth()-1)
+		depth := vm.dstack.Depth()
+		if depth > 1 {
+			str := fmt.Sprintf("stack contains %d unexpected items", depth-1)
 			return scriptError(ErrCleanStack, str)
-		} else if vm.dstack.Depth() < 1 {
+		} else if depth < 1 {
 			return scriptError(ErrEmptyStack,
 				"stack empty at end of script execution")
 		}
@@ -291,13 +301,15 @@ func (vm *Engine) Step() (done bool, err error) {
 	// Prepare for next instruction.
 	if vm.scriptOff >= len(vm.scripts[vm.scriptIdx]) {
 		// Illegal to have an `if' that straddles two scripts.
-		if err == nil && len(vm.condStack) != 0 {
+		if len(vm.condStack) != 0 {
 			return false, scriptError(ErrUnbalancedConditional,
 				"end of script reached in conditional execution")
 		}
 
 		// Alt stack doesn't persist.
-		_ = vm.astack.DropN(vm.astack.Depth())
+		if altDepth := vm.astack.Depth(); altDepth > 0 {
+			_ = vm.astack.DropN(altDepth)
+		}
 
 		vm.numOps = 0 // number of ops is per script.
 		vm.scriptOff = 0
@@ -310,8 +322,7 @@ func (vm *Engine) Step() (done bool, err error) {
 			vm.scriptIdx++
 			// Check script ran successfully and pull the script
 			// out of the first stack and execute that.
-			err := vm.CheckErrorCondition(false)
-			if err != nil {
+			if err := vm.CheckErrorCondition(false); err != nil {
 				return false, err
 			}
 
@@ -323,12 +334,12 @@ func (vm *Engine) Step() (done bool, err error) {
 			vm.scripts = append(vm.scripts, pops)
 
 			// Set stack to be the stack from first script minus the
-			// script itself
+			// script itself.
 			vm.SetStack(vm.savedFirstStack[:len(vm.savedFirstStack)-1])
 		default:
 			vm.scriptIdx++
 		}
-		// there are zero length scripts in the wild
+		// There are zero length scripts in the wild.
 		if vm.scriptIdx < len(vm.scripts) && vm.scriptOff >= len(vm.scripts[vm.scriptIdx]) {
 			vm.scriptIdx++
 		}
@@ -364,7 +375,7 @@ func (vm *Engine) Execute() (err error) {
 		log.Tracef("%s", logger.NewLogClosure(func() string {
 			var dstr, astr string
 
-			// if we're tracing, dump the stacks.
+			// If we're tracing, dump the stacks.
 			if vm.dstack.Depth() != 0 {
 				dstr = "Stack:\n" + vm.dstack.String()
 			}
@@ -444,14 +455,18 @@ func isMLDSA44ElementSize(size int) bool {
 
 // getStack returns the contents of stack as a byte array bottom up
 func getStack(stack *stack) [][]byte {
-	array := make([][]byte, stack.Depth())
+	depth := stack.Depth()
+	if depth == 0 {
+		return nil
+	}
+	array := make([][]byte, depth)
 	for i := range array {
 		if i > math.MaxInt32 {
 			panic("stack depth exceeds int32")
 		}
 		//nolint:gosec // bounded by the explicit MaxInt32 check above
 		stackIndex := int32(i)
-		// PeekByteArry can't fail due to overflow, already checked
+		// PeekByteArray can't fail due to overflow, already checked
 		array[len(array)-i-1], _ = stack.PeekByteArray(stackIndex)
 	}
 	return array
@@ -460,15 +475,16 @@ func getStack(stack *stack) [][]byte {
 // setStack sets the stack to the contents of the array where the last item in
 // the array is the top item in the stack.
 func setStack(stack *stack, data [][]byte) {
-	// This can not error. Only errors are for invalid arguments.
-	_ = stack.DropN(stack.Depth())
+	if depth := stack.Depth(); depth > 0 {
+		_ = stack.DropN(depth)
+	}
 
 	for i := range data {
 		stack.PushByteArray(data[i])
 	}
 }
 
-// GetStack returns the contents of the primary stack as an array. where the
+// GetStack returns the contents of the primary stack as an array, where the
 // last item in the array is the top of the stack.
 func (vm *Engine) GetStack() [][]byte {
 	return getStack(&vm.dstack)
@@ -507,7 +523,7 @@ func NewEngine(scriptPubKey *externalapi.ScriptPublicKey, tx *externalapi.Domain
 	return vm, nil
 }
 
-// init initializes the Engine with the provided parameters.
+// Init initializes the Engine with the provided parameters.
 func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalapi.DomainTransaction, txIdx int, flags ScriptFlags,
 	sigCache *SigCache, sigCacheECDSA *SigCacheECDSA, mldsa44Cache *MLDSA44Cache,
 	sighashReusedValues *consensushashing.SighashReusedValues,
@@ -554,11 +570,14 @@ func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalap
 		return err
 	}
 
-	// The engine stores the scripts in parsed form using a slice. This
-	// allows multiple scripts to be executed in sequence. For example,
-	// with a pay-to-script-hash transaction, there will be ultimately be
-	// a third script to execute.
-	vm.scripts = [][]parsedOpcode{parsedScriptSig, parsedScriptPubKey}
+	// Reuse backing capacity for the script slice when possible.
+	if cap(vm.scripts) >= 2 {
+		vm.scripts = vm.scripts[:2]
+	} else {
+		vm.scripts = make([][]parsedOpcode, 2)
+	}
+	vm.scripts[0] = parsedScriptSig
+	vm.scripts[1] = parsedScriptPubKey
 
 	// Advance the program counter to the public key script if the signature
 	// script is empty since there is nothing to execute for it in that
@@ -578,7 +597,6 @@ func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalap
 
 	vm.tx = *tx
 	vm.txIdx = txIdx
-
 	vm.sigHashReusedValues = sighashReusedValues
 
 	return nil
