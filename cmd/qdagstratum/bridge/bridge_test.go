@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
@@ -32,11 +33,12 @@ const (
 
 // fakeNode serves one fixed template and records the blocks submitted to it.
 type fakeNode struct {
-	lock      sync.Mutex
-	bits      uint32
-	synced    bool
-	submitted []*externalapi.DomainBlock
-	addresses []string
+	lock        sync.Mutex
+	bits        uint32
+	synced      bool
+	templateErr error
+	submitted   []*externalapi.DomainBlock
+	addresses   []string
 }
 
 func (n *fakeNode) header() externalapi.BlockHeader {
@@ -53,6 +55,9 @@ func (n *fakeNode) GetBlockTemplate(payAddress, _ string) (*appmessage.GetBlockT
 	n.lock.Lock()
 	defer n.lock.Unlock()
 	n.addresses = append(n.addresses, payAddress)
+	if n.templateErr != nil {
+		return nil, n.templateErr
+	}
 	block := &externalapi.DomainBlock{Header: n.header(), Transactions: []*externalapi.DomainTransaction{}}
 	return appmessage.NewGetBlockTemplateResponseMessage(appmessage.DomainBlockToRPCBlock(block), n.synced), nil
 }
@@ -105,6 +110,50 @@ func testAddress(t *testing.T, seed byte) string {
 		t.Fatal(err)
 	}
 	return address.String()
+}
+
+func TestIBDTemplateErrorClearsCachedMinerJobs(t *testing.T) {
+	node := &fakeNode{bits: easyBits, synced: true, templateErr: rpcclient.ErrNodeIsInIBD}
+	b, err := New(Config{
+		Prefix:    util.Bech32PrefixQuantumDAG,
+		StartDiff: 1,
+		Log:       testLogBackend.Logger("STRT"),
+	}, node)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	address := testAddress(t, 1)
+	oldJob := &job{id: 7, wallet: address}
+	c := &client{bridge: b, wallet: address}
+	c.jobs[0] = sentJob{job: oldJob}
+	b.wallets[address] = &wallet{
+		address: address,
+		clients: map[*client]struct{}{c: {}},
+		job:     oldJob,
+	}
+	b.clients[c] = struct{}{}
+	b.hasTemplate.Store(true)
+	b.synced.Store(true)
+
+	b.refreshWallet(address)
+
+	if !b.inIBD.Load() {
+		t.Fatal("expected bridge to enter IBD state")
+	}
+	if b.hasTemplate.Load() || b.synced.Load() {
+		t.Fatal("expected bridge to mark template unavailable while in IBD")
+	}
+	if b.wallets[address].job != nil {
+		t.Fatal("expected wallet's cached job to be cleared")
+	}
+	if _, ok := c.findJob(oldJob.id); ok {
+		t.Fatal("expected miners' cached job to be cleared")
+	}
+	c.sendJob(oldJob)
+	if _, ok := c.findJob(oldJob.id); ok {
+		t.Fatal("expected bridge to refuse sending jobs during IBD")
+	}
 }
 
 // testMiner speaks stratum to the bridge.

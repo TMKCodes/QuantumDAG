@@ -79,6 +79,19 @@ func HasTemplate() (hasTemplate bool, isSynced bool) {
 	return true, current.IsSynced
 }
 
+// Clear removes the current job and wakes mining threads waiting on it.
+func Clear() {
+	lock.Lock()
+	defer lock.Unlock()
+	if current == nil {
+		return
+	}
+	current = nil
+	parentsKey = ""
+	notBefore = time.Time{}
+	bumpLocked()
+}
+
 // Set sets the current template to work on
 func Set(template *appmessage.GetBlockTemplateResponseMessage) error {
 	block, err := appmessage.RPCBlockToDomainBlock(template.Block, "TEMPLATE_POW_HASH")

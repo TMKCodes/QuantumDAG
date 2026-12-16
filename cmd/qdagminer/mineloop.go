@@ -12,6 +12,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	utilrandom "github.com/QuantumDAG/QDAG/v2/util/random"
 	"github.com/pkg/errors"
@@ -200,6 +201,10 @@ func handleFoundBlock(client *minerClient, block *externalapi.DomainBlock) error
 func templatesLoop(client *minerClient, miningAddr util.Address, errChan chan error) {
 	getBlockTemplate := func() {
 		template, err := client.GetBlockTemplate(miningAddr.String(), "qdagminer-"+version.Version())
+		if nativeerrors.Is(err, rpcclient.ErrNodeIsInIBD) {
+			templatemanager.Clear()
+			return
+		}
 		if nativeerrors.Is(err, router.ErrTimeout) {
 			log.Warnf("Got timeout while requesting block template from %s: %s", client.Address(), err)
 			reconnectErr := client.Reconnect()

@@ -1,6 +1,12 @@
 package rpcclient
 
-import "github.com/QuantumDAG/QDAG/v2/app/appmessage"
+import (
+	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/pkg/errors"
+)
+
+// ErrNodeIsInIBD is returned when the node refuses a template request during IBD.
+var ErrNodeIsInIBD = errors.New(appmessage.RejectReasonIsInIBD.String())
 
 // GetBlockTemplate sends an RPC request respective to the function's name and returns the RPC server's response
 func (c *RPCClient) GetBlockTemplate(miningAddress, extraData string) (*appmessage.GetBlockTemplateResponseMessage, error) {
@@ -14,7 +20,14 @@ func (c *RPCClient) GetBlockTemplate(miningAddress, extraData string) (*appmessa
 	}
 	getBlockTemplateResponse := response.(*appmessage.GetBlockTemplateResponseMessage)
 	if getBlockTemplateResponse.Error != nil {
-		return nil, c.convertRPCError(getBlockTemplateResponse.Error)
+		return nil, getBlockTemplateRPCError(getBlockTemplateResponse.Error)
 	}
 	return getBlockTemplateResponse, nil
+}
+
+func getBlockTemplateRPCError(rpcError *appmessage.RPCError) error {
+	if rpcError.Message == ErrNodeIsInIBD.Error() {
+		return ErrNodeIsInIBD
+	}
+	return errors.Wrap(ErrRPC, rpcError.Message)
 }

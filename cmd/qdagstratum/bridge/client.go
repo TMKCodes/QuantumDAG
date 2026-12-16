@@ -238,7 +238,7 @@ func (c *client) sendJob(j *job) {
 	defer c.jobLock.Unlock()
 
 	c.lock.Lock()
-	if c.wallet != j.wallet || c.closed.Load() {
+	if c.bridge.inIBD.Load() || c.wallet != j.wallet || c.closed.Load() {
 		c.lock.Unlock()
 		return
 	}
@@ -275,6 +275,12 @@ func (c *client) findJob(id uint64) (sentJob, bool) {
 		}
 	}
 	return sentJob{}, false
+}
+
+func (c *client) clearJobs() {
+	c.lock.Lock()
+	defer c.lock.Unlock()
+	c.jobs = [jobHistory]sentJob{}
 }
 
 func (c *client) updateVardiff(now time.Time) {

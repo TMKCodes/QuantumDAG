@@ -12,6 +12,12 @@ import (
 
 // HandleGetBlockTemplate handles the respectively named RPC command
 func HandleGetBlockTemplate(context *rpccontext.Context, _ *router.Router, request appmessage.Message) (appmessage.Message, error) {
+	if context.ProtocolManager.Context().IsIBDRunning() {
+		response := &appmessage.GetBlockTemplateResponseMessage{}
+		response.Error = appmessage.RPCErrorf("%s", appmessage.RejectReasonIsInIBD.String())
+		return response, nil
+	}
+
 	getBlockTemplateRequest := request.(*appmessage.GetBlockTemplateRequestMessage)
 
 	payAddress, err := util.DecodeAddress(getBlockTemplateRequest.PayAddress, context.Config.ActiveNetParams.Prefix)

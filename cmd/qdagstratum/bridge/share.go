@@ -22,6 +22,10 @@ func (c *client) handleSubmit(req *request) error {
 	if !subscribed {
 		return c.reply(req, nil, errNotSubscribed)
 	}
+	if c.bridge.inIBD.Load() {
+		c.bridge.stats.invalidShare(ws, invalidStale)
+		return c.reply(req, nil, errStaleShare)
+	}
 
 	jobID, nonce, claimedPoWHash, ok := parseSubmit(req.Params)
 	if !ok {

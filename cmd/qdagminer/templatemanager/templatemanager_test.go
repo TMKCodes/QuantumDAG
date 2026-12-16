@@ -76,6 +76,22 @@ func TestSolveOncePerParents(t *testing.T) {
 
 // TestSubmitFailedResumesMining pins that a rejected block releases its parents, so a node that
 // rejects our block can't stall the miner on a template whose parents never change.
+func TestClearRemovesCurrentJob(t *testing.T) {
+	reset()
+	if err := Set(templateWithParent(t, 1, 1000)); err != nil {
+		t.Fatal(err)
+	}
+
+	Clear()
+
+	if job, _, _ := Current(); job != nil {
+		t.Fatal("expected no current job after clearing")
+	}
+	if hasTemplate, _ := HasTemplate(); hasTemplate {
+		t.Fatal("expected HasTemplate to return false after clearing")
+	}
+}
+
 func TestSubmitFailedResumesMining(t *testing.T) {
 	reset()
 	if err := Set(templateWithParent(t, 1, 1000)); err != nil {

@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/QuantumDAG/QDAG/v2/util/panics"
 	"github.com/pkg/errors"
@@ -111,6 +112,7 @@ type Bridge struct {
 	refresh       chan struct{}
 	hasTemplate   atomic.Bool
 	synced        atomic.Bool
+	inIBD         atomic.Bool
 	lastSyncedLog time.Time
 
 	// templateLock and submitLock serialize the RPC calls of each kind: the RPC client matches a
@@ -332,6 +334,10 @@ func (b *Bridge) refreshWallet(address string) {
 	template, err := b.node.GetBlockTemplate(address, b.cfg.ExtraData)
 	b.templateLock.Unlock()
 	if err != nil {
+		if nativeerrors.Is(err, rpcclient.ErrNodeIsInIBD) {
+			b.pauseForIBD()
+			return
+		}
 		b.handleNodeError("getting a block template", err)
 		return
 	}
@@ -342,6 +348,7 @@ func (b *Bridge) refreshWallet(address string) {
 	}
 	b.hasTemplate.Store(true)
 	b.synced.Store(template.IsSynced)
+	b.inIBD.Store(false)
 	if template.IsSynced {
 		b.stats.synced.Set(1)
 	} else {
@@ -384,6 +391,29 @@ func (b *Bridge) refreshWallet(address string) {
 	}
 	for _, c := range clients {
 		c.sendJob(j)
+	}
+}
+
+func (b *Bridge) pauseForIBD() {
+	if b.inIBD.Swap(true) {
+		return
+	}
+	b.hasTemplate.Store(false)
+	b.synced.Store(false)
+	b.stats.synced.Set(0)
+
+	b.lock.Lock()
+	clients := make([]*client, 0, len(b.clients))
+	for c := range b.clients {
+		clients = append(clients, c)
+	}
+	for _, w := range b.wallets {
+		w.job = nil
+	}
+	b.lock.Unlock()
+
+	for _, c := range clients {
+		c.clearJobs()
 	}
 }
 
