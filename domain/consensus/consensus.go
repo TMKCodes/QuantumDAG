@@ -77,6 +77,9 @@ type consensus struct {
 	consensusEventsChan chan externalapi.ConsensusEvent
 	virtualNotUpdated   bool
 	virtualInfoSnapshot atomic.Pointer[externalapi.VirtualInfo]
+	// virtualMergeDepthRootSnapshot is virtual's merge depth root, published and invalidated together
+	// with virtualInfoSnapshot so VirtualMergeDepthRoot, asked once per relayed block, needs no lock.
+	virtualMergeDepthRootSnapshot atomic.Pointer[externalapi.DomainHash]
 	// virtualChangeSetDropped is set when a change set describing an already committed virtual
 	// change was not delivered, and reported on the next one that is. Guarded by lock.
 	virtualChangeSetDropped bool
@@ -325,6 +328,28 @@ func (s *consensus) BuildBlockTemplate(coinbaseData *externalapi.DomainCoinbaseD
 
 func (s *consensus) invalidateVirtualInfoSnapshot() {
 	s.virtualInfoSnapshot.Store(nil)
+	s.virtualMergeDepthRootSnapshot.Store(nil)
+}
+
+// publishVirtualSnapshotNoLock computes virtual's info and merge depth root and publishes them for the
+// lock-free readers. It runs at the end of a block insertion that moved virtual, under the lock the
+// insertion already holds, so readers switch from the previous virtual to the new one atomically and never
+// queue behind block processing to recompute it. The required difficulty in it comes from the memo virtual's
+// update just filled. Should anything fail, the snapshots stay invalidated and readers fall back to computing
+// them under the lock.
+func (s *consensus) publishVirtualSnapshotNoLock() {
+	virtualInfo, err := s.virtualInfoNoLock()
+	if err != nil {
+		s.invalidateVirtualInfoSnapshot()
+		return
+	}
+	mergeDepthRoot, err := s.mergeDepthManager.VirtualMergeDepthRoot(model.NewStagingArea())
+	if err != nil {
+		s.invalidateVirtualInfoSnapshot()
+		return
+	}
+	s.virtualInfoSnapshot.Store(virtualInfo)
+	s.virtualMergeDepthRootSnapshot.Store(mergeDepthRoot)
 }
 
 func cloneVirtualInfo(info *externalapi.VirtualInfo) *externalapi.VirtualInfo {
@@ -414,10 +439,18 @@ func (s *consensus) validateAndInsertBlockWithLock(block *externalapi.DomainBloc
 }
 
 func (s *consensus) validateAndInsertBlockNoLock(block *externalapi.DomainBlock, updateVirtual bool, powSkip bool) (*externalapi.VirtualChangeSet, error) {
-	s.invalidateVirtualInfoSnapshot()
+	// Copy-on-write: while the block is processed, lock-free readers keep the snapshot of the virtual
+	// before it, which is still the committed one. The insertion replaces it once it is done.
 	virtualChangeSet, blockStatus, err := s.blockProcessor.ValidateAndInsertBlock(block, updateVirtual, powSkip)
 	if err != nil {
+		// Whether a failed insertion committed anything or not, the snapshot is recomputed when next asked.
+		s.invalidateVirtualInfoSnapshot()
 		return nil, err
+	}
+	if updateVirtual && blockStatus != externalapi.StatusHeaderOnly {
+		s.publishVirtualSnapshotNoLock()
+	} else {
+		s.invalidateVirtualInfoSnapshot()
 	}
 	if !s.deferPruningPointUTXOSetUpdate {
 		err = s.pruningManager.UpdatePruningPointIfRequired()
@@ -1108,12 +1141,9 @@ func (s *consensus) ValidateAndInsertImportedPruningPoint(newPruningPoint *exter
 }
 
 func (s *consensus) GetVirtualSelectedParent() (*externalapi.DomainHash, error) {
-	s.lock.Lock()
-	defer s.lock.Unlock()
-
-	stagingArea := model.NewStagingArea()
-
-	virtualGHOSTDAGData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, model.VirtualBlockHash, false)
+	// No lock, as in isNearlySynced: virtual's GHOSTDAG data is one key, so this read returns the virtual
+	// of the last committed transaction whole. Block relay asks once per inv.
+	virtualGHOSTDAGData, err := s.ghostdagDataStores[0].GetWithoutCaching(s.databaseContext, model.VirtualBlockHash, false)
 	if database.IsNotFoundError(err) {
 		log.Debugf("GetVirtualSelectedParent failed to retrieve with %s\n", model.VirtualBlockHash)
 		return nil, err
@@ -1809,6 +1839,10 @@ func (s *consensus) IsChainBlock(blockHash *externalapi.DomainHash) (bool, error
 }
 
 func (s *consensus) VirtualMergeDepthRoot() (*externalapi.DomainHash, error) {
+	if root := s.virtualMergeDepthRootSnapshot.Load(); root != nil {
+		return root, nil
+	}
+
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
