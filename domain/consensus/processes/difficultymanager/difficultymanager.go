@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/windowmemo"
 )
 
 // DifficultyManager provides a method to resolve the
@@ -33,8 +34,11 @@ type difficultyManager struct {
 	genesisBits                    uint32
 	// timeBits holds the timestamp and bits of recent DAA window blocks; see timeBitsCache.
 	timeBits *timeBitsCache
-	// requiredDifficulties remembers the required difficulty of recent windows; see requiredDifficultyMemo.
-	requiredDifficulties *requiredDifficultyMemo
+	// requiredDifficulties remembers the required difficulty of recent windows; see package windowmemo.
+	// Without it a node computed one window's difficulty up to four times per block - validating it, for
+	// virtual, for a template's prospective block and for GetVirtualInfo - each a scan of every window
+	// block under the consensus lock.
+	requiredDifficulties *windowmemo.Memo[uint32]
 }
 
 // New instantiates a new DifficultyManager
@@ -72,7 +76,7 @@ func New(databaseContext model.DBReader,
 		timeBits: newTimeBitsCache(4 * difficultyAdjustmentWindowSize),
 		// A few seconds of blocks, virtuals and templates; a template's window is the one virtual's
 		// update computed moments before.
-		requiredDifficulties: newRequiredDifficultyMemo(1024),
+		requiredDifficulties: windowmemo.New[uint32](1024),
 	}
 }
 
@@ -132,6 +136,10 @@ type trustedDAAWindowChecker interface {
 // canMemoize returns whether blockHash's window is derived from its merge set, which the memo key
 // describes: virtual's always is; any other block's is unless it has a trusted DAA window of its own.
 func (dm *difficultyManager) canMemoize(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error) {
+	// Genesis's window is empty without its GHOSTDAG data being read, which may not be staged yet.
+	if blockHash.Equal(dm.genesisHash) {
+		return false, nil
+	}
 	if blockHash.Equal(model.VirtualBlockHash) {
 		return true, nil
 	}
@@ -167,8 +175,8 @@ func (dm *difficultyManager) requiredDifficulty(stagingArea *model.StagingArea, 
 		if err != nil {
 			return 0, err
 		}
-		memoKey = requiredDifficultyMemoKey(ghostdagData)
-		if bits, ok := dm.requiredDifficulties.get(memoKey); ok {
+		memoKey = windowmemo.Key(ghostdagData)
+		if bits, ok := dm.requiredDifficulties.Get(memoKey); ok {
 			if !blockHash.Equal(model.VirtualBlockHash) {
 				_, err := dm.dagTraversalManager.BlockWindowHeapSlice(stagingArea, blockHash, dm.difficultyAdjustmentWindowSize, true)
 				if err != nil {
@@ -189,7 +197,7 @@ func (dm *difficultyManager) requiredDifficulty(stagingArea *model.StagingArea, 
 		return 0, err
 	}
 	if useMemo {
-		dm.requiredDifficulties.add(memoKey, bits)
+		dm.requiredDifficulties.Add(memoKey, bits)
 	}
 	return bits, nil
 }

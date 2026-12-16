@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/windowmemo"
 	"github.com/pkg/errors"
 )
 
@@ -25,6 +26,10 @@ type pastMedianTimeManager struct {
 	genesisHash *externalapi.DomainHash
 
 	virtualPastMedianTimeCache int64
+	// pastMedianTimes remembers the past median time of recent windows; see package windowmemo. The
+	// same window used to be scanned and sorted for a validated block, for virtual and for each block
+	// template's prospective block.
+	pastMedianTimes *windowmemo.Memo[int64]
 }
 
 // New instantiates a new PastMedianTimeManager
@@ -44,6 +49,7 @@ func New(timestampDeviationTolerance int,
 		blockHeaderStore:  blockHeaderStore,
 		ghostdagDataStore: ghostdagDataStore,
 		genesisHash:       genesisHash,
+		pastMedianTimes:   windowmemo.New[int64](1024),
 	}
 }
 
@@ -52,7 +58,28 @@ func (pmtm *pastMedianTimeManager) PastMedianTime(stagingArea *model.StagingArea
 	if blockHash == model.VirtualBlockHash && pmtm.virtualPastMedianTimeCache != 0 {
 		return pmtm.virtualPastMedianTimeCache, nil
 	}
-	window, err := pmtm.dagTraversalManager.BlockWindow(stagingArea, blockHash, 2*pmtm.timestampDeviationTolerance-1)
+	memoKey, err := pmtm.memoKey(stagingArea, blockHash)
+	if err != nil {
+		return 0, err
+	}
+	if memoKey != "" {
+		if pastMedianTime, ok := pmtm.pastMedianTimes.Get(memoKey); ok {
+			// BlockWindow stages a block's window slice, which its children's windows are built from, so
+			// it is still obtained; only the scan and sort of its timestamps is skipped.
+			if blockHash != model.VirtualBlockHash {
+				_, err := pmtm.dagTraversalManager.BlockWindow(stagingArea, blockHash, pmtm.windowSize())
+				if err != nil {
+					return 0, err
+				}
+			}
+			if blockHash == model.VirtualBlockHash {
+				pmtm.virtualPastMedianTimeCache = pastMedianTime
+			}
+			return pastMedianTime, nil
+		}
+	}
+
+	window, err := pmtm.dagTraversalManager.BlockWindow(stagingArea, blockHash, pmtm.windowSize())
 	if err != nil {
 		return 0, err
 	}
@@ -72,8 +99,47 @@ func (pmtm *pastMedianTimeManager) PastMedianTime(stagingArea *model.StagingArea
 	if blockHash == model.VirtualBlockHash {
 		pmtm.virtualPastMedianTimeCache = pastMedianTime
 	}
+	if memoKey != "" {
+		pmtm.pastMedianTimes.Add(memoKey, pastMedianTime)
+	}
 
 	return pastMedianTime, nil
+}
+
+func (pmtm *pastMedianTimeManager) windowSize() int {
+	return 2*pmtm.timestampDeviationTolerance - 1
+}
+
+// trustedDAAWindowChecker is implemented by the DAG traversal manager; see HasTrustedDAAWindow.
+type trustedDAAWindowChecker interface {
+	HasTrustedDAAWindow(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (bool, error)
+}
+
+// memoKey returns blockHash's window memo key, or "" when its window is not derived from its merge set -
+// it has a trusted DAA window of its own - or cannot be told to be. Genesis is left out: its window is
+// empty without its GHOSTDAG data being read, which may not be staged yet.
+func (pmtm *pastMedianTimeManager) memoKey(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (string, error) {
+	if blockHash.Equal(pmtm.genesisHash) {
+		return "", nil
+	}
+	if !blockHash.Equal(model.VirtualBlockHash) {
+		checker, ok := pmtm.dagTraversalManager.(trustedDAAWindowChecker)
+		if !ok {
+			return "", nil
+		}
+		hasTrustedWindow, err := checker.HasTrustedDAAWindow(stagingArea, blockHash)
+		if err != nil {
+			return "", err
+		}
+		if hasTrustedWindow {
+			return "", nil
+		}
+	}
+	ghostdagData, err := pmtm.ghostdagDataStore.Get(pmtm.databaseContext, stagingArea, blockHash, false)
+	if err != nil {
+		return "", err
+	}
+	return windowmemo.Key(ghostdagData), nil
 }
 
 func (pmtm *pastMedianTimeManager) windowMedianTimestamp(
