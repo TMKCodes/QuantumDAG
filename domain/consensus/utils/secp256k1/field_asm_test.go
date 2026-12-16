@@ -1,4 +1,4 @@
-//go:build amd64 && gc
+//go:build (amd64 || arm64) && gc
 
 package secp256k1
 
