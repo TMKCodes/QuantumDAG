@@ -133,7 +133,7 @@ func (csm *consensusStateManager) importPruningPointUTXOSet(stagingArea *model.S
 	log.Debugf("Staging the new pruning point multiset")
 	csm.multisetStore.Stage(stagingArea, newPruningPoint, importedPruningPointMultiset)
 
-	_, err = csm.difficultyManager.StageDAADataAndReturnRequiredDifficulty(stagingArea, model.VirtualBlockHash, false)
+	err = csm.difficultyManager.StageDAAData(stagingArea, model.VirtualBlockHash, false)
 	if err != nil {
 		return err
 	}

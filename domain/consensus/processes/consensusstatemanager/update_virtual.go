@@ -125,8 +125,10 @@ func (csm *consensusStateManager) updateVirtualWithParents(
 		return nil, err
 	}
 
-	// This is needed for `csm.CalculatePastUTXOAndAcceptanceData`
-	_, err = csm.difficultyManager.StageDAADataAndReturnRequiredDifficulty(stagingArea, model.VirtualBlockHash, false)
+	// This is needed for `csm.CalculatePastUTXOAndAcceptanceData`. Virtual's required difficulty is not:
+	// computing it scans every block of virtual's DAA window, which is never cached, and only a block
+	// template asks for it.
+	err = csm.difficultyManager.StageDAAData(stagingArea, model.VirtualBlockHash, false)
 	if err != nil {
 		return nil, err
 	}
