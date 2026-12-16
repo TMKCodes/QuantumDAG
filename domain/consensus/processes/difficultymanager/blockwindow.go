@@ -47,11 +47,16 @@ func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startin
 		minTimestampIndex: 0,
 	}
 
-	// Read each block's timestamp and bits from the time-bits cache, and only the misses from the header
-	// store, in one batch.
+	// Each window pair carries its block's timestamp and bits (see sizedUpBlockHeap.tryPushWithGHOSTDAGData).
+	// A pair without them is read from the time-bits cache, and the misses from the header store, in one
+	// batch.
 	var missingIndexes []int
 	var missingHashes []*externalapi.DomainHash
 	for i, pair := range windowPairs {
+		if pair.HasTimeAndBits {
+			window.blocks[i] = difficultyBlock{timeInMilliseconds: pair.TimeInMilliseconds, bits: pair.Bits}
+			continue
+		}
 		block, ok := dm.timeBits.get(pair.Hash)
 		if !ok {
 			missingIndexes = append(missingIndexes, i)

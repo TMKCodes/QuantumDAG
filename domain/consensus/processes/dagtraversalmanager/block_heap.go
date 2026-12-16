@@ -223,10 +223,14 @@ func (sbh *sizedUpBlockHeap) tryPushWithGHOSTDAGData(blockHash *externalapi.Doma
 	if err != nil {
 		return false, err
 	}
+	timeInMilliseconds, bits := header.TimeAndBits()
 	node := &externalapi.BlockGHOSTDAGDataHashPair{
-		Hash:         blockHash,
-		GHOSTDAGData: ghostdagData,
-		DAAScore:     header.DAAScore(),
+		Hash:               blockHash,
+		GHOSTDAGData:       ghostdagData,
+		DAAScore:           header.DAAScore(),
+		TimeInMilliseconds: timeInMilliseconds,
+		Bits:               bits,
+		HasTimeAndBits:     true,
 	}
 	if len(sbh.impl.slice) == cap(sbh.impl.slice) {
 		if len(sbh.impl.slice) == 0 {

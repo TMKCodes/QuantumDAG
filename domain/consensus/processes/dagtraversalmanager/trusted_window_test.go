@@ -197,3 +197,58 @@ func TestTheTwoWindowsDoNotShareACacheEntry(t *testing.T) {
 		}
 	})
 }
+
+// TestWindowPairsCarryTheirHeadersTimeAndBits pins that every pair of a DAA window slice carries its
+// block's header timestamp and bits: the difficulty manager reads them from the pair instead of looking
+// each block up, so a pair carrying the wrong values would change the required difficulty.
+func TestWindowPairsCarryTheirHeadersTimeAndBits(t *testing.T) {
+	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
+		tc, tearDown, err := consensus.NewFactory().NewTestConsensus(consensusConfig,
+			"TestWindowPairsCarryTheirHeadersTimeAndBits")
+		if err != nil {
+			t.Fatalf("NewTestConsensus: %+v", err)
+		}
+		defer tearDown(false)
+
+		tips := []*externalapi.DomainHash{consensusConfig.GenesisHash}
+		for i := 0; i < 20; i++ {
+			// Two blocks on the same parents every round, so windows hold merge-set blocks too.
+			a, _, err := tc.AddBlock(tips, nil, nil)
+			if err != nil {
+				t.Fatalf("AddBlock: %+v", err)
+			}
+			b, _, err := tc.AddBlock(tips, nil, nil)
+			if err != nil {
+				t.Fatalf("AddBlock: %+v", err)
+			}
+			tips = []*externalapi.DomainHash{a, b}
+		}
+		tip, _, err := tc.AddBlock(tips, nil, nil)
+		if err != nil {
+			t.Fatalf("AddBlock: %+v", err)
+		}
+
+		stagingArea := model.NewStagingArea()
+		for _, includeTrustedWindow := range []bool{true, false} {
+			window, err := tc.DAGTraversalManager().BlockWindowHeapSlice(stagingArea, tip, 30, includeTrustedWindow)
+			if err != nil {
+				t.Fatalf("BlockWindowHeapSlice: %+v", err)
+			}
+			if len(window) == 0 {
+				t.Fatalf("the window of %s is empty", tip)
+			}
+			for _, pair := range window {
+				header, err := tc.BlockHeaderStore().BlockHeader(tc.DatabaseContext(), stagingArea, pair.Hash)
+				if err != nil {
+					t.Fatalf("BlockHeader: %+v", err)
+				}
+				if !pair.HasTimeAndBits || pair.TimeInMilliseconds != header.TimeInMilliseconds() ||
+					pair.Bits != header.Bits() {
+					t.Fatalf("window pair of %s carries time %d and bits %d (set: %t), but its header has "+
+						"time %d and bits %d", pair.Hash, pair.TimeInMilliseconds, pair.Bits,
+						pair.HasTimeAndBits, header.TimeInMilliseconds(), header.Bits())
+				}
+			}
+		}
+	})
+}
