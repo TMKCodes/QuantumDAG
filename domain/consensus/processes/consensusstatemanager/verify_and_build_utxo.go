@@ -2,6 +2,7 @@ package consensusstatemanager
 
 import (
 	"bytes"
+	"runtime"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
@@ -122,70 +123,84 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 	var firstErr error
 	done := make(chan struct{}) // Signal to stop other goroutines on first error
 
+	validateTransaction := func(tx *externalapi.DomainTransaction) {
+		select {
+		case <-done:
+			if !survey.active() {
+				return // Early exit if another worker found an error
+			}
+		default:
+		}
+
+		transactionID := consensushashing.TransactionID(tx)
+		log.Tracef("Validating transaction %s in block %s against the block's past UTXO", transactionID, blockHash)
+
+		// Populate UTXO entries
+		err := csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(stagingArea, tx, pastUTXODiff, nil)
+		if err != nil {
+			isMissingTxOut := errors.As(err, &ruleerrors.ErrMissingTxOut{})
+			if isMissingTxOut {
+				// Recorded here rather than in verifyUTXO's stop(), because a tolerated
+				// missing input never reaches it: this function returns nil in that case.
+				survey.noteFailure("block-transactions-vs-past-utxo", err)
+				survey.noteMissingOutpointsFromError(transactionID.String(), err)
+			}
+			// Every other failure is recorded, not only missing inputs. A database error here used to
+			// return without setting firstErr: the transaction's inputs went unvalidated, the block was
+			// stored as UTXO-valid, and a transient local fault became a durable status difference.
+			mu.Lock()
+			if firstErr == nil {
+				firstErr = errors.Wrapf(err, "transaction %s", transactionID)
+				close(done) // Signal others to stop
+			}
+			mu.Unlock()
+			return
+		}
+
+		// Validate transaction
+		err = csm.transactionValidator.ValidateTransactionInContextAndPopulateFee(
+			stagingArea, tx, blockHash, block.Header.DAAScore())
+		if err != nil {
+			isMissingTxOut := errors.As(err, &ruleerrors.ErrMissingTxOut{})
+			if isMissingTxOut {
+				survey.noteFailure("block-transactions-vs-past-utxo", err)
+				survey.noteMissingOutpointsFromError(transactionID.String(), err)
+			}
+			mu.Lock()
+			if firstErr == nil {
+				firstErr = errors.Wrapf(err, "transaction %s", transactionID)
+				close(done)
+			}
+			mu.Unlock()
+			return
+		}
+
+		log.Tracef("Validation against the block's past UTXO passed for transaction %s in block %s", transactionID, blockHash)
+	}
+
+	transactionCount := len(block.Transactions)
+	if transactionCount > 0 {
+		transactionCount--
+	}
+	workers := min(runtime.GOMAXPROCS(0), transactionCount)
+	transactions := make(chan *externalapi.DomainTransaction)
+	for range workers {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for tx := range transactions {
+				validateTransaction(tx)
+			}
+		}()
+	}
 	for i, transaction := range block.Transactions {
 		if i == transactionhelper.CoinbaseTransactionIndex {
 			log.Tracef("Skipping transaction %s because it is the coinbase", consensushashing.TransactionID(transaction))
 			continue
 		}
-
-		wg.Add(1)
-		go func(tx *externalapi.DomainTransaction) {
-			defer wg.Done()
-
-			select {
-			case <-done:
-				if !survey.active() {
-					return // Early exit if another goroutine found an error
-				}
-			default:
-			}
-
-			transactionID := consensushashing.TransactionID(tx)
-			log.Tracef("Validating transaction %s in block %s against the block's past UTXO", transactionID, blockHash)
-
-			// Populate UTXO entries
-			err := csm.populateTransactionWithUTXOEntriesFromVirtualOrDiff(stagingArea, tx, pastUTXODiff, nil)
-			if err != nil {
-				isMissingTxOut := errors.As(err, &ruleerrors.ErrMissingTxOut{})
-				if isMissingTxOut {
-					// Recorded here rather than in verifyUTXO's stop(), because a tolerated
-					// missing input never reaches it: this function returns nil in that case.
-					survey.noteFailure("block-transactions-vs-past-utxo", err)
-					survey.noteMissingOutpointsFromError(transactionID.String(), err)
-				}
-				// Every other failure is recorded, not only missing inputs. A database error here used to
-				// return without setting firstErr: the transaction's inputs went unvalidated, the block was
-				// stored as UTXO-valid, and a transient local fault became a durable status difference.
-				mu.Lock()
-				if firstErr == nil {
-					firstErr = errors.Wrapf(err, "transaction %s", transactionID)
-					close(done) // Signal others to stop
-				}
-				mu.Unlock()
-				return
-			}
-
-			// Validate transaction
-			err = csm.transactionValidator.ValidateTransactionInContextAndPopulateFee(
-				stagingArea, tx, blockHash, block.Header.DAAScore())
-			if err != nil {
-				isMissingTxOut := errors.As(err, &ruleerrors.ErrMissingTxOut{})
-				if isMissingTxOut {
-					survey.noteFailure("block-transactions-vs-past-utxo", err)
-					survey.noteMissingOutpointsFromError(transactionID.String(), err)
-				}
-				mu.Lock()
-				if firstErr == nil {
-					firstErr = errors.Wrapf(err, "transaction %s", transactionID)
-					close(done)
-				}
-				mu.Unlock()
-				return
-			}
-
-			log.Tracef("Validation against the block's past UTXO passed for transaction %s in block %s", transactionID, blockHash)
-		}(transaction)
+		transactions <- transaction
 	}
+	close(transactions)
 
 	wg.Wait()
 	return firstErr

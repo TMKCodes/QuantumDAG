@@ -56,6 +56,34 @@ func (store *concurrentUTXOLookupStore) LookupUTXOByOutpoint(model.DBReader, *mo
 	return nil, false, errInjectedDatabaseFailure
 }
 
+type blockingUTXOLookupStore struct {
+	model.ConsensusStateStore
+	mutex     sync.Mutex
+	active    int
+	maxActive int
+	entered   chan struct{}
+	release   <-chan struct{}
+}
+
+func (store *blockingUTXOLookupStore) LookupUTXOByOutpoint(model.DBReader, *model.StagingArea, *externalapi.DomainOutpoint) (
+	externalapi.UTXOEntry, bool, error,
+) {
+	store.mutex.Lock()
+	store.active++
+	if store.active > store.maxActive {
+		store.maxActive = store.active
+	}
+	store.mutex.Unlock()
+
+	store.entered <- struct{}{}
+	<-store.release
+
+	store.mutex.Lock()
+	store.active--
+	store.mutex.Unlock()
+	return nil, false, errInjectedDatabaseFailure
+}
+
 type noPruningPointStore struct{ model.PruningStore }
 
 func (noPruningPointStore) HasPruningPoint(model.DBReader, *model.StagingArea) (bool, error) {
@@ -139,6 +167,70 @@ func TestBlockTransactionInputLookupsRunConcurrently(t *testing.T) {
 	store.mutex.Unlock()
 	if maxActive != 2 {
 		t.Fatalf("maximum concurrent input lookups = %d, want 2", maxActive)
+	}
+}
+
+func TestBlockTransactionValidationBoundsConcurrentWorkers(t *testing.T) {
+	oldProcs := runtime.GOMAXPROCS(2)
+	defer runtime.GOMAXPROCS(oldProcs)
+
+	release := make(chan struct{})
+	store := &blockingUTXOLookupStore{
+		entered: make(chan struct{}, 8),
+		release: release,
+	}
+	csm := &consensusStateManager{
+		consensusStateStore:   store,
+		pruningStore:          noPruningPointStore{},
+		ghostdagDataStore:     missingGHOSTDAGDataStore{},
+		pastMedianTimeManager: fixedPastMedianTimeManager{},
+	}
+
+	header := blockheader.NewImmutableBlockHeader(1, nil, &externalapi.DomainHash{}, &externalapi.DomainHash{},
+		&externalapi.DomainHash{}, 0, 0, 0, 1, 0, big.NewInt(0), &externalapi.DomainHash{})
+	transactions := make([]*externalapi.DomainTransaction, 9)
+	transactions[0] = &externalapi.DomainTransaction{}
+	for i := 1; i < len(transactions); i++ {
+		transactions[i] = &externalapi.DomainTransaction{
+			Inputs: []*externalapi.DomainTransactionInput{{
+				PreviousOutpoint: externalapi.DomainOutpoint{Index: uint32(i)},
+			}},
+		}
+	}
+	block := &externalapi.DomainBlock{Header: header, Transactions: transactions}
+
+	done := make(chan error, 1)
+	go func() {
+		done <- csm.validateBlockTransactionsAgainstPastUTXO(model.NewStagingArea(), block, nil, nil, nil)
+	}()
+
+	for range 2 {
+		select {
+		case <-store.entered:
+		case <-time.After(2 * time.Second):
+			close(release)
+			<-done
+			t.Fatal("transaction validation did not start two concurrent workers")
+		}
+	}
+
+	select {
+	case <-store.entered:
+		close(release)
+		<-done
+		t.Fatal("transaction validation exceeded the GOMAXPROCS worker limit")
+	case <-time.After(50 * time.Millisecond):
+	}
+	close(release)
+
+	if err := <-done; !errors.Is(err, errInjectedDatabaseFailure) {
+		t.Fatalf("expected the input lookup failure, got %v", err)
+	}
+	store.mutex.Lock()
+	maxActive := store.maxActive
+	store.mutex.Unlock()
+	if maxActive != 2 {
+		t.Fatalf("maximum concurrent transaction validations = %d, want 2", maxActive)
 	}
 }
 
