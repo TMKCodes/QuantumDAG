@@ -17,8 +17,11 @@ package ghostdagmanager
 // the block count of a block's past.
 
 import (
+	"container/heap"
 	"math"
+	"math/bits"
 	"sort"
+	"strings"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -270,9 +273,17 @@ func (gm *ghostdagManager) dagKnightChainParentWithWindowIndex(stagingArea *mode
 		if err != nil {
 			return nil, 0, err
 		}
-		memo.topology, err = gm.newWindowTopology(stagingArea, memo, g)
-		if err != nil {
-			return nil, 0, err
+		cacheKey := windowTopologyCacheKey(window, g)
+		if cached, ok := gm.windowTopologyCache[cacheKey]; ok {
+			memo.topology = cached
+		} else {
+			memo.topology, err = gm.newWindowTopology(stagingArea, memo, g)
+			if err != nil {
+				return nil, 0, err
+			}
+			if gm.windowTopologyCache != nil {
+				gm.windowTopologyCache[cacheKey] = memo.topology
+			}
 		}
 	}
 	return gm.selectTip(stagingArea, tips, window, memo)
@@ -1392,10 +1403,12 @@ func (gm *ghostdagManager) getAnticoneInG(stagingArea *model.StagingArea, block 
 	return anticone, nil
 }
 
-// topoSortByHash returns blocks in the paper's "hash-based bottom-up topological order" (Algorithm 2
-// line 15, Algorithm 5 line 14): every block after its ancestors among blocks, and among the blocks
-// whose ancestors among blocks have all been placed, the smallest hash first.
-func (gm *ghostdagManager) topoSortByHash(stagingArea *model.StagingArea, blocks []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
+// referenceTopoSortByHash is the original map-heavy O(n² log n) hash-based bottom-up topological
+// sort (Algorithm 2 line 15, Algorithm 5 line 14): every block after its ancestors among blocks, and
+// among the blocks whose ancestors among blocks have all been placed, the smallest hash first. It is
+// kept strictly as an equivalence oracle for topoSortByHash; production callers use the bitset-Kahn
+// implementation below.
+func (gm *ghostdagManager) referenceTopoSortByHash(stagingArea *model.StagingArea, blocks []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
 	if len(blocks) <= 1 {
 		return append([]*externalapi.DomainHash(nil), blocks...), nil
 	}
@@ -1444,4 +1457,115 @@ func (gm *ghostdagManager) topoSortByHash(stagingArea *model.StagingArea, blocks
 		return nil, errors.New("topoSortByHash: cycle in ancestry")
 	}
 	return sorted, nil
+}
+
+// topoSortByHash returns blocks in the paper's "hash-based bottom-up topological order" (Algorithm 2
+// line 15, Algorithm 5 line 14): every block after its ancestors among blocks, and among the blocks
+// whose ancestors among blocks have all been placed, the smallest hash first.
+//
+// It is a bitset Kahn sort: ancestor relations are computed once per pair and then all bookkeeping is
+// bit operations plus a hash-ordered heap, producing the exact same order as referenceTopoSortByHash
+// without the per-pop slice re-sort and map churn.
+func (gm *ghostdagManager) topoSortByHash(stagingArea *model.StagingArea, blocks []*externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
+	if len(blocks) <= 1 {
+		return append([]*externalapi.DomainHash(nil), blocks...), nil
+	}
+	n := len(blocks)
+	if n > maxMemoizedSubDAGBlocks {
+		// subDAGMask is 256 bits; beyond that fall back to the reference implementation.
+		return gm.referenceTopoSortByHash(stagingArea, blocks)
+	}
+	// anc[i] is the mask of strict ancestors of blocks[i] that are also in blocks (transitive
+	// closure via IsAncestorOf, matching referenceTopoSortByHash).
+	anc := make([]subDAGMask, n)
+	for i := 0; i < n; i++ {
+		for j := 0; j < n; j++ {
+			if i == j {
+				continue
+			}
+			isAncestor, err := gm.dagTopologyManager.IsAncestorOf(stagingArea, blocks[j], blocks[i])
+			if err != nil {
+				return nil, err
+			}
+			if isAncestor {
+				anc[i].set(j)
+			}
+		}
+	}
+	// desc[j] is the mask of strict descendants of blocks[j] within blocks (the dependents).
+	desc := make([]subDAGMask, n)
+	pending := make([]int, n)
+	ready := &topoHashHeap{blocks: blocks}
+	for i := 0; i < n; i++ {
+		cnt := 0
+		for w := range anc[i] {
+			word := anc[i][w]
+			for word != 0 {
+				j := int(uint(w)<<6 | uint(bits.TrailingZeros64(word)))
+				word &= word - 1
+				desc[j].set(i)
+				cnt++
+			}
+		}
+		pending[i] = cnt
+		if cnt == 0 {
+			ready.indices = append(ready.indices, i)
+		}
+	}
+	heap.Init(ready)
+	sorted := make([]*externalapi.DomainHash, 0, n)
+	for ready.Len() > 0 {
+		next := heap.Pop(ready).(int)
+		sorted = append(sorted, blocks[next])
+		for w := range desc[next] {
+			word := desc[next][w]
+			for word != 0 {
+				d := int(uint(w)<<6 | uint(bits.TrailingZeros64(word)))
+				word &= word - 1
+				pending[d]--
+				if pending[d] == 0 {
+					heap.Push(ready, d)
+				}
+			}
+		}
+	}
+	if len(sorted) != n {
+		return nil, errors.New("topoSortByHash: cycle in ancestry")
+	}
+	return sorted, nil
+}
+
+// topoHashHeap orders block indices by their hashes, smallest first, for the Kahn ready set.
+type topoHashHeap struct {
+	blocks  []*externalapi.DomainHash
+	indices []int
+}
+
+func (h *topoHashHeap) Len() int { return len(h.indices) }
+func (h *topoHashHeap) Less(i, j int) bool {
+	return h.blocks[h.indices[i]].Less(h.blocks[h.indices[j]])
+}
+func (h *topoHashHeap) Swap(i, j int) { h.indices[i], h.indices[j] = h.indices[j], h.indices[i] }
+func (h *topoHashHeap) Push(x any)    { h.indices = append(h.indices, x.(int)) }
+func (h *topoHashHeap) Pop() any {
+	last := h.indices[len(h.indices)-1]
+	h.indices = h.indices[:len(h.indices)-1]
+	return last
+}
+
+// windowTopologyCacheKey canonicalizes (blocks, g) into a per-resolution cache key. Blocks are
+// sorted by hash so the key is order-independent; g's String() is the domain hash's hex form.
+// Two calls with the same window block set and genesis produce the same topology, so a cache hit
+// skips the store reads that newWindowTopology performs.
+func windowTopologyCacheKey(blocks []*externalapi.DomainHash, g *externalapi.DomainHash) string {
+	var sb strings.Builder
+	sb.WriteString(g.String())
+	sb.WriteByte('|')
+	sorted := append([]*externalapi.DomainHash(nil), blocks...)
+	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Less(sorted[j]) })
+	for _, b := range sorted {
+		sb.WriteString(b.String())
+		sb.WriteByte('|')
+	}
+	return sb.String()
 }

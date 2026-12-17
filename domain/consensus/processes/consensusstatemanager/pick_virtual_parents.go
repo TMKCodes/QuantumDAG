@@ -24,6 +24,10 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingArea *model.StagingArea,
 	selectedParent *externalapi.DomainHash, tips []*externalapi.DomainHash,
 ) ([]*externalapi.DomainHash, error) {
+	// Scope the per-resolution windowTopology cache to a single virtual resolution so it never
+	// serves a topology built over stale or reorged staging state.
+	csm.ghostdagManager.ClearWindowTopologyCache()
+
 	onEnd := logger.LogAndMeasureExecutionTime(log, "pickVirtualParents")
 	defer onEnd()
 

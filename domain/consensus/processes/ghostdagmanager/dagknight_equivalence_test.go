@@ -540,3 +540,76 @@ func BenchmarkOrderDAGTips(b *testing.B) {
 		})
 	}
 }
+
+// TestTopoSortByHashMatchesReference checks the bitset-Kahn topoSortByHash produces exactly the same
+// hash-broken topological order as the reference implementation on random DAGs and subsets, and that
+// the result is a genuine topological order (every block after its ancestors).
+func TestTopoSortByHashMatchesReference(t *testing.T) {
+	for seed := int64(1); seed <= 20; seed++ {
+		rng := rand.New(rand.NewSource(seed))
+		d := randomDKDAG(seed, dkDAGShape{
+			chainLen:     5 + rng.Intn(150),
+			branches:     1 + rng.Intn(20),
+			maxDepth:     1 + rng.Intn(30),
+			window:       1 + rng.Intn(40),
+			mergePercent: rng.Intn(50),
+			nested:       rng.Float64(),
+		})
+		gm := d.manager()
+		subsets := [][]*externalapi.DomainHash{d.tips()}
+		for i := 0; i < 5; i++ {
+			subsets = append(subsets, randomSubset(rng, d.blocks, 1+rng.Intn(min(60, len(d.blocks)))))
+		}
+		for _, sub := range subsets {
+			got, err := gm.topoSortByHash(nil, sub)
+			if err != nil {
+				t.Fatalf("seed %d: topoSortByHash: %+v", seed, err)
+			}
+			want, err := gm.referenceTopoSortByHash(nil, sub)
+			if err != nil {
+				t.Fatalf("seed %d: referenceTopoSortByHash: %+v", seed, err)
+			}
+			if !hashesEqual(got, want) {
+				t.Fatalf("seed %d: topoSortByHash %v != reference %v", seed, got, want)
+			}
+			// Every block must come after all of its ancestors among the subset.
+			for i := 0; i < len(got); i++ {
+				for j := i + 1; j < len(got); j++ {
+					ancestor := d.isAncestorOf(got[j], got[i])
+					if ancestor {
+						t.Fatalf("seed %d: %s (an ancestor of %s) comes after it", seed, got[j], got[i])
+					}
+				}
+			}
+		}
+	}
+}
+
+// BenchmarkTopoSort compares the reference (map-heavy) and bitset-Kahn implementations on random DAGs.
+func BenchmarkTopoSort(b *testing.B) {
+	for _, size := range []int{50, 100, 200, 256} {
+		size := size
+		b.Run(fmt.Sprintf("reference/%d", size), func(b *testing.B) { benchTopoSort(b, 42, size, true) })
+		b.Run(fmt.Sprintf("bitset/%d", size), func(b *testing.B) { benchTopoSort(b, 42, size, false) })
+	}
+}
+
+func benchTopoSort(b *testing.B, seed int64, size int, reference bool) {
+	d := randomDKDAG(seed, dkDAGShape{chainLen: size / 2, branches: size / 4, maxDepth: 20, window: 50,
+		mergePercent: 40, nested: 0.5})
+	if len(d.blocks) < size {
+		b.Skipf("DAG has %d blocks, fewer than requested %d", len(d.blocks), size)
+	}
+	blocks := d.blocks[:size]
+	gm := d.manager()
+	sortFn := gm.topoSortByHash
+	if reference {
+		sortFn = gm.referenceTopoSortByHash
+	}
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if _, err := sortFn(nil, blocks); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

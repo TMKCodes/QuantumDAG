@@ -15,11 +15,19 @@ type ghostdagManager struct {
 	consensusStateStore model.ConsensusStateStore
 
 	// k is the network's configured K (dagconfig Params.K). Blocks are not colored with it: each block
-	// is colored with its own DAGKnight rank, stored as DynamicK (see GHOSTDAG in ghostdag.go). k is the
-	// colouring k only when that rank saturated - the conflict was too deep for the rank window, so the
-	// rank is unknown. Parent selection never reads it.
+	// is colored with its own DAGKnight rank, stored as DynamicK (see GHOSTDAG). k is the colouring k
+	// only when that rank saturated - the conflict was too deep for the rank window, so the rank is
+	// unknown. Parent selection never reads it.
 	k           externalapi.KType
 	genesisHash *externalapi.DomainHash
+
+	// windowTopologyCache caches complete DAGKnight rank-window topologies keyed by a canonical
+	// representation of (window genesis g, window block set). It is populated inside
+	// dagKnightChainParentWithWindowIndex and cleared at the start of every virtual resolution
+	// (ClearWindowTopologyCache), so it is scoped to a single resolution and can never serve a topology
+	// built over stale or reorged data. A topology is a pure function of immutable committed blocks, so a
+	// cache hit returns exactly the topology a fresh build would produce.
+	windowTopologyCache map[string]*windowTopology
 }
 
 // New instantiates a new GHOSTDAGManager
@@ -42,7 +50,14 @@ func New(
 		consensusStateStore: consensusStateStore,
 		k:                   k,
 		genesisHash:         genesisHash,
+		windowTopologyCache: make(map[string]*windowTopology),
 	}
+}
+
+// ClearWindowTopologyCache drops all cached rank-window topologies. Called at the start of each virtual
+// resolution so the cache is scoped to a single resolution.
+func (gm *ghostdagManager) ClearWindowTopologyCache() {
+	gm.windowTopologyCache = make(map[string]*windowTopology)
 }
 
 // SetDAGTraversalManager sets the DAG traversal manager for this ghostdag manager

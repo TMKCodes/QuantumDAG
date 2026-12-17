@@ -1,6 +1,7 @@
 package ghostdagmanager
 
 import (
+	"fmt"
 	"math"
 	"testing"
 
@@ -103,5 +104,32 @@ func TestDynamicKIsTheDecidingRankOnRandomDAGs(t *testing.T) {
 					len(data.MergeSetBlues()), rank)
 			}
 		}
+	}
+}
+
+// BenchmarkCalculateRank measures the cost of Algorithm 3 (CalculateRank) over synthetic wide
+// partitions: `size` blocks all mined directly on genesis (an antichain), so every block votes against
+// every other and the k-loop runs to the saturated range. |G| = size+1 (genesis plus the tips).
+// Reports ns/op, B/op and allocs/op for a cold (fresh memo) calculateRank call.
+func BenchmarkCalculateRank(b *testing.B) {
+	for _, size := range []int{25, 50, 100} {
+		b.Run(fmt.Sprintf("G=%d", size+1), func(b *testing.B) {
+			d := newGDTestDAG(42, 18)
+			tips := make([]*externalapi.DomainHash, 0, size)
+			for i := 0; i < size; i++ {
+				tips = append(tips, d.addBlock(b, d.genesis))
+			}
+			G := append([]*externalapi.DomainHash{d.genesis}, tips...)
+			g := d.genesis
+			gm := d.gm
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				P := append([]*externalapi.DomainHash(nil), tips...)
+				memo := newDAGKnightMemoForG(G)
+				if _, err := gm.calculateRank(nil, P, G, g, memo); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
 	}
 }
