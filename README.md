@@ -34,6 +34,11 @@ QuantumDAG (QDAG) is a research project on quantum safety in proof-of-work Block
 networks. It studies what a cryptocurrency needs to stay secure once large-scale quantum
 computers exist, and it tests the answers on a running full node and a public testnet. 
 
+I believe we have achieved a truly safe quantum-secure network when it delivers exceptional 
+speed without compromising resilience, remaining robust against both classical and quantum 
+computational attacks, while incorporating unexpected layers of adaptive encryption and 
+dynamic routing that make interception or prediction extraordinarily difficult.
+
 QuantumDAG (QDAG) has also a secondary goal: Reaching pure DAGknight implementation 
 before launching mainnet. Because there won't be any historical block's that need blue work. 
 
