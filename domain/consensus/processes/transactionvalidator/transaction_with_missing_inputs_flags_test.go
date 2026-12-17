@@ -46,8 +46,14 @@ func TestMissingInputPathUsesActivatedScriptFlags(t *testing.T) {
 	tx.Inputs[0].SignatureScript = sig
 
 	params := dagconfig.MainnetParams
-	v := transactionValidator{dagParams: &params, mldsa44Cache: txscript.NewMLDSA44Cache(10, 10),
-		enginePool: &sync.Pool{New: func() any { return &txscript.Engine{} }}}
+	v := transactionValidator{dagParams: &params,
+		sigCache:                  txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:             txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsa44Cache:              txscript.NewMLDSA44Cache(10, 10),
+		scriptCache:               NewScriptCache(sigCacheSize),
+		enginePool:                &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity:     1000,
+	}
 
 	for _, daaScore := range []uint64{0, 1000} {
 		if flags := v.scriptFlagsForDAAScore(daaScore); flags&txscript.ScriptEnableMLDSA44 == 0 {

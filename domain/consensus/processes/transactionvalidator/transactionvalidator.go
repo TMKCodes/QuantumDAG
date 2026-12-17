@@ -41,6 +41,7 @@ type transactionValidator struct {
 	sigCache                                *txscript.SigCache
 	sigCacheECDSA                           *txscript.SigCacheECDSA
 	mldsa44Cache                            *txscript.MLDSA44Cache
+	scriptCache                             *scriptCache
 	txMassCalculator                        *txmass.Calculator
 	enginePool                              *sync.Pool
 
@@ -74,6 +75,7 @@ func New(blockCoinbaseMaturity uint64,
 		sigCache:                                txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:                           txscript.NewSigCacheECDSA(sigCacheSize),
 		mldsa44Cache:                            txscript.NewMLDSA44Cache(mldsa44SigCacheSize, mldsa44PublicKeyCacheSize),
+		scriptCache:                             NewScriptCache(scriptCacheSize),
 		txMassCalculator:                        txMassCalculator,
 		dagParams:                               dagParams,
 		enginePool: &sync.Pool{

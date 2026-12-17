@@ -140,29 +140,14 @@ func (v *transactionValidator) validateFoundInputsSigOpCounts(tx *externalapi.Do
 }
 
 func (v *transactionValidator) validateFoundInputsScripts(tx *externalapi.DomainTransaction, flags txscript.ScriptFlags) error {
-	sighashReusedValues := &consensushashing.SighashReusedValues{}
+	txid := *consensushashing.TransactionID(tx)
 	for i, input := range tx.Inputs {
-		utxoEntry := input.UTXOEntry
-		if utxoEntry == nil {
+		if input.UTXOEntry == nil {
 			continue
 		}
-		scriptPubKey := utxoEntry.ScriptPublicKey()
-		vm := v.enginePool.Get().(*txscript.Engine)
-		err := vm.Init(scriptPubKey, tx, i, flags, v.sigCache, v.sigCacheECDSA, v.mldsa44Cache, sighashReusedValues)
-		if err != nil {
-			vm.Reset()
-			v.enginePool.Put(vm)
-			return errors.Wrapf(ruleerrors.ErrScriptMalformed, "failed to parse input %d which references "+
-				"output %s - %s", i, input.PreviousOutpoint, err)
+		if err := v.validateInputScriptCached(tx, i, flags, txid); err != nil {
+			return err
 		}
-		if err := vm.Execute(); err != nil {
-			vm.Reset()
-			v.enginePool.Put(vm)
-			return errors.Wrapf(ruleerrors.ErrScriptValidation, "failed to validate input %d which "+
-				"references output %s - %s", i, input.PreviousOutpoint, err)
-		}
-		vm.Reset()
-		v.enginePool.Put(vm)
 	}
 	return nil
 }

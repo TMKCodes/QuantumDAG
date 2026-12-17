@@ -1,6 +1,7 @@
 package transactionvalidator
 
 import (
+	"golang.org/x/crypto/blake2b"
 	"math"
 	"sync"
 
@@ -345,8 +346,12 @@ func (v *transactionValidator) validateTransactionScripts(tx *externalapi.Domain
 	if numInputs == 0 {
 		return nil
 	}
+	// Compute the transaction id once, before any goroutine starts. Computing
+	// it inside the goroutines would race with vm.Init's plain copy of tx
+	// (engine.go:598) because TransactionID may store a cached id on tx.
+	txid := *consensushashing.TransactionID(tx)
 	if numInputs == 1 {
-		return v.validateInputScript(tx, 0, flags, &consensushashing.SighashReusedValues{})
+		return v.validateInputScriptCached(tx, 0, flags, txid)
 	}
 
 	errs := make([]error, numInputs)
@@ -356,8 +361,7 @@ func (v *transactionValidator) validateTransactionScripts(tx *externalapi.Domain
 	for i := range tx.Inputs {
 		go func(idx int) {
 			defer wg.Done()
-			// Per-goroutine SighashReusedValues avoids cross-goroutine data races if lazily populated.
-			errs[idx] = v.validateInputScript(tx, idx, flags, &consensushashing.SighashReusedValues{})
+			errs[idx] = v.validateInputScriptCached(tx, idx, flags, txid)
 		}(i)
 	}
 
@@ -369,6 +373,43 @@ func (v *transactionValidator) validateTransactionScripts(tx *externalapi.Domain
 		}
 	}
 	return nil
+}
+
+// validateInputScriptCached checks the per-input script cache before running
+// the engine. Only nil (valid) results are recorded, so error wrapping,
+// messages, and input-index ordering remain identical to uncached execution.
+// A cache hit skips vm.Init/ParseScript/vm.Execute entirely; a miss runs the
+// engine and stores the result only when validation passes.
+//
+// txid must be precomputed by the caller (see validateTransactionScripts and
+// validateFoundInputsScripts) so that TransactionID is not invoked
+// concurrently with the engine's plain copy of tx.
+func (v *transactionValidator) validateInputScriptCached(
+	tx *externalapi.DomainTransaction,
+	inputIndex int,
+	flags txscript.ScriptFlags,
+	txid externalapi.DomainTransactionID,
+) error {
+	input := tx.Inputs[inputIndex]
+	scriptPubKey := input.UTXOEntry.ScriptPublicKey()
+
+	key := scriptCacheKey{
+		txid:            txid,
+		inputIndex:      inputIndex,
+		signatureScript: blake2b.Sum256(input.SignatureScript),
+		scriptPubKey:    blake2b.Sum256(scriptPubKey.Script),
+		scriptVersion:   scriptPubKey.Version,
+		flags:           flags,
+	}
+	if v.scriptCache.Exists(key) {
+		return nil
+	}
+
+	err := v.validateInputScript(tx, inputIndex, flags, &consensushashing.SighashReusedValues{})
+	if err == nil {
+		v.scriptCache.Add(key)
+	}
+	return err
 }
 
 func (v *transactionValidator) validateInputScript(
