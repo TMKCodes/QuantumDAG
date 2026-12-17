@@ -56,16 +56,17 @@ func New(
 	genesisHash *externalapi.DomainHash,
 ) model.GHOSTDAGManager {
 	return &ghostdagManager{
-		databaseContext:     databaseContext,
-		dagTopologyManager:  dagTopologyManager,
-		dagTraversalManager: dagTraversalManager,
-		ghostdagDataStore:   ghostdagDataStore,
-		headerStore:         headerStore,
-		consensusStateStore: consensusStateStore,
-		k:                   k,
-		genesisHash:         genesisHash,
-		windowTopologyCache: make(map[string]*windowTopology),
-		persistentLCACache:  newBoundedLCACache(10000),
+		databaseContext:             databaseContext,
+		dagTopologyManager:          dagTopologyManager,
+		dagTraversalManager:         dagTraversalManager,
+		ghostdagDataStore:           ghostdagDataStore,
+		headerStore:                 headerStore,
+		consensusStateStore:         consensusStateStore,
+		k:                           k,
+		genesisHash:                 genesisHash,
+		windowTopologyCache:         make(map[string]*windowTopology),
+		persistentLCACache:          newBoundedLCACache(10000),
+		useIncrementalCalculateRank: true,
 	}
 }
 
