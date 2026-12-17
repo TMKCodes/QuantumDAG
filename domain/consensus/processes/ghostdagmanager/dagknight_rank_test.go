@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 )
 
 // gdTestHardBits is a difficulty about 2^31 times gdTestBits: a block mined at it carries that much
@@ -131,5 +132,173 @@ func BenchmarkCalculateRank(b *testing.B) {
 				}
 			}
 		})
+	}
+}
+
+// BenchmarkCalculateRankIncremental measures calculateRank with the incremental k-evaluation path
+// (binary search + saturated precomputation) over the same synthetic wide partitions as
+// BenchmarkCalculateRank.
+func BenchmarkCalculateRankIncremental(b *testing.B) {
+	for _, size := range []int{25, 50, 100} {
+		b.Run(fmt.Sprintf("G=%d", size+1), func(b *testing.B) {
+			d := newGDTestDAG(42, 18)
+			tips := make([]*externalapi.DomainHash, 0, size)
+			for i := 0; i < size; i++ {
+				tips = append(tips, d.addBlock(b, d.genesis))
+			}
+			G := append([]*externalapi.DomainHash{d.genesis}, tips...)
+			g := d.genesis
+			gm := d.gm
+			gm.useIncrementalCalculateRank = true
+			b.ResetTimer()
+			for i := 0; i < b.N; i++ {
+				P := append([]*externalapi.DomainHash(nil), tips...)
+				memo := newDAGKnightMemoForG(G)
+				if _, err := gm.calculateRank(nil, P, G, g, memo); err != nil {
+					b.Fatal(err)
+				}
+			}
+		})
+	}
+}
+
+// TestCalculateRankIncrementalMatchesLinear compares the incremental k-evaluation path against the
+// original linear per-k path across random DAGs, adversarial forks, and |G| up to MaxKColouringSize.
+// Every seed must produce identical ranks; a single discrepancy fails the test.
+func TestCalculateRankIncrementalMatchesLinear(t *testing.T) {
+	for seed := int64(1); seed <= 30; seed++ {
+		d := newGDTestDAG(seed, externalapi.KType(6+seed%8))
+		for i := 0; i < 8; i++ {
+			var parents []*externalapi.DomainHash
+			switch d.rng.Intn(4) {
+			case 0:
+				// wide antichain off genesis
+				parents = []*externalapi.DomainHash{d.genesis}
+			case 1:
+				// chain extension
+				parents = []*externalapi.DomainHash{d.blocks[len(d.blocks)-1]}
+			case 2:
+				// fork off a random earlier block
+				parents = []*externalapi.DomainHash{d.blocks[d.rng.Intn(len(d.blocks))]}
+			default:
+				// two parents (merge) - ensure they are not ancestors of each other
+				p1 := d.blocks[d.rng.Intn(len(d.blocks))]
+				p2 := d.blocks[d.rng.Intn(len(d.blocks))]
+				if p1.Equal(p2) || d.isAncestorOf(p1, p2) || d.isAncestorOf(p2, p1) {
+					continue
+				}
+				parents = []*externalapi.DomainHash{p1, p2}
+			}
+			d.addBlock(t, parents...)
+		}
+		var tips []*externalapi.DomainHash
+		for _, b := range d.blocks {
+			if len(d.children[*b]) == 0 {
+				tips = append(tips, b)
+			}
+		}
+		if len(tips) < 2 || len(tips) > constants.MaxKColouringSize {
+			continue
+		}
+		memo := newDAGKnightMemo()
+		g, err := d.gm.latestCommonChainAncestor(nil, tips, memo)
+		if err != nil {
+			t.Fatalf("seed %d: LCA: %+v", seed, err)
+		}
+		G, _, err := d.gm.dagKnightRankWindow(nil, tips, newDAGKnightMemo())
+		if err != nil {
+			t.Fatalf("seed %d: window: %+v", seed, err)
+		}
+		if len(G) == 0 || len(G) > constants.MaxKColouringSize {
+			continue
+		}
+
+		for _, tip := range tips {
+			P := []*externalapi.DomainHash{tip}
+
+			// Linear path
+			d.gm.useIncrementalCalculateRank = false
+			gotLinear, err := d.gm.calculateRank(nil, P, G, g, newDAGKnightMemoForG(G))
+			if err != nil {
+				t.Fatalf("seed %d tip %s: linear calculateRank: %+v", seed, tip, err)
+			}
+
+			// Incremental path
+			d.gm.useIncrementalCalculateRank = true
+			gotIncremental, err := d.gm.calculateRank(nil, P, G, g, newDAGKnightMemoForG(G))
+			if err != nil {
+				t.Fatalf("seed %d tip %s: incremental calculateRank: %+v", seed, tip, err)
+			}
+
+			if gotLinear != gotIncremental {
+				t.Fatalf("seed %d tip %s (|G|=%d): linear rank=%d, incremental rank=%d - MISMATCH",
+					seed, tip, len(G), gotLinear, gotIncremental)
+			}
+		}
+	}
+}
+
+// TestCalculateRankIncrementalForks specifically exercises forked DAGs where multiple representatives
+// compete and ranks fall in the middle of the k range (not at the extremes), where binary search and
+// saturated precomputation matter most.
+func TestCalculateRankIncrementalForks(t *testing.T) {
+	for seed := int64(1); seed <= 20; seed++ {
+		d := newGDTestDAG(seed, externalapi.KType(12))
+		// Build two competing chains off genesis
+		chain1 := d.genesis
+		for range 5 + int(seed%10) {
+			chain1 = d.addBlock(t, chain1)
+		}
+		chain2 := d.genesis
+		for range 3 + int(seed%7) {
+			chain2 = d.addBlock(t, chain2)
+		}
+		// Merge them to create a fork resolution point
+		merge := d.addBlock(t, chain1, chain2)
+		// Extend both chains past the merge
+		ext1 := merge
+		for range 3 {
+			ext1 = d.addBlock(t, ext1)
+		}
+		ext2 := merge
+		for range 2 {
+			ext2 = d.addBlock(t, ext2)
+		}
+		tips := []*externalapi.DomainHash{ext1, ext2}
+		if len(tips) < 2 {
+			continue
+		}
+		memo := newDAGKnightMemo()
+		g, err := d.gm.latestCommonChainAncestor(nil, tips, memo)
+		if err != nil {
+			t.Fatalf("seed %d: LCA: %+v", seed, err)
+		}
+		G, _, err := d.gm.dagKnightRankWindow(nil, tips, newDAGKnightMemo())
+		if err != nil {
+			t.Fatalf("seed %d: window: %+v", seed, err)
+		}
+		if len(G) == 0 || len(G) > constants.MaxKColouringSize {
+			continue
+		}
+		for _, tip := range tips {
+			P := []*externalapi.DomainHash{tip}
+
+			d.gm.useIncrementalCalculateRank = false
+			gotLinear, err := d.gm.calculateRank(nil, P, G, g, newDAGKnightMemoForG(G))
+			if err != nil {
+				t.Fatalf("seed %d tip %s: linear: %+v", seed, tip, err)
+			}
+
+			d.gm.useIncrementalCalculateRank = true
+			gotIncremental, err := d.gm.calculateRank(nil, P, G, g, newDAGKnightMemoForG(G))
+			if err != nil {
+				t.Fatalf("seed %d tip %s: incremental: %+v", seed, tip, err)
+			}
+
+			if gotLinear != gotIncremental {
+				t.Fatalf("seed %d tip %s (|G|=%d): linear=%d incremental=%d - MISMATCH",
+					seed, tip, len(G), gotLinear, gotIncremental)
+			}
+		}
 	}
 }

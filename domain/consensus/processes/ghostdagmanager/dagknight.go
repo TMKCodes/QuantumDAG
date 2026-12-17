@@ -835,7 +835,26 @@ func (gm *ghostdagManager) representatives(stagingArea *model.StagingArea, X, G 
 // blocks of G \ future(r) outside past(r) - r's anticone - are never in r's colouring and always vote
 // against it, so a tip facing a large anticone needs k well beyond |G|, and truncating at |G| would tie
 // it with tips that genuinely win there.
+//
+// When useIncrementalCalculateRank is set, calculateRankIncremental is used instead: it precomputes
+// the saturated C_|G|(r) coloring once per representative, skips representatives that cannot win even
+// at k = |G|, and binary-searches the smallest winning k for each remaining representative. C_k(r) is
+// monotone in k (more parents pass the k <= rankC filter and more anticone blocks pass added < k as k
+// grows), and the UMC vote is monotone in both C_k.Blues and deficit(k) = ⌊√k⌋, so binary search is
+// valid and returns the same result as the linear scan.
 func (gm *ghostdagManager) calculateRank(stagingArea *model.StagingArea, P, G []*externalapi.DomainHash,
+	g *externalapi.DomainHash, memo *dagKnightMemo,
+) (int, error) {
+	if gm.useIncrementalCalculateRank {
+		return gm.calculateRankIncremental(stagingArea, P, G, g, memo)
+	}
+	return gm.calculateRankLinear(stagingArea, P, G, g, memo)
+}
+
+// calculateRankLinear is the original per-k evaluation of Algorithm 3: for every k = 0 .. |G|-1 and
+// every representative r, compute C_k(r) from scratch and check the UMC vote. Returns the first k at
+// which some representative wins, or falls through to the saturated k >= |G| path.
+func (gm *ghostdagManager) calculateRankLinear(stagingArea *model.StagingArea, P, G []*externalapi.DomainHash,
 	g *externalapi.DomainHash, memo *dagKnightMemo,
 ) (int, error) {
 	P = filterNil(P)
@@ -893,6 +912,112 @@ func (gm *ghostdagManager) calculateRank(stagingArea *model.StagingArea, P, G []
 			}
 		}
 		leastE = low
+	}
+	return max(saturated, leastE*leastE), nil
+}
+
+// calculateRankIncremental evaluates Algorithm 3 incrementally across k = 0 .. |G|-1. It relies on two
+// monotonicity properties:
+//   - C_k(r).Blues is monotone in k: as k grows, more parents pass the k <= rankC filter and more
+//     anticone blocks pass the added < k budget, so the blue set only grows.
+//   - The UMC vote is monotone in both C_k.Blues (more blues = more positive sub-votes) and deficit(k)
+//     = ⌊√k⌋ (higher deficit raises every sub-vote). So if rep r wins at k, it wins at all k' > k.
+//
+// Because of this monotonicity:
+//   1. Compute C_|G|(r) once per rep (saturated coloring, all parents and anticone blocks pass).
+//   2. Skip reps that cannot win even at k = |G| (they cannot win at any k < |G| either).
+//   3. For each remaining rep, binary-search the smallest winning k in [0, |G|-1].
+//   4. Return the minimum winning k, or fall through to the saturated path.
+func (gm *ghostdagManager) calculateRankIncremental(stagingArea *model.StagingArea, P, G []*externalapi.DomainHash,
+	g *externalapi.DomainHash, memo *dagKnightMemo,
+) (int, error) {
+	P = filterNil(P)
+	if len(P) == 0 {
+		return 0, errors.New("CalculateRank: no valid blocks in P")
+	}
+	reps, err := gm.representatives(stagingArea, P, G, g, memo)
+	if err != nil {
+		return 0, err
+	}
+	if len(reps) == 0 {
+		reps = append([]*externalapi.DomainHash(nil), P...)
+	}
+	votingDAGs := make(map[externalapi.DomainHash]*umcVotingDAG, len(reps))
+	for _, r := range reps {
+		futureR, err := gm.futureInWindow(stagingArea, r, G, memo)
+		if err != nil {
+			return 0, err
+		}
+		votingDAGs[*r], err = gm.umcVotingDAGInWindow(stagingArea, difference(G, futureR), memo)
+		if err != nil {
+			return 0, err
+		}
+	}
+	gMask := memo.setMask(G)
+	saturated := len(G)
+
+	// Phase 1: saturated coloring C_|G|(r) per representative.
+	// kColouringIn already caches results in memo.kColouringMemo, so the per-rep saturated
+	// computations share sub-results through the memo.
+	type repInfo struct {
+		r      *externalapi.DomainHash
+		ck     KColouringResult // C_|G|(r), reused in Phase 3 if needed
+		canWin bool             // wins at k = |G| with C_|G|(r) and deficit ⌊√|G|⌋
+	}
+	repInfos := make([]repInfo, 0, len(reps))
+	for _, r := range reps {
+		Ck, err := gm.kColouringIn(stagingArea, r, G, gMask, g, saturated, false, memo)
+		if err != nil {
+			return 0, err
+		}
+		canWin := gm.umcVoteOver(votingDAGs[*r], Ck.Blues, umcDeficit(saturated)) > 0
+		repInfos = append(repInfos, repInfo{r: r, ck: Ck, canWin: canWin})
+	}
+
+	// Phase 2: binary search the smallest winning k in [0, |G|-1] for each rep that can win.
+	// C_k(r) and the vote are monotone in k, so binary search is valid.
+	minK := saturated
+	for _, info := range repInfos {
+		if !info.canWin {
+			continue
+		}
+		lo, hi := 0, saturated // hi exclusive; invariant: lo may win, hi may not
+		for lo < hi {
+			mid := (lo + hi) / 2
+			Ck, err := gm.kColouringIn(stagingArea, info.r, G, gMask, g, mid, false, memo)
+			if err != nil {
+				return 0, err
+			}
+			if gm.umcVoteOver(votingDAGs[*info.r], Ck.Blues, umcDeficit(mid)) > 0 {
+				hi = mid
+			} else {
+				lo = mid + 1
+			}
+		}
+		if lo < minK {
+			minK = lo
+		}
+	}
+	if minK < saturated {
+		return minK, nil
+	}
+
+	// Phase 3: k ≥ |G| — saturated path. C_|G|(r) was already computed in Phase 1.
+	leastE := saturated
+	for _, info := range repInfos {
+		Ck := info.ck
+		low, high := umcDeficit(saturated), leastE
+		for low < high {
+			mid := (low + high) / 2
+			if gm.umcVoteOver(votingDAGs[*info.r], Ck.Blues, mid) > 0 {
+				high = mid
+			} else {
+				low = mid + 1
+			}
+		}
+		if low < leastE {
+			leastE = low
+		}
 	}
 	return max(saturated, leastE*leastE), nil
 }

@@ -35,6 +35,13 @@ type ghostdagManager struct {
 	// never consulted for virtual blocks or blocks without committed GHOSTDAG data, so it can never
 	// serve stale entries across staging or reorgs.
 	persistentLCACache *boundedLCACache
+
+	// useIncrementalCalculateRank selects the incremental k-evaluation path in calculateRank, which
+	// precomputes the saturated C_|G|(r) coloring once per representative and binary-searches for the
+	// smallest winning k, instead of evaluating every k = 0 .. |G|-1 linearly. It is kept off by
+	// default; tests can enable it to compare against the linear path. When false, calculateRank uses
+	// the original per-k evaluation.
+	useIncrementalCalculateRank bool
 }
 
 // New instantiates a new GHOSTDAGManager
