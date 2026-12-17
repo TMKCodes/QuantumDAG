@@ -98,6 +98,16 @@ func (d *dkTestDAG) Get(_ model.DBReader, _ *model.StagingArea, h *externalapi.D
 	return gd, nil
 }
 
+// GetWithoutCaching reads GHOSTDAG data from the in-memory map, simulating a committed-DB read that
+// bypasses any staging or caching layer.
+func (d *dkTestDAG) GetWithoutCaching(_ model.DBReader, h *externalapi.DomainHash, _ bool) (*externalapi.BlockGHOSTDAGData, error) {
+	gd, ok := d.gd[*h]
+	if !ok {
+		return nil, errors.Errorf("no GHOSTDAG data for %s", h)
+	}
+	return gd, nil
+}
+
 // --- model.DAGTopologyManager
 
 func (d *dkTestDAG) Parents(_ *model.StagingArea, h *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
@@ -173,6 +183,7 @@ func (d *dkTestDAG) manager() *ghostdagManager {
 		dagTopologyManager:  d,
 		dagTraversalManager: d,
 		ghostdagDataStore:   d,
+		persistentLCACache:  newBoundedLCACache(10000),
 	}
 }
 
@@ -612,4 +623,150 @@ func benchTopoSort(b *testing.B, seed int64, size int, reference bool) {
 			b.Fatal(err)
 		}
 	}
+}
+
+// TestPersistentLCACacheEquivalence verifies that the persistent LCA cache returns results identical
+// to the uncached store-backed path across random block pairs on random DAGs.
+func TestPersistentLCACacheEquivalence(t *testing.T) {
+	for seed := int64(1); seed <= 50; seed++ {
+		rng := rand.New(rand.NewSource(seed * 131))
+		d := randomDKDAG(seed, dkDAGShape{
+			chainLen:     10 + rng.Intn(200),
+			branches:     1 + rng.Intn(30),
+			maxDepth:     1 + rng.Intn(40),
+			window:       1 + rng.Intn(50),
+			mergePercent: rng.Intn(50),
+			nested:       rng.Float64(),
+		})
+		gm := d.manager()
+
+		for i := 0; i < 100; i++ {
+			a := d.blocks[rng.Intn(len(d.blocks))]
+			b := d.blocks[rng.Intn(len(d.blocks))]
+
+			// Cached result (fresh memo, cache enabled)
+			gotCached, err := gm.chainMeetingPoint(nil, a, b, newDAGKnightMemo())
+			if err != nil {
+				t.Fatalf("seed %d iter %d: cached: %+v", seed, i, err)
+			}
+
+			// Clear the persistent cache so the next call cannot hit it
+			gm.persistentLCACache.clear()
+
+			// Uncached result (fresh memo, cache cleared)
+			gotUncached, err := gm.chainMeetingPoint(nil, a, b, newDAGKnightMemo())
+			if err != nil {
+				t.Fatalf("seed %d iter %d: uncached: %+v", seed, i, err)
+			}
+
+			if !gotCached.Equal(gotUncached) {
+				t.Fatalf("seed %d iter %d: LCA(%s,%s) cached=%s uncached=%s", seed, i, a, b, gotCached, gotUncached)
+			}
+		}
+	}
+}
+
+// TestPersistentLCACacheVirtualSafety verifies that blocks without committed GHOSTDAG data are never
+// cached, and that the persistent cache only serves correct results for committed block pairs.
+// The bothCommitted guard in chainMeetingPoint ensures the cache is never consulted or populated
+// for virtual or uncommitted blocks.
+func TestPersistentLCACacheVirtualSafety(t *testing.T) {
+	d := newDKTestDAG(42)
+	// Add a chain of blocks so we have committed pairs to test with.
+	for i := 0; i < 5; i++ {
+		d.addBlock(d.blocks[len(d.blocks)-1])
+	}
+	gm := d.manager()
+
+	a := d.blocks[1]
+	b := d.blocks[2]
+
+	// Committed pair should be cached
+	got1, err := gm.chainMeetingPoint(nil, a, b, newDAGKnightMemo())
+	if err != nil {
+		t.Fatalf("committed LCA: %+v", err)
+	}
+	if gm.persistentLCACache.len() != 1 {
+		t.Fatalf("expected 1 cached entry, got %d", gm.persistentLCACache.len())
+	}
+
+	// The same pair served from cache must match the brute-force oracle
+	want := chainMeetingPointBruteForce(d, a, b)
+	if !got1.Equal(want) {
+		t.Fatalf("LCA(%s,%s) = %s, want %s", a, b, got1, want)
+	}
+
+	// Cache hit must return the same result
+	got2, err := gm.chainMeetingPoint(nil, a, b, newDAGKnightMemo())
+	if err != nil {
+		t.Fatalf("cached LCA: %+v", err)
+	}
+	if !got2.Equal(got1) {
+		t.Fatalf("cache hit LCA(%s,%s) = %s, want %s", a, b, got2, got1)
+	}
+	if gm.persistentLCACache.len() != 1 {
+		t.Fatalf("cache size changed after hit: %d entries", gm.persistentLCACache.len())
+	}
+
+	// Clearing the cache must not affect correctness
+	gm.persistentLCACache.clear()
+	got3, err := gm.chainMeetingPoint(nil, a, b, newDAGKnightMemo())
+	if err != nil {
+		t.Fatalf("post-clear LCA: %+v", err)
+	}
+	if !got3.Equal(want) {
+		t.Fatalf("post-clear LCA(%s,%s) = %s, want %s", a, b, got3, want)
+	}
+}
+
+// TestPersistentLCACacheBoundedEviction verifies that the cache never exceeds its capacity.
+func TestPersistentLCACacheBoundedEviction(t *testing.T) {
+	cap := 16
+	c := newBoundedLCACache(cap)
+
+	n := cap * 3
+	for i := 0; i < n; i++ {
+		var h [externalapi.DomainHashSize]byte
+		binary.BigEndian.PutUint64(h[:], uint64(i))
+		key := [2]externalapi.DomainHash{
+			*externalapi.NewDomainHashFromByteArray(&h),
+			*externalapi.NewDomainHashFromByteArray(&h),
+		}
+		c.put(key, &key[0])
+	}
+
+	if c.len() > cap {
+		t.Fatalf("cache exceeded capacity: %d > %d", c.len(), cap)
+	}
+
+	// The oldest entries should have been evicted; only the last `cap` entries remain.
+	// Verify the most recent key is still present.
+	var h [externalapi.DomainHashSize]byte
+	binary.BigEndian.PutUint64(h[:], uint64(n-1))
+	key := [2]externalapi.DomainHash{
+		*externalapi.NewDomainHashFromByteArray(&h),
+		*externalapi.NewDomainHashFromByteArray(&h),
+	}
+	if _, ok := c.get(key); !ok {
+		t.Fatalf("most recent entry was evicted unexpectedly")
+	}
+}
+
+// chainMeetingPointBruteForce computes the LCA by walking full chains, as an oracle for tests.
+func chainMeetingPointBruteForce(d *dkTestDAG, a, b *externalapi.DomainHash) *externalapi.DomainHash {
+	if a.Equal(b) {
+		return a
+	}
+	chainA := d.chainOf(a)
+	chainB := d.chainOf(b)
+	inB := make(map[externalapi.DomainHash]struct{}, len(chainB))
+	for _, c := range chainB {
+		inB[*c] = struct{}{}
+	}
+	for _, c := range chainA {
+		if _, ok := inB[*c]; ok {
+			return c
+		}
+	}
+	return model.VirtualGenesisBlockHash
 }

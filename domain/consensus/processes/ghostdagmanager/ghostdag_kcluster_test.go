@@ -67,6 +67,7 @@ func newGDTestDAG(seed int64, k externalapi.KType) *gdTestDAG {
 		headerStore:         gdTestHeaderStore{d: d},
 		k:                   k,
 		genesisHash:         d.genesis,
+		persistentLCACache:  newBoundedLCACache(10000),
 	}
 	return d
 }
@@ -135,6 +136,16 @@ func (d *gdTestDAG) inAnticone(a, b *externalapi.DomainHash) bool {
 // --- model.GHOSTDAGDataStore
 
 func (d *gdTestDAG) Get(_ model.DBReader, _ *model.StagingArea, h *externalapi.DomainHash, _ bool) (*externalapi.BlockGHOSTDAGData, error) {
+	gd, ok := d.gd[*h]
+	if !ok {
+		return nil, errors.Wrapf(database.ErrNotFound, "no GHOSTDAG data for %s", h)
+	}
+	return gd, nil
+}
+
+// GetWithoutCaching reads GHOSTDAG data from the in-memory map, simulating a committed-DB read that
+// bypasses any staging or caching layer.
+func (d *gdTestDAG) GetWithoutCaching(_ model.DBReader, h *externalapi.DomainHash, _ bool) (*externalapi.BlockGHOSTDAGData, error) {
 	gd, ok := d.gd[*h]
 	if !ok {
 		return nil, errors.Wrapf(database.ErrNotFound, "no GHOSTDAG data for %s", h)

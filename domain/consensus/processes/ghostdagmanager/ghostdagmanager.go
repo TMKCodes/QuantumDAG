@@ -28,6 +28,13 @@ type ghostdagManager struct {
 	// built over stale or reorged data. A topology is a pure function of immutable committed blocks, so a
 	// cache hit returns exactly the topology a fresh build would produce.
 	windowTopologyCache map[string]*windowTopology
+
+	// persistentLCACache caches latestCommonChainAncestor results for pairs of blocks that both have
+	// committed GHOSTDAG data. A committed block's selectedParent is immutable, so the LCA of two
+	// committed blocks is fixed forever. The cache is bounded (FIFO eviction) and thread-safe. It is
+	// never consulted for virtual blocks or blocks without committed GHOSTDAG data, so it can never
+	// serve stale entries across staging or reorgs.
+	persistentLCACache *boundedLCACache
 }
 
 // New instantiates a new GHOSTDAGManager
@@ -51,6 +58,7 @@ func New(
 		k:                   k,
 		genesisHash:         genesisHash,
 		windowTopologyCache: make(map[string]*windowTopology),
+		persistentLCACache:  newBoundedLCACache(10000),
 	}
 }
 
@@ -58,6 +66,13 @@ func New(
 // resolution so the cache is scoped to a single resolution.
 func (gm *ghostdagManager) ClearWindowTopologyCache() {
 	gm.windowTopologyCache = make(map[string]*windowTopology)
+}
+
+// ClearPersistentLCACache drops all cached latestCommonChainAncestor results. Called when committed
+// GHOSTDAG data may have changed (e.g., after a reorg that replaces committed blocks), so no stale
+// LCA entry is ever served.
+func (gm *ghostdagManager) ClearPersistentLCACache() {
+	gm.persistentLCACache.clear()
 }
 
 // SetDAGTraversalManager sets the DAG traversal manager for this ghostdag manager

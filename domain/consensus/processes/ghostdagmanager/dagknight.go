@@ -22,6 +22,7 @@ import (
 	"math/bits"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -597,6 +598,11 @@ func (gm *ghostdagManager) latestCommonChainAncestor(stagingArea *model.StagingA
 // chainMeetingPoint returns the first block that lies on both a's and b's chains. It walks the two
 // chains alternately, one block at a time, remembering what each side has seen, and stops at the
 // first block one side steps onto that the other has already seen - O(fork depth) reads.
+//
+// The result is cached in the persistent bounded LCACache when both blocks have committed GHOSTDAG
+// data: a committed block's selectedParent is immutable, so the LCA of two committed blocks is fixed
+// forever. Virtual blocks and blocks without committed GHOSTDAG data always use the uncached store
+// path, so the cache can never serve stale entries across staging or reorgs.
 func (gm *ghostdagManager) chainMeetingPoint(stagingArea *model.StagingArea, a, b *externalapi.DomainHash, memo *dagKnightMemo) (*externalapi.DomainHash, error) {
 	if a.Equal(b) {
 		return a, nil
@@ -607,6 +613,20 @@ func (gm *ghostdagManager) chainMeetingPoint(stagingArea *model.StagingArea, a, 
 	}
 	if lca, ok := memo.lcas[key]; ok {
 		return lca, nil
+	}
+
+	// Only consult the persistent cache when neither block is virtual and both have committed
+	// GHOSTDAG data. Committed selectedParent is immutable, so a cache hit is always correct.
+	var bothCommitted bool
+	if !a.Equal(model.VirtualBlockHash) && !b.Equal(model.VirtualBlockHash) {
+		if _, err := gm.ghostdagDataStore.GetWithoutCaching(gm.databaseContext, a, false); err == nil {
+			if _, err := gm.ghostdagDataStore.GetWithoutCaching(gm.databaseContext, b, false); err == nil {
+				bothCommitted = true
+				if cached, ok := gm.persistentLCACache.get(key); ok {
+					return cached, nil
+				}
+			}
+		}
 	}
 
 	seenA := map[externalapi.DomainHash]struct{}{*a: {}}
@@ -652,6 +672,9 @@ func (gm *ghostdagManager) chainMeetingPoint(stagingArea *model.StagingArea, a, 
 		}
 	}
 	memo.lcas[key] = lca
+	if bothCommitted {
+		gm.persistentLCACache.put(key, lca)
+	}
 	return lca, nil
 }
 
@@ -1568,4 +1591,60 @@ func windowTopologyCacheKey(blocks []*externalapi.DomainHash, g *externalapi.Dom
 		sb.WriteByte('|')
 	}
 	return sb.String()
+}
+
+// boundedLCACache is a bounded, thread-safe cache of latestCommonChainAncestor results, keyed by a
+// canonical pair of block hashes (min, max). Entries are evicted FIFO when the capacity is exceeded,
+// so memory growth is bounded. A committed block's selectedParent is immutable, so a cached LCA is
+// valid forever; the cache is only consulted for blocks with committed GHOSTDAG data, so it can never
+// serve stale entries across staging or reorgs.
+type boundedLCACache struct {
+	mu     sync.RWMutex
+	entries map[[2]externalapi.DomainHash]*externalapi.DomainHash
+	order  [] [2]externalapi.DomainHash
+	cap    int
+}
+
+func newBoundedLCACache(cap int) *boundedLCACache {
+	return &boundedLCACache{
+		entries: make(map[[2]externalapi.DomainHash]*externalapi.DomainHash, cap),
+		order:   make([][2]externalapi.DomainHash, 0, cap),
+		cap:     cap,
+	}
+}
+
+func (c *boundedLCACache) get(key [2]externalapi.DomainHash) (*externalapi.DomainHash, bool) {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	v, ok := c.entries[key]
+	return v, ok
+}
+
+func (c *boundedLCACache) put(key [2]externalapi.DomainHash, lca *externalapi.DomainHash) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if _, exists := c.entries[key]; exists {
+		c.entries[key] = lca
+		return
+	}
+	if len(c.entries) >= c.cap {
+		oldest := c.order[0]
+		c.order = c.order[1:]
+		delete(c.entries, oldest)
+	}
+	c.entries[key] = lca
+	c.order = append(c.order, key)
+}
+
+func (c *boundedLCACache) clear() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.entries = make(map[[2]externalapi.DomainHash]*externalapi.DomainHash, c.cap)
+	c.order = c.order[:0]
+}
+
+func (c *boundedLCACache) len() int {
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	return len(c.entries)
 }
