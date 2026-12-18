@@ -35,9 +35,10 @@ type MLDSA44Cache struct {
 // small; a verified signature takes well under 100 bytes.
 func NewMLDSA44Cache(maxValidSigs, maxPublicKeys uint) *MLDSA44Cache {
 	return &MLDSA44Cache{
-		validSigs:     make(map[[blake2b.Size256]byte]struct{}, maxValidSigs),
+		// Both maps grow on demand, as in SigCache.
+		validSigs:     make(map[[blake2b.Size256]byte]struct{}),
 		maxValidSigs:  maxValidSigs,
-		publicKeys:    make(map[[blake2b.Size256]byte]*mldsa44.PublicKey, maxPublicKeys),
+		publicKeys:    make(map[[blake2b.Size256]byte]*mldsa44.PublicKey),
 		maxPublicKeys: maxPublicKeys,
 	}
 }

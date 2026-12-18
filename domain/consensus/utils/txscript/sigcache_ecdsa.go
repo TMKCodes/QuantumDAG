@@ -45,7 +45,7 @@ type SigCacheECDSA struct {
 func NewSigCacheECDSA(maxEntries uint) *SigCacheECDSA {
 	return &SigCacheECDSA{
 		lock:       &sync.RWMutex{},
-		validSigs:  make(map[secp256k1.Hash]sigCacheEntryECDSA, maxEntries),
+		validSigs:  make(map[secp256k1.Hash]sigCacheEntryECDSA), // grown on demand, as in SigCache
 		maxEntries: maxEntries,
 	}
 }

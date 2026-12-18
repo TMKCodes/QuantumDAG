@@ -15,14 +15,21 @@ import (
 // eviction, a mempool holding more inputs than that - 12,000 transactions on testnet under a rothschild
 // run - had about half its signatures evicted before they were checked again, and those checks run
 // under the consensus lock. An entry holds the 32-byte hash and the serialized signature and key, about
-// 170 bytes with map overhead and no pointers, so 100,000 of them is about 17 MB per cache.
-const sigCacheSize = 100_000
+// 170 bytes with map overhead and no pointers.
+//
+// At 10,000 transactions per second, about 15,000 inputs a second, 100,000 entries held five to seven
+// seconds of signatures, and random eviction kept a signature with probability about exp(-t/6s) for
+// t seconds: a transaction that waited ten seconds for a block was verified again with four chances in
+// five. 500,000 entries hold about half a minute. The maps grow on demand, so a full cache (about 85 MB)
+// costs only a node that has seen that many signatures; the preallocated 100,000-entry caches cost 49 MB
+// per transaction validator even on an idle node, and twice that while a staging consensus exists.
+const sigCacheSize = 500_000
 
 // mldsa44SigCacheSize and mldsa44PublicKeyCacheSize size the ML-DSA-44 cache. A verified signature
-// costs under 100 bytes, so the signature side is sized for many blocks' worth of spends; a parsed
-// public key costs about 20 KB, so 2,000 of them is about 40 MB.
+// costs under 100 bytes, so the signature side is sized like sigCacheSize; a parsed public key costs
+// about 20 KB, so 2,000 of them is about 40 MB.
 const (
-	mldsa44SigCacheSize       = 100_000
+	mldsa44SigCacheSize       = 500_000
 	mldsa44PublicKeyCacheSize = 2_000
 )
 

@@ -74,7 +74,9 @@ func NewSigCache(maxEntries uint) *SigCache {
 			capacity++
 		}
 		sigCache.shards[i].maxEntries = capacity
-		sigCache.shards[i].validSigs = make(map[secp256k1.Hash]sigCacheEntry, int(capacity))
+		// Grown on demand: a node that sees little traffic, and the staging consensus of a pruning-point
+		// IBD, never pay for the full size.
+		sigCache.shards[i].validSigs = make(map[secp256k1.Hash]sigCacheEntry)
 	}
 
 	return sigCache

@@ -20,10 +20,12 @@ const (
 // scriptCacheSize sizes the per-input script validation cache. A validated
 // input is cached once and reused on every subsequent validation of the same
 // transaction input (mempool admission, template building, block acceptance,
-// merge-set acceptance). With 50,000 entries and random eviction this bounds
-// memory while keeping repeat validations free. Each entry is a fixed-size key
-// (about 100 bytes) with no pointers, so 50,000 entries is roughly 5-10 MB.
-const scriptCacheSize = 50_000
+// merge-set acceptance). It is sized like sigCacheSize, for the inputs of
+// about half a minute of transactions at 10,000 per second; each entry is a
+// fixed-size key of about 100 bytes with no pointers, about 170 bytes with map
+// overhead, so a full cache is about 85 MB. The maps grow on demand, so a node
+// pays only for the inputs it has actually seen.
+const scriptCacheSize = 500_000
 
 // scriptCacheKey is the content-addressed key of a per-input script validation
 // result. It commits to everything the script engine verdict depends on: the
@@ -45,8 +47,8 @@ type scriptCacheKey struct {
 // scriptCacheShard is one shard of the script validation cache, guarded by its
 // own RWMutex so readers and writers on different shards never contend.
 type scriptCacheShard struct {
-	lock      sync.RWMutex
-	entries   map[scriptCacheKey]struct{}
+	lock       sync.RWMutex
+	entries    map[scriptCacheKey]struct{}
 	maxEntries uint
 }
 
@@ -85,7 +87,8 @@ func NewScriptCache(maxEntries uint) *scriptCache {
 			capacity++
 		}
 		cache.shards[i].maxEntries = capacity
-		cache.shards[i].entries = make(map[scriptCacheKey]struct{}, int(capacity))
+		// Grown on demand, as in txscript.SigCache.
+		cache.shards[i].entries = make(map[scriptCacheKey]struct{})
 	}
 
 	return cache
