@@ -85,7 +85,9 @@ func (gm *ghostdagManager) getTipsInG(stagingArea *model.StagingArea, G []*exter
 // order_p ∥ p ∥ anticone(p) with anticone(p) in hash-based bottom-up topological order.
 func (gm *ghostdagManager) OrderDAG(stagingArea *model.StagingArea, G []*externalapi.DomainHash) (*externalapi.DomainHash, []*externalapi.DomainHash, error) {
 	G = filterNil(G)
-	return gm.orderDAG(stagingArea, G, newDAGKnightMemoForG(G))
+	memo := newDAGKnightMemoForG(G)
+	defer memo.release()
+	return gm.orderDAG(stagingArea, G, memo)
 }
 
 func (gm *ghostdagManager) orderDAG(stagingArea *model.StagingArea, G []*externalapi.DomainHash, memo *dagKnightMemo) (*externalapi.DomainHash, []*externalapi.DomainHash, error) {
@@ -281,6 +283,7 @@ func (gm *ghostdagManager) dagKnightChainParentWithWindowIndex(stagingArea *mode
 		return heaviest, math.MaxUint8, nil
 	}
 	memo := newDAGKnightMemoForG(window)
+	defer memo.release()
 	memo.selectedParents = lcaMemo.selectedParents
 	memo.lcas = lcaMemo.lcas
 	if useWindowIndex && memo.indexByHash != nil {
@@ -518,6 +521,11 @@ type dagKnightMemo struct {
 	kColouringMemo  map[kColouringKey]KColouringResult
 	orderDAGMemo    map[subDAGMask]orderDAGResult
 	pastMemo        map[pastKey]pastMemoEntry
+	// hashOrderByRank and hashRankOf order the indexed blocks by hash; see hashOrder.
+	hashOrderByRank []int
+	hashRankOf      []int
+	// maps owns kColouringMemo, orderDAGMemo and pastMemo when they came from dagKnightMemoMapsPool.
+	maps *dagKnightMemoMaps
 }
 
 type pastKey struct {
@@ -551,11 +559,42 @@ func newDAGKnightMemoForG(G []*externalapi.DomainHash) *dagKnightMemo {
 	if len(indexByHash) <= maxMemoizedSubDAGBlocks {
 		memo.indexByHash = indexByHash
 		memo.blocks = blocks
-		memo.kColouringMemo = make(map[kColouringKey]KColouringResult)
-		memo.orderDAGMemo = make(map[subDAGMask]orderDAGResult)
-		memo.pastMemo = make(map[pastKey]pastMemoEntry)
+		memo.maps = dagKnightMemoMapsPool.Get().(*dagKnightMemoMaps)
+		memo.kColouringMemo = memo.maps.kColouring
+		memo.orderDAGMemo = memo.maps.orderDAG
+		memo.pastMemo = memo.maps.past
 	}
 	return memo
+}
+
+// dagKnightMemoMaps are the memo maps keyed by sub-DAG masks. A wide conflict fills them with
+// thousands of entries per chain-parent choice, so they are pooled: a cleared map keeps its buckets,
+// and the next choice fills it without growing it again.
+type dagKnightMemoMaps struct {
+	kColouring map[kColouringKey]KColouringResult
+	orderDAG   map[subDAGMask]orderDAGResult
+	past       map[pastKey]pastMemoEntry
+}
+
+var dagKnightMemoMapsPool = sync.Pool{New: func() any {
+	return &dagKnightMemoMaps{
+		kColouring: make(map[kColouringKey]KColouringResult),
+		orderDAG:   make(map[subDAGMask]orderDAGResult),
+		past:       make(map[pastKey]pastMemoEntry),
+	}
+}}
+
+// release returns the memo's pooled maps. Nothing may use the memo afterwards; results read from it
+// stay valid, since only the maps are reused.
+func (m *dagKnightMemo) release() {
+	if m == nil || m.maps == nil {
+		return
+	}
+	clear(m.maps.kColouring)
+	clear(m.maps.orderDAG)
+	clear(m.maps.past)
+	dagKnightMemoMapsPool.Put(m.maps)
+	m.maps, m.kColouringMemo, m.orderDAGMemo, m.pastMemo = nil, nil, nil, nil
 }
 
 func (m *dagKnightMemo) maskFor(G []*externalapi.DomainHash) (subDAGMask, bool) {
@@ -1228,11 +1267,13 @@ func (gm *ghostdagManager) kColouringStepIn(stagingArea *model.StagingArea, pare
 ) (KColouringResult, error) {
 	// Lines 4-11.
 	type parentResult struct {
+		block *externalapi.DomainHash
 		blues []*externalapi.DomainHash
 		chain []*externalapi.DomainHash
 	}
-	results := make(map[externalapi.DomainHash]parentResult, len(parents))
-	P := make([]*externalapi.DomainHash, 0, len(parents))
+	// A block has few parents, so P lives on the stack in all but contrived DAGs.
+	var resultsBuffer [8]parentResult
+	P := resultsBuffer[:0]
 	for _, B := range parents {
 		agree, err := agrees(B)
 		if err != nil {
@@ -1249,27 +1290,25 @@ func (gm *ghostdagManager) kColouringStepIn(stagingArea *model.StagingArea, pare
 		if err != nil {
 			return KColouringResult{}, err
 		}
-		results[*B] = parentResult{blues: res.Blues, chain: res.Chain}
-		P = append(P, B)
+		P = append(P, parentResult{block: B, blues: res.Blues, chain: res.Chain})
 	}
 	if len(P) == 0 {
 		return KColouringResult{Blues: []*externalapi.DomainHash{}, Chain: []*externalapi.DomainHash{}}, nil
 	}
 
 	// Line 12: ties go to the larger hash.
-	Bmax := P[0]
-	for _, B := range P[1:] {
-		if len(results[*B].blues) > len(results[*Bmax].blues) ||
-			(len(results[*B].blues) == len(results[*Bmax].blues) && Bmax.Less(B)) {
-			Bmax = B
+	best := P[0]
+	for _, candidate := range P[1:] {
+		if len(candidate.blues) > len(best.blues) ||
+			(len(candidate.blues) == len(best.blues) && best.block.Less(candidate.block)) {
+			best = candidate
 		}
 	}
+	Bmax := best.block
 
 	// Line 13.
-	bluesG := append(append(make([]*externalapi.DomainHash, 0, len(results[*Bmax].blues)+1+k),
-		results[*Bmax].blues...), Bmax)
-	chainG := append(append(make([]*externalapi.DomainHash, 0, len(results[*Bmax].chain)+1),
-		results[*Bmax].chain...), Bmax)
+	bluesG := append(append(make([]*externalapi.DomainHash, 0, len(best.blues)+1+k), best.blues...), Bmax)
+	chainG := append(append(make([]*externalapi.DomainHash, 0, len(best.chain)+1), best.chain...), Bmax)
 
 	// Line 14: anticone(Bmax) within the past being coloured, in hash-based topological order.
 	anticone, anticoneMask, err := gm.anticoneInWindowIn(stagingArea, Bmax, pastC, pastCMask, memo)
@@ -1367,7 +1406,17 @@ func (gm *ghostdagManager) newUMCVotingDAG(stagingArea *model.StagingArea, G []*
 }
 
 func (gm *ghostdagManager) umcVoteOver(G *umcVotingDAG, U []*externalapi.DomainHash, e int) int {
-	inU := make([]bool, len(G.blocks))
+	// G holds at most maxMemoizedSubDAGBlocks blocks whenever it comes from a rank window, so the
+	// scratch space usually fits on the stack.
+	var inUBuffer [maxMemoizedSubDAGBlocks]bool
+	var votesBuffer [maxMemoizedSubDAGBlocks]int
+	var inU []bool
+	var votes []int
+	if len(G.blocks) <= maxMemoizedSubDAGBlocks {
+		inU, votes = inUBuffer[:len(G.blocks)], votesBuffer[:len(G.blocks)]
+	} else {
+		inU, votes = make([]bool, len(G.blocks)), make([]int, len(G.blocks))
+	}
 	members := 0
 	for _, b := range U {
 		if i, ok := G.indexByHash[*b]; ok && !inU[i] {
@@ -1375,7 +1424,6 @@ func (gm *ghostdagManager) umcVoteOver(G *umcVotingDAG, U []*externalapi.DomainH
 			members++
 		}
 	}
-	votes := make([]int, len(G.blocks))
 	total := 0
 	for _, i := range G.order {
 		if !inU[i] {

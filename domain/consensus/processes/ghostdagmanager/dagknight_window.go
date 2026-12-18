@@ -1,7 +1,6 @@
 package ghostdagmanager
 
 import (
-	"container/heap"
 	"math/bits"
 	"sort"
 
@@ -301,26 +300,32 @@ func (gm *ghostdagManager) futureInWindow(stagingArea *model.StagingArea, block 
 // walkWindow walks edges breadth-first from start, through blocks of mask only, and returns the blocks
 // reached (start excluded) in the order reached, and their mask.
 func (m *dagKnightMemo) walkWindow(start int, mask subDAGMask, edges [][]int) ([]*externalapi.DomainHash, subDAGMask) {
+	var queueBuffer [maxMemoizedSubDAGBlocks]int
+	queue, reachedMask := walkWindowInto(queueBuffer[:0], start, mask, edges)
+	reached := make([]*externalapi.DomainHash, len(queue)-1)
+	for j, i := range queue[1:] {
+		reached[j] = m.blocks[i]
+	}
+	return reached, reachedMask
+}
+
+// walkWindowInto is walkWindow's traversal: it appends start and then the blocks reached, in the order
+// reached, to queue, and returns it with the mask of the blocks reached (start excluded).
+func walkWindowInto(queue []int, start int, mask subDAGMask, edges [][]int) ([]int, subDAGMask) {
 	var visited, reachedMask subDAGMask
 	visited.set(start)
-	queue := []int{start}
-	var reached []*externalapi.DomainHash
-	for len(queue) > 0 {
-		current := queue[0]
-		queue = queue[1:]
-		if current != start {
-			reached = append(reached, m.blocks[current])
-			reachedMask.set(current)
-		}
-		for _, next := range edges[current] {
+	queue = append(queue, start)
+	for head := 0; head < len(queue); head++ {
+		for _, next := range edges[queue[head]] {
 			if !mask.has(next) || visited.has(next) {
 				continue
 			}
 			visited.set(next)
+			reachedMask.set(next)
 			queue = append(queue, next)
 		}
 	}
-	return reached, reachedMask
+	return queue, reachedMask
 }
 
 // futureInGInWindow is getFutureInG, answered from the window.
@@ -427,8 +432,11 @@ func (gm *ghostdagManager) topoSortByHashInWindowIn(stagingArea *model.StagingAr
 		return gm.topoSortByHash(stagingArea, blocks)
 	}
 	t := memo.topology
-	pending := make(map[int]int, len(blocks))
-	ready := &windowHashHeap{memo: memo}
+	order, rankOf := memo.hashOrder()
+	// ready holds the blocks whose ancestors among blocks are all placed, as a mask over hash ranks, so
+	// its lowest set bit is the smallest ready hash.
+	var pending [maxMemoizedSubDAGBlocks]int
+	var ready subDAGMask
 	for _, b := range blocks {
 		i := memo.indexByHash[*b]
 		n := 0
@@ -437,13 +445,16 @@ func (gm *ghostdagManager) topoSortByHashInWindowIn(stagingArea *model.StagingAr
 		}
 		pending[i] = n
 		if n == 0 {
-			ready.indices = append(ready.indices, i)
+			ready.set(rankOf[i])
 		}
 	}
-	heap.Init(ready)
 	sorted := make([]*externalapi.DomainHash, 0, len(blocks))
-	for ready.Len() > 0 {
-		next := heap.Pop(ready).(int)
+	for {
+		rank, ok := ready.popLowest()
+		if !ok {
+			break
+		}
+		next := order[rank]
 		sorted = append(sorted, memo.blocks[next])
 		for w := range blocksMask.mask {
 			dependents := t.descendants[next][w] & blocksMask.mask[w]
@@ -452,7 +463,7 @@ func (gm *ghostdagManager) topoSortByHashInWindowIn(stagingArea *model.StagingAr
 				dependents &= dependents - 1
 				pending[d]--
 				if pending[d] == 0 {
-					heap.Push(ready, d)
+					ready.set(rankOf[d])
 				}
 			}
 		}
@@ -460,22 +471,34 @@ func (gm *ghostdagManager) topoSortByHashInWindowIn(stagingArea *model.StagingAr
 	return sorted, nil
 }
 
-// windowHashHeap orders window indices by their blocks' hashes, smallest first.
-type windowHashHeap struct {
-	memo    *dagKnightMemo
-	indices []int
+// popLowest clears m's lowest set bit and returns its position, or false when m is empty.
+func (m *subDAGMask) popLowest() (int, bool) {
+	for w := range m {
+		if m[w] != 0 {
+			bit := bits.TrailingZeros64(m[w])
+			m[w] &= m[w] - 1
+			return w<<6 | bit, true
+		}
+	}
+	return 0, false
 }
 
-func (h *windowHashHeap) Len() int { return len(h.indices) }
-func (h *windowHashHeap) Less(i, j int) bool {
-	return h.memo.blocks[h.indices[i]].Less(h.memo.blocks[h.indices[j]])
-}
-func (h *windowHashHeap) Swap(i, j int) { h.indices[i], h.indices[j] = h.indices[j], h.indices[i] }
-func (h *windowHashHeap) Push(x any)    { h.indices = append(h.indices, x.(int)) }
-func (h *windowHashHeap) Pop() any {
-	last := h.indices[len(h.indices)-1]
-	h.indices = h.indices[:len(h.indices)-1]
-	return last
+// hashOrder returns the memo's indexed blocks sorted by hash, as indices (order[rank] is the index of
+// the rank-th smallest hash), and each index's rank. It is computed once per memo.
+func (m *dagKnightMemo) hashOrder() (order []int, rankOf []int) {
+	if m.hashOrderByRank == nil {
+		order = make([]int, len(m.blocks))
+		for i := range order {
+			order[i] = i
+		}
+		sort.Slice(order, func(a, b int) bool { return m.blocks[order[a]].Less(m.blocks[order[b]]) })
+		rankOf = make([]int, len(m.blocks))
+		for rank, i := range order {
+			rankOf[i] = rank
+		}
+		m.hashOrderByRank, m.hashRankOf = order, rankOf
+	}
+	return m.hashOrderByRank, m.hashRankOf
 }
 
 // umcVotingDAGInWindow is newUMCVotingDAG, answered from the window.
@@ -495,14 +518,24 @@ func (gm *ghostdagManager) umcVotingDAGInWindow(stagingArea *model.StagingArea, 
 		d.indexByHash[*b] = len(d.blocks)
 		d.blocks = append(d.blocks, b)
 	}
+	// localOf maps a window index to its block's index in d, so the futures are translated without
+	// hashing.
+	var localOf [maxMemoizedSubDAGBlocks]int
+	windowIndices := make([]int, len(d.blocks))
+	for i, b := range d.blocks {
+		windowIndices[i] = memo.indexByHash[*b]
+		localOf[windowIndices[i]] = i
+	}
 	d.futures = make([][]int, len(d.blocks))
 	d.order = make([]int, len(d.blocks))
-	for i, b := range d.blocks {
-		future, _ := memo.walkWindow(memo.indexByHash[*b], gMask.mask, memo.topology.children)
-		d.futures[i] = make([]int, len(future))
-		for j, c := range future {
-			d.futures[i][j] = d.indexByHash[*c]
+	var queueBuffer [maxMemoizedSubDAGBlocks]int
+	for i := range d.blocks {
+		queue, _ := walkWindowInto(queueBuffer[:0], windowIndices[i], gMask.mask, memo.topology.children)
+		future := make([]int, len(queue)-1)
+		for j, w := range queue[1:] {
+			future[j] = localOf[w]
 		}
+		d.futures[i] = future
 		d.order[i] = i
 	}
 	sort.SliceStable(d.order, func(i, j int) bool { return len(d.futures[d.order[i]]) < len(d.futures[d.order[j]]) })
