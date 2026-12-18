@@ -146,6 +146,13 @@ func (csm *consensusStateManager) updateVirtualWithParents(
 	csm.acceptanceDataStore.Stage(stagingArea, model.VirtualBlockHash, virtualAcceptanceData)
 	csm.multisetStore.Stage(stagingArea, model.VirtualBlockHash, virtualMultiset)
 	csm.consensusStateStore.StageVirtualUTXODiff(stagingArea, virtualUTXODiff)
+	virtualDAAScore, err := csm.daaBlocksStore.DAAScore(csm.databaseContext, stagingArea, model.VirtualBlockHash)
+	if err != nil {
+		return nil, err
+	}
+	// Staging copied the acceptance data and multiset, so the record owns these.
+	csm.stageVirtualState(stagingArea, newVirtualStateRecord(virtualParents, selectedTip, virtualDAAScore,
+		virtualAcceptanceData, virtualMultiset))
 
 	log.Debugf("Updating the selected tip's utxo-diff")
 	err = csm.updateSelectedTipUTXODiff(stagingArea, virtualUTXODiff)

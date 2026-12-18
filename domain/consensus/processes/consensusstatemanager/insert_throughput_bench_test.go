@@ -3,6 +3,7 @@ package consensusstatemanager_test
 import (
 	"fmt"
 	"math/rand"
+	"strings"
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
@@ -29,43 +30,58 @@ import (
 // fresh consensus, untimed up to the first transaction block.
 func BenchmarkInsertBlocksWithTransactions(b *testing.B) {
 	for _, txsPerBlock := range []int{500, 1000} {
-		b.Run(fmt.Sprintf("%d-tx", txsPerBlock), func(b *testing.B) {
-			setup, timed := mineInsertThroughputBlocks(b, txsPerBlock, 15, 3)
-			txCount := 0
-			for _, block := range timed {
-				txCount += len(block.Transactions) - 1
+		var setup, timed []*externalapi.DomainBlock
+		for _, reuse := range []bool{true, false} {
+			name := fmt.Sprintf("%d-tx", txsPerBlock)
+			if !reuse {
+				name += "-no-virtual-state-reuse"
 			}
-			b.ResetTimer()
-			for i := 0; i < b.N; i++ {
-				b.StopTimer()
-				peer, teardown := newInsertThroughputConsensus(b, fmt.Sprintf("peer%d", i))
-				for _, block := range setup {
-					if err := peer.ValidateAndInsertBlock(block.Clone(), true, true); err != nil {
-						b.Fatalf("setup block: %+v", err)
-					}
+			b.Run(name, func(b *testing.B) {
+				if setup == nil {
+					setup, timed = mineInsertThroughputBlocks(b, txsPerBlock, 15, 3)
 				}
-				b.StartTimer()
+				txCount := 0
 				for _, block := range timed {
-					if err := peer.ValidateAndInsertBlock(block.Clone(), true, true); err != nil {
-						b.Fatalf("transaction block: %+v", err)
-					}
+					txCount += len(block.Transactions) - 1
 				}
-				b.StopTimer()
-				teardown(false)
-			}
-			perIteration := b.Elapsed().Seconds() / float64(b.N)
-			b.ReportMetric(perIteration*1000/float64(len(timed)), "ms/block")
-			b.ReportMetric(float64(txCount)/perIteration, "tx/s")
-		})
+				var reused int64
+				b.ResetTimer()
+				for i := 0; i < b.N; i++ {
+					b.StopTimer()
+					peer, teardown := newInsertThroughputConsensus(b, fmt.Sprintf("peer%d", i))
+					peer.ConsensusStateManager().SetVirtualStateReuse(reuse)
+					for _, block := range setup {
+						if err := peer.ValidateAndInsertBlock(block.Clone(), true, true); err != nil {
+							b.Fatalf("setup block: %+v", err)
+						}
+					}
+					reusedBefore := peer.ConsensusStateManager().VirtualStateReuses()
+					b.StartTimer()
+					for _, block := range timed {
+						if err := peer.ValidateAndInsertBlock(block.Clone(), true, true); err != nil {
+							b.Fatalf("transaction block: %+v", err)
+						}
+					}
+					b.StopTimer()
+					reused += peer.ConsensusStateManager().VirtualStateReuses() - reusedBefore
+					teardown(false)
+				}
+				perIteration := b.Elapsed().Seconds() / float64(b.N)
+				b.ReportMetric(perIteration*1000/float64(len(timed)), "ms/block")
+				b.ReportMetric(float64(txCount)/perIteration, "tx/s")
+				// The share of blocks resolved by taking over virtual's state (virtual_state_reuse.go).
+				b.ReportMetric(float64(reused)/float64(b.N*len(timed)), "reused/block")
+			})
+		}
 	}
 }
 
-func newInsertThroughputConsensus(b *testing.B, name string) (testapi.TestConsensus, func(keepDataDir bool)) {
+func newInsertThroughputConsensus(b testing.TB, name string) (testapi.TestConsensus, func(keepDataDir bool)) {
 	b.Helper()
 	config := &consensus.Config{Params: dagconfig.TestnetParams}
 	config.SkipProofOfWork = true
 	config.BlockCoinbaseMaturity = 0
-	tc, teardown, err := consensus.NewFactory().NewTestConsensus(config, "BenchmarkInsertBlocksWithTransactions_"+name)
+	tc, teardown, err := consensus.NewFactory().NewTestConsensus(config, strings.ReplaceAll(b.Name(), "/", "_")+"_"+name)
 	if err != nil {
 		b.Fatalf("NewTestConsensus: %+v", err)
 	}
@@ -75,7 +91,7 @@ func newInsertThroughputConsensus(b *testing.B, name string) (testapi.TestConsen
 // mineInsertThroughputBlocks mines the benchmark's blocks: setup blocks whose coinbases are split into
 // many outputs, then rounds of one to maxWidth sibling blocks of txsPerBlock one-input, two-output
 // transactions each, every transaction spending a different output.
-func mineInsertThroughputBlocks(b *testing.B, txsPerBlock, rounds, maxWidth int) (setup, timed []*externalapi.DomainBlock) {
+func mineInsertThroughputBlocks(b testing.TB, txsPerBlock, rounds, maxWidth int) (setup, timed []*externalapi.DomainBlock) {
 	b.Helper()
 	rng := rand.New(rand.NewSource(1))
 	miner, teardown := newInsertThroughputConsensus(b, "miner")
@@ -123,15 +139,15 @@ func mineInsertThroughputBlocks(b *testing.B, txsPerBlock, rounds, maxWidth int)
 		*into = append(*into, block)
 	}
 
-	// One coinbase per fan of fanOut outputs, two spare blocks so the last coinbases are accepted.
+	// One coinbase per fan of fanOut outputs. A coinbase pays the blocks it merges, so the first ones
+	// may pay nothing this test can spend; mining goes on until there are enough, then two more blocks
+	// so the last coinbases used are accepted.
 	const fanOut = 100
-	fans := txsPerBlock*rounds*maxWidth/fanOut + 1
-	for range fans + 2 {
-		mine(nil, nil, &setup)
-	}
+	fans := (txsPerBlock*rounds*maxWidth + fanOut - 1) / fanOut
 	var pendingFans []*externalapi.DomainTransaction
-	for _, block := range setup[:fans] {
-		coinbase := block.Transactions[0]
+	for len(pendingFans) < fans {
+		mine(nil, nil, &setup)
+		coinbase := setup[len(setup)-1].Transactions[0]
 		for index, output := range coinbase.Outputs {
 			if output.ScriptPublicKey.Equal(scriptPublicKey) && output.Value > fee+fanOut*fee {
 				outpoint := externalapi.DomainOutpoint{TransactionID: *consensushashing.TransactionID(coinbase), Index: uint32(index)}
@@ -140,6 +156,8 @@ func mineInsertThroughputBlocks(b *testing.B, txsPerBlock, rounds, maxWidth int)
 			}
 		}
 	}
+	mine(nil, nil, &setup)
+	mine(nil, nil, &setup)
 	type spendable struct {
 		outpoint externalapi.DomainOutpoint
 		value    uint64

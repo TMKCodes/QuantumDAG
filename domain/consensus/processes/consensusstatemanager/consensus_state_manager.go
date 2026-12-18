@@ -2,6 +2,7 @@ package consensusstatemanager
 
 import (
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
@@ -10,6 +11,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/lrucache"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
 )
 
 // resolveBlockStatusCacheEntry stores the cached result of ResolveBlockStatus
@@ -72,6 +74,15 @@ type consensusStateManager struct {
 	lastInheritedDisqualification struct {
 		block, root *externalapi.DomainHash
 	}
+
+	// virtualStateShardID and committedVirtualState hold the record that lets a block with virtual's
+	// past take over virtual's stored state; see virtual_state_reuse.go.
+	virtualStateShardID   model.StagingShardID
+	committedVirtualState atomic.Pointer[virtualStateRecord]
+	// virtualStateReuseDisabled and virtualStateReuses let tests compare a node that reuses virtual's
+	// state with one that does not, and check the reuse happened.
+	virtualStateReuseDisabled bool
+	virtualStateReuses        atomic.Int64
 
 	// onDisqualification, when set, is called with the reason every time ResolveBlockStatus
 	// disqualifies a block from the chain, whether by a failed verifyUTXO or by inheritance. It runs
@@ -189,6 +200,7 @@ func New(
 	onUTXOCommitmentMismatch func(blockHash *externalapi.DomainHash, report string),
 ) (model.ConsensusStateManager, error) {
 	csm := &consensusStateManager{
+		virtualStateShardID:      staging.GenerateShardingID(),
 		onDisqualification:       onDisqualification,
 		onUTXOCommitmentMismatch: onUTXOCommitmentMismatch,
 		maxBlockParents:          maxBlockParents,

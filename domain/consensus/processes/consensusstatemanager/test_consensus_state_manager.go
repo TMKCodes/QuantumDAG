@@ -27,3 +27,11 @@ func (csm *testConsensusStateManager) ResolveBlockStatusTest(stagingArea *model.
 	status, _, err := csm.ResolveBlockStatus(stagingArea, blockHash, useSeparateStagingAreaPerBlock)
 	return status, err
 }
+
+func (csm *testConsensusStateManager) SetVirtualStateReuse(enabled bool) {
+	csm.virtualStateReuseDisabled = !enabled
+}
+
+func (csm *testConsensusStateManager) VirtualStateReuses() int64 {
+	return csm.virtualStateReuses.Load()
+}

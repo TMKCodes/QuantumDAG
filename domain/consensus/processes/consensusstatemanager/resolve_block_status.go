@@ -424,19 +424,36 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 	if err != nil {
 		return 0, nil, err
 	}
-	pastUTXOSet, acceptanceData, multiset, err := csm.calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO(
-		stagingArea, blockHash, selectedParentPastUTXOSet, blockGHOSTDAGData, takeOverSelectedParentPast)
+	pastUTXOSet, acceptanceData, multiset, reusedVirtualState, err := csm.pastUTXOFromVirtualState(
+		stagingArea, blockHash, blockGHOSTDAGData)
 	if err != nil {
 		return 0, nil, err
 	}
-	if pastUTXOSet == nil {
-		return 0, nil, errors.Errorf("calculated past UTXO is nil for block %s", blockHash)
+	calculatePastUTXO := func() error {
+		pastUTXOSet, acceptanceData, multiset, err = csm.calculatePastUTXOAndAcceptanceDataWithSelectedParentUTXO(
+			stagingArea, blockHash, selectedParentPastUTXOSet, blockGHOSTDAGData, takeOverSelectedParentPast)
+		if err != nil {
+			return err
+		}
+		if pastUTXOSet == nil {
+			return errors.Errorf("calculated past UTXO is nil for block %s", blockHash)
+		}
+		if takeOverSelectedParentPast {
+			// Rebuilt only where the whole of it is read - the survey and the diagnostics of a failed
+			// verification. Everything on the common path reads the selected parent past through
+			// pastUTXOSet's record of what it changed.
+			selectedParentPastUTXOSet = nil
+		}
+		return nil
 	}
-	if takeOverSelectedParentPast {
-		// Rebuilt only where the whole of it is read - the survey and the diagnostics of a failed
-		// verification. Everything on the common path reads the selected parent past through
-		// pastUTXOSet's record of what it changed.
-		selectedParentPastUTXOSet = nil
+	if reusedVirtualState {
+		log.Debugf("Block %s has virtual's past; taking over virtual's UTXO state instead of "+
+			"recalculating it", blockHash)
+	} else {
+		err = calculatePastUTXO()
+		if err != nil {
+			return 0, nil, err
+		}
 	}
 	selectedParentPast := func() externalapi.UTXODiff {
 		if selectedParentPastUTXOSet == nil {
@@ -467,6 +484,26 @@ func (csm *consensusStateManager) resolveSingleBlockStatus(stagingArea *model.St
 	log.Tracef("verifying the UTXO of block %s", blockHash)
 	survey := newBlockSurvey(utxosurvey.StageChainReplay)
 	err = csm.verifyUTXO(stagingArea, block, blockHash, pastUTXOSet, acceptanceData, multiset, survey)
+	if err != nil && reusedVirtualState {
+		// A verdict is only ever reached on a state calculated for this block itself. A reused state
+		// that fails is a reason to calculate, not to reject; that it failed at all means the reuse
+		// conditions missed something, so it is logged loudly.
+		log.Warnf("Block %s failed UTXO verification against virtual's state, which it was taken to "+
+			"share (%s); recalculating its past UTXO", blockHash, err)
+		reusedVirtualState = false
+		err = calculatePastUTXO()
+		if err != nil {
+			return 0, nil, err
+		}
+		csm.acceptanceDataStore.Stage(stagingArea, blockHash, acceptanceData)
+		// verifyUTXO fills the block's inputs with UTXO entries; start again from a clean copy.
+		block, err = csm.blockStore.Block(csm.databaseContext, stagingArea, blockHash)
+		if err != nil {
+			return 0, nil, err
+		}
+		survey = newBlockSurvey(utxosurvey.StageChainReplay)
+		err = csm.verifyUTXO(stagingArea, block, blockHash, pastUTXOSet, acceptanceData, multiset, survey)
+	}
 	// Recorded before the error is acted on, and regardless of whether verifyUTXO tolerated the
 	// failure or returned it: a tolerated failure is still a failure this survey exists to count.
 	// The survey reads the selected parent past only for a failure it recorded.

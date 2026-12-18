@@ -12,4 +12,9 @@ type TestConsensusStateManager interface {
 		outpoint *externalapi.DomainOutpoint) error
 	ResolveBlockStatusTest(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
 		useSeparateStagingAreaPerBlock bool) (externalapi.BlockStatus, error)
+	// SetVirtualStateReuse turns on or off resolving a block that has virtual's past by taking over
+	// virtual's stored UTXO state. It is on by default.
+	SetVirtualStateReuse(enabled bool)
+	// VirtualStateReuses counts the blocks resolved that way.
+	VirtualStateReuses() int64
 }

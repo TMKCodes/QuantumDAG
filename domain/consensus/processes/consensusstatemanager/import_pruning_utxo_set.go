@@ -58,6 +58,10 @@ func (csm *consensusStateManager) importPruningPointUTXOSet(stagingArea *model.S
 
 	log.Debugf("The new pruning point UTXO commitment validation passed")
 
+	// Virtual's UTXO set is about to become the pruning point's, and its acceptance data and multiset
+	// are recomputed without the UTXO diff that goes with them: no block may take this state over.
+	csm.stageVirtualState(stagingArea, nil)
+
 	log.Debugf("Setting the pruning point as the only virtual parent")
 	err = csm.dagTopologyManager.SetParents(stagingArea, model.VirtualBlockHash, []*externalapi.DomainHash{newPruningPoint})
 	if err != nil {
@@ -335,6 +339,10 @@ func (csm *consensusStateManager) applyImportedPruningPointUTXOSet(stagingArea *
 func (csm *consensusStateManager) importVirtualUTXOSetAndPruningPointUTXOSet(pruningPoint *externalapi.DomainHash) error {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "importVirtualUTXOSetAndPruningPointUTXOSet")
 	defer onEnd()
+
+	// Virtual's UTXO set is rewritten in the database directly, outside any staging area, so the
+	// record that lets a block take virtual's state over is dropped here rather than staged.
+	csm.committedVirtualState.Store(nil)
 
 	log.Debugf("Getting an iterator into the imported pruning point utxo set")
 	pruningPointUTXOSetIterator, err := csm.pruningStore.ImportedPruningPointUTXOIterator(csm.databaseContext)
