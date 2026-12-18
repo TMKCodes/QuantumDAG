@@ -123,6 +123,29 @@ func (flow *handleRelayedTransactionsFlow) start() error {
 			return err
 		}
 
+		// While this node is in initial block download, relayed transaction invs are not
+		// accepted: drain them from the incoming route and discard them instead of requesting
+		// their transactions, so a syncing node does not fetch or hold a backlog of
+		// transactions it cannot yet validate. The flow stays alive - the route is drained and
+		// route closure still surfaces as an error - and resumes normal relay once IBD ends,
+		// so post-IBD transaction propagation is unaffected. Block/header IBD flows use their
+		// own routes and are not touched.
+		if flow.IsIBDRunning() {
+			msg, err := flow.incomingRoute.DequeueWithTimeout(pendingRetryInterval)
+			if err != nil {
+				if errors.Is(err, router.ErrTimeout) {
+					continue
+				}
+				return err
+			}
+			if _, ok := msg.(*appmessage.MsgInvTransaction); ok {
+				log.Debugf("Discarding a relayed transaction inv: the node is in initial block download")
+				continue
+			}
+			return protocolerrors.Errorf(true, "unexpected %s message in the transaction relay flow while "+
+				"expecting an inv message", msg.Command())
+		}
+
 		inv, err := flow.readInv()
 		if err != nil {
 			// A read timeout is not a failure - it is how the loop wakes up to retry the held

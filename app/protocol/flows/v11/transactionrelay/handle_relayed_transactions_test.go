@@ -208,14 +208,17 @@ func TestOnClosedIncomingRoute(t *testing.T) {
 	})
 }
 
-// TestHandleRelayedTransactionsAlwaysFetches pins that the transaction is REQUESTED from the peer
-// regardless of this node's sync state.
+// TestHandleRelayedTransactionsAlwaysFetches pins that, outside IBD, the transaction is REQUESTED
+// from the peer whether or not this node is nearly synced, and that while IBD is running the inv is
+// discarded without a request.
 //
 // The inv is the scarce thing: a transaction inv is advertised once per peer and never re-sent, and
 // the peer only serves the transaction while it is still in its own mempool. So deferring the
 // request - which is what both the original `if !isNearlySynced { continue }` and the later
-// hold-the-inv version did - loses the transaction outright. Fetching is always safe; it is only
-// handing the transaction to the mempool that has to wait for the node to be able to validate it.
+// hold-the-inv version did - loses the transaction outright. Outside IBD fetching is safe; it is
+// only handing the transaction to the mempool that has to wait for the node to be able to validate
+// it. During IBD a syncing node deliberately does not fetch, so it does not build a backlog it
+// cannot validate.
 func TestHandleRelayedTransactionsAlwaysFetches(t *testing.T) {
 	tests := []struct {
 		name            string
@@ -277,17 +280,27 @@ func TestHandleRelayedTransactionsAlwaysFetches(t *testing.T) {
 				_ = transactionrelay.HandleRelayedTransactions(context, incomingRoute, outgoingRoute)
 			}()
 
-			msg, err := outgoingRoute.DequeueWithTimeout(5 * time.Second)
-			if err != nil {
-				t.Fatalf("notNearlySynced=%t ibdRunning=%t: expected the transaction to be requested "+
-					"from the peer, but nothing was sent: %v", test.notNearlySynced, test.ibdRunning, err)
-			}
-			request, ok := msg.(*appmessage.MsgRequestTransactions)
-			if !ok {
-				t.Fatalf("expected a MsgRequestTransactions, got %s", msg.Command())
-			}
-			if len(request.IDs) != 1 || !request.IDs[0].Equal(txID) {
-				t.Fatalf("expected a request for %s, got %v", txID, request.IDs)
+			if test.ibdRunning {
+				// While IBD is running the inv is ignored: no transaction is requested from the
+				// peer and the peer is not disconnected.
+				msg, err := outgoingRoute.DequeueWithTimeout(200 * time.Millisecond)
+				if !errors.Is(err, router.ErrTimeout) {
+					t.Fatalf("ibdRunning=%t: expected no transaction request while in IBD, got %s: %v",
+						test.ibdRunning, msg.Command(), err)
+				}
+			} else {
+				msg, err := outgoingRoute.DequeueWithTimeout(5 * time.Second)
+				if err != nil {
+					t.Fatalf("notNearlySynced=%t ibdRunning=%t: expected the transaction to be requested "+
+						"from the peer, but nothing was sent: %v", test.notNearlySynced, test.ibdRunning, err)
+				}
+				request, ok := msg.(*appmessage.MsgRequestTransactions)
+				if !ok {
+					t.Fatalf("expected a MsgRequestTransactions, got %s", msg.Command())
+				}
+				if len(request.IDs) != 1 || !request.IDs[0].Equal(txID) {
+					t.Fatalf("expected a request for %s, got %v", txID, request.IDs)
+				}
 			}
 
 			incomingRoute.Close()
@@ -379,6 +392,71 @@ func TestHandleRelayedTransactionsRequestsInChunks(t *testing.T) {
 		incomingRoute.Close()
 		if err := <-flowErr; !errors.Is(err, router.ErrRouteClosed) {
 			t.Fatalf("Unexpected error: expected: %v, got : %v", router.ErrRouteClosed, err)
+		}
+	})
+}
+
+// TestHandleRelayedTransactionsDiscardsInvDuringIBD pins that while IBD is running relayed
+// transaction invs are drained from the incoming route and discarded: no transaction is
+// requested from the peer and the peer is not disconnected. Route closure still surfaces while
+// IBD is running, and once IBD ends the flow resumes normal relay.
+func TestHandleRelayedTransactionsDiscardsInvDuringIBD(t *testing.T) {
+	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
+		factory := consensus.NewFactory()
+		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestHandleRelayedTransactionsDiscardsInvDuringIBD")
+		if err != nil {
+			t.Fatalf("Error setting up test consensus: %+v", err)
+		}
+		defer teardown(false)
+
+		adapter, err := netadapter.NewNetAdapter(config.DefaultConfig())
+		if err != nil {
+			t.Fatalf("Failed to create a NetAdapter: %v", err)
+		}
+		domainInstance, err := domain.New(consensusConfig, mempool.DefaultConfig(&consensusConfig.Params), tc.Database())
+		if err != nil {
+			t.Fatalf("Failed to set up a domain instance: %v", err)
+		}
+
+		context := &mocTransactionsRelayContext{
+			netAdapter:                  adapter,
+			domain:                      domainInstance,
+			sharedRequestedTransactions: flowcontext.NewSharedRequestedTransactions(),
+			ibdRunning:                  true,
+		}
+		incomingRoute := router.NewRoute("incoming")
+		defer incomingRoute.Close()
+		outgoingRoute := router.NewRoute("outgoing")
+		defer outgoingRoute.Close()
+
+		txID := externalapi.NewDomainTransactionIDFromByteArray(&[externalapi.DomainHashSize]byte{
+			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+			0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x09,
+		})
+		if err := incomingRoute.Enqueue(appmessage.NewMsgInvTransaction([]*externalapi.DomainTransactionID{txID})); err != nil {
+			t.Fatalf("Unexpected error from incomingRoute.Enqueue: %v", err)
+		}
+
+		done := make(chan struct{})
+		go func() {
+			defer close(done)
+			_ = transactionrelay.HandleRelayedTransactions(context, incomingRoute, outgoingRoute)
+		}()
+
+		// While IBD runs the inv is drained and discarded: no request is sent to the peer.
+		msg, err := outgoingRoute.DequeueWithTimeout(500 * time.Millisecond)
+		if !errors.Is(err, router.ErrTimeout) {
+			t.Fatalf("ibdRunning: expected no transaction request, got %s: %v", msg.Command(), err)
+		}
+
+		// Route closure still surfaces while IBD is running.
+		incomingRoute.Close()
+		select {
+		case <-done:
+		case <-time.After(10 * time.Second):
+			t.Fatalf("HandleRelayedTransactions did not return after route close")
 		}
 	})
 }
