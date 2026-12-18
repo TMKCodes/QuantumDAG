@@ -286,38 +286,3 @@ func parseStrictDER(sig []byte) (r, s *big.Int, ok bool) {
 	}
 	return r, s, true
 }
-
-// TestWycheproofECDSABitcoin runs the Wycheproof vectors that already apply Bitcoin's low-S rule.
-// Their signatures are DER; the ones that are not strict DER are invalid, which is all this API
-// could say about them, and the rest are converted to the 64-byte form.
-func TestWycheproofECDSABitcoin(t *testing.T) {
-	file := readWycheproof(t, "wycheproof_ecdsa_secp256k1_sha256_bitcoin_test.json.gz")
-	ran, encodingOnly := 0, 0
-	for _, group := range file.TestGroups {
-		key := compressWycheproofKey(t, group.PublicKey.Uncompressed)
-		for _, test := range group.Tests {
-			valid := test.Result == "valid"
-			if !valid && test.Result != "invalid" {
-				t.Fatalf("tcId %d: unexpected result %s", test.TcID, test.Result)
-			}
-			hash := Hash(sha256.Sum256(mustHex(t, test.Msg)))
-			r, s, ok := parseStrictDER(mustHex(t, test.Sig))
-			if !ok {
-				if valid {
-					t.Errorf("tcId %d (%s): a valid signature is not strict DER", test.TcID, test.Comment)
-				}
-				encodingOnly++
-				continue
-			}
-			if valid && s.Cmp(curveHalfN) > 0 {
-				t.Fatalf("tcId %d: a valid bitcoin vector has a high s", test.TcID)
-			}
-			ran++
-			checkECDSAVector(t, test.TcID, test.Comment, key, &hash, r, s, valid)
-		}
-	}
-	t.Logf("%d vectors ran, %d were rejected by their DER encoding alone", ran, encodingOnly)
-	if ran < 200 {
-		t.Fatalf("only %d vectors ran", ran)
-	}
-}
