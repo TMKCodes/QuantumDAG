@@ -36,6 +36,8 @@ type IBDContext interface {
 	Domain() domain.Domain
 	Config() *config.Config
 	OnNewBlock(block *externalapi.DomainBlock) error
+	OnNewBlockKeepingOrphans(block *externalapi.DomainBlock) error
+	UnorphanBlocksWithKnownParentsAndUpdateMempool() error
 	OnNewBlockTemplate() error
 	OnPruningPointUTXOSetOverride() error
 	IsIBDRunning() bool
@@ -914,6 +916,9 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	if err != nil {
 		return err
 	}
+	// Set once a block is inserted without updating virtual: its orphan children were left waiting, and are
+	// unorphaned after virtual is resolved.
+	keptOrphans := false
 
 	err = flow.fetchIBDBlockBatches(hashes, getIBDBatchSize(), func(batch []*externalapi.DomainHash,
 		receivedBlocks map[externalapi.DomainHash]*externalapi.DomainBlock,
@@ -941,7 +946,12 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 				log.Infof("Rejected block %s from %s during IBD", expectedHash, flow.peer)
 				return err
 			}
-			err = flow.OnNewBlock(block)
+			if updateVirtual {
+				err = flow.OnNewBlock(block)
+			} else {
+				err = flow.OnNewBlockKeepingOrphans(block)
+				keptOrphans = true
+			}
 			if err != nil {
 				return err
 			}
@@ -973,6 +983,12 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	log.Infof("Start resolving virtual")
 	if !updateVirtual {
 		err = flow.resolveVirtual(highestProcessedDAAScore)
+		if err != nil {
+			return err
+		}
+	}
+	if keptOrphans {
+		err = flow.UnorphanBlocksWithKnownParentsAndUpdateMempool()
 		if err != nil {
 			return err
 		}

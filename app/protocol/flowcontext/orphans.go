@@ -82,12 +82,37 @@ func (f *FlowContext) UnorphanBlocks(rootBlock *externalapi.DomainBlock) ([]*ext
 	// and add them to the process queue
 	rootBlockHash := consensushashing.BlockHash(rootBlock)
 	processQueue := f.addChildOrphansToProcessQueue(rootBlockHash, []externalapi.DomainHash{})
+	return f.unorphanProcessQueue(processQueue)
+}
 
+// UnorphanBlocksWithKnownParents unorphans every orphan whose parents are all in the DAG with their bodies,
+// and then the orphans built on them. IBD calls it once virtual is resolved, for the blocks it inserted
+// without updating virtual: it does not unorphan their children as it inserts them (see
+// FlowContext.OnNewBlockKeepingOrphans), so the sweep is what releases them.
+func (f *FlowContext) UnorphanBlocksWithKnownParents() ([]*externalapi.DomainBlock, error) {
+	f.orphansMutex.Lock()
+	defer f.orphansMutex.Unlock()
+
+	processQueue := make([]externalapi.DomainHash, 0, len(f.orphans))
+	for orphanHash := range f.orphans {
+		processQueue = append(processQueue, orphanHash)
+	}
+	return f.unorphanProcessQueue(processQueue)
+}
+
+// unorphanProcessQueue unorphans the queued orphans whose parents are all in the DAG with their bodies, queueing
+// the children of each one it unorphans. An orphan whose parent is itself queued behind it is queued again when
+// that parent is unorphaned. The caller must hold orphansMutex.
+func (f *FlowContext) unorphanProcessQueue(processQueue []externalapi.DomainHash) ([]*externalapi.DomainBlock, error) {
 	var unorphanedBlocks []*externalapi.DomainBlock
 	for len(processQueue) > 0 {
 		var orphanHash externalapi.DomainHash
 		orphanHash, processQueue = processQueue[0], processQueue[1:]
-		orphanBlock := f.orphans[orphanHash]
+		orphanBlock, ok := f.orphans[orphanHash]
+		if !ok {
+			// Already unorphaned from earlier in this queue.
+			continue
+		}
 
 		log.Debugf("Considering to unorphan block %s with parents %s",
 			orphanHash, orphanBlock.Header.DirectParents())

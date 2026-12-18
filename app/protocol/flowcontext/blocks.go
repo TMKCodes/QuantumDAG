@@ -34,7 +34,38 @@ func (f *FlowContext) OnNewBlock(block *externalapi.DomainBlock) error {
 	newBlocks := make([]*externalapi.DomainBlock, 0, len(unorphanedBlocks)+1)
 	newBlocks = append(newBlocks, block)
 	newBlocks = append(newBlocks, unorphanedBlocks...)
+	return f.onNewBlocks(newBlocks)
+}
 
+// OnNewBlockKeepingOrphans is OnNewBlock for a block IBD inserted without updating virtual: it updates the
+// mempool, but leaves the block's orphan children waiting.
+//
+// Unorphaning inserts a block with updateVirtual set. While IBD is inserting blocks without updating virtual,
+// consensus answers that by resolving every block IBD has inserted so far, in chunks, before it inserts the
+// one orphan - in the middle of IBD, competing with it for the consensus lock, and again for the next orphan
+// a later block releases. IBD calls UnorphanBlocksWithKnownParents once virtual is resolved instead.
+func (f *FlowContext) OnNewBlockKeepingOrphans(block *externalapi.DomainBlock) error {
+	return f.onNewBlocks([]*externalapi.DomainBlock{block})
+}
+
+// UnorphanBlocksWithKnownParentsAndUpdateMempool unorphans the orphans whose parents are all in the DAG with
+// their bodies (see UnorphanBlocksWithKnownParents) and updates the mempool for each block it unorphans, as
+// OnNewBlock does for the orphans a new block releases.
+func (f *FlowContext) UnorphanBlocksWithKnownParentsAndUpdateMempool() error {
+	unorphanedBlocks, err := f.UnorphanBlocksWithKnownParents()
+	if err != nil {
+		return err
+	}
+	if len(unorphanedBlocks) == 0 {
+		return nil
+	}
+	log.Infof("Unorphaned %d block(s) whose parents IBD added", len(unorphanedBlocks))
+	return f.onNewBlocks(unorphanedBlocks)
+}
+
+// onNewBlocks updates the mempool after newBlocks were added, and relays newly unorphaned transactions and
+// possibly rebroadcast manually added transactions when not in IBD.
+func (f *FlowContext) onNewBlocks(newBlocks []*externalapi.DomainBlock) error {
 	allAcceptedTransactions := make([]*externalapi.DomainTransaction, 0, len(newBlocks))
 	for i := 0; i < len(newBlocks); i++ {
 		// A block disqualified from the chain is never a tip, so nothing this node builds merges it and its
