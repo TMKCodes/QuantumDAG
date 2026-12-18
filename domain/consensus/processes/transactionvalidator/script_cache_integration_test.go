@@ -22,13 +22,13 @@ func newScriptValidatingValidator(t *testing.T) *transactionValidator {
 	t.Helper()
 	params := dagconfig.MainnetParams
 	return &transactionValidator{
-		dagParams:                 &params,
-		sigCache:                  txscript.NewSigCache(sigCacheSize),
-		sigCacheECDSA:             txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:              txscript.NewMLDSA44Cache(1000, 100),
-		scriptCache:               NewScriptCache(scriptCacheSize),
-		enginePool:                &sync.Pool{New: func() any { return &txscript.Engine{} }},
-		blockCoinbaseMaturity:     1000,
+		dagParams:             &params,
+		sigCache:              txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		scriptCache:           NewScriptCache(scriptCacheSize),
+		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity: 1000,
 	}
 }
 
@@ -236,13 +236,13 @@ func TestValidateTransactionScriptsConcurrent(t *testing.T) {
 func BenchmarkValidateTransactionScriptsCacheWarm(b *testing.B) {
 	params := dagconfig.MainnetParams
 	v := &transactionValidator{
-		dagParams:                 &params,
-		sigCache:                  txscript.NewSigCache(sigCacheSize),
-		sigCacheECDSA:             txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:              txscript.NewMLDSA44Cache(1000, 100),
-		scriptCache:               NewScriptCache(scriptCacheSize),
-		enginePool:                &sync.Pool{New: func() any { return &txscript.Engine{} }},
-		blockCoinbaseMaturity:     1000,
+		dagParams:             &params,
+		sigCache:              txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		scriptCache:           NewScriptCache(scriptCacheSize),
+		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity: 1000,
 	}
 	tx, _ := newValidMLDSA44Tx(b, 2, 1)
 	flags := txscript.ScriptEnableMLDSA44
@@ -264,12 +264,12 @@ func BenchmarkValidateTransactionScriptsCacheWarm(b *testing.B) {
 func BenchmarkValidateTransactionScriptsEngineDirect(b *testing.B) {
 	params := dagconfig.MainnetParams
 	v := &transactionValidator{
-		dagParams:                 &params,
-		sigCache:                  txscript.NewSigCache(sigCacheSize),
-		sigCacheECDSA:             txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:              txscript.NewMLDSA44Cache(1000, 100),
-		enginePool:                &sync.Pool{New: func() any { return &txscript.Engine{} }},
-		blockCoinbaseMaturity:     1000,
+		dagParams:             &params,
+		sigCache:              txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity: 1000,
 	}
 	tx, _ := newValidMLDSA44Tx(b, 2, 1)
 	flags := txscript.ScriptEnableMLDSA44
@@ -280,6 +280,60 @@ func BenchmarkValidateTransactionScriptsEngineDirect(b *testing.B) {
 			if err := v.validateInputScript(tx, idx, flags, &consensushashing.SighashReusedValues{}); err != nil {
 				b.Fatalf("input %d: %v", idx, err)
 			}
+		}
+	}
+}
+
+// BenchmarkValidateTransactionInContextAndPopulateFeeWarm benchmarks the full
+// in-context validation (fee, maturity, sequence lock, sigops, scripts) with a warm
+// per-input script cache: scripts hit after the first iteration.
+func BenchmarkValidateTransactionInContextAndPopulateFeeWarm(b *testing.B) {
+	params := dagconfig.MainnetParams
+	v := &transactionValidator{
+		dagParams:             &params,
+		sigCache:              txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		scriptCache:           NewScriptCache(scriptCacheSize),
+		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity: 1000,
+	}
+	tx, _ := newValidMLDSA44Tx(b, 2, 1)
+
+	if err := v.ValidateTransactionInContextAndPopulateFee(nil, tx, nil, 1000); err != nil {
+		b.Fatalf("warmup: %v", err)
+	}
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := v.ValidateTransactionInContextAndPopulateFee(nil, tx, nil, 1000); err != nil {
+			b.Fatalf("iteration %d: %v", i, err)
+		}
+	}
+}
+
+// BenchmarkValidateTransactionInContextAndPopulateFeeCold benchmarks the full
+// validation with the per-input script cache effectively disabled (a zero-capacity
+// cache: Add is a no-op and Exists is always false), so the engine runs for every
+// input. This is the uncached "before" path. The validator, engines and signature
+// caches are reused for the whole loop; only the script cache has no entries.
+func BenchmarkValidateTransactionInContextAndPopulateFeeCold(b *testing.B) {
+	params := dagconfig.MainnetParams
+	v := &transactionValidator{
+		dagParams:             &params,
+		sigCache:              txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		scriptCache:           NewScriptCache(0),
+		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity: 1000,
+	}
+	tx, _ := newValidMLDSA44Tx(b, 2, 1)
+
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		if err := v.ValidateTransactionInContextAndPopulateFee(nil, tx, nil, 1000); err != nil {
+			b.Fatalf("iteration %d: %v", i, err)
 		}
 	}
 }

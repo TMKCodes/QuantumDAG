@@ -109,9 +109,12 @@ func TestScriptCacheEvictionBounded(t *testing.T) {
 	}
 }
 
-// TestScriptCacheConcurrent pins that concurrent Add/Exists is race-free.
+// TestScriptCacheConcurrent pins that concurrent Add/Exists is race-free. The cache is
+// sized above the insert count (8 workers x 500 keys) so no eviction occurs and every
+// just-added key is observable; the bounded/eviction behaviour is covered separately by
+// TestScriptCacheEvictionBounded, so this test isolates thread safety rather than eviction.
 func TestScriptCacheConcurrent(t *testing.T) {
-	cache := NewScriptCache(1000)
+	cache := NewScriptCache(8000)
 	var wg sync.WaitGroup
 	var mu sync.Mutex
 	var firstErr error
