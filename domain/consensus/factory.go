@@ -247,7 +247,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 	finalityStore := finalitystore.New(prefixBucket, 50_000, preallocateCaches)
 	headersSelectedChainStore := headersselectedchainstore.New(prefixBucket, pruningWindowSizeForCaches, preallocateCaches)
 	daaBlocksStore := daablocksstore.New(prefixBucket, pruningWindowSizeForCaches, finalityWindowSizeForCaches, preallocateCaches)
-	windowHeapSliceStore := blockwindowheapslicestore.New(50_000, preallocateCaches)
+	windowHeapSliceStore := blockwindowheapslicestore.New(windowHeapSliceCacheSize, preallocateCaches)
 
 	newReachabilityDataStore := reachabilitydatastore.New(prefixBucket, pruningWindowSizePlusFinalityDepthForCache*2, preallocateCaches)
 	blockRelationStores, reachabilityDataStores, ghostdagDataStores := dagStores(config, prefixBucket, pruningWindowSizePlusFinalityDepthForCache, pruningWindowSizeForCaches, preallocateCaches)
@@ -835,6 +835,17 @@ func parseLargeCacheDivisor(value string) int {
 // memory. Before ML-DSA-44 the cache's 10,000-block count limit alone kept it near 100 MB; with
 // ML-DSA inputs the same count held over 3 GB of decoded blocks on the heap.
 const defaultBlockCacheMB = 256
+
+// windowHeapSliceCacheSize is how many window slices blockwindowheapslicestore caches. A block's window
+// is built from its selected parent's cached slice (see dagTraversalManager.calculateBlockWindowHeap),
+// which in block order is one cached moments earlier; each block caches two, its difficulty window and
+// its past median time window, so this covers the last 1,000 blocks, 100 seconds at 10 blocks per
+// second. It was 50,000. A difficulty window slice is 5,280 pointers, 42 KB, so a full cache held
+// about 2.1 GB of pointer arrays - 1.1 GB on a node under load - that the garbage collector walked on
+// every cycle, for slices nothing reads again. A block whose selected parent's slice has been evicted
+// rebuilds its window from its selected parent's parent, or by walking down the selected chain; that
+// is slower, not different.
+const windowHeapSliceCacheSize = 2_000
 
 // acceptanceDataCacheBytes is the budget of the acceptance data store's cache, in bytes of serialized
 // acceptance data kept outside the Go heap. Its 1,000-entry count limit was the only bound when the
