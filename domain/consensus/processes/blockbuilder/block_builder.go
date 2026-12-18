@@ -1,6 +1,10 @@
 package blockbuilder
 
 import (
+	"runtime"
+	"sync"
+	"sync/atomic"
+
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
@@ -169,6 +173,17 @@ func (bb *blockBuilder) buildBlock(stagingArea *model.StagingArea, coinbaseData 
 	}, coinbaseHasRedReward, nil
 }
 
+// validateTransactions validates a template's transactions against virtual.
+//
+// It runs under the consensus lock, for every template a miner asks for after a new block, so its length
+// is how long block processing waits behind template building. The transactions are validated in
+// parallel, as block validation validates a block's (verifyAndBuildUTXO): each worker only reads virtual's
+// state through the staging area and writes to its own transaction. A template can hold about a thousand
+// transactions at 10 BPS, and checking them one at a time held the lock for the sum of their input lookups
+// and script checks.
+//
+// Virtual's past median time and DAA score are read once rather than per transaction: they are the same
+// for every transaction of the template.
 func (bb *blockBuilder) validateTransactions(stagingArea *model.StagingArea,
 	transactions []*externalapi.DomainTransaction,
 ) error {
@@ -176,16 +191,55 @@ func (bb *blockBuilder) validateTransactions(stagingArea *model.StagingArea,
 		return nil
 	}
 
-	invalidTransactions := make([]ruleerrors.InvalidTransaction, 0, 20)
-	for i := range transactions {
-		err := bb.validateTransaction(stagingArea, transactions[i])
-		if err != nil {
-			ruleError := ruleerrors.RuleError{}
-			if !errors.As(err, &ruleError) {
-				return err
-			}
-			invalidTransactions = append(invalidTransactions, ruleerrors.InvalidTransaction{Transaction: transactions[i], Error: &ruleError})
+	virtualPastMedianTime, err := bb.pastMedianTimeManager.PastMedianTime(stagingArea, model.VirtualBlockHash)
+	if err != nil {
+		return err
+	}
+	virtualDAAScore, err := bb.daaBlocksStore.DAAScore(bb.databaseContext, stagingArea, model.VirtualBlockHash)
+	if err != nil {
+		return err
+	}
+
+	validationErrors := make([]error, len(transactions))
+	validate := func(i int) {
+		validationErrors[i] = bb.validateTransaction(stagingArea, transactions[i], virtualPastMedianTime, virtualDAAScore)
+	}
+	workers := min(runtime.GOMAXPROCS(0), len(transactions)/minTransactionsPerValidationWorker)
+	if workers <= 1 {
+		for i := range transactions {
+			validate(i)
 		}
+	} else {
+		var next atomic.Int64
+		var wg sync.WaitGroup
+		for range workers {
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				for {
+					i := int(next.Add(1) - 1)
+					if i >= len(transactions) {
+						return
+					}
+					validate(i)
+				}
+			}()
+		}
+		wg.Wait()
+	}
+
+	// Errors are gathered in the transactions' order, so the result does not depend on which worker
+	// finished first.
+	invalidTransactions := make([]ruleerrors.InvalidTransaction, 0, 20)
+	for i, err := range validationErrors {
+		if err == nil {
+			continue
+		}
+		ruleError := ruleerrors.RuleError{}
+		if !errors.As(err, &ruleError) {
+			return err
+		}
+		invalidTransactions = append(invalidTransactions, ruleerrors.InvalidTransaction{Transaction: transactions[i], Error: &ruleError})
 	}
 
 	if len(invalidTransactions) > 0 {
@@ -195,8 +249,12 @@ func (bb *blockBuilder) validateTransactions(stagingArea *model.StagingArea,
 	return nil
 }
 
-func (bb *blockBuilder) validateTransaction(
-	stagingArea *model.StagingArea, transaction *externalapi.DomainTransaction,
+// minTransactionsPerValidationWorker keeps a worker from being started for a handful of transactions,
+// where starting it costs about as much as the cache-hit validations it would run.
+const minTransactionsPerValidationWorker = 16
+
+func (bb *blockBuilder) validateTransaction(stagingArea *model.StagingArea, transaction *externalapi.DomainTransaction,
+	virtualPastMedianTime int64, virtualDAAScore uint64,
 ) error {
 	originalEntries := make([]externalapi.UTXOEntry, len(transaction.Inputs))
 	for i := 0; i < len(transaction.Inputs); i++ {
@@ -211,17 +269,6 @@ func (bb *blockBuilder) validateTransaction(
 	}()
 
 	err := bb.consensusStateManager.PopulateTransactionWithUTXOEntries(stagingArea, transaction)
-	if err != nil {
-		return err
-	}
-
-	virtualPastMedianTime, err := bb.pastMedianTimeManager.PastMedianTime(stagingArea, model.VirtualBlockHash)
-	if err != nil {
-		return err
-	}
-
-	// Fetch the virtual DAA score to pass as POV DAA score
-	virtualDAAScore, err := bb.daaBlocksStore.DAAScore(bb.databaseContext, stagingArea, model.VirtualBlockHash)
 	if err != nil {
 		return err
 	}
