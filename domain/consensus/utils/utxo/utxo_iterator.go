@@ -49,7 +49,9 @@ func (uci *utxoCollectionIterator) Get() (outpoint *externalapi.DomainOutpoint, 
 	if uci.isClosed {
 		return nil, nil, errors.New("Tried using a closed utxoCollectionIterator")
 	}
-	pair := uci.pairs[uci.index]
+	// Point into pairs rather than at a copy: a copy whose address is returned moves to the heap on
+	// every call. pairs is this iterator's own snapshot, so the outpoint stays valid after Close.
+	pair := &uci.pairs[uci.index]
 	return &pair.outpoint, pair.entry, nil
 }
 

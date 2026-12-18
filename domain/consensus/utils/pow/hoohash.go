@@ -34,6 +34,13 @@ type floatMatrix [64][64]float64
 // in [0, 1e6].
 func GenerateHoohashMatrix(hash *externalapi.DomainHash) *floatMatrix {
 	var mat floatMatrix
+	mat.generate(hash)
+	return &mat
+}
+
+// generate fills mat with the matrix GenerateHoohashMatrix builds for hash. The matrix is 32 KiB, so
+// NewState fills the one inside its State rather than allocating a second one to copy from.
+func (mat *floatMatrix) generate(hash *externalapi.DomainHash) {
 	generator := newxoShiRo256PlusPlus(hash)
 	const normalize float64 = 1000000
 
@@ -44,7 +51,6 @@ func GenerateHoohashMatrix(hash *externalapi.DomainHash) *floatMatrix {
 			mat[i][j] = float64(lower4Bytes) / float64(math.MaxUint32) * normalize
 		}
 	}
-	return &mat
 }
 
 // The constants are given as hex floats, the same values the C reference uses, so no implementation
@@ -279,7 +285,7 @@ func (mat *floatMatrix) HoohashMatrixMultiplication(hash *externalapi.DomainHash
 		v ^= v >> 8
 		res[i/2] = hashBytes[i/2] ^ byte(v)
 	}
-	writer := hashes.Blake3HashWriter()
-	writer.InfallibleWrite(res[:])
-	return writer.Finalize()
+	return hashes.WithBlake3HashWriter(func(writer hashes.HashWriter) {
+		writer.InfallibleWrite(res[:])
+	})
 }

@@ -298,13 +298,13 @@ func (bb *blockBuilder) newBlockCoinbaseTransaction(stagingArea *model.StagingAr
 // the same name to a different DAG on the next call, and would collide with the test builder's
 // temporary hashes, which are counters over these same stores.
 func prospectiveBlockHash(parents []*externalapi.DomainHash) *externalapi.DomainHash {
-	hashWriter := hashes.NewBlockHashWriter()
-	// A tag no block header starts with, so this can never be read as a real block's preimage.
-	hashWriter.InfallibleWrite([]byte("prospective-block"))
-	for _, parent := range parents {
-		hashWriter.InfallibleWrite(parent.ByteSlice())
-	}
-	return hashWriter.Finalize()
+	return hashes.WithBlockHashWriter(func(hashWriter hashes.HashWriter) {
+		// A tag no block header starts with, so this can never be read as a real block's preimage.
+		hashWriter.InfallibleWrite([]byte("prospective-block"))
+		for _, parent := range parents {
+			hashWriter.InfallibleWrite(parent.ByteSlice())
+		}
+	})
 }
 
 // stageProspectiveBlock picks the parents of the block about to be built and stages it, under a

@@ -7,10 +7,11 @@ import (
 	"lukechampine.com/blake3"
 )
 
-// A blake3 hasher is about 3 KiB: a 64-entry subtree stack and a 1 KiB chunk buffer. Transactions are
-// hashed again on every validation pass (mempool admission, block validation, virtual's merge set,
-// template building), and each signature hash makes up to six hashers, so allocating a fresh one
-// per hash made hashers the largest source of allocation under load. A pool hands them out again.
+// A blake3 hasher is about 18 KiB on amd64: a 64-entry subtree stack and a buffer of MaxSIMD (16)
+// 1 KiB chunks. Transactions are hashed again on every validation pass (mempool admission, block
+// validation, virtual's merge set, template building), each signature hash makes up to six hashers,
+// and every header hash and proof-of-work evaluation makes one to three more, so allocating a fresh
+// one per hash made hashers the largest source of allocation under load. A pool hands them out again.
 //
 // Reset clears a blake3 hasher completely: rootNode reads only buf[:buflen], zero-padded, and only
 // the stack heights whose counter bit is set, so a reused hasher hashes exactly like a new one. The
@@ -45,6 +46,9 @@ var (
 	transactionIDHasherPool          = newBlake3HasherPool(NewTransactionIDWriter)
 	transactionSigningHashHasherPool = newBlake3HasherPool(NewTransactionSigningHashWriter)
 	merkleBranchHasherPool           = newBlake3HasherPool(NewMerkleBranchHashWriter)
+	blockHashHasherPool              = newBlake3HasherPool(NewBlockHashWriter)
+	coinbaseEntropyHasherPool        = newBlake3HasherPool(NewCoinbaseEntropyHashWriter)
+	unkeyedBlake3HasherPool          = newBlake3HasherPool(Blake3HashWriter)
 )
 
 // WithTransactionHashWriter runs write against a pooled transaction hash writer and returns the hash,
@@ -70,4 +74,23 @@ func WithTransactionSigningHashWriter(write func(HashWriter)) *externalapi.Domai
 // exactly as NewMerkleBranchHashWriter, write and Finalize would. write must not keep the writer.
 func WithMerkleBranchHashWriter(write func(HashWriter)) *externalapi.DomainHash {
 	return merkleBranchHasherPool.hash(write)
+}
+
+// WithBlockHashWriter runs write against a pooled block hash writer and returns the hash, exactly as
+// NewBlockHashWriter, write and Finalize would. write must not keep the writer.
+func WithBlockHashWriter(write func(HashWriter)) *externalapi.DomainHash {
+	return blockHashHasherPool.hash(write)
+}
+
+// WithCoinbaseEntropyHashWriter runs write against a pooled coinbase entropy writer and returns the
+// hash, exactly as NewCoinbaseEntropyHashWriter, write and Finalize would. write must not keep the
+// writer.
+func WithCoinbaseEntropyHashWriter(write func(HashWriter)) *externalapi.DomainHash {
+	return coinbaseEntropyHasherPool.hash(write)
+}
+
+// WithBlake3HashWriter runs write against a pooled unkeyed blake3 writer and returns the hash,
+// exactly as Blake3HashWriter, write and Finalize would. write must not keep the writer.
+func WithBlake3HashWriter(write func(HashWriter)) *externalapi.DomainHash {
+	return unkeyedBlake3HasherPool.hash(write)
 }

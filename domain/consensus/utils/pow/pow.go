@@ -24,6 +24,14 @@ type State struct {
 // NewState creates a new state with pre-computed values to speed up mining
 // It takes the target from the Bits field
 func NewState(header externalapi.MutableBlockHeader) *State {
+	state := new(State)
+	state.init(header)
+	return state
+}
+
+// init sets state up for header, as NewState does. It fills the State in place: the matrix is 32 KiB,
+// and building it elsewhere to copy in doubled what every proof-of-work evaluation allocated.
+func (state *State) init(header externalapi.MutableBlockHeader) {
 	target := difficulty.CompactToBig(header.Bits())
 	// Zero out the time and nonce.
 	timestamp, nonce := header.TimeInMilliseconds(), header.Nonce()
@@ -32,13 +40,11 @@ func NewState(header externalapi.MutableBlockHeader) *State {
 	prevHeader := consensushashing.HeaderHash(header.ToImmutable())
 	header.SetTimeInMilliseconds(timestamp)
 	header.SetNonce(nonce)
-	return &State{
-		Target:     *target,
-		PrevHeader: *prevHeader,
-		mat:        *GenerateHoohashMatrix(prevHeader),
-		Timestamp:  timestamp,
-		Nonce:      nonce,
-	}
+	state.Target = *target
+	state.PrevHeader = *prevHeader
+	state.mat.generate(prevHeader)
+	state.Timestamp = timestamp
+	state.Nonce = nonce
 }
 
 // CalculateProofOfWorkValue computes the HoohashV2 proof-of-work value of the state's header and
@@ -46,19 +52,19 @@ func NewState(header externalapi.MutableBlockHeader) *State {
 // version.
 func (state *State) CalculateProofOfWorkValue() (*big.Int, *externalapi.DomainHash) {
 	// PRE_POW_HASH || TIME || 32 zero byte padding || NONCE
-	writer := hashes.Blake3HashWriter()
-	writer.InfallibleWrite(state.PrevHeader.ByteSlice())
-	err := serialization.WriteElement(writer, state.Timestamp)
-	if err != nil {
-		panic(errors.Wrap(err, "this should never happen. Hash digest should never return an error"))
-	}
-	zeroes := [32]byte{}
-	writer.InfallibleWrite(zeroes[:])
-	err = serialization.WriteElement(writer, state.Nonce)
-	if err != nil {
-		panic(errors.Wrap(err, "this should never happen. Hash digest should never return an error"))
-	}
-	powHash := writer.Finalize()
+	powHash := hashes.WithBlake3HashWriter(func(writer hashes.HashWriter) {
+		writer.InfallibleWrite(state.PrevHeader.ByteSlice())
+		err := serialization.WriteElement(writer, state.Timestamp)
+		if err != nil {
+			panic(errors.Wrap(err, "this should never happen. Hash digest should never return an error"))
+		}
+		zeroes := [32]byte{}
+		writer.InfallibleWrite(zeroes[:])
+		err = serialization.WriteElement(writer, state.Nonce)
+		if err != nil {
+			panic(errors.Wrap(err, "this should never happen. Hash digest should never return an error"))
+		}
+	})
 	multiplied := state.mat.HoohashMatrixMultiplication(powHash, state.Nonce)
 	return toBig(multiplied), multiplied
 }
@@ -129,7 +135,10 @@ func BlockLevel(header externalapi.BlockHeader, maxBlockLevel int) int {
 
 // ProofOfWorkValue returns the HoohashV2 proof-of-work value of header, as CheckProofOfWork computes it.
 func ProofOfWorkValue(header externalapi.BlockHeader) *big.Int {
-	proofOfWorkValue, _ := NewState(header.ToMutable()).CalculateProofOfWorkValue()
+	// A State on the stack: BlockLevel computes this for every header, and the State is 32 KiB.
+	var state State
+	state.init(header.ToMutable())
+	proofOfWorkValue, _ := state.CalculateProofOfWorkValue()
 	return proofOfWorkValue
 }
 

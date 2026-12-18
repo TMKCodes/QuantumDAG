@@ -21,6 +21,9 @@ func TestPooledWritersHashLikeFreshWriters(t *testing.T) {
 		{"TransactionID", pooledBytes(WithTransactionIDWriter), NewTransactionIDWriter},
 		{"TransactionSigningHash", pooledBytes(WithTransactionSigningHashWriter), NewTransactionSigningHashWriter},
 		{"MerkleBranch", pooledBytes(WithMerkleBranchHashWriter), NewMerkleBranchHashWriter},
+		{"BlockHash", pooledBytes(WithBlockHashWriter), NewBlockHashWriter},
+		{"CoinbaseEntropy", pooledBytes(WithCoinbaseEntropyHashWriter), NewCoinbaseEntropyHashWriter},
+		{"Blake3", pooledBytes(WithBlake3HashWriter), Blake3HashWriter},
 	}
 	sizes := []int{0, 1, 31, 32, 63, 64, 65, 1023, 1024, 1025, 2048, 5000, 70_000, 3, 1024 * 33, 0, 7}
 

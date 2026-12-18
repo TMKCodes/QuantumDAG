@@ -32,23 +32,24 @@ import (
 // keeping it small avoids also having to raise the network-wide
 // MaxCoinbasePayloadLength.
 func coinbaseEntropy(ghostdagData *externalapi.BlockGHOSTDAGData, daaScore uint64, timestamp int64) [lengthOfEntropy]byte {
-	writer := hashes.NewCoinbaseEntropyHashWriter()
-	for _, blockHash := range ghostdagData.MergeSetBlues() {
-		writer.InfallibleWrite(blockHash.ByteSlice())
-	}
-	for _, blockHash := range ghostdagData.MergeSetReds() {
-		writer.InfallibleWrite(blockHash.ByteSlice())
-	}
-	var daaScoreBytes [uint64Len]byte
-	binary.LittleEndian.PutUint64(daaScoreBytes[:], daaScore)
-	writer.InfallibleWrite(daaScoreBytes[:])
+	hash := hashes.WithCoinbaseEntropyHashWriter(func(writer hashes.HashWriter) {
+		for _, blockHash := range ghostdagData.MergeSetBlues() {
+			writer.InfallibleWrite(blockHash.ByteSlice())
+		}
+		for _, blockHash := range ghostdagData.MergeSetReds() {
+			writer.InfallibleWrite(blockHash.ByteSlice())
+		}
+		var daaScoreBytes [uint64Len]byte
+		binary.LittleEndian.PutUint64(daaScoreBytes[:], daaScore)
+		writer.InfallibleWrite(daaScoreBytes[:])
 
-	var timestampBytes [uint64Len]byte
-	binary.LittleEndian.PutUint64(timestampBytes[:], uint64(timestamp))
-	writer.InfallibleWrite(timestampBytes[:])
+		var timestampBytes [uint64Len]byte
+		binary.LittleEndian.PutUint64(timestampBytes[:], uint64(timestamp))
+		writer.InfallibleWrite(timestampBytes[:])
+	})
 
 	var entropy [lengthOfEntropy]byte
-	copy(entropy[:], writer.Finalize().ByteSlice())
+	copy(entropy[:], hash.ByteSlice())
 	return entropy
 }
 
