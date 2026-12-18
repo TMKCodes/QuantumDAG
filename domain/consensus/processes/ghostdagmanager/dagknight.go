@@ -21,7 +21,6 @@ import (
 	"math"
 	"math/bits"
 	"sort"
-	"strings"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
@@ -274,16 +273,18 @@ func (gm *ghostdagManager) dagKnightChainParentWithWindowIndex(stagingArea *mode
 		if err != nil {
 			return nil, 0, err
 		}
-		cacheKey := windowTopologyCacheKey(window, g)
-		if cached, ok := gm.windowTopologyCache[cacheKey]; ok {
-			memo.topology = cached
-		} else {
+		var cacheKey windowTopologyCacheKey
+		if gm.windowTopologyCache != nil {
+			cacheKey = newWindowTopologyCacheKey(window, g)
+			memo.topology, _ = gm.windowTopologyCache.get(cacheKey)
+		}
+		if memo.topology == nil {
 			memo.topology, err = gm.newWindowTopology(stagingArea, memo, g)
 			if err != nil {
 				return nil, 0, err
 			}
 			if gm.windowTopologyCache != nil {
-				gm.windowTopologyCache[cacheKey] = memo.topology
+				gm.windowTopologyCache.put(cacheKey, memo.topology)
 			}
 		}
 	}
@@ -924,10 +925,10 @@ func (gm *ghostdagManager) calculateRankLinear(stagingArea *model.StagingArea, P
 //     = ⌊√k⌋ (higher deficit raises every sub-vote). So if rep r wins at k, it wins at all k' > k.
 //
 // Because of this monotonicity:
-//   1. Compute C_|G|(r) once per rep (saturated coloring, all parents and anticone blocks pass).
-//   2. Skip reps that cannot win even at k = |G| (they cannot win at any k < |G| either).
-//   3. For each remaining rep, binary-search the smallest winning k in [0, |G|-1].
-//   4. Return the minimum winning k, or fall through to the saturated path.
+//  1. Compute C_|G|(r) once per rep (saturated coloring, all parents and anticone blocks pass).
+//  2. Skip reps that cannot win even at k = |G| (they cannot win at any k < |G| either).
+//  3. For each remaining rep, binary-search the smallest winning k in [0, |G|-1].
+//  4. Return the minimum winning k, or fall through to the saturated path.
 func (gm *ghostdagManager) calculateRankIncremental(stagingArea *model.StagingArea, P, G []*externalapi.DomainHash,
 	g *externalapi.DomainHash, memo *dagKnightMemo,
 ) (int, error) {
@@ -1701,33 +1702,16 @@ func (h *topoHashHeap) Pop() any {
 	return last
 }
 
-// windowTopologyCacheKey canonicalizes (blocks, g) into a per-resolution cache key. Blocks are
-// sorted by hash so the key is order-independent; g's String() is the domain hash's hex form.
-// Two calls with the same window block set and genesis produce the same topology, so a cache hit
-// skips the store reads that newWindowTopology performs.
-func windowTopologyCacheKey(blocks []*externalapi.DomainHash, g *externalapi.DomainHash) string {
-	var sb strings.Builder
-	sb.WriteString(g.String())
-	sb.WriteByte('|')
-	sorted := append([]*externalapi.DomainHash(nil), blocks...)
-	sort.Slice(sorted, func(i, j int) bool { return sorted[i].Less(sorted[j]) })
-	for _, b := range sorted {
-		sb.WriteString(b.String())
-		sb.WriteByte('|')
-	}
-	return sb.String()
-}
-
 // boundedLCACache is a bounded, thread-safe cache of latestCommonChainAncestor results, keyed by a
 // canonical pair of block hashes (min, max). Entries are evicted FIFO when the capacity is exceeded,
 // so memory growth is bounded. A committed block's selectedParent is immutable, so a cached LCA is
 // valid forever; the cache is only consulted for blocks with committed GHOSTDAG data, so it can never
 // serve stale entries across staging or reorgs.
 type boundedLCACache struct {
-	mu     sync.RWMutex
+	mu      sync.RWMutex
 	entries map[[2]externalapi.DomainHash]*externalapi.DomainHash
-	order  [] [2]externalapi.DomainHash
-	cap    int
+	order   [][2]externalapi.DomainHash
+	cap     int
 }
 
 func newBoundedLCACache(cap int) *boundedLCACache {

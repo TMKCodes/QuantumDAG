@@ -21,13 +21,13 @@ type ghostdagManager struct {
 	k           externalapi.KType
 	genesisHash *externalapi.DomainHash
 
-	// windowTopologyCache caches complete DAGKnight rank-window topologies keyed by a canonical
-	// representation of (window genesis g, window block set). It is populated inside
-	// dagKnightChainParentWithWindowIndex and cleared at the start of every virtual resolution
-	// (ClearWindowTopologyCache), so it is scoped to a single resolution and can never serve a topology
-	// built over stale or reorged data. A topology is a pure function of immutable committed blocks, so a
-	// cache hit returns exactly the topology a fresh build would produce.
-	windowTopologyCache map[string]*windowTopology
+	// windowTopologyCache caches complete DAGKnight rank-window topologies keyed by a digest of
+	// (window genesis g, window block set). It is populated inside dagKnightChainParentWithWindowIndex,
+	// cleared at the start of every virtual resolution (ClearWindowTopologyCache), and bounded by
+	// windowTopologyCacheCapacity in between, since header validation fills it without resolving
+	// virtual. A topology is a pure function of immutable blocks, so a cache hit returns exactly the
+	// topology a fresh build would produce.
+	windowTopologyCache *windowTopologyCache
 
 	// persistentLCACache caches latestCommonChainAncestor results for pairs of blocks that both have
 	// committed GHOSTDAG data. A committed block's selectedParent is immutable, so the LCA of two
@@ -64,7 +64,7 @@ func New(
 		consensusStateStore:         consensusStateStore,
 		k:                           k,
 		genesisHash:                 genesisHash,
-		windowTopologyCache:         make(map[string]*windowTopology),
+		windowTopologyCache:         newWindowTopologyCache(windowTopologyCacheCapacity),
 		persistentLCACache:          newBoundedLCACache(10000),
 		useIncrementalCalculateRank: true,
 	}
@@ -73,7 +73,7 @@ func New(
 // ClearWindowTopologyCache drops all cached rank-window topologies. Called at the start of each virtual
 // resolution so the cache is scoped to a single resolution.
 func (gm *ghostdagManager) ClearWindowTopologyCache() {
-	gm.windowTopologyCache = make(map[string]*windowTopology)
+	gm.windowTopologyCache.clear()
 }
 
 // ClearPersistentLCACache drops all cached latestCommonChainAncestor results. Called when committed
