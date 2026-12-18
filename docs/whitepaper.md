@@ -178,7 +178,7 @@ mass(tx) = serialized size × 1
          + Σ input signature operations × 1000
 ```
 
-A block may hold at most 2,000,000 grams. Coinbase transactions have mass 0. Section 7.4
+A block may hold at most 700,000 grams. Coinbase transactions have mass 0. Section 7.4
 shows what this means for post-quantum signatures, which are much larger than classical
 ones.
 
@@ -513,7 +513,7 @@ signature script, which is also the mempool's limit for a standard signature scr
 
 With the mass formula of section 4.2, one ML-DSA-44 P2PKH input weighs about 4,800 grams,
 compared with about 1,100 for a Schnorr input: roughly 4.3 times as much. A
-2,000,000-gram block therefore holds on the order of 400 post-quantum inputs. Mass
+700,000-gram block therefore holds on the order of 140 post-quantum inputs. Mass
 per byte, per script byte and per signature operation are the same for every scheme;
 ML-DSA-44 pays more only because it is larger. Whether this is the right price is an open
 question (section 13).
@@ -818,7 +818,7 @@ checked against the code by `TestWhitepaperParameters`.
 | `DifficultyAdjustmentWindowSize` | 5280 | Blocks in the difficulty window |
 | `TimestampDeviationTolerance` | 132 | Timestamp tolerance, in blocks |
 | `BlockCoinbaseMaturity` | 200 | Blocks before a coinbase output can be spent |
-| `MaxBlockMass` | 2000000 | Maximum block mass in grams |
+| `MaxBlockMass` | 700000 | Maximum block mass in grams |
 | `MassPerTxByte` | 1 | Grams per transaction byte |
 | `MassPerScriptPubKeyByte` | 10 | Grams per output script byte |
 | `MassPerSigOp` | 1000 | Grams per signature operation |
@@ -855,3 +855,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-14 | 2.19.3 | **Consensus change.** The maximum block mass on mainnet and testnet is 2,000,000 grams instead of 1,000,000, so a block holds on the order of 400 ML-DSA-44 inputs instead of 200. Simnet and devnet keep 1,000,000. Nodes on the old limit reject blocks between the two (sections 4.2, 7.4). |
 | 2026-12-15 | 2.19.3 | `GetVirtualInfo`, `GetBlockRelations`, `GetBlockAcceptanceData` and `GetBlocksAcceptanceData` hold the consensus lock again. Without it the relay flow's `GetVirtualInfo` could cache virtual's GHOSTDAG data from before a commit; the node then verified the next block against the previous selected tip, broke its UTXO diff chain, and disqualified blocks every other node accepted. Two LRU caches promoted entries under a read lock, which collapsed their lists. Not consensus: no rule changes (section 3). |
 | 2026-12-15 | 2.19.3 | A newly verified block's UTXO diff is wired to the root of the UTXO diff chain, found by following diff children, instead of to virtual's selected parent as stored. When a block arrived with an update of virtual and DAGKnight's pending choice among the tips was resolved after it in the same step, both were wired to virtual's selected parent and the first was left as a second root that was never rebased, so the node restored wrong pasts and disqualified valid blocks. Not consensus: no rule changes (section 10). |
+| 2026-12-18 | 2.19.3 | **Consensus change.** The maximum block mass on mainnet, testnet, simnet and devnet is 700,000 grams instead of 2,000,000. At 10 BPS this still carries about 4,300 Schnorr 1-in/1-out transactions per second (1,624 grams each), or on the order of 140 ML-DSA-44 inputs per block. Testnet-b5 and testnet-b10 keep 1,000,000. Nodes on the new limit reject blocks between the two, including any such block already in the chain (sections 4.2, 7.4). |

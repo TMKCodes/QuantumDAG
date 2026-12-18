@@ -221,7 +221,7 @@ const (
 	tenBPSFinalityDuration               = 3 * time.Hour
 	tenBPSMergeDepth                     = 7200
 	tenBPSBlockCoinbaseMaturity          = 200
-	tenBPSMaxBlockMass                   = 2_000_000
+	tenBPSMaxBlockMass                   = 700_000
 )
 
 // MainnetParams defines the network parameters for the main QuantumDAG network.
