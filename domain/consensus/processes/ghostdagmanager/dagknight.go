@@ -1776,10 +1776,13 @@ type boundedLCACache struct {
 	cap     int
 }
 
+// newBoundedLCACache returns an empty cache of at most cap entries. Nothing is allocated up front: a
+// consensus builds a ghostdagManager for every block level, 226 of them, and preallocating each one's
+// map and order slice for 10,000 entries held 422 MB that only level 0 fills - all of it scanned by
+// the garbage collector on every cycle, since the map's values are pointers.
 func newBoundedLCACache(cap int) *boundedLCACache {
 	return &boundedLCACache{
-		entries: make(map[[2]externalapi.DomainHash]*externalapi.DomainHash, cap),
-		order:   make([][2]externalapi.DomainHash, 0, cap),
+		entries: make(map[[2]externalapi.DomainHash]*externalapi.DomainHash),
 		cap:     cap,
 	}
 }
@@ -1810,8 +1813,8 @@ func (c *boundedLCACache) put(key [2]externalapi.DomainHash, lca *externalapi.Do
 func (c *boundedLCACache) clear() {
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	c.entries = make(map[[2]externalapi.DomainHash]*externalapi.DomainHash, c.cap)
-	c.order = c.order[:0]
+	c.entries = make(map[[2]externalapi.DomainHash]*externalapi.DomainHash)
+	c.order = nil
 }
 
 func (c *boundedLCACache) len() int {
