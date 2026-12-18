@@ -123,7 +123,36 @@ type simNode struct {
 	deferVirtual  bool
 	deferred      int
 	totalDeferred int
+
+	// chunked makes the node insert every delivered block without updating virtual, as IBD does,
+	// and then resolve virtual one chain block per chunk, committing an intermediate virtual after
+	// each one, the way ResolveVirtual's chunks do on a node that is behind.
+	chunked bool
+	chunks  int
+
+	// headersFirst makes the node catch up the way IBD does: the headers of every delivered block
+	// first, as header-only blocks, then the bodies. With chunked unset it updates virtual on every
+	// body, as IBD does once IsNearlySynced holds, while the header-only blocks above it are tips.
+	headersFirst bool
+	hasHeader    map[externalapi.DomainHash]bool
+
+	// drift is the first time this node's virtual UTXO table stopped hashing to virtual's stored
+	// multiset, if it did.
+	drift string
 }
+
+// checkTable records the first virtual table drift on node, tagged with when it was seen.
+func (node *simNode) checkTable(when string) {
+	if node.drift != "" {
+		return
+	}
+	if problem := virtualTableDrift(node.tc); problem != "" {
+		node.drift = fmt.Sprintf("%s, %s: %s", node.name, when, problem)
+	}
+}
+
+// simChunkedObserverLag is how many rounds the chunked observer lets blocks pile up between catch-ups.
+const simChunkedObserverLag = 8
 
 // simMaxDeferredVirtualUpdates is far below the relay flow's bound so the forced update in the
 // middle of a backlog happens too.
@@ -153,11 +182,13 @@ func (node *simNode) insertWith(block *externalapi.DomainBlock, hash *externalap
 		return
 	}
 	node.has[*hash] = true
+	node.hasHeader[*hash] = true
 	if err := node.tc.ValidateAndInsertBlock(relayed(block), updateVirtual, true); err != nil {
 		node.rejected[*hash] = err
 		return
 	}
 	if updateVirtual {
+		node.checkTable(fmt.Sprintf("after inserting %s", hash))
 		node.deferred = 0
 	} else {
 		node.deferred++
@@ -177,12 +208,15 @@ func (node *simNode) parentsKnown(block *externalapi.DomainBlock) bool {
 // drainInbox inserts every delivered block whose parents this node already has, repeating until
 // nothing more can go in - a block that arrives before its parents waits, like an orphan does.
 func (node *simNode) drainInbox(round int, ignoreDue bool) {
+	if node.headersFirst {
+		node.insertHeaders(round, ignoreDue)
+	}
 	for progress := true; progress; {
 		progress = false
 		remaining := node.inbox[:0]
 		for i, delivery := range node.inbox {
 			if (ignoreDue || delivery.due <= round) && node.parentsKnown(delivery.block) {
-				updateVirtual := true
+				updateVirtual := !node.chunked
 				if node.deferVirtual && node.deferred < simMaxDeferredVirtualUpdates {
 					for _, queued := range node.inbox[i+1:] {
 						if ignoreDue || queued.due <= round {
@@ -199,11 +233,54 @@ func (node *simNode) drainInbox(round int, ignoreDue bool) {
 		}
 		node.inbox = remaining
 	}
+	if node.chunked && node.deferred > 0 {
+		for chunk := 0; ; chunk++ {
+			_, complete, err := node.tc.ResolveVirtualWithMaxParam(1)
+			if err != nil {
+				panic(fmt.Sprintf("%s ResolveVirtualWithMaxParam: %+v", node.name, err))
+			}
+			node.chunks++
+			node.checkTable(fmt.Sprintf("after resolve chunk %d in round %d", chunk, round))
+			if complete || chunk > 1000 {
+				break
+			}
+		}
+		node.deferred = 0
+	}
 	if node.deferred > 0 {
 		if err := node.tc.ResolveVirtual(nil); err != nil {
 			panic(fmt.Sprintf("%s ResolveVirtual: %+v", node.name, err))
 		}
+		node.checkTable(fmt.Sprintf("after resolving virtual in round %d", round))
 		node.deferred = 0
+	}
+}
+
+// insertHeaders inserts the header of every delivered block whose parents' headers this node has,
+// as a header-only block, repeating until nothing more can go in.
+func (node *simNode) insertHeaders(round int, ignoreDue bool) {
+	for progress := true; progress; {
+		progress = false
+		for _, delivery := range node.inbox {
+			if node.hasHeader[*delivery.hash] || !(ignoreDue || delivery.due <= round) {
+				continue
+			}
+			parentsKnown := true
+			for _, parent := range delivery.block.Header.DirectParents() {
+				if !node.hasHeader[*parent] {
+					parentsKnown = false
+				}
+			}
+			if !parentsKnown {
+				continue
+			}
+			node.hasHeader[*delivery.hash] = true
+			progress = true
+			headerOnly := &externalapi.DomainBlock{Header: relayed(delivery.block).Header}
+			if err := node.tc.ValidateAndInsertBlock(headerOnly, false, true); err != nil {
+				node.rejected[*delivery.hash] = err
+			}
+		}
 	}
 }
 
@@ -230,8 +307,9 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 		}
 		node := &simNode{
 			name: name, tc: tc, teardown: teardown,
-			has:      map[externalapi.DomainHash]bool{*config.GenesisHash: true},
-			rejected: map[externalapi.DomainHash]error{},
+			has:       map[externalapi.DomainHash]bool{*config.GenesisHash: true},
+			hasHeader: map[externalapi.DomainHash]bool{*config.GenesisHash: true},
+			rejected:  map[externalapi.DomainHash]error{},
 		}
 		if minerID != 0 {
 			node.coinbase = &externalapi.DomainCoinbaseData{ScriptPublicKey: scriptPublicKey, ExtraData: []byte{'m', minerID}}
@@ -239,11 +317,23 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 		return node
 	}
 	miners := []*simNode{newNode("minerA", 1), newNode("minerB", 2), newNode("minerC", 3)}
+	for i := 3; i < envInt("QDAG_RELAY_SIM_MINERS", 3); i++ {
+		miners = append(miners, newNode(fmt.Sprintf("miner%c", 'A'+i), byte(i+1)))
+	}
 	relayObserver := newNode("relayObserver", 0)
 	deferringObserver := newNode("deferringObserver", 0)
 	deferringObserver.deferVirtual = true
 	shuffledObserver := newNode("shuffledObserver", 0)
-	everyone := append(append([]*simNode{}, miners...), relayObserver, deferringObserver, shuffledObserver)
+	chunkedObserver := newNode("chunkedObserver", 0)
+	chunkedObserver.chunked = true
+	headersFirstObserver := newNode("headersFirstObserver", 0)
+	headersFirstObserver.headersFirst = true
+	headersFirstChunkedObserver := newNode("headersFirstChunkedObserver", 0)
+	headersFirstChunkedObserver.headersFirst = true
+	headersFirstChunkedObserver.chunked = true
+	lagging := map[*simNode]bool{chunkedObserver: true, headersFirstObserver: true, headersFirstChunkedObserver: true}
+	everyone := append(append([]*simNode{}, miners...), relayObserver, deferringObserver, shuffledObserver, chunkedObserver,
+		headersFirstObserver, headersFirstChunkedObserver)
 	defer func() {
 		for _, node := range everyone {
 			node.teardown(false)
@@ -337,7 +427,9 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	var lastRoundTransactions []*externalapi.DomainTransaction
 	for round := 0; round < rounds; round++ {
 		for _, node := range everyone {
-			if node != shuffledObserver {
+			// The chunked observer falls behind and catches up in bursts, so each catch-up resolves a
+			// chain of several blocks over several chunks.
+			if node != shuffledObserver && (!lagging[node] || round%simChunkedObserverLag == 0) {
 				node.drainInbox(round, false)
 			}
 		}
@@ -400,6 +492,9 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 		} else if roll < 0.40 {
 			minersThisRound = 2
 		}
+		if len(miners) > 3 {
+			minersThisRound = 1 + rng.Intn(len(miners))
+		}
 		for _, i := range rng.Perm(len(miners))[:minersThisRound] {
 			miner := miners[i]
 			var selected []*externalapi.DomainTransaction
@@ -443,6 +538,7 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 				producerProblems = append(producerProblems, fmt.Sprintf("seed %d round %d %s rejected its own template %s: %v", seed, round, miner.name, hash, err))
 				continue
 			}
+			miner.checkTable(fmt.Sprintf("after inserting its own block %s in round %d", hash, round))
 			info, err := miner.tc.GetBlockInfo(hash)
 			if err != nil {
 				t.Fatalf("GetBlockInfo: %+v", err)
@@ -488,6 +584,13 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	}
 
 	var failures []string
+
+	for _, node := range everyone {
+		node.checkTable("at the end")
+		if node.drift != "" {
+			failures = append(failures, fmt.Sprintf("seed %d: %s", seed, node.drift))
+		}
+	}
 
 	// GHOSTDAG first: coloring is computed once per block from its past alone. If two nodes colored the
 	// same block differently, every UTXO verdict on top of it can differ for that reason alone.
@@ -580,8 +683,8 @@ func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 		failures = append(failures, fmt.Sprintf("seed %d: %s", seed, problem))
 	}
 
-	t.Logf("seed %d: %d blocks, %d disagreement(s), %d producer problem(s), %d deferred virtual update(s)",
-		seed, len(produced), disagreements, len(producerProblems), deferringObserver.totalDeferred)
+	t.Logf("seed %d: %d blocks, %d disagreement(s), %d producer problem(s), %d deferred virtual update(s), %d resolve chunk(s)",
+		seed, len(produced), disagreements, len(producerProblems), deferringObserver.totalDeferred, chunkedObserver.chunks)
 	for _, problem := range producerProblems {
 		t.Logf("  %s", problem)
 	}
@@ -721,6 +824,34 @@ func compareVirtuals(a, b *simNode) string {
 	if len(differences) > 0 {
 		return fmt.Sprintf("virtual UTXO sets differ (%d vs %d coins) at %d outpoint(s): %v", len(setA), len(setB),
 			len(differences), differences)
+	}
+	return ""
+}
+
+// virtualTableDrift reports when tc's virtual UTXO table does not hash to virtual's stored multiset.
+// The two are written from different computations - the table from UTXO diffs, the multiset by
+// replaying acceptance data - so a coin whose stamp drifted in the diffs leaves the table and the
+// multiset disagreeing long before any block spends it.
+func virtualTableDrift(tc testapi.TestConsensus) string {
+	set, err := virtualUTXOSet(tc)
+	if err != nil {
+		return fmt.Sprintf("virtual UTXO set: %v", err)
+	}
+	table := multiset.New()
+	for outpoint, entry := range set {
+		serialized, err := utxo.SerializeUTXO(entry, &outpoint)
+		if err != nil {
+			return fmt.Sprintf("SerializeUTXO: %v", err)
+		}
+		table.Add(serialized)
+	}
+	stored, err := tc.MultisetStore().Get(tc.DatabaseContext(), model.NewStagingArea(), model.VirtualBlockHash)
+	if err != nil {
+		return fmt.Sprintf("virtual multiset: %v", err)
+	}
+	if !table.Hash().Equal(stored.Hash()) {
+		return fmt.Sprintf("virtual UTXO table (%d coins) hashes to %s, virtual's stored multiset is %s",
+			len(set), table.Hash(), stored.Hash())
 	}
 	return ""
 }
