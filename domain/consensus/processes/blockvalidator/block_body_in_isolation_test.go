@@ -1084,7 +1084,9 @@ func initBlockWithInvalidBlockMass(consensusConfig *consensus.Config, tc testapi
 	}
 	prevOutTxID := &externalapi.DomainTransactionID{}
 	prevOutPoint := externalapi.DomainOutpoint{TransactionID: *prevOutTxID, Index: 1}
-	bigSignatureScript := bytes.Repeat([]byte("01"), 500000)
+	// Every byte of the transaction weighs at least one gram, so a signature script as long as the
+	// network's mass limit puts the block over it whatever that limit is.
+	bigSignatureScript := bytes.Repeat([]byte{0x01}, int(consensusConfig.MaxBlockMass))
 	txInput := externalapi.DomainTransactionInput{
 		PreviousOutpoint: prevOutPoint,
 		SignatureScript:  bigSignatureScript,

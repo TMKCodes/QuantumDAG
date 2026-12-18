@@ -178,11 +178,12 @@ mass(tx) = serialized size × 1
          + Σ input signature operations × 1000
 ```
 
-A block may hold at most 1,000,000 grams. Coinbase transactions have mass 0. Section 7.4
+A block may hold at most 2,000,000 grams. Coinbase transactions have mass 0. Section 7.4
 shows what this means for post-quantum signatures, which are much larger than classical
 ones.
 
-*Source:* [`util/txmass/`](../util/txmass/), [`domain/dagconfig/consensus_defaults.go`](../domain/dagconfig/consensus_defaults.go).
+*Source:* [`util/txmass/`](../util/txmass/), [`domain/dagconfig/consensus_defaults.go`](../domain/dagconfig/consensus_defaults.go),
+[`domain/dagconfig/params.go`](../domain/dagconfig/params.go).
 
 ### 4.3 Addresses
 
@@ -512,7 +513,7 @@ signature script, which is also the mempool's limit for a standard signature scr
 
 With the mass formula of section 4.2, one ML-DSA-44 P2PKH input weighs about 4,800 grams,
 compared with about 1,100 for a Schnorr input: roughly 4.3 times as much. A
-1,000,000-gram block therefore holds on the order of 200 post-quantum inputs. Mass
+2,000,000-gram block therefore holds on the order of 400 post-quantum inputs. Mass
 per byte, per script byte and per signature operation are the same for every scheme;
 ML-DSA-44 pays more only because it is larger. Whether this is the right price is an open
 question (section 13).
@@ -817,7 +818,7 @@ checked against the code by `TestWhitepaperParameters`.
 | `DifficultyAdjustmentWindowSize` | 5280 | Blocks in the difficulty window |
 | `TimestampDeviationTolerance` | 132 | Timestamp tolerance, in blocks |
 | `BlockCoinbaseMaturity` | 200 | Blocks before a coinbase output can be spent |
-| `MaxBlockMass` | 1000000 | Maximum block mass in grams |
+| `MaxBlockMass` | 2000000 | Maximum block mass in grams |
 | `MassPerTxByte` | 1 | Grams per transaction byte |
 | `MassPerScriptPubKeyByte` | 10 | Grams per output script byte |
 | `MassPerSigOp` | 1000 | Grams per signature operation |
@@ -851,5 +852,6 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-13 | 2.19.3 | A block that arrives with an update of virtual leaves virtual on DAGKnight's choice among the tips even when no block is disqualified: a pending choice, the new block or a tip that arrived without an update of virtual, is verified first (section 5.4). |
 | 2026-12-13 | 2.19.3 | Block templates include every mempool transaction with free extra outputs. Before, a transaction with three or more outputs that paid less than 1 QDAG per output past its input count was held to one such transaction per template, although the mempool accepts up to 2 extra outputs at the mass fee, so coin splits piled up in the mempool and drained at about one per block. The extra-output rule is now listed. Node policy, not a consensus rule change (section 11). |
 | 2026-12-13 | 2.19.3 | MuHash is computed by a pure Go port (`domain/consensus/utils/muhash`) instead of the cgo package `github.com/kaspanet/go-muhash`. Every serialization and hash is unchanged. Not consensus (section 4.1). |
+| 2026-12-14 | 2.19.3 | **Consensus change.** The maximum block mass on mainnet and testnet is 2,000,000 grams instead of 1,000,000, so a block holds on the order of 400 ML-DSA-44 inputs instead of 200. Simnet and devnet keep 1,000,000. Nodes on the old limit reject blocks between the two (sections 4.2, 7.4). |
 | 2026-12-15 | 2.19.3 | `GetVirtualInfo`, `GetBlockRelations`, `GetBlockAcceptanceData` and `GetBlocksAcceptanceData` hold the consensus lock again. Without it the relay flow's `GetVirtualInfo` could cache virtual's GHOSTDAG data from before a commit; the node then verified the next block against the previous selected tip, broke its UTXO diff chain, and disqualified blocks every other node accepted. Two LRU caches promoted entries under a read lock, which collapsed their lists. Not consensus: no rule changes (section 3). |
 | 2026-12-15 | 2.19.3 | A newly verified block's UTXO diff is wired to the root of the UTXO diff chain, found by following diff children, instead of to virtual's selected parent as stored. When a block arrived with an update of virtual and DAGKnight's pending choice among the tips was resolved after it in the same step, both were wired to virtual's selected parent and the first was left as a second root that was never rebased, so the node restored wrong pasts and disqualified valid blocks. Not consensus: no rule changes (section 10). |
