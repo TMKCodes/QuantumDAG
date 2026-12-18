@@ -42,7 +42,7 @@ func TestPruning(t *testing.T) {
 		},
 		"dag-for-test-pruning.json": {
 			dagconfig.MainnetParams.Name: "503",
-			dagconfig.TestnetParams.Name: "502",
+			dagconfig.TestnetParams.Name: "503",
 			dagconfig.DevnetParams.Name:  "502",
 			dagconfig.SimnetParams.Name:  "503",
 		},
@@ -51,6 +51,10 @@ func TestPruning(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Improve the performance of the test a little
 		consensusConfig.DisableDifficultyAdjustment = true
+		// The test data and the expected pruning points were made with K=18. K enters the pruning depth
+		// (4*MergeSetSizeLimit*K + 2*K + ...), and at the 10 BPS networks' K=80 the DAG file's depth
+		// exceeds its 2,026 blocks: the pruning point would stay at genesis and nothing would be pruned.
+		consensusConfig.K = 18
 		// The test block builder derives the header version from DAA score vs POWScores.
 		// With POWScores=max, all blocks produced here are version 1; keep the forced version
 		// consistent so coinbase subsidy rules match the built headers.
