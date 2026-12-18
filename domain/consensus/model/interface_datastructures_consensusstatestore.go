@@ -10,6 +10,14 @@ type OrderedVirtualUTXOKey struct {
 	Key   []byte
 }
 
+// OrderedVirtualUTXOKeys owns the off-heap memory slab backing a sorted list of
+// OrderedVirtualUTXOKey and provides explicit lifetime control. Keys returned by
+// Keys() are valid only until Free() is called.
+type OrderedVirtualUTXOKeys interface {
+	Keys() []OrderedVirtualUTXOKey
+	Free()
+}
+
 // ConsensusStateStore represents a store for the current consensus state
 type ConsensusStateStore interface {
 	IsStaged(stagingArea *StagingArea) bool
@@ -26,9 +34,9 @@ type ConsensusStateStore interface {
 	// order rather than one Get per outpoint.
 	UTXOsByOutpointsWithoutPopulatingCache(dbContext DBReader, stagingArea *StagingArea,
 		outpoints []*externalapi.DomainOutpoint, entries []externalapi.UTXOEntry) error
-	// PrepareOrderedVirtualUTXOKeys encodes outpoints as virtual-UTXO-set keys and sorts them by
-	// those keys. It does not read the database, so a caller may run it outside the consensus lock.
-	PrepareOrderedVirtualUTXOKeys(outpoints []*externalapi.DomainOutpoint) ([]OrderedVirtualUTXOKey, error)
+// PrepareOrderedVirtualUTXOKeys encodes outpoints as virtual-UTXO-set keys and sorts them by
+// those keys. It does not read the database, so a caller may run it outside the consensus lock.
+PrepareOrderedVirtualUTXOKeys(outpoints []*externalapi.DomainOutpoint) (OrderedVirtualUTXOKeys, error)
 	// UTXOsByOrderedKeysWithoutPopulatingCache fills entries from ordered, which must be a key-sorted
 	// slice produced by PrepareOrderedVirtualUTXOKeys for these outpoints. entries[ordered[i].Index]
 	// is set to the coin, or nil where virtual does not hold it. When preferred is non-nil,

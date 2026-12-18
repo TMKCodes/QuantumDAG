@@ -4,6 +4,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
 // orderBlocksWithTrustedDataTopologically returns blocks reordered so that each block comes after
@@ -26,7 +27,9 @@ func orderBlocksWithTrustedDataTopologically(
 		return blocks
 	}
 
-	hashes := make([]externalapi.DomainHash, len(blocks))
+	hashesBlock := memory.Malloc[externalapi.DomainHash](len(blocks))
+	defer memory.Free(hashesBlock)
+	hashes := hashesBlock.Slice()
 	inSet := make(map[externalapi.DomainHash]struct{}, len(blocks))
 	for i, block := range blocks {
 		hashes[i] = *consensushashing.HeaderHash(appmessage.BlockHeaderToDomainBlockHeader(&block.Block.Header))

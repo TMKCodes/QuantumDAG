@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 	"github.com/pkg/errors"
 )
 
@@ -109,28 +110,50 @@ func (css *consensusStateStore) cursorUpper(lastKey []byte) []byte {
 	return upper
 }
 
+// orderedVirtualUTXOKeys owns the off-heap slab backing a sorted list of
+// model.OrderedVirtualUTXOKey and provides explicit lifetime control.
+type orderedVirtualUTXOKeys struct {
+	block *memory.Block[byte]
+	keys  []model.OrderedVirtualUTXOKey
+}
+
+func (k *orderedVirtualUTXOKeys) Keys() []model.OrderedVirtualUTXOKey {
+	return k.keys
+}
+
+func (k *orderedVirtualUTXOKeys) Free() {
+	if k == nil {
+		return
+	}
+	memory.Free(k.block)
+	k.block = nil
+	k.keys = nil
+}
+
 // PrepareOrderedVirtualUTXOKeys encodes outpoints as virtual-UTXO-set keys and sorts
 // them by those keys. It does not read the database.
 func (css *consensusStateStore) PrepareOrderedVirtualUTXOKeys(
 	outpoints []*externalapi.DomainOutpoint,
-) ([]model.OrderedVirtualUTXOKey, error) {
-	ordered := make([]model.OrderedVirtualUTXOKey, len(outpoints))
+) (model.OrderedVirtualUTXOKeys, error) {
 	if len(outpoints) == 0 {
-		return ordered, nil
+		return &orderedVirtualUTXOKeys{keys: []model.OrderedVirtualUTXOKey{}}, nil
 	}
-	// The slab is filled before any key slice is taken from it. Appending can grow
-	// the slab, and a slice taken earlier would then point at the old array.
-	slab := make([]byte, 0, len(outpoints)*(len(css.utxoSetKeyPrefix)+40))
+	// Allocate off-heap slab. Capacity is an upper bound; append may not need it all.
+	capacity := len(outpoints) * (len(css.utxoSetKeyPrefix) + 40)
+	block := memory.Malloc[byte](capacity)
+	slab := block.Slice()[:0]
 	ends := make([]int, len(outpoints))
 	var encoder outpointKeyEncoder
 	for i, outpoint := range outpoints {
 		var err error
 		slab, err = encoder.append(slab, css.utxoSetKeyPrefix, outpoint)
 		if err != nil {
+			memory.Free(block)
 			return nil, err
 		}
 		ends[i] = len(slab)
 	}
+	ordered := make([]model.OrderedVirtualUTXOKey, len(outpoints))
 	start := 0
 	for i := range outpoints {
 		ordered[i].Index = i
@@ -140,7 +163,7 @@ func (css *consensusStateStore) PrepareOrderedVirtualUTXOKeys(
 	slices.SortFunc(ordered, func(a, b model.OrderedVirtualUTXOKey) int {
 		return bytes.Compare(a.Key, b.Key)
 	})
-	return ordered, nil
+	return &orderedVirtualUTXOKeys{block: block, keys: ordered}, nil
 }
 
 type cursorRanger interface {

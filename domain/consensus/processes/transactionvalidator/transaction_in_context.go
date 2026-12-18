@@ -115,68 +115,21 @@ func (v *transactionValidator) checkTransactionCoinbaseMaturity(_ *model.Staging
 		return nil
 	}
 
-	// Fast path: avoid goroutine overhead for small input counts.
-	if numInputs < 16 {
-		var missingOutpoints []*externalapi.DomainOutpoint
-		for i := range tx.Inputs {
-			utxoEntry := tx.Inputs[i].UTXOEntry
-			if utxoEntry == nil {
-				missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
-			} else if utxoEntry.IsCoinbase() {
-				originDAAScore := utxoEntry.BlockDAAScore()
-				if originDAAScore+v.blockCoinbaseMaturity > povDAAScore {
-					return errors.Wrapf(ruleerrors.ErrImmatureSpend, "tried to spend coinbase "+
-						"transaction output %s from DAA score %d "+
-						"to DAA score %d before required maturity "+
-						"of %d", tx.Inputs[i].PreviousOutpoint,
-						originDAAScore, povDAAScore,
-						v.blockCoinbaseMaturity)
-				}
-			}
-		}
-		if len(missingOutpoints) > 0 {
-			return ruleerrors.NewErrMissingTxOut(missingOutpoints)
-		}
-
-		return nil
-	}
-
-	errs := make([]error, numInputs)
-	var wg sync.WaitGroup
-	wg.Add(numInputs)
-
+	var missingOutpoints []*externalapi.DomainOutpoint
 	for i := range tx.Inputs {
-		go func(idx int) {
-			defer wg.Done()
-			utxoEntry := tx.Inputs[idx].UTXOEntry
-			if utxoEntry == nil || !utxoEntry.IsCoinbase() {
-				return
-			}
+		utxoEntry := tx.Inputs[i].UTXOEntry
+		if utxoEntry == nil {
+			missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
+		} else if utxoEntry.IsCoinbase() {
 			originDAAScore := utxoEntry.BlockDAAScore()
-			maturityDeadline := originDAAScore + v.blockCoinbaseMaturity
-			if maturityDeadline < originDAAScore || maturityDeadline > povDAAScore {
-				errs[idx] = errors.Wrapf(ruleerrors.ErrImmatureSpend, "tried to spend coinbase "+
+			if originDAAScore+v.blockCoinbaseMaturity > povDAAScore {
+				return errors.Wrapf(ruleerrors.ErrImmatureSpend, "tried to spend coinbase "+
 					"transaction output %s from DAA score %d "+
 					"to DAA score %d before required maturity "+
-					"of %d", tx.Inputs[idx].PreviousOutpoint,
+					"of %d", tx.Inputs[i].PreviousOutpoint,
 					originDAAScore, povDAAScore,
 					v.blockCoinbaseMaturity)
 			}
-		}(i)
-	}
-	wg.Wait()
-
-	// Return errors in input index order for deterministic failure behavior.
-	for _, err := range errs {
-		if err != nil {
-			return err
-		}
-	}
-
-	var missingOutpoints []*externalapi.DomainOutpoint
-	for i := range tx.Inputs {
-		if tx.Inputs[i].UTXOEntry == nil {
-			missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
 		}
 	}
 	if len(missingOutpoints) > 0 {
@@ -192,74 +145,17 @@ func (v *transactionValidator) checkTransactionInputAmounts(tx *externalapi.Doma
 		return 0, nil
 	}
 
-	// Fast path: avoid goroutine overhead for small input counts.
-	if numInputs < 16 {
-		var missingOutpoints []*externalapi.DomainOutpoint
-		for i := range tx.Inputs {
-			utxoEntry := tx.Inputs[i].UTXOEntry
-			if utxoEntry == nil {
-				missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
-				continue
-			}
-
-			totalSompiIn, err = v.checkEntryAmounts(utxoEntry, totalSompiIn)
-			if err != nil {
-				return 0, err
-			}
-		}
-
-		if len(missingOutpoints) > 0 {
-			return 0, ruleerrors.NewErrMissingTxOut(missingOutpoints)
-		}
-
-		return totalSompiIn, nil
-	}
-
-	amounts := make([]uint64, numInputs)
-	errs := make([]error, numInputs)
-
-	var wg sync.WaitGroup
-	wg.Add(numInputs)
-	for i := range tx.Inputs {
-		go func(idx int) {
-			defer wg.Done()
-			utxoEntry := tx.Inputs[idx].UTXOEntry
-			if utxoEntry == nil {
-				return
-			}
-			amt := utxoEntry.Amount()
-			if amt > constants.MaxSompi {
-				errs[idx] = errors.Wrapf(ruleerrors.ErrBadTxOutValue, "total value of all transaction "+
-					"inputs is %d which is higher than max "+
-					"allowed value of %d", totalSompiIn,
-					constants.MaxSompi)
-				return
-			}
-			amounts[idx] = amt
-		}(i)
-	}
-	wg.Wait()
-
-	for _, e := range errs {
-		if e != nil {
-			return 0, e
-		}
-	}
-
 	var missingOutpoints []*externalapi.DomainOutpoint
 	for i := range tx.Inputs {
-		if tx.Inputs[i].UTXOEntry == nil {
+		utxoEntry := tx.Inputs[i].UTXOEntry
+		if utxoEntry == nil {
 			missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
 			continue
 		}
 
-		prevTotal := totalSompiIn
-		totalSompiIn += amounts[i]
-		if totalSompiIn < prevTotal || totalSompiIn > constants.MaxSompi {
-			return 0, errors.Wrapf(ruleerrors.ErrBadTxOutValue, "total value of all transaction "+
-				"inputs is %d which is higher than max "+
-				"allowed value of %d", prevTotal,
-				constants.MaxSompi)
+		totalSompiIn, err = v.checkEntryAmounts(utxoEntry, totalSompiIn)
+		if err != nil {
+			return 0, err
 		}
 	}
 
@@ -468,115 +364,47 @@ func (v *transactionValidator) calcTxSequenceLockFromReferencedUTXOEntries(_ *mo
 		return sequenceLock, nil
 	}
 
-	// Fast path: avoid goroutine overhead for small input counts.
-	if numInputs < 16 {
-		var missingOutpoints []*externalapi.DomainOutpoint
-		for i := 0; i < numInputs; i++ {
-			utxoEntry := tx.Inputs[i].UTXOEntry
-			if utxoEntry == nil {
-				missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
-				continue
-			}
-
-			inputDAAScore := utxoEntry.BlockDAAScore()
-
-			// Given a sequence number, we apply the relative time lock
-			// mask in order to obtain the time lock delta required before
-			// this input can be spent.
-			sequenceNum := tx.Inputs[i].Sequence
-			relativeLockUnsigned := sequenceNum & constants.SequenceLockTimeMask
-			if relativeLockUnsigned > math.MaxInt64 {
-				return nil, errors.Errorf("relative lock %d exceeds int64", relativeLockUnsigned)
-			}
-			relativeLock := int64(relativeLockUnsigned)
-
-			// Relative time locks are disabled for this input, so we can
-			// skip any further calculation.
-			if sequenceNum&constants.SequenceLockTimeDisabled == constants.SequenceLockTimeDisabled {
-				continue
-			}
-			if inputDAAScore == constants.UnacceptedDAAScore {
-				continue
-			}
-			// The relative lock-time for this input is expressed
-			// in blocks so we calculate the relative offset from
-			// the input's DAA score as its converted absolute
-			// lock-time. We subtract one from the relative lock in
-			// order to maintain the original lockTime semantics.
-			if inputDAAScore > math.MaxInt64 {
-				return nil, errors.Errorf("input DAA score %d exceeds int64", inputDAAScore)
-			}
-			blockDAAScore := int64(inputDAAScore) + relativeLock - 1
-			if blockDAAScore > sequenceLock.BlockDAAScore {
-				sequenceLock.BlockDAAScore = blockDAAScore
-			}
-		}
-		if len(missingOutpoints) > 0 {
-			return nil, ruleerrors.NewErrMissingTxOut(missingOutpoints)
-		}
-
-		return sequenceLock, nil
-	}
-
-	candidateScores := make([]int64, numInputs)
-	hasCandidate := make([]bool, numInputs)
-	errs := make([]error, numInputs)
-
-	var wg sync.WaitGroup
-	wg.Add(numInputs)
-
-	for i := range tx.Inputs {
-		go func(idx int) {
-			defer wg.Done()
-			utxoEntry := tx.Inputs[idx].UTXOEntry
-			if utxoEntry == nil {
-				return
-			}
-
-			inputDAAScore := utxoEntry.BlockDAAScore()
-			sequenceNum := tx.Inputs[idx].Sequence
-			relativeLockUnsigned := sequenceNum & constants.SequenceLockTimeMask
-			if relativeLockUnsigned > math.MaxInt64 {
-				errs[idx] = errors.Errorf("relative lock %d exceeds int64", relativeLockUnsigned)
-				return
-			}
-			relativeLock := int64(relativeLockUnsigned)
-
-			if sequenceNum&constants.SequenceLockTimeDisabled == constants.SequenceLockTimeDisabled {
-				return
-			}
-			if inputDAAScore == constants.UnacceptedDAAScore {
-				return
-			}
-			if inputDAAScore > math.MaxInt64 {
-				errs[idx] = errors.Errorf("input DAA score %d exceeds int64", inputDAAScore)
-				return
-			}
-
-			candidateScores[idx] = int64(inputDAAScore) + relativeLock - 1
-			hasCandidate[idx] = true
-		}(i)
-	}
-	wg.Wait()
-
-	// Return errors in input index order for deterministic failure behavior.
-	for _, err := range errs {
-		if err != nil {
-			return nil, err
-		}
-	}
-
 	var missingOutpoints []*externalapi.DomainOutpoint
-	for i := range tx.Inputs {
-		if tx.Inputs[i].UTXOEntry == nil {
+	for i := 0; i < numInputs; i++ {
+		utxoEntry := tx.Inputs[i].UTXOEntry
+		if utxoEntry == nil {
 			missingOutpoints = append(missingOutpoints, &tx.Inputs[i].PreviousOutpoint)
 			continue
 		}
-		if hasCandidate[i] && candidateScores[i] > sequenceLock.BlockDAAScore {
-			sequenceLock.BlockDAAScore = candidateScores[i]
+
+		inputDAAScore := utxoEntry.BlockDAAScore()
+
+		// Given a sequence number, we apply the relative time lock
+		// mask in order to obtain the time lock delta required before
+		// this input can be spent.
+		sequenceNum := tx.Inputs[i].Sequence
+		relativeLockUnsigned := sequenceNum & constants.SequenceLockTimeMask
+		if relativeLockUnsigned > math.MaxInt64 {
+			return nil, errors.Errorf("relative lock %d exceeds int64", relativeLockUnsigned)
+		}
+		relativeLock := int64(relativeLockUnsigned)
+
+		// Relative time locks are disabled for this input, so we can
+		// skip any further calculation.
+		if sequenceNum&constants.SequenceLockTimeDisabled == constants.SequenceLockTimeDisabled {
+			continue
+		}
+		if inputDAAScore == constants.UnacceptedDAAScore {
+			continue
+		}
+		// The relative lock-time for this input is expressed
+		// in blocks so we calculate the relative offset from
+		// the input's DAA score as its converted absolute
+		// lock-time. We subtract one from the relative lock in
+		// order to maintain the original lockTime semantics.
+		if inputDAAScore > math.MaxInt64 {
+			return nil, errors.Errorf("input DAA score %d exceeds int64", inputDAAScore)
+		}
+		blockDAAScore := int64(inputDAAScore) + relativeLock - 1
+		if blockDAAScore > sequenceLock.BlockDAAScore {
+			sequenceLock.BlockDAAScore = blockDAAScore
 		}
 	}
-
 	if len(missingOutpoints) > 0 {
 		return nil, ruleerrors.NewErrMissingTxOut(missingOutpoints)
 	}
@@ -616,53 +444,19 @@ func (v *transactionValidator) validateTransactionSigOpCounts(tx *externalapi.Do
 		return nil
 	}
 
-	// Fast path: avoid goroutine overhead for small input counts.
-	if numInputs < 16 {
-		for i := 0; i < numInputs; i++ {
-			utxoEntry := tx.Inputs[i].UTXOEntry
+	for i := 0; i < numInputs; i++ {
+		utxoEntry := tx.Inputs[i].UTXOEntry
 
-			// Count the precise number of signature operations in the
-			// referenced public key script.
-			sigScript := tx.Inputs[i].SignatureScript
-			sigOpCount := txscript.GetPreciseSigOpCountWithFlags(sigScript, utxoEntry.ScriptPublicKey(), flags)
+		// Count the precise number of signature operations in the
+		// referenced public key script.
+		sigScript := tx.Inputs[i].SignatureScript
+		sigOpCount := txscript.GetPreciseSigOpCountWithFlags(sigScript, utxoEntry.ScriptPublicKey(), flags)
 
-			if sigOpCount != int(tx.Inputs[i].SigOpCount) {
-				return errors.Wrapf(ruleerrors.ErrWrongSigOpCount,
-					"input %d specifies SigOpCount %d while actual SigOpCount is %d",
-					i, tx.Inputs[i].SigOpCount, sigOpCount)
-			}
-		}
-		return nil
-	}
-
-	errs := make([]error, numInputs)
-	var wg sync.WaitGroup
-	wg.Add(numInputs)
-
-	for i := range tx.Inputs {
-		go func(idx int) {
-			defer wg.Done()
-			input := tx.Inputs[idx]
-			sigOpCount := txscript.GetPreciseSigOpCountWithFlags(
-				input.SignatureScript,
-				input.UTXOEntry.ScriptPublicKey(),
-				flags,
-			)
-			if sigOpCount != int(input.SigOpCount) {
-				errs[idx] = errors.Wrapf(ruleerrors.ErrWrongSigOpCount,
-					"input %d specifies SigOpCount %d while actual SigOpCount is %d",
-					idx, input.SigOpCount, sigOpCount)
-			}
-		}(i)
-	}
-	wg.Wait()
-
-	// Return errors in input index order for deterministic failure behavior.
-	for _, err := range errs {
-		if err != nil {
-			return err
+		if sigOpCount != int(tx.Inputs[i].SigOpCount) {
+			return errors.Wrapf(ruleerrors.ErrWrongSigOpCount,
+				"input %d specifies SigOpCount %d while actual SigOpCount is %d",
+				i, tx.Inputs[i].SigOpCount, sigOpCount)
 		}
 	}
-
 	return nil
 }

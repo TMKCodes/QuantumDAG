@@ -985,10 +985,12 @@ func (s *consensus) GetVirtualUTXOEntriesPreferring(outpoints []*externalapi.Dom
 func (s *consensus) virtualUTXOEntries(outpoints []*externalapi.DomainOutpoint, preferred []externalapi.UTXOEntry,
 	maxWait time.Duration,
 ) ([]externalapi.UTXOEntry, []*externalapi.DomainHash, bool, error) {
-	ordered, err := s.consensusStateStore.PrepareOrderedVirtualUTXOKeys(outpoints)
+	orderedOwner, err := s.consensusStateStore.PrepareOrderedVirtualUTXOKeys(outpoints)
 	if err != nil {
 		return nil, nil, false, err
 	}
+	defer orderedOwner.Free()
+	ordered := orderedOwner.Keys()
 	entries := make([]externalapi.UTXOEntry, len(outpoints))
 	var virtualParents []*externalapi.DomainHash
 	for start := 0; start < len(ordered); start += virtualUTXOEntriesChunkSize {

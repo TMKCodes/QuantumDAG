@@ -118,10 +118,12 @@ func (css *consensusStateStore) UTXOsByOutpointsWithoutPopulatingCache(dbContext
 	if len(entries) != len(outpoints) {
 		return errors.Errorf("%d entries given for %d outpoints", len(entries), len(outpoints))
 	}
-	ordered, err := css.PrepareOrderedVirtualUTXOKeys(outpoints)
+	orderedOwner, err := css.PrepareOrderedVirtualUTXOKeys(outpoints)
 	if err != nil {
 		return err
 	}
+	defer orderedOwner.Free()
+	ordered := orderedOwner.Keys()
 	return css.UTXOsByOrderedKeysWithoutPopulatingCache(dbContext, stagingArea, outpoints, ordered, entries, nil)
 }
 

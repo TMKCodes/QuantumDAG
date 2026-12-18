@@ -5,6 +5,7 @@ import (
 	"math"
 	"math/rand"
 	"os"
+	"runtime"
 	"strconv"
 	"testing"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/v2/util/memory"
 )
 
 // newBackendTestDB opens a consensus DBManager on the named engine. The cursor engines differ in
@@ -249,11 +251,12 @@ func BenchmarkVirtualUTXOLookup(b *testing.B) {
 	})
 	b.Run("sorted-cursor-reuse", func(b *testing.B) {
 		for b.Loop() {
-			ordered, err := store.PrepareOrderedVirtualUTXOKeys(lookups)
+			orderedOwner, err := store.PrepareOrderedVirtualUTXOKeys(lookups)
 			if err != nil {
 				b.Fatalf("PrepareOrderedVirtualUTXOKeys: %v", err)
 			}
-			err = store.UTXOsByOrderedKeysWithoutPopulatingCache(dbManager, model.NewStagingArea(), lookups, ordered, entries, preferred)
+			err = store.UTXOsByOrderedKeysWithoutPopulatingCache(dbManager, model.NewStagingArea(), lookups, orderedOwner.Keys(), entries, preferred)
+			orderedOwner.Free()
 			if err != nil {
 				b.Fatalf("lookup: %v", err)
 			}
@@ -273,10 +276,11 @@ func TestOrderedVirtualUTXOKeyMatchesUTXOKey(t *testing.T) {
 		externalapi.NewDomainOutpoint(&zeroID.TransactionID, 0),
 		externalapi.NewDomainOutpoint(&maxID.TransactionID, math.MaxUint32),
 	}
-	ordered, err := store.PrepareOrderedVirtualUTXOKeys(outpoints)
+	orderedOwner, err := store.PrepareOrderedVirtualUTXOKeys(outpoints)
 	if err != nil {
 		t.Fatalf("PrepareOrderedVirtualUTXOKeys: %v", err)
 	}
+	ordered := orderedOwner.Keys()
 	if len(ordered) != len(outpoints) {
 		t.Fatalf("got %d keys for %d outpoints", len(ordered), len(outpoints))
 	}
@@ -294,6 +298,7 @@ func TestOrderedVirtualUTXOKeyMatchesUTXOKey(t *testing.T) {
 			t.Fatalf("keys are not sorted: %x then %x", ordered[i-1].Key, ordered[i].Key)
 		}
 	}
+	orderedOwner.Free()
 }
 
 // TestUTXOsByOrderedKeysReusesAMatchingEntry pins two things the RPC filter relies on. An entry
@@ -319,13 +324,14 @@ func TestUTXOsByOrderedKeysReusesAMatchingEntry(t *testing.T) {
 			stageAndCommitUTXOs(t, dbManager, store, toAdd, map[externalapi.DomainOutpoint]externalapi.UTXOEntry{})
 			store.virtualUTXOSetCache.Clear()
 
-			ordered, err := store.PrepareOrderedVirtualUTXOKeys(outpoints)
+			orderedOwner, err := store.PrepareOrderedVirtualUTXOKeys(outpoints)
 			if err != nil {
 				t.Fatalf("PrepareOrderedVirtualUTXOKeys: %v", err)
 			}
+			keys := orderedOwner.Keys()
 			middle := -1
-			for i, item := range ordered {
-				if i > 0 && i < len(ordered)-1 {
+			for i, item := range keys {
+				if i > 0 && i < len(keys)-1 {
 					middle = item.Index
 				}
 			}
@@ -337,7 +343,7 @@ func TestUTXOsByOrderedKeysReusesAMatchingEntry(t *testing.T) {
 			preferred := make([]externalapi.UTXOEntry, len(outpoints))
 			preferred[middle] = stored[middle]
 			err = store.UTXOsByOrderedKeysWithoutPopulatingCache(dbManager, model.NewStagingArea(),
-				outpoints, ordered[1:2], entries, preferred)
+				outpoints, keys[1:2], entries, preferred)
 			if err != nil {
 				t.Fatalf("middle lookup: %v", err)
 			}
@@ -356,7 +362,7 @@ func TestUTXOsByOrderedKeysReusesAMatchingEntry(t *testing.T) {
 			preferred[middle] = copied
 			entries = make([]externalapi.UTXOEntry, len(outpoints))
 			err = store.UTXOsByOrderedKeysWithoutPopulatingCache(dbManager, model.NewStagingArea(),
-				outpoints, ordered[1:2], entries, preferred)
+				outpoints, keys[1:2], entries, preferred)
 			if err != nil {
 				t.Fatalf("copied-entry lookup: %v", err)
 			}
@@ -372,7 +378,7 @@ func TestUTXOsByOrderedKeysReusesAMatchingEntry(t *testing.T) {
 			preferred[middle] = drifted
 			entries = make([]externalapi.UTXOEntry, len(outpoints))
 			err = store.UTXOsByOrderedKeysWithoutPopulatingCache(dbManager, model.NewStagingArea(),
-				outpoints, ordered, entries, preferred)
+				outpoints, keys, entries, preferred)
 			if err != nil {
 				t.Fatalf("full lookup: %v", err)
 			}
@@ -387,6 +393,7 @@ func TestUTXOsByOrderedKeysReusesAMatchingEntry(t *testing.T) {
 					t.Fatalf("outpoint %d matched the entry already held and was copied instead", i)
 				}
 			}
+			orderedOwner.Free()
 		})
 	}
 }
@@ -401,4 +408,96 @@ func benchEnvInt(name string, defaultValue int) int {
 		panic(err)
 	}
 	return parsed
+}
+
+// TestOrderedVirtualUTXOKeysSurviveGC verifies that the off-heap slab backing
+// OrderedVirtualUTXOKey remains valid across multiple GC cycles.
+func TestOrderedVirtualUTXOKeysSurviveGC(t *testing.T) {
+	for _, engine := range []string{"leveldb", "pebble"} {
+		t.Run(engine, func(t *testing.T) {
+			dbManager, _ := newBackendTestDB(t, engine)
+			const cacheSize = 4
+			prefixBucket := consensusdatabase.MakeBucket([]byte("utxo-gc-survival"))
+			store := New(prefixBucket, cacheSize, false).(*consensusStateStore)
+			random := rand.New(rand.NewSource(11))
+
+			// Store three coins.
+			outpoints := make([]*externalapi.DomainOutpoint, 3)
+			stored := make([]externalapi.UTXOEntry, 3)
+			toAdd := map[externalapi.DomainOutpoint]externalapi.UTXOEntry{}
+			for i := range outpoints {
+				outpoints[i] = randomOutpoint(random)
+				stored[i] = utxo.NewUTXOEntry(uint64(2000+i),
+					&externalapi.ScriptPublicKey{Script: []byte{byte(i), 0xac}, Version: 0}, i%2 == 0, uint64(100+i))
+				toAdd[*outpoints[i]] = stored[i]
+			}
+			stageAndCommitUTXOs(t, dbManager, store, toAdd, map[externalapi.DomainOutpoint]externalapi.UTXOEntry{})
+			store.virtualUTXOSetCache.Clear()
+
+			// Prepare keys off-heap.
+			orderedOwner, err := store.PrepareOrderedVirtualUTXOKeys(outpoints)
+			if err != nil {
+				t.Fatalf("PrepareOrderedVirtualUTXOKeys: %v", err)
+			}
+			keys := orderedOwner.Keys()
+
+			// Run a bunch of GC cycles while the keys are alive.
+			for range 100 {
+				runtime.GC()
+			}
+
+			// Perform a full lookup using the keys that survived GC.
+			entries := make([]externalapi.UTXOEntry, len(outpoints))
+			err = store.UTXOsByOrderedKeysWithoutPopulatingCache(dbManager, model.NewStagingArea(), outpoints, keys, entries, nil)
+			if err != nil {
+				t.Fatalf("lookup after GC: %v", err)
+			}
+			for i, entry := range entries {
+				if entry == nil || !entry.Equal(stored[i]) {
+					t.Fatalf("coin %d mismatch after GC: got %v want %v", i, entry, stored[i])
+				}
+			}
+
+			orderedOwner.Free()
+
+			// After Free, Keys() should return nil (or empty) and the block is released.
+			if ks := orderedOwner.Keys(); ks != nil && len(ks) != 0 {
+				t.Fatalf("Keys() after Free should be nil/empty, got %d", len(ks))
+			}
+		})
+	}
+}
+
+// TestPrepareOrderedVirtualUTXOKeysFreesSlab checks that the off-heap allocation
+// is released back to the allocator when Free() is called.
+func TestPrepareOrderedVirtualUTXOKeysFreesSlab(t *testing.T) {
+	if os.Getenv("MEMORY_ALLOCATIONS") == "" {
+		t.Skip("MEMORY_ALLOCATIONS not set, skipping leak check")
+	}
+	// Enable allocation tracking for this test.
+	t.Setenv("MEMORY_ALLOCATIONS", "1")
+
+	// Use a simple in-memory store (no DB needed) because we only call Prepare.
+	store := New(consensusdatabase.MakeBucket([]byte("leak-check")), 1, false).(*consensusStateStore)
+	random := rand.New(rand.NewSource(13))
+	outpoints := make([]*externalapi.DomainOutpoint, 10)
+	for i := range outpoints {
+		outpoints[i] = randomOutpoint(random)
+	}
+
+	// Take baseline leak count.
+	before := memory.LogLeaks()
+
+	orderedOwner, err := store.PrepareOrderedVirtualUTXOKeys(outpoints)
+	if err != nil {
+		t.Fatalf("PrepareOrderedVirtualUTXOKeys: %v", err)
+	}
+	_ = orderedOwner.Keys()
+	orderedOwner.Free()
+
+	// After free, leak count should be unchanged.
+	after := memory.LogLeaks()
+	if after != before {
+		t.Fatalf("memory leak detected: before=%d after=%d", before, after)
+	}
 }
