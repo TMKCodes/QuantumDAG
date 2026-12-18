@@ -247,6 +247,7 @@ func (flow *handleRelayInvsFlow) start() error {
 		if err != nil {
 			return err
 		}
+		inv = flow.skipStaleInvs(inv, relayBacklogLimit(flow.Config().NetParams().TargetTimePerBlock))
 		if inv.Hash.Equal(model.VirtualGenesisBlockHash) || inv.Hash.Equal(model.VirtualBlockHash) {
 			log.Debugf("Ignoring inv for virtual sentinel hash %s", inv.Hash)
 			continue
@@ -472,6 +473,71 @@ func (flow *handleRelayInvsFlow) banIfBlockIsHeaderOnly(block *externalapi.Domai
 	}
 
 	return nil
+}
+
+// relayBacklogDuration is how far behind the peer's announcements the flow may fall, in block time,
+// before it stops working through the backlog. See skipStaleInvs.
+const relayBacklogDuration = 30 * time.Second
+
+// relayBacklogLimit is the number of waiting invs that relayBacklogDuration amounts to, never fewer
+// than 64, so a short burst of invs is still worked through.
+func relayBacklogLimit(targetTimePerBlock time.Duration) int {
+	if targetTimePerBlock <= 0 {
+		return 64
+	}
+	return max(64, int(relayBacklogDuration/targetTimePerBlock))
+}
+
+// skipStaleInvs returns the inv to process next. While fewer than limit invs wait, that is inv. Past
+// that, the node is processing relay blocks slower than the network makes them, and it would fall
+// further behind for as long as that lasts: the invs come in order, so every queued block's parents
+// were processed before it, it is never an orphan, and the orphan path - the only place IBD is started
+// from - is never reached. So the backlog is dropped and only the newest inv is kept. That block's
+// parents are missing; the orphan path then resolves them if the node is only a little behind, or
+// starts IBD, which inserts the missing blocks in batches without updating virtual after each one.
+//
+// Only the peer's announcements are counted and dropped. Orphan roots come from resolving an orphan,
+// so they stay queued, and one in hand is returned as it is. Blocks announced only in the dropped invs,
+// and not in the newest block's past, arrive with whatever block merges them later, as for a node that
+// just finished IBD.
+func (flow *handleRelayInvsFlow) skipStaleInvs(inv invRelayBlock, limit int) invRelayBlock {
+	if inv.IsOrphanRoot {
+		return inv
+	}
+	announced := 1 + len(flow.invChan)
+	for _, queued := range flow.invsQueue {
+		if !queued.IsOrphanRoot {
+			announced++
+		}
+	}
+	if announced <= limit {
+		return inv
+	}
+	newest := inv
+	kept := flow.invsQueue[:0]
+	for _, queued := range flow.invsQueue {
+		if queued.IsOrphanRoot {
+			kept = append(kept, queued)
+		} else {
+			newest = queued
+		}
+	}
+	flow.invsQueue = kept
+	for drained := false; !drained; {
+		select {
+		case announcement, ok := <-flow.invChan:
+			if ok {
+				newest = announcement
+			} else {
+				drained = true
+			}
+		default:
+			drained = true
+		}
+	}
+	log.Infof("Relay blocks from %s are %d invs behind; skipping all but the newest, %s, so the node "+
+		"catches up through orphan resolution or IBD", flow.netConnection, announced-1, newest.Hash)
+	return newest
 }
 
 func (flow *handleRelayInvsFlow) readInv() (invRelayBlock, error) {
