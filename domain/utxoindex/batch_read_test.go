@@ -45,9 +45,11 @@ func TestBatchedUTXOReadsSurviveGC(t *testing.T) {
 		{"page remainder", 500, 0, 30},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			buffer := memory.Malloc[UTXOPair](1)
+			buffer, err := memory.Malloc[UTXOPair](1)
+			if err != nil {
+				t.Fatal(err)
+			}
 			var pairs []UTXOPair
-			var err error
 			if test.name == "unlimited" || test.name == "limited" {
 				pairs, buffer, err = store.UTXOs(script, test.limit, buffer)
 			} else {

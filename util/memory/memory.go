@@ -76,9 +76,9 @@ var (
 	allocations   = make(map[uint64]allocationInfo)
 )
 
-func Malloc[T any](n int) *Block[T] {
+func Malloc[T any](n int) (*Block[T], error) {
 	if n <= 0 {
-		return nil
+		return nil, nil
 	}
 
 	elemSize := int(unsafe.Sizeof(*new(T)))
@@ -86,7 +86,7 @@ func Malloc[T any](n int) *Block[T] {
 
 	mem, err := sysAlloc(size)
 	if err != nil {
-		panic(err)
+		return nil, err
 	}
 
 	// Important: use unsafe.Slice to create typed view without copying
@@ -103,7 +103,7 @@ func Malloc[T any](n int) *Block[T] {
 	registerAllocation(block, size)
 	log.Debugf("Malloc id=%d type=%T len=%d bytes=%d ptr=%p", id, *new(T), n, size, ptr)
 
-	return block
+	return block, nil
 }
 
 func (b *Block[T]) Slice() []T {
@@ -117,27 +117,33 @@ func (b *Block[T]) Slice() []T {
 	return unsafe.Slice((*T)(b.ptr), b.len)
 }
 
-func Calloc[T any](n int) *Block[T] {
-	b := Malloc[T](n)
+func Calloc[T any](n int) (*Block[T], error) {
+	b, err := Malloc[T](n)
+	if err != nil {
+		return nil, err
+	}
 	if b != nil {
 		clear(b.Slice())
 	}
-	return b
+	return b, nil
 }
 
-func Realloc[T any](b *Block[T], n int) *Block[T] {
+func Realloc[T any](b *Block[T], n int) (*Block[T], error) {
 	if n <= 0 {
 		Free(b)
-		return nil
+		return nil, nil
 	}
 	if b == nil || b.mem == nil {
 		return Malloc[T](n)
 	}
 	if n == b.len {
-		return b
+		return b, nil
 	}
 
-	newBlock := Malloc[T](n)
+	newBlock, err := Malloc[T](n)
+	if err != nil {
+		return nil, err
+	}
 	copyLen := min(b.len, n)
 	copy(newBlock.Slice()[:copyLen], b.Slice()[:copyLen])
 	// The copied elements still point at whatever b retained for them.
@@ -145,7 +151,7 @@ func Realloc[T any](b *Block[T], n int) *Block[T] {
 	log.Debugf("Realloc old_id=%d new_id=%d type=%T old_len=%d new_len=%d old_ptr=%p new_ptr=%p", b.id, newBlock.id, *new(T), b.len, n, b.ptr, newBlock.ptr)
 	Free(b)
 
-	return newBlock
+	return newBlock, nil
 }
 
 func Free[T any](b *Block[T]) {

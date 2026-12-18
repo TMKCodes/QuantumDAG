@@ -89,7 +89,9 @@ func (ads *acceptanceDataStore) Get(dbContext model.DBReader, stagingArea *model
 	if err != nil {
 		return nil, err
 	}
-	ads.cache.Add(blockHash, acceptanceDataBytes, struct{}{})
+	if err := ads.cache.Add(blockHash, acceptanceDataBytes, struct{}{}); err != nil {
+		return nil, err
+	}
 	return acceptanceDataDeserialized, nil
 }
 

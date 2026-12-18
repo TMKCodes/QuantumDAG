@@ -114,8 +114,8 @@ func holdsSpendableCoin(index addressUTXOLister, consensus virtualUTXOChecker,
 		if limit == 0 {
 			bufferSize = 1000
 		}
-		buffer := memory.Malloc[utxoindex.UTXOPair](bufferSize)
-		if buffer == nil {
+		buffer, err := memory.Malloc[utxoindex.UTXOPair](bufferSize)
+		if err != nil {
 			return false, appmessage.RPCErrorf("Could not allocate memory for address '%s'", addressString)
 		}
 		pairs, buffer, indexVirtualParents, err := index.UTXOs(scriptPublicKey, limit, buffer)

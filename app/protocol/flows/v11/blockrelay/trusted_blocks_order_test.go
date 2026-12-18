@@ -59,10 +59,18 @@ func TestOrderBlocksWithTrustedDataTopologically(t *testing.T) {
 	}
 
 	byClaimedBlueWork := []*appmessage.MsgBlockWithTrustedDataV4{d, c, b, a}
-	assertTopological(orderBlocksWithTrustedDataTopologically(byClaimedBlueWork))
+	ordered, err := orderBlocksWithTrustedDataTopologically(byClaimedBlueWork)
+	if err != nil {
+		t.Fatalf("orderBlocksWithTrustedDataTopologically: %v", err)
+	}
+	assertTopological(ordered)
 
 	alreadyOrdered := []*appmessage.MsgBlockWithTrustedDataV4{d, a, b, c}
-	for i, block := range orderBlocksWithTrustedDataTopologically(alreadyOrdered) {
+	ordered, err = orderBlocksWithTrustedDataTopologically(alreadyOrdered)
+	if err != nil {
+		t.Fatalf("orderBlocksWithTrustedDataTopologically: %v", err)
+	}
+	for i, block := range ordered {
 		if block != alreadyOrdered[i] {
 			t.Fatalf("an order that was already topological was changed at position %d", i)
 		}
@@ -91,7 +99,10 @@ func TestOrderBlocksWithTrustedDataTopologicallySurviveGC(t *testing.T) {
 	// Run the ordering while hammering GC.
 	for range 200 {
 		runtime.GC()
-		ordered := orderBlocksWithTrustedDataTopologically(blocks)
+		ordered, err := orderBlocksWithTrustedDataTopologically(blocks)
+		if err != nil {
+			t.Fatalf("orderBlocksWithTrustedDataTopologically: %v", err)
+		}
 		if len(ordered) != len(blocks) {
 			t.Fatalf("ordering returned %d blocks, want %d", len(ordered), len(blocks))
 		}
@@ -123,7 +134,10 @@ func TestOrderBlocksWithTrustedDataTopologicallyNoLeak(t *testing.T) {
 	blocks := []*appmessage.MsgBlockWithTrustedDataV4{blk}
 
 	before := memory.LogLeaks()
-	_ = orderBlocksWithTrustedDataTopologically(blocks)
+	_, err := orderBlocksWithTrustedDataTopologically(blocks)
+	if err != nil {
+		t.Fatalf("orderBlocksWithTrustedDataTopologically: %v", err)
+	}
 	after := memory.LogLeaks()
 	if after != before {
 		t.Fatalf("memory leak detected: before=%d after=%d", before, after)

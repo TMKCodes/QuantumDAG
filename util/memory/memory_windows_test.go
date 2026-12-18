@@ -12,14 +12,17 @@ import (
 const windowsMemFree = 0x10000
 
 func TestFreeReleasesWindowsPages(t *testing.T) {
-	b := Malloc[byte](4096)
+	b, err := Malloc[byte](4096)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
 	if b == nil {
 		t.Fatal("expected block, got nil")
 	}
 
 	base := uintptr(unsafe.Pointer(unsafe.SliceData(b.mem)))
 	var before windows.MemoryBasicInformation
-	err := windows.VirtualQuery(base, &before, unsafe.Sizeof(before))
+	err = windows.VirtualQuery(base, &before, unsafe.Sizeof(before))
 	if err != nil {
 		t.Fatalf("VirtualQuery before free: %v", err)
 	}

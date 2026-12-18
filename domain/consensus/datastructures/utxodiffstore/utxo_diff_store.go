@@ -205,13 +205,19 @@ func (uds *utxoDiffStore) utxoDiffChildHashAsKey(hash *externalapi.DomainHash) m
 }
 
 func (uds *utxoDiffStore) serializeUTXODiff(utxoDiff externalapi.UTXODiff) ([]byte, error) {
-	toAddBuffer := memory.Malloc[*serialization.DbUtxoCollectionItem](utxoDiff.ToAdd().Len())
+	toAddBuffer, err := memory.Malloc[*serialization.DbUtxoCollectionItem](utxoDiff.ToAdd().Len())
+	if err != nil {
+		return nil, err
+	}
 	defer func() {
 		if toAddBuffer != nil {
 			memory.Free(toAddBuffer)
 		}
 	}()
-	toRemoveBuffer := memory.Malloc[*serialization.DbUtxoCollectionItem](utxoDiff.ToRemove().Len())
+	toRemoveBuffer, err := memory.Malloc[*serialization.DbUtxoCollectionItem](utxoDiff.ToRemove().Len())
+	if err != nil {
+		return nil, err
+	}
 	defer func() {
 		if toRemoveBuffer != nil {
 			memory.Free(toRemoveBuffer)

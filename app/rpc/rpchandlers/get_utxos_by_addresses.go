@@ -90,11 +90,10 @@ func HandleGetUTXOsByAddresses(context *rpccontext.Context, _ *router.Router, re
 			break
 		}
 
-		utxoOutpointEntryPairsBuffer := memory.Malloc[utxoindex.UTXOPair](1000)
-		if utxoOutpointEntryPairsBuffer == nil {
+		utxoOutpointEntryPairsBuffer, err := memory.Malloc[utxoindex.UTXOPair](1000)
+		if err != nil {
 			errorMessage := &appmessage.GetUTXOsByAddressesResponseMessage{}
 			errorMessage.Error = appmessage.RPCErrorf("Could not allocate memory for address '%s'", addressString)
-			memory.Free(utxoOutpointEntryPairsBuffer)
 			return errorMessage, nil
 		}
 		utxoOutpointEntryPairs, utxoOutpointEntryPairsBuffer, indexVirtualParents, err := context.UTXOIndex.UTXOs(scriptPublicKey, limit, utxoOutpointEntryPairsBuffer)

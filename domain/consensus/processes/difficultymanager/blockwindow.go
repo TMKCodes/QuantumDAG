@@ -37,7 +37,10 @@ func (dm *difficultyManager) blockWindow(stagingArea *model.StagingArea, startin
 		return blockWindow{}, err
 	}
 
-	buffer := memory.Malloc[difficultyBlock](len(windowPairs))
+	buffer, err := memory.Malloc[difficultyBlock](len(windowPairs))
+	if err != nil {
+		return blockWindow{}, err
+	}
 	window := blockWindow{
 		buffer:            buffer,
 		blocks:            buffer.Slice(),

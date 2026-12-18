@@ -8,7 +8,10 @@ import (
 )
 
 func TestMallocAndFree(t *testing.T) {
-	b := Malloc[int](10)
+	b, err := Malloc[int](10)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
 	if b == nil {
 		t.Fatal("Expected block, got nil")
 	}
@@ -36,7 +39,10 @@ func TestMallocAndFree(t *testing.T) {
 
 func TestMallocReallocAndFree(t *testing.T) {
 	for range 5 {
-		b := Malloc[int](1024 * 1024 * 1) // 1 million ints ~ 4MB
+		b, err := Malloc[int](1024 * 1024 * 1) // 1 million ints ~ 4MB
+		if err != nil {
+			t.Fatalf("Malloc: %v", err)
+		}
 		if b == nil {
 			t.Fatal("Expected block, got nil")
 		}
@@ -45,7 +51,10 @@ func TestMallocReallocAndFree(t *testing.T) {
 		for i := range 5 {
 			s[i] = i + 1
 		}
-		b = Realloc(b, 1024*1024*2) // 2 million ints ~ 8MB
+		b, err = Realloc(b, 1024*1024*2) // 2 million ints ~ 8MB
+		if err != nil {
+			t.Fatalf("Realloc: %v", err)
+		}
 		s = b.Slice()
 		if b == nil {
 			t.Fatal("Expected valid block after Realloc")
@@ -62,7 +71,10 @@ func TestMallocReallocAndFree(t *testing.T) {
 }
 
 func TestCalloc(t *testing.T) {
-	b := Calloc[int](10)
+	b, err := Calloc[int](10)
+	if err != nil {
+		t.Fatalf("Calloc: %v", err)
+	}
 	if b == nil {
 		t.Fatal("Expected block, got nil")
 	}
@@ -81,7 +93,10 @@ func TestCalloc(t *testing.T) {
 }
 
 func TestRealloc(t *testing.T) {
-	b := Malloc[int](5)
+	b, err := Malloc[int](5)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
 	if b == nil {
 		t.Fatal("Expected block, got nil")
 	}
@@ -90,7 +105,10 @@ func TestRealloc(t *testing.T) {
 		s[i] = i + 1
 	}
 
-	b = Realloc(b, 10)
+	b, err = Realloc(b, 10)
+	if err != nil {
+		t.Fatalf("Realloc: %v", err)
+	}
 	if b == nil {
 		t.Fatal("Expected valid block after Realloc")
 	}
@@ -109,7 +127,10 @@ func TestRealloc(t *testing.T) {
 
 func BenchmarkMalloc(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		blk := Malloc[int](1024 * 1024 * 256) // 256 million ints ~ 1GB
+		blk, err := Malloc[int](1024 * 1024 * 256) // 256 million ints ~ 1GB
+		if err != nil {
+			b.Fatal(err)
+		}
 		Free(blk)
 	}
 }
@@ -123,18 +144,30 @@ func BenchmarkGolangSlice(b *testing.B) {
 
 func BenchmarkCalloc(b *testing.B) {
 	for i := 0; i < b.N; i++ {
-		blk := Calloc[int](1024 * 1024 * 256) // 256 million ints ~ 1GB
+		blk, err := Calloc[int](1024 * 1024 * 256) // 256 million ints ~ 1GB
+		if err != nil {
+			b.Fatal(err)
+		}
 		Free(blk)
 	}
 }
 
 func BenchmarkRealloc(b *testing.B) {
 	b.StopTimer()
-	blk := Malloc[int](1024 * 1024 * 256) // 256 million ints ~ 1GB
+	blk, err := Malloc[int](1024 * 1024 * 256) // 256 million ints ~ 1GB
+	if err != nil {
+		b.Fatal(err)
+	}
 	b.StartTimer()
 	for i := 0; i < b.N; i++ {
-		blk = Realloc(blk, 1024*1024*512)
-		blk = Realloc(blk, 1024*1024*256)
+		blk, err = Realloc(blk, 1024*1024*512)
+		if err != nil {
+			b.Fatal(err)
+		}
+		blk, err = Realloc(blk, 1024*1024*256)
+		if err != nil {
+			b.Fatal(err)
+		}
 	}
 	b.StopTimer()
 	Free(blk)
@@ -143,7 +176,10 @@ func BenchmarkRealloc(b *testing.B) {
 func TestLogLeaksTracksOutstandingAllocations(t *testing.T) {
 	t.Setenv("MEMORY_ALLOCATIONS", "1")
 
-	b := Malloc[int](4)
+	b, err := Malloc[int](4)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
 	if b == nil {
 		t.Fatal("Expected block, got nil")
 	}
@@ -173,7 +209,14 @@ func TestRetainKeepsObjectsAliveUntilFree(t *testing.T) {
 
 	var finalized atomic.Int64
 	// Starts too small, so Realloc has to carry what was retained over to the new block.
-	b := fillRetained(Malloc[*retainedObject](1), count, &finalized)
+	initial, err := Malloc[*retainedObject](1)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
+	b, err := fillRetained(initial, count, &finalized)
+	if err != nil {
+		t.Fatalf("fillRetained: %v", err)
+	}
 
 	for range 3 {
 		runtime.GC()
@@ -201,9 +244,13 @@ func TestRetainKeepsObjectsAliveUntilFree(t *testing.T) {
 // fillRetained is its own function so no object stays referenced from the test's stack frame.
 //
 //go:noinline
-func fillRetained(b *Block[*retainedObject], count int, finalized *atomic.Int64) *Block[*retainedObject] {
+func fillRetained(b *Block[*retainedObject], count int, finalized *atomic.Int64) (*Block[*retainedObject], error) {
 	b.Retain(&retainedObject{}) // retained before the block grows
-	b = Realloc(b, count)
+	var err error
+	b, err = Realloc(b, count)
+	if err != nil {
+		return nil, err
+	}
 	s := b.Slice()
 	for i := range s {
 		object := &retainedObject{}
@@ -212,14 +259,17 @@ func fillRetained(b *Block[*retainedObject], count int, finalized *atomic.Int64)
 		b.Retain(object)
 		s[i] = object
 	}
-	return b
+	return b, nil
 }
 
 func TestRetainOnNilOrFreedBlockIsANoOp(t *testing.T) {
 	var nilBlock *Block[*int]
 	nilBlock.Retain(new(int))
 
-	b := Malloc[*int](1)
+	b, err := Malloc[*int](1)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
 	Free(b)
 	b.Retain(new(int))
 	if b.retained != nil {

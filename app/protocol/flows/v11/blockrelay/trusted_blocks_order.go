@@ -22,12 +22,15 @@ import (
 // original order so that consensus, not this function, rejects it.
 func orderBlocksWithTrustedDataTopologically(
 	blocks []*appmessage.MsgBlockWithTrustedDataV4,
-) []*appmessage.MsgBlockWithTrustedDataV4 {
+) ([]*appmessage.MsgBlockWithTrustedDataV4, error) {
 	if len(blocks) < 2 {
-		return blocks
+		return blocks, nil
 	}
 
-	hashesBlock := memory.Malloc[externalapi.DomainHash](len(blocks))
+	hashesBlock, err := memory.Malloc[externalapi.DomainHash](len(blocks))
+	if err != nil {
+		return nil, err
+	}
 	defer memory.Free(hashesBlock)
 	hashes := hashesBlock.Slice()
 	inSet := make(map[externalapi.DomainHash]struct{}, len(blocks))
@@ -72,5 +75,5 @@ func orderBlocksWithTrustedDataTopologically(
 			break
 		}
 	}
-	return ordered
+	return ordered, nil
 }

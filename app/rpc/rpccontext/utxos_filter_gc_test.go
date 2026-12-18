@@ -38,7 +38,10 @@ func TestFilterRetainsVirtualEntriesInOffHeapBuffer(t *testing.T) {
 	const count = 64
 	var finalized atomic.Int32
 
-	buffer := memory.Malloc[utxoindex.UTXOPair](count)
+	buffer, err := memory.Malloc[utxoindex.UTXOPair](count)
+	if err != nil {
+		t.Fatalf("Malloc: %+v", err)
+	}
 	defer memory.Free(buffer)
 	script := &externalapi.ScriptPublicKey{Script: []byte{0x51}}
 	pairs := buffer.Slice()[:0]

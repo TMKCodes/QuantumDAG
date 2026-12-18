@@ -140,7 +140,10 @@ func (css *consensusStateStore) PrepareOrderedVirtualUTXOKeys(
 	}
 	// Allocate off-heap slab. Capacity is an upper bound; append may not need it all.
 	capacity := len(outpoints) * (len(css.utxoSetKeyPrefix) + 40)
-	block := memory.Malloc[byte](capacity)
+	block, err := memory.Malloc[byte](capacity)
+	if err != nil {
+		return nil, err
+	}
 	slab := block.Slice()[:0]
 	ends := make([]int, len(outpoints))
 	var encoder outpointKeyEncoder

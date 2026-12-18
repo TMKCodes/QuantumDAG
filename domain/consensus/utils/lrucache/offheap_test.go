@@ -59,7 +59,11 @@ func TestOffHeapStaysWithinBudgetAndAccountsWeight(t *testing.T) {
 	}
 
 	// AddBuffer takes ownership of a buffer, and Remove releases its weight.
-	c.AddBuffer(newTestHash(t, 9), memory.Malloc[byte](100), "buffer")
+	buffer, err := memory.Malloc[byte](100)
+	if err != nil {
+		t.Fatalf("Malloc: %v", err)
+	}
+	c.AddBuffer(newTestHash(t, 9), buffer, "buffer")
 	if !c.Has(newTestHash(t, 9)) || c.Bytes() != 2*offHeapPageSize {
 		t.Fatalf("AddBuffer: %d entries weigh %d bytes", c.Len(), c.Bytes())
 	}

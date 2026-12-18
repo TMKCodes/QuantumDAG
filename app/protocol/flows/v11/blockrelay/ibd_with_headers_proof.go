@@ -383,7 +383,11 @@ func (flow *handleIBDFlow) syncPruningPointsAndPruningPointAnticone(proofPruning
 		}
 	}
 
-	for _, blockWithTrustedData := range orderBlocksWithTrustedDataTopologically(anticoneBlocks) {
+	orderedBlocks, err := orderBlocksWithTrustedDataTopologically(anticoneBlocks)
+	if err != nil {
+		return err
+	}
+	for _, blockWithTrustedData := range orderedBlocks {
 		err = flow.processBlockWithTrustedData(flow.Domain().StagingConsensus(), blockWithTrustedData, msgTrustedData)
 		if err != nil {
 			return err

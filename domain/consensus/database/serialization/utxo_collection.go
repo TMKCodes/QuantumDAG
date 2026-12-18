@@ -9,7 +9,11 @@ import (
 func utxoCollectionToDBUTXOCollection(utxoCollection externalapi.UTXOCollection, buffer *memory.Block[*DbUtxoCollectionItem]) ([]*DbUtxoCollectionItem, *memory.Block[*DbUtxoCollectionItem], error) {
 	count := utxoCollection.Len()
 	if buffer == nil || cap(buffer.Slice()) < count {
-		buffer = memory.Realloc(buffer, count)
+		var err error
+		buffer, err = memory.Realloc(buffer, count)
+		if err != nil {
+			return nil, buffer, err
+		}
 	}
 	items := buffer.Slice()[:0]
 

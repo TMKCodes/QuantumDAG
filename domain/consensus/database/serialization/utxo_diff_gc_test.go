@@ -31,8 +31,14 @@ func TestUTXODiffItemsInOffHeapBuffersSurviveGC(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	toAddBuffer := memory.Malloc[*DbUtxoCollectionItem](1)
-	toRemoveBuffer := memory.Malloc[*DbUtxoCollectionItem](1)
+	toAddBuffer, err := memory.Malloc[*DbUtxoCollectionItem](1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	toRemoveBuffer, err := memory.Malloc[*DbUtxoCollectionItem](1)
+	if err != nil {
+		t.Fatal(err)
+	}
 	dbDiff, toAddBuffer, toRemoveBuffer, err := UTXODiffToDBUTXODiff(diff, toAddBuffer, toRemoveBuffer)
 	defer memory.Free(toAddBuffer)
 	defer memory.Free(toRemoveBuffer)

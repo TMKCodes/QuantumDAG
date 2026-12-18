@@ -588,7 +588,10 @@ func (uis *utxoIndexStore) PaginatedUTXOs(scriptPublicKey *externalapi.ScriptPub
 
 	slice := buffer.Slice()[:0]
 	if cap(slice) < count {
-		buffer = memory.Realloc(buffer, count)
+		buffer, err = memory.Realloc(buffer, count)
+		if err != nil {
+			return nil, buffer, err
+		}
 	}
 	slice = buffer.Slice()[:0]
 	decoder := newBatchEntryDecoder(scriptPublicKey, count, buffer)
@@ -657,7 +660,10 @@ func (uis *utxoIndexStore) UTXOs(scriptPublicKey *externalapi.ScriptPublicKey, l
 	slice := buffer.Slice()[:0]
 	// Preallocate exactly to avoid reallocations during append
 	if cap(slice) < count {
-		buffer = memory.Realloc(buffer, count) // reallocate if existing capacity is insufficient
+		buffer, err = memory.Realloc(buffer, count) // reallocate if existing capacity is insufficient
+		if err != nil {
+			return nil, buffer, err
+		}
 	}
 	slice = buffer.Slice()[:0]
 	decoder := newBatchEntryDecoder(scriptPublicKey, count, buffer)

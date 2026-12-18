@@ -215,9 +215,9 @@ func TestUTXOsReturnsReallocatedBufferForCallerCleanup(t *testing.T) {
 		t.Fatalf("commit unexpectedly failed: %s", err)
 	}
 
-	buffer := memory.Malloc[UTXOPair](1)
-	if buffer == nil {
-		t.Fatal("expected initial buffer allocation")
+	buffer, err := memory.Malloc[UTXOPair](1)
+	if err != nil {
+		t.Fatalf("expected initial buffer allocation: %s", err)
 	}
 
 	pairs, updatedBuffer, err := store.UTXOs(scriptPublicKey, 0, buffer)

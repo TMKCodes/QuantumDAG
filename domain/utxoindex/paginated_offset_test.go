@@ -43,7 +43,10 @@ func TestPaginatedUTXOsOffset(t *testing.T) {
 	}
 
 	page := func(offset, limit uint32) []uint64 {
-		buffer := memory.Malloc[UTXOPair](1)
+		buffer, err := memory.Malloc[UTXOPair](1)
+		if err != nil {
+			t.Fatalf("Malloc: %s", err)
+		}
 		pairs, buffer, err := store.PaginatedUTXOs(scriptPublicKey, offset, limit, buffer)
 		defer memory.Free(buffer)
 		if err != nil {

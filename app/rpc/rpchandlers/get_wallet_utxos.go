@@ -193,8 +193,8 @@ func walletAddressUTXOs(context *rpccontext.Context, address util.Address, hexBu
 		return nil, false, appmessage.RPCErrorf("Could not create a scriptPublicKey for address '%s': %s", addressString, err)
 	}
 
-	buffer := memory.Malloc[utxoindex.UTXOPair](1000)
-	if buffer == nil {
+	buffer, err := memory.Malloc[utxoindex.UTXOPair](1000)
+	if err != nil {
 		return nil, false, appmessage.RPCErrorf("Could not allocate memory for address '%s'", addressString)
 	}
 	pairs, buffer, indexVirtualParents, err := context.UTXOIndex.UTXOs(scriptPublicKey, 0, buffer)

@@ -203,7 +203,11 @@ func TestPruningPointOfAnOrderedSyncMeetsTheChain(t *testing.T) {
 					byHash[*blockHash] = blockHash
 				}
 				ordered := make([]*externalapi.DomainHash, 0, len(anticone))
-				for _, message := range orderBlocksWithTrustedDataTopologically(messages) {
+				orderedBlocks, err := orderBlocksWithTrustedDataTopologically(messages)
+				if err != nil {
+					t.Fatalf("orderBlocksWithTrustedDataTopologically: %v", err)
+				}
+				for _, message := range orderedBlocks {
 					ordered = append(ordered, byHash[*consensushashing.BlockHash(appmessage.MsgBlockToDomainBlock(message.Block))])
 				}
 				return ordered

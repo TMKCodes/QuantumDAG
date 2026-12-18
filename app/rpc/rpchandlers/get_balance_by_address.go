@@ -84,8 +84,8 @@ func getBalanceByAddress(context *rpccontext.Context, addressString string) (uin
 	// Summed from the coins themselves rather than from the index's own total, because each one has to
 	// be checked against consensus first. A balance that counts coins consensus does not hold tells the
 	// wallet it can spend what it cannot, and then disagrees with the coins this same node serves it.
-	buffer := memory.Malloc[utxoindex.UTXOPair](1000)
-	if buffer == nil {
+	buffer, err := memory.Malloc[utxoindex.UTXOPair](1000)
+	if err != nil {
 		return 0, appmessage.RPCErrorf("Could not allocate memory for address '%s'", addressString)
 	}
 	pairs, buffer, indexVirtualParents, err := context.UTXOIndex.UTXOs(scriptPublicKey, 0, buffer)

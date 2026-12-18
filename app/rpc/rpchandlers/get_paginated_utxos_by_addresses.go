@@ -57,11 +57,10 @@ func HandleGetPaginatedUTXOsByAddresses(context *rpccontext.Context, _ *router.R
 		if !fits {
 			break
 		}
-		utxoOutpointEntryPairsBuffer := memory.Malloc[utxoindex.UTXOPair](1000)
-		if utxoOutpointEntryPairsBuffer == nil {
+		utxoOutpointEntryPairsBuffer, err := memory.Malloc[utxoindex.UTXOPair](1000)
+		if err != nil {
 			errorMessage := &appmessage.GetPaginatedUTXOsByAddressesResponseMessage{}
 			errorMessage.Error = appmessage.RPCErrorf("Could not allocate memory for address '%s'", addressString)
-			memory.Free(utxoOutpointEntryPairsBuffer)
 			return errorMessage, nil
 		}
 		utxoOutpointEntryPairs, utxoOutpointEntryPairsBuffer, indexVirtualParents, err := context.UTXOIndex.PaginatedUTXOs(scriptPublicKey, getPaginatedUTXOsByAddressesRequest.Offset, limit, utxoOutpointEntryPairsBuffer)

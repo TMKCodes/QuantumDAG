@@ -79,7 +79,10 @@ func MarshalOffHeap(message SizedMarshaler) (*memory.Block[byte], error) {
 	if size == 0 {
 		return nil, errors.New("message serialized to zero bytes")
 	}
-	buffer := memory.Malloc[byte](size)
+	buffer, err := memory.Malloc[byte](size)
+	if err != nil {
+		return nil, err
+	}
 	written, err := message.MarshalToSizedBufferVT(buffer.Slice())
 	if err != nil {
 		memory.Free(buffer)
@@ -107,14 +110,18 @@ func (c *OffHeap[M]) Decode(key *externalapi.DomainHash, decode func(bytes []byt
 }
 
 // Add caches a copy of bytes with meta under key.
-func (c *OffHeap[M]) Add(key *externalapi.DomainHash, bytes []byte, meta M) {
+func (c *OffHeap[M]) Add(key *externalapi.DomainHash, bytes []byte, meta M) error {
 	if len(bytes) == 0 || offHeapWeight(len(bytes)) > c.state.byteBudget {
 		c.Remove(key)
-		return
+		return nil
 	}
-	buffer := memory.Malloc[byte](len(bytes))
+	buffer, err := memory.Malloc[byte](len(bytes))
+	if err != nil {
+		return err
+	}
 	copy(buffer.Slice(), bytes)
 	c.AddBuffer(key, buffer, meta)
+	return nil
 }
 
 // AddBuffer caches buffer with meta under key and takes ownership of it: it is freed on eviction or
