@@ -3,6 +3,7 @@ package ghostdagmanager
 import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/util/staging"
 )
 
 // ghostdagManager resolves and manages GHOSTDAG block data
@@ -36,6 +37,10 @@ type ghostdagManager struct {
 	// serve stale entries across staging or reorgs.
 	persistentLCACache *boundedLCACache
 
+	// chainParentMemoShardID names the staging-area shard dagKnightChainParent memoizes its answers in (see
+	// chainParentMemoShard). Zero, as in managers tests build by hand, turns the memo off.
+	chainParentMemoShardID model.StagingShardID
+
 	// useIncrementalCalculateRank selects the incremental k-evaluation path in calculateRank, which
 	// precomputes the saturated C_|G|(r) coloring once per representative and binary-searches for the
 	// smallest winning k, instead of evaluating every k = 0 .. |G|-1 linearly. It is kept off by
@@ -66,6 +71,7 @@ func New(
 		genesisHash:                 genesisHash,
 		windowTopologyCache:         newWindowTopologyCache(windowTopologyCacheCapacity),
 		persistentLCACache:          newBoundedLCACache(10000),
+		chainParentMemoShardID:      staging.GenerateShardingID(),
 		useIncrementalCalculateRank: true,
 	}
 }

@@ -222,10 +222,25 @@ func (gm *ghostdagManager) selectTip(stagingArea *model.StagingArea, P, G []*ext
 // math.MaxUint8. Ranking a truncated window instead would compare equal-sized slices of the competing
 // sides - the top 50 blocks of a long chain against the top 50 of a short one - and hand the choice to
 // the hash.
+//
+// Answers are memoized per staging area (see chainParentMemoShard).
 func (gm *ghostdagManager) dagKnightChainParent(stagingArea *model.StagingArea,
 	candidates []*externalapi.DomainHash,
 ) (*externalapi.DomainHash, int, error) {
-	return gm.dagKnightChainParentWithWindowIndex(stagingArea, candidates, true)
+	if stagingArea == nil || gm.chainParentMemoShardID == 0 {
+		return gm.dagKnightChainParentWithWindowIndex(stagingArea, candidates, true)
+	}
+	memo := gm.chainParentMemo(stagingArea)
+	key := newChainParentMemoKey(candidates)
+	if choice, ok := memo.get(key); ok {
+		return choice.chainParent, choice.rank, nil
+	}
+	chainParent, rank, err := gm.dagKnightChainParentWithWindowIndex(stagingArea, candidates, true)
+	if err != nil {
+		return nil, 0, err
+	}
+	memo.put(key, chainParentChoice{chainParent: chainParent, rank: rank})
+	return chainParent, rank, nil
 }
 
 // dagKnightChainParentWithWindowIndex is dagKnightChainParent, answering the rank window's topology
