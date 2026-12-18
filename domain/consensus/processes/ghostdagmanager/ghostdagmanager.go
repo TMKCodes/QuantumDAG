@@ -31,10 +31,11 @@ type ghostdagManager struct {
 	windowTopologyCache *windowTopologyCache
 
 	// persistentLCACache caches latestCommonChainAncestor results for pairs of blocks that both have
-	// committed GHOSTDAG data. A committed block's selectedParent is immutable, so the LCA of two
-	// committed blocks is fixed forever. The cache is bounded (FIFO eviction) and thread-safe. It is
-	// never consulted for virtual blocks or blocks without committed GHOSTDAG data, so it can never
-	// serve stale entries across staging or reorgs.
+	// committed GHOSTDAG data. The cache is bounded (FIFO eviction) and thread-safe, and is never
+	// consulted for virtual blocks or blocks without committed GHOSTDAG data. A committed block's
+	// selected parent changes in one place: inserting a block with trusted data replaces the GHOSTDAG
+	// data of header-only proof blocks, and consensus clears this cache around that insertion
+	// (ClearPersistentLCACache).
 	persistentLCACache *boundedLCACache
 
 	// chainParentMemoShardID names the staging-area shard dagKnightChainParent memoizes its answers in (see
@@ -82,8 +83,8 @@ func (gm *ghostdagManager) ClearWindowTopologyCache() {
 	gm.windowTopologyCache.clear()
 }
 
-// ClearPersistentLCACache drops all cached latestCommonChainAncestor results. Called when committed
-// GHOSTDAG data may have changed (e.g., after a reorg that replaces committed blocks), so no stale
+// ClearPersistentLCACache drops all cached latestCommonChainAncestor results. Consensus calls it before
+// and after inserting a block with trusted data, which replaces committed GHOSTDAG data, so no stale
 // LCA entry is ever served.
 func (gm *ghostdagManager) ClearPersistentLCACache() {
 	gm.persistentLCACache.clear()

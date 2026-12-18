@@ -15,4 +15,8 @@ type GHOSTDAGManager interface {
 	// start of each virtual resolution so the cache is scoped to a single resolution and can never hold
 	// topology built over a previous (possibly reorged) staging state.
 	ClearWindowTopologyCache()
+	// ClearPersistentLCACache drops the cached latest common chain ancestors of committed blocks. Those
+	// assume a committed block's selected parent never changes; inserting a block with trusted data replaces
+	// the GHOSTDAG data of header-only proof blocks, so it must be called around such an insertion.
+	ClearPersistentLCACache()
 }

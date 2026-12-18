@@ -118,6 +118,16 @@ func (s *consensus) ValidateAndInsertBlockWithTrustedData(block *externalapi.Blo
 	defer s.lock.Unlock()
 
 	s.invalidateVirtualInfoSnapshot()
+	// The insertion replaces the GHOSTDAG data of header-only proof blocks with the syncer's
+	// (adoptTrustedGHOSTDAGDataOfProofBlocks), which changes their selected parents, and the persistent
+	// LCA cache assumes a committed block's selected parent never changes. Applying the proof filled it
+	// from the proof's own coloring, and its committed-data check reads the database, not this
+	// insertion's staging area, so a stale meeting point would be served to this insertion and to every
+	// header colored after it - the divergence from the syncer the adoption exists to prevent. Clear it
+	// before, for entries made from the replaced data, and after, for entries made from staged data
+	// that a failed insertion discards.
+	s.clearPersistentLCACaches()
+	defer s.clearPersistentLCACaches()
 	_, _, err := s.blockProcessor.ValidateAndInsertBlockWithTrustedData(block, validateUTXO)
 	if err != nil {
 		return err
@@ -125,6 +135,12 @@ func (s *consensus) ValidateAndInsertBlockWithTrustedData(block *externalapi.Blo
 	// Nothing is announced on this path, so a pruning point move it made is updated here, as before (with
 	// deferPruningPointUTXOSetUpdate, the set is then checked against its commitment in the background).
 	return s.pruningManager.UpdatePruningPointIfRequired()
+}
+
+func (s *consensus) clearPersistentLCACaches() {
+	for _, ghostdagManager := range s.ghostdagManagers {
+		ghostdagManager.ClearPersistentLCACache()
+	}
 }
 
 // Init initializes consensus

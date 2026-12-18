@@ -616,9 +616,9 @@ func (gm *ghostdagManager) latestCommonChainAncestor(stagingArea *model.StagingA
 // first block one side steps onto that the other has already seen - O(fork depth) reads.
 //
 // The result is cached in the persistent bounded LCACache when both blocks have committed GHOSTDAG
-// data: a committed block's selectedParent is immutable, so the LCA of two committed blocks is fixed
-// forever. Virtual blocks and blocks without committed GHOSTDAG data always use the uncached store
-// path, so the cache can never serve stale entries across staging or reorgs.
+// data. Virtual blocks and blocks without committed GHOSTDAG data always use the uncached store path.
+// A committed block's selected parent changes only when a block inserted with trusted data replaces a
+// proof block's GHOSTDAG data, and consensus clears the cache around that insertion.
 func (gm *ghostdagManager) chainMeetingPoint(stagingArea *model.StagingArea, a, b *externalapi.DomainHash, memo *dagKnightMemo) (*externalapi.DomainHash, error) {
 	if a.Equal(b) {
 		return a, nil
@@ -1719,9 +1719,8 @@ func (h *topoHashHeap) Pop() any {
 
 // boundedLCACache is a bounded, thread-safe cache of latestCommonChainAncestor results, keyed by a
 // canonical pair of block hashes (min, max). Entries are evicted FIFO when the capacity is exceeded,
-// so memory growth is bounded. A committed block's selectedParent is immutable, so a cached LCA is
-// valid forever; the cache is only consulted for blocks with committed GHOSTDAG data, so it can never
-// serve stale entries across staging or reorgs.
+// so memory growth is bounded. It is only consulted for blocks with committed GHOSTDAG data, and is
+// cleared when that data is replaced (see ghostdagManager.ClearPersistentLCACache).
 type boundedLCACache struct {
 	mu      sync.RWMutex
 	entries map[[2]externalapi.DomainHash]*externalapi.DomainHash
