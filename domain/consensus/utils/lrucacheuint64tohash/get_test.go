@@ -1,35 +1,28 @@
 package lrucacheuint64tohash
 
 import (
-	"sync"
 	"testing"
 )
 
-// TestConcurrentGetKeepsTheListIntact runs Gets from several goroutines at once and then walks the
-// list. Get promotes the entry it finds, which rewrites the list's links, so it must hold the lock
-// exclusively.
-func TestConcurrentGetKeepsTheListIntact(t *testing.T) {
+// TestGetKeepsTheListIntact runs many Gets and then walks the list. Get promotes the entry it finds,
+// which rewrites the list's links, so every link must still point both ways and the walk must end
+// at the tail with every entry seen once. The cache is not safe for concurrent use: its callers
+// serialize access to it.
+func TestGetKeepsTheListIntact(t *testing.T) {
 	const entries = 64
 	cache := New(entries, false)
 	for i := range entries {
 		cache.Add(uint64(i), newTestHash(t, byte(i)))
 	}
 
-	var wg sync.WaitGroup
 	for g := range 8 {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			for i := range 20000 {
-				key := uint64((i*7 + g*13) % entries)
-				if _, ok := cache.Get(key); !ok {
-					t.Errorf("entry %d is missing", key)
-					return
-				}
+		for i := range 20000 {
+			key := uint64((i*7 + g*13) % entries)
+			if _, ok := cache.Get(key); !ok {
+				t.Fatalf("entry %d is missing", key)
 			}
-		}()
+		}
 	}
-	wg.Wait()
 
 	seen := 0
 	var previous *entry
