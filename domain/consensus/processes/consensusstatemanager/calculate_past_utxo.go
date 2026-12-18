@@ -514,11 +514,10 @@ func (csm *consensusStateManager) maybeAcceptTransaction(
 		log.Errorf("maybeAcceptTransaction called with nil transaction for block %s", blockHash)
 		return false, accumulatedMassBefore, nil, errors.New("nil transaction passed to maybeAcceptTransaction")
 	}
-	transactionID := "<nil>"
 	transactionIDPtr := consensushashing.TransactionID(transaction)
-	if transactionIDPtr != nil {
-		transactionID = transactionIDPtr.String()
-	}
+	// Formatted only by a log line that is actually written: hex-encoding the ID up front, and boxing
+	// the string for each trace call, cost about a sixth of this function with tracing off.
+	transactionID := loggedTransactionID{transactionIDPtr}
 	verdictContext := &transactionVerdictContext{
 		blockHash:         blockHash,
 		mergeSetBlockHash: mergeSetBlockHash,
@@ -540,7 +539,7 @@ func (csm *consensusStateManager) maybeAcceptTransaction(
 		csm.noteAcceptanceRejection(blockHash, transactionIDPtr, len(transaction.Inputs), err)
 		// The commonest rejection, and the one two nodes disagree on when their views of a past differ.
 		logTransactionVerdict("rejected: input missing or already spent", verdictContext, transaction,
-			transactionID, err, "")
+			transactionID.String(), err, "")
 		// An input this view has already spent is a double spend and stays rejected. An input that is
 		// simply not in the set, on a chain whose pruning-point UTXO set is already missing coins, is
 		// the hole itself. Rejecting the transaction for that writes nothing, so every output it
@@ -564,7 +563,7 @@ func (csm *consensusStateManager) maybeAcceptTransaction(
 				"but said block is not in the selected parent chain. "+
 				"As such, it is not accepted", transactionID, blockHash)
 			logTransactionVerdict("rejected: coinbase not on the selected chain", verdictContext, nil,
-				transactionID, nil, fmt.Sprintf("%d outputs", len(transaction.Outputs)))
+				transactionID.String(), nil, fmt.Sprintf("%d outputs", len(transaction.Outputs)))
 			return false, accumulatedMassBefore, newTransactionRejection("coinbase-not-on-selected-chain", nil), nil
 		}
 		log.Tracef("Transaction %s is the coinbase of block %s", transactionID, blockHash)
@@ -579,7 +578,7 @@ func (csm *consensusStateManager) maybeAcceptTransaction(
 
 			log.Tracef("Validation failed for transaction %s "+
 				"in block %s: %s", transactionID, blockHash, err)
-			logTransactionVerdict("rejected: consensus rule", verdictContext, transaction, transactionID, err, "")
+			logTransactionVerdict("rejected: consensus rule", verdictContext, transaction, transactionID.String(), err, "")
 			return false, accumulatedMassBefore, newTransactionRejection("rule-error", err), nil
 		}
 		log.Tracef("Validation passed for transaction %s in block %s", transactionID, blockHash)
@@ -745,4 +744,17 @@ func (csm *consensusStateManager) RestorePastUTXOSetIterator(stagingArea *model.
 	}
 
 	return utxo.IteratorWithDiff(virtualUTXOSetIterator, blockDiff)
+}
+
+// loggedTransactionID formats a transaction ID only when a log line prints it. It holds one pointer, so
+// passing it as a log argument does not allocate.
+type loggedTransactionID struct {
+	id *externalapi.DomainTransactionID
+}
+
+func (id loggedTransactionID) String() string {
+	if id.id == nil {
+		return "<nil>"
+	}
+	return id.id.String()
 }
