@@ -40,14 +40,12 @@ func (m cacheTestOrderedGHOSTDAGManager) OrderDAG(*model.StagingArea, []*externa
 	return m.order[0], m.order, nil
 }
 
-type cacheTestCountingFinalityManager struct {
+type cacheTestFinalityManager struct {
 	model.FinalityManager
 	virtualFinalityPoint *externalapi.DomainHash
-	calls                *int
 }
 
-func (m cacheTestCountingFinalityManager) VirtualFinalityPoint(*model.StagingArea) (*externalapi.DomainHash, error) {
-	*m.calls++
+func (m cacheTestFinalityManager) VirtualFinalityPoint(*model.StagingArea) (*externalapi.DomainHash, error) {
 	return m.virtualFinalityPoint, nil
 }
 
@@ -63,9 +61,13 @@ func (s cacheTestPruningStore) PruningPoint(model.DBReader, *model.StagingArea) 
 // cacheTestViolatingDAGTopologyManager makes isViolatingFinality see the finality point as NOT in the
 // past of the pruning point (IsAncestorOf false) and the checked tip as NOT on the finality point's
 // selected parent chain (IsInSelectedParentChainOf false) - the combination that reports a genuine,
-// notify-worthy finality violation.
+// notify-worthy finality violation. It counts IsInSelectedParentChainOf calls: on this path only
+// isViolatingFinality makes them, so the count is the number of times the real check ran.
+// VirtualFinalityPoint cannot serve as that count, since findNextPendingTip fetches it once per call
+// before looking at any tip, cached or not.
 type cacheTestViolatingDAGTopologyManager struct {
 	model.DAGTopologyManager
+	selectedParentChainChecks *int
 }
 
 func (cacheTestViolatingDAGTopologyManager) IsAncestorOf(*model.StagingArea, *externalapi.DomainHash, *externalapi.DomainHash,
@@ -73,8 +75,9 @@ func (cacheTestViolatingDAGTopologyManager) IsAncestorOf(*model.StagingArea, *ex
 	return false, nil
 }
 
-func (cacheTestViolatingDAGTopologyManager) IsInSelectedParentChainOf(*model.StagingArea, *externalapi.DomainHash, *externalapi.DomainHash,
+func (m cacheTestViolatingDAGTopologyManager) IsInSelectedParentChainOf(*model.StagingArea, *externalapi.DomainHash, *externalapi.DomainHash,
 ) (bool, error) {
+	*m.selectedParentChainChecks++
 	return false, nil
 }
 
@@ -98,10 +101,10 @@ func (cacheTestValidBlockStatusStore) Get(model.DBReader, *model.StagingArea, *e
 
 // buildKnownFinalityViolatingTipsCacheTestCSM wires a consensusStateManager whose single DAG tip
 // genuinely, deterministically fails isViolatingFinality's checks (see
-// cacheTestViolatingDAGTopologyManager), with the finality manager's VirtualFinalityPoint call
-// counted so the test can prove whether isViolatingFinality's real logic ran again.
+// cacheTestViolatingDAGTopologyManager), with the selected parent chain checks counted so the test
+// can prove whether isViolatingFinality's real logic ran again.
 func buildKnownFinalityViolatingTipsCacheTestCSM(t *testing.T) (csm *consensusStateManager,
-	violatingTip *externalapi.DomainHash, finalityManagerCalls *int,
+	violatingTip *externalapi.DomainHash, finalityChecks *int,
 ) {
 	t.Helper()
 
@@ -110,21 +113,21 @@ func buildKnownFinalityViolatingTipsCacheTestCSM(t *testing.T) (csm *consensusSt
 	virtualFinalityPointHash := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{2})
 	pruningPointHash := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{3})
 
-	finalityManagerCalls = new(int)
+	finalityChecks = new(int)
 
 	csm = &consensusStateManager{
 		genesisHash:                genesisHash,
 		consensusStateStore:        cacheTestConsensusStateStore{tip: violatingTip},
 		ghostdagDataStore:          cacheTestNoVirtualGHOSTDAGDataStore{},
 		ghostdagManager:            cacheTestOrderedGHOSTDAGManager{order: []*externalapi.DomainHash{violatingTip}},
-		finalityManager:            cacheTestCountingFinalityManager{virtualFinalityPoint: virtualFinalityPointHash, calls: finalityManagerCalls},
+		finalityManager:            cacheTestFinalityManager{virtualFinalityPoint: virtualFinalityPointHash},
 		pruningStore:               cacheTestPruningStore{pruningPoint: pruningPointHash},
-		dagTopologyManager:         cacheTestViolatingDAGTopologyManager{},
+		dagTopologyManager:         cacheTestViolatingDAGTopologyManager{selectedParentChainChecks: finalityChecks},
 		headersSelectedTipStore:    cacheTestHeaderSelectedTipStore{selectedTip: genesisHash},
 		blockStatusStore:           cacheTestValidBlockStatusStore{},
 		knownFinalityViolatingTips: hashset.New(),
 	}
-	return csm, violatingTip, finalityManagerCalls
+	return csm, violatingTip, finalityChecks
 }
 
 // TestFindNextPendingTipCachesAKnownFinalityViolatingTip is the regression test for the
@@ -137,11 +140,11 @@ func buildKnownFinalityViolatingTipsCacheTestCSM(t *testing.T) (csm *consensusSt
 // also contending for.
 //
 // This pins the fast path directly: with a single DAG tip rigged to fail isViolatingFinality every
-// time it is actually evaluated, a first call must evaluate it for real (one VirtualFinalityPoint
-// call) and a second call for the same staging area must not - it must be answered purely from
+// time it is actually evaluated, a first call must evaluate it for real (one selected parent chain
+// check) and a second call for the same staging area must not - it must be answered purely from
 // knownFinalityViolatingTips.
 func TestFindNextPendingTipCachesAKnownFinalityViolatingTip(t *testing.T) {
-	csm, violatingTip, finalityManagerCalls := buildKnownFinalityViolatingTipsCacheTestCSM(t)
+	csm, violatingTip, finalityChecks := buildKnownFinalityViolatingTipsCacheTestCSM(t)
 	stagingArea := model.NewStagingArea()
 
 	if csm.knownFinalityViolatingTips.Contains(violatingTip) {
@@ -158,9 +161,9 @@ func TestFindNextPendingTipCachesAKnownFinalityViolatingTip(t *testing.T) {
 	if !pendingTip.Equal(csm.genesisHash) || status != externalapi.StatusUTXOValid {
 		t.Fatalf("expected the fallback to land on genesis as StatusUTXOValid, got %s/%s", pendingTip, status)
 	}
-	if *finalityManagerCalls != 1 {
-		t.Fatalf("expected exactly one real isViolatingFinality evaluation on the first call, got %d calls",
-			*finalityManagerCalls)
+	if *finalityChecks != 1 {
+		t.Fatalf("expected exactly one real isViolatingFinality evaluation on the first call, got %d",
+			*finalityChecks)
 	}
 	if !csm.knownFinalityViolatingTips.Contains(violatingTip) {
 		t.Fatalf("expected the confirmed-violating tip to be cached after the first call")
@@ -173,8 +176,8 @@ func TestFindNextPendingTipCachesAKnownFinalityViolatingTip(t *testing.T) {
 	if !pendingTip.Equal(csm.genesisHash) || status != externalapi.StatusUTXOValid {
 		t.Fatalf("expected the same fallback result on the second call, got %s/%s", pendingTip, status)
 	}
-	if *finalityManagerCalls != 1 {
+	if *finalityChecks != 1 {
 		t.Fatalf("expected the second call to skip the real isViolatingFinality evaluation via the cache, "+
-			"but VirtualFinalityPoint was called again (total calls now %d)", *finalityManagerCalls)
+			"but it ran again (total evaluations now %d)", *finalityChecks)
 	}
 }
