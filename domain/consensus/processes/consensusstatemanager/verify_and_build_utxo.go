@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"runtime"
 	"sync"
+	"sync/atomic"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 
@@ -178,29 +179,36 @@ func (csm *consensusStateManager) validateBlockTransactionsAgainstPastUTXO(stagi
 		log.Tracef("Validation against the block's past UTXO passed for transaction %s in block %s", transactionID, blockHash)
 	}
 
+	// Workers claim transactions by index, and the calling goroutine is one of them. Handing them
+	// out over an unbuffered channel parked the caller - the goroutine every block insertion waits
+	// on - once per transaction until a worker took it, and each time it then waited to be
+	// scheduled again: a trace of nearly-synced IBD put 0.6s of every 5s there.
 	transactionCount := len(block.Transactions)
 	if transactionCount > 0 {
 		transactionCount--
 	}
+	var next atomic.Int64
+	work := func() {
+		for {
+			i := int(next.Add(1)) - 1
+			if i >= len(block.Transactions) {
+				return
+			}
+			if i == transactionhelper.CoinbaseTransactionIndex {
+				continue
+			}
+			validateTransaction(block.Transactions[i])
+		}
+	}
 	workers := min(runtime.GOMAXPROCS(0), transactionCount)
-	transactions := make(chan *externalapi.DomainTransaction)
-	for range workers {
+	for range workers - 1 {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			for tx := range transactions {
-				validateTransaction(tx)
-			}
+			work()
 		}()
 	}
-	for i, transaction := range block.Transactions {
-		if i == transactionhelper.CoinbaseTransactionIndex {
-			log.Tracef("Skipping transaction %s because it is the coinbase", consensushashing.TransactionID(transaction))
-			continue
-		}
-		transactions <- transaction
-	}
-	close(transactions)
+	work()
 
 	wg.Wait()
 	return firstErr
