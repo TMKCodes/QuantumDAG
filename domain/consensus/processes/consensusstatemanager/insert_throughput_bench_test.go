@@ -164,7 +164,7 @@ func mineInsertThroughputBlocks(b testing.TB, txsPerBlock, rounds, maxWidth int)
 	}
 	var outputs []spendable
 	for len(pendingFans) > 0 {
-		batch := pendingFans[:min(20, len(pendingFans))]
+		batch := pendingFans[:min(5, len(pendingFans))]
 		pendingFans = pendingFans[len(batch):]
 		mine(nil, batch, &setup)
 		for _, fan := range batch {
