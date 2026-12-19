@@ -347,10 +347,19 @@ func NewErrMissingTxOut(missingOutpoints []*externalapi.DomainOutpoint) error {
 // node's UTXO set. spentOutpoints must also appear in missingOutpoints, which stays the full list so
 // that every existing consumer sees exactly what it saw before.
 func NewErrMissingOrSpentTxOut(missingOutpoints, spentOutpoints []*externalapi.DomainOutpoint) error {
-	return errors.WithStack(RuleError{
+	return errors.WithStack(NewErrMissingOrSpentTxOutWithoutStack(missingOutpoints, spentOutpoints))
+}
+
+// NewErrMissingOrSpentTxOutWithoutStack is NewErrMissingOrSpentTxOut without the stack trace, for a
+// hot path whose callers either drop the error or wrap it with one of their own. Building a block's
+// UTXO view rejects every transaction that spends an already spent coin - each copy of a transaction
+// carried by several parallel blocks - and capturing a stack for each one took 15% of nearly-synced
+// IBD's block-processing CPU. errors.As and errors.Is see the same RuleError and ErrMissingTxOut.
+func NewErrMissingOrSpentTxOutWithoutStack(missingOutpoints, spentOutpoints []*externalapi.DomainOutpoint) error {
+	return RuleError{
 		message: "ErrMissingTxOut",
 		inner:   ErrMissingTxOut{MissingOutpoints: missingOutpoints, SpentOutpoints: spentOutpoints},
-	})
+	}
 }
 
 // ErrMissingParents indicates a block points to unknown parent(s).

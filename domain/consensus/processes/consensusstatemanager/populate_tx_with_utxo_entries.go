@@ -18,7 +18,9 @@ func (csm *consensusStateManager) PopulateTransactionWithUTXOEntries(
 }
 
 // populateTransactionWithUTXOEntriesFromVirtualOrDiff populates the transaction UTXO entries with data
-// from the virtual's UTXO set combined with the provided utxoDiff.
+// from the virtual's UTXO set combined with the provided utxoDiff. A missing input is reported as an
+// ErrMissingTxOut rule error without a stack trace: the merge-set pass makes one per rejected
+// transaction, and callers that pass the error on wrap it.
 // If utxoDiff == nil UTXO entries are taken from the virtual's UTXO set only.
 //
 // spentInPass holds outpoints an earlier transaction in this same merge-set pass has already spent.
@@ -99,7 +101,7 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesSerial(stagi
 	}
 
 	if len(missingOutpoints) > 0 {
-		return ruleerrors.NewErrMissingOrSpentTxOut(missingOutpoints, spentOutpoints)
+		return ruleerrors.NewErrMissingOrSpentTxOutWithoutStack(missingOutpoints, spentOutpoints)
 	}
 	return nil
 }
@@ -228,7 +230,7 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesParallel(sta
 	}
 
 	if len(missingOutpoints) > 0 {
-		return ruleerrors.NewErrMissingOrSpentTxOut(missingOutpoints, spentOutpoints)
+		return ruleerrors.NewErrMissingOrSpentTxOutWithoutStack(missingOutpoints, spentOutpoints)
 	}
 
 	return nil
