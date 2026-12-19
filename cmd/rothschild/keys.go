@@ -82,11 +82,13 @@ func (l keyLocation) String() string {
 	return fmt.Sprintf("%s address index %d", name, l.index)
 }
 
-// wallet is a decrypted qdagwallet keys file, opened for one key type.
+// wallet is a decrypted qdagwallet keys file, opened for the key types the run may spend.
 type wallet struct {
 	params *dagconfig.Params
 	file   *keys.File
-	kind   keyType
+	// kinds are the key types whose addresses the run searches for coins. The first is the one
+	// --address-index and an unfunded wallet use.
+	kinds []keyType
 
 	// mnemonic is set for a qdagwallet wallet, importedKeys for an imported one, in file order.
 	mnemonic     string
@@ -109,7 +111,8 @@ func openWalletFromConfig(cfg *configFlags) (*wallet, error) {
 }
 
 // openWallet decrypts the wallet for the requested key type. An empty requested type is the wallet's
-// own secp256k1 scheme.
+// own secp256k1 scheme and, for a mnemonic wallet, ML-DSA-44 as well: the search then spends whichever
+// of the two holds the most coins, so a wallet funded on its ML-DSA-44 addresses needs no --key-type.
 //
 // The secp256k1 scheme has to be the wallet's: the same private key gives a Schnorr and an ECDSA
 // address, but qdagwallet only watches the one its file says, so a run on the other would spend coins
@@ -120,7 +123,8 @@ func openWallet(params *dagconfig.Params, file *keys.File, password string, requ
 	if file.ECDSA {
 		walletType = keyTypeECDSA
 	}
-	if requested == "" {
+	auto := requested == ""
+	if auto {
 		requested = walletType
 	}
 	switch requested {
@@ -134,7 +138,7 @@ func openWallet(params *dagconfig.Params, file *keys.File, password string, requ
 		return nil, errors.Errorf("unknown --key-type %q (expected %s, %s or %s)", requested,
 			keyTypeSchnorr, keyTypeECDSA, keyTypeMLDSA44)
 	}
-	w := &wallet{params: params, file: file, kind: requested}
+	w := &wallet{params: params, file: file, kinds: []keyType{requested}}
 
 	if file.IsImported() {
 		// Imported wallets - a lone private key (import-private-key, which is how a genkeypair key
@@ -172,6 +176,9 @@ func openWallet(params *dagconfig.Params, file *keys.File, password string, requ
 			params.Name)
 	}
 	w.mnemonic = mnemonics[0]
+	if auto {
+		w.kinds = append(w.kinds, keyTypeMLDSA44)
+	}
 	return w, nil
 }
 
@@ -182,18 +189,18 @@ func keysFromWallet(params *dagconfig.Params, file *keys.File, password string, 
 	if err != nil {
 		return nil, err
 	}
-	return w.keysAt(keyLocation{keychain: libqdagwallet.ExternalKeychain, index: index})
+	return w.keysAt(w.kinds[0], keyLocation{keychain: libqdagwallet.ExternalKeychain, index: index})
 }
 
-// keysAt returns the run's keys for the wallet's address at location.
-func (w *wallet) keysAt(location keyLocation) (*runKeys, error) {
+// keysAt returns the keys of the wallet's address of the given key type at location.
+func (w *wallet) keysAt(kind keyType, location keyLocation) (*runKeys, error) {
 	if w.importedKeys != nil {
 		if location.keychain != libqdagwallet.ExternalKeychain || uint64(location.index) >= uint64(len(w.importedKeys)) {
 			return nil, errors.Errorf("%s: the imported wallet has %d key(s)", location, len(w.importedKeys))
 		}
 		return secp256k1Keys(w.params, keyTypeSchnorr, w.importedKeys[location.index])
 	}
-	if w.kind == keyTypeMLDSA44 {
+	if kind == keyTypeMLDSA44 {
 		return mldsa44WalletKeys(w.params, w.file, w.mnemonic, location)
 	}
 	path := libqdagwallet.WalletAddressPath(false, 0, location.keychain, location.index)
@@ -201,7 +208,7 @@ func (w *wallet) keysAt(location keyLocation) (*runKeys, error) {
 	if err != nil {
 		return nil, err
 	}
-	return secp256k1Keys(w.params, w.kind, extendedKey)
+	return secp256k1Keys(w.params, kind, extendedKey)
 }
 
 // defaultLocation is the address a run uses when the wallet holds no coins it can spend: the first
@@ -221,13 +228,27 @@ const scanGap = 100
 // candidateAddress is one wallet address the run could spend, with the wallet's other address forms of
 // the same key, which hold coins the run cannot spend.
 type candidateAddress struct {
+	kind       keyType
 	location   keyLocation
 	spendable  util.Address
 	otherForms []util.Address
 }
 
-// candidates lists the wallet's addresses of the run's key type, as far as its daemon scans.
+// candidates lists the wallet's addresses of the run's key types, as far as its daemon scans.
 func (w *wallet) candidates() ([]candidateAddress, error) {
+	var candidates []candidateAddress
+	for _, kind := range w.kinds {
+		kindCandidates, err := w.candidatesOf(kind)
+		if err != nil {
+			return nil, err
+		}
+		candidates = append(candidates, kindCandidates...)
+	}
+	return candidates, nil
+}
+
+// candidatesOf lists the wallet's addresses of one key type, as far as its daemon scans.
+func (w *wallet) candidatesOf(kind keyType) ([]candidateAddress, error) {
 	if w.importedKeys != nil {
 		var candidates []candidateAddress
 		for i, importedKey := range w.file.ImportedKeys() {
@@ -236,6 +257,7 @@ func (w *wallet) candidates() ([]candidateAddress, error) {
 				return nil, err
 			}
 			candidates = append(candidates, candidateAddress{
+				kind:       kind,
 				location:   keyLocation{index: uint32(i)},
 				spendable:  forms[0],
 				otherForms: forms[1:],
@@ -252,7 +274,7 @@ func (w *wallet) candidates() ([]candidateAddress, error) {
 		}
 		count := uint32(min(uint64(lastUsed)+scanGap+1, keys.MLDSA44AddressIndexLimit))
 
-		if w.kind == keyTypeMLDSA44 {
+		if kind == keyTypeMLDSA44 {
 			hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(w.mnemonic, keychain, 0, count, false)
 			if err != nil {
 				return nil, err
@@ -267,6 +289,7 @@ func (w *wallet) candidates() ([]candidateAddress, error) {
 					return nil, err
 				}
 				candidates = append(candidates, candidateAddress{
+					kind:       kind,
 					location:   keyLocation{keychain: keychain, index: uint32(index)},
 					spendable:  p2pkh,
 					otherForms: []util.Address{p2sh},
@@ -279,11 +302,12 @@ func (w *wallet) candidates() ([]candidateAddress, error) {
 			path := libqdagwallet.WalletAddressPath(false, 0, keychain, index)
 			// P2PK, P2PKH and P2SH-wrapped P2PKH, in that order.
 			forms, err := libqdagwallet.WalletAddressesAtPath(w.params, w.file.ExtendedPublicKeys, 1, path,
-				w.kind == keyTypeECDSA)
+				kind == keyTypeECDSA)
 			if err != nil {
 				return nil, err
 			}
 			candidates = append(candidates, candidateAddress{
+				kind:       kind,
 				location:   keyLocation{keychain: keychain, index: index},
 				spendable:  forms[0],
 				otherForms: forms[1:],

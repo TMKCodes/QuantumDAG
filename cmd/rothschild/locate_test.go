@@ -140,6 +140,57 @@ func TestChooseMLDSA44Address(t *testing.T) {
 	}
 }
 
+// Without --key-type the search covers the wallet's ML-DSA-44 addresses too, so a wallet funded only
+// there is spent with ML-DSA-44, and the richest address of either scheme wins.
+func TestChooseMLDSA44AddressByDefault(t *testing.T) {
+	params := &dagconfig.TestnetParams
+	file := testWallet(t, params, false)
+	mldsa44Address := func(keychain uint8, index uint32) string {
+		hash, ok := file.MLDSA44.PublicKeyHash(keychain, index)
+		if !ok {
+			t.Fatal("no ML-DSA-44 key pool")
+		}
+		address, err := libqdagwallet.MLDSA44Address(params, hash)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return address.String()
+	}
+
+	node := &fakeBalances{balances: map[string]uint64{mldsa44Address(libqdagwallet.InternalKeychain, 5): 700}}
+	k, chosen, err := chooseKeys(node, openTestWallet(t, params, file, ""), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.keyType != keyTypeMLDSA44 || chosen.kind != keyTypeMLDSA44 ||
+		chosen.location != (keyLocation{keychain: libqdagwallet.InternalKeychain, index: 5}) ||
+		k.myAddress.String() != mldsa44Address(libqdagwallet.InternalKeychain, 5) {
+		t.Fatalf("want the funded ML-DSA-44 change address 5, got %s %s (%s)", chosen.kind, chosen.location, k.myAddress)
+	}
+
+	node = &fakeBalances{balances: map[string]uint64{
+		mldsa44Address(libqdagwallet.ExternalKeychain, 3): 700,
+		walletAddress(t, params, file, 0, 1, 0):           9_000,
+	}}
+	k, chosen, err = chooseKeys(node, openTestWallet(t, params, file, ""), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.keyType != keyTypeSchnorr || chosen.location != (keyLocation{index: 1}) ||
+		chosen.otherFunded != 1 || chosen.otherBalance != 700 {
+		t.Fatalf("want the richer Schnorr address with the ML-DSA-44 one counted as idle, got %s %+v", k.keyType, chosen)
+	}
+
+	// Unfunded, the run uses the wallet's own scheme at the first address qdagwallet hands out.
+	k, chosen, err = chooseKeys(&fakeBalances{}, openTestWallet(t, params, file, ""), nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k.keyType != keyTypeSchnorr || chosen.location != (keyLocation{index: 1}) || len(chosen.searched) != 2 {
+		t.Fatalf("want the Schnorr receive address 1 after searching both schemes, got %s %+v", k.keyType, chosen)
+	}
+}
+
 func TestChooseImportedKey(t *testing.T) {
 	params := &dagconfig.TestnetParams
 	keyPair, err := secp256k1.GenerateSchnorrKeyPair()
@@ -194,7 +245,8 @@ func TestChooseScansPastLastUsedIndex(t *testing.T) {
 		}
 		total += size
 	}
-	if want := 3 * ((400 + scanGap + 1) + (scanGap + 1)); total != want {
+	// Three secp256k1 forms and two ML-DSA-44 forms per index.
+	if want := 5 * ((400 + scanGap + 1) + (scanGap + 1)); total != want {
 		t.Fatalf("want %d addresses queried, got %d", want, total)
 	}
 }

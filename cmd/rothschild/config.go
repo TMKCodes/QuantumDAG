@@ -44,7 +44,7 @@ type configFlags struct {
 	KeysFile       string   `short:"f" long:"keys-file" description:"qdagwallet keys file to spend from (default: qdagwallet's for the network). Use a wallet of its own: the run spends its coins without the wallet daemon knowing"`
 	Password       string   `short:"p" long:"password" description:"Password of the keys file (asked for when omitted)"`
 	AddressIndex   *uint32  `long:"address-index" description:"Spend the wallet's receive address with this index (an imported wallet's key with this position). Default: the wallet's address holding the most coins"`
-	KeyType        string   `long:"key-type" description:"Signature scheme and address: schnorr or ecdsa (P2PK; must be the wallet's scheme), or mldsa44 (ML-DSA-44 P2PKH). Default: the wallet's scheme"`
+	KeyType        string   `long:"key-type" description:"Signature scheme and address: schnorr or ecdsa (P2PK; must be the wallet's scheme), or mldsa44 (ML-DSA-44 P2PKH). Default: the funded address of the wallet's scheme or ML-DSA-44 holding the most coins"`
 	SpendAddresses []string `long:"spend-address" description:"Address to send payments to; repeatable. Defaults to the run's own address, which recycles the coins"`
 
 	TPS                 *float64      `long:"tps" description:"Target transactions per second over all workers; 0 submits as fast as the coins and workers allow (default: 1, or 1000/--transaction-interval)"`

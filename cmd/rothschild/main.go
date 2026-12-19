@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"strings"
 	"sync"
 	"time"
 
@@ -181,16 +182,27 @@ func logSelection(keys *runKeys, chosen selection) {
 		log.Infof("Spending the wallet's %s, its %s address holding the most coins: %.8f QDAG",
 			chosen.location, keys.keyType, qdag(chosen.balance))
 	default:
-		log.Infof("None of the wallet's %s addresses holds coins; using its %s", keys.keyType, chosen.location)
+		log.Infof("None of the wallet's %s addresses holds coins; using its %s %s", joinKeyTypes(chosen.searched),
+			keys.keyType, chosen.location)
 	}
 	if chosen.otherFunded > 0 {
 		log.Infof("%d other %s address(es) of the wallet hold %.8f QDAG. A run spends one address: send to %s "+
-			"to use them", chosen.otherFunded, keys.keyType, qdag(chosen.otherBalance), keys.myAddress)
+			"to use them", chosen.otherFunded, joinKeyTypes(chosen.searched), qdag(chosen.otherBalance),
+			keys.myAddress)
 	}
 	if chosen.stranded > 0 {
 		log.Warnf("The wallet holds %.8f QDAG on P2PKH or P2SH addresses, which rothschild cannot spend; "+
 			"send some to %s", qdag(chosen.stranded), keys.myAddress)
 	}
+}
+
+// joinKeyTypes names key types for a log line: "schnorr" or "schnorr or mldsa44".
+func joinKeyTypes(kinds []keyType) string {
+	names := make([]string, len(kinds))
+	for i, kind := range kinds {
+		names[i] = string(kind)
+	}
+	return strings.Join(names, " or ")
 }
 
 func connect(cfg *configFlags, server string) (*rpcclient.RPCClient, error) {

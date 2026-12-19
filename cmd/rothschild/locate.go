@@ -13,13 +13,16 @@ type balanceSource interface {
 
 // selection is how the run's address was chosen.
 type selection struct {
+	kind     keyType
 	location keyLocation
+	// searched are the key types whose addresses were searched for coins.
+	searched []keyType
 	// requested is set when --address-index named the address.
 	requested bool
-	// balance is the chosen address's balance; zero when no address of the run's type holds coins.
+	// balance is the chosen address's balance; zero when no address of the searched types holds coins.
 	balance uint64
-	// otherFunded and otherBalance count the other addresses of the run's type that hold coins. A run
-	// spends one address, so their coins sit idle.
+	// otherFunded and otherBalance count the other addresses of the searched types that hold coins. A
+	// run spends one address, so their coins sit idle.
 	otherFunded  int
 	otherBalance uint64
 	// stranded is what the wallet holds on the same keys' other address forms (P2PKH, P2SH), which
@@ -30,18 +33,18 @@ type selection struct {
 // balanceBatchSize keeps each GetBalancesByAddresses request a modest size.
 const balanceBatchSize = 1000
 
-// chooseKeys picks the address the run spends. With --address-index it is that receive address.
-// Otherwise it is the wallet's address of the run's key type holding the most coins, searched as far
-// as the wallet daemon scans; and when none holds any, the first address qdagwallet hands out, for the
-// user to fund.
+// chooseKeys picks the address the run spends. With --address-index it is that receive address of the
+// wallet's first key type. Otherwise it is the wallet's address of the run's key types holding the most
+// coins, searched as far as the wallet daemon scans; and when none holds any, the first address of the
+// first key type qdagwallet hands out, for the user to fund.
 //
 // Rothschild used to default to receive index 0, which qdagwallet never hands out (new-address starts
 // at 1), so a run on a funded wallet found nothing to spend.
 func chooseKeys(source balanceSource, w *wallet, requestedIndex *uint32) (*runKeys, selection, error) {
 	if requestedIndex != nil {
 		location := keyLocation{keychain: libqdagwallet.ExternalKeychain, index: *requestedIndex}
-		k, err := w.keysAt(location)
-		return k, selection{location: location, requested: true}, err
+		k, err := w.keysAt(w.kinds[0], location)
+		return k, selection{kind: w.kinds[0], location: location, searched: w.kinds[:1], requested: true}, err
 	}
 
 	candidates, err := w.candidates()
@@ -60,7 +63,7 @@ func chooseKeys(source balanceSource, w *wallet, requestedIndex *uint32) (*runKe
 		return nil, selection{}, err
 	}
 
-	chosen := selection{location: w.defaultLocation()}
+	chosen := selection{kind: w.kinds[0], location: w.defaultLocation(), searched: w.kinds}
 	best := -1
 	for i, candidate := range candidates {
 		balance := balances[candidate.spendable.String()]
@@ -77,12 +80,13 @@ func chooseKeys(source balanceSource, w *wallet, requestedIndex *uint32) (*runKe
 		}
 	}
 	if best >= 0 {
+		chosen.kind = candidates[best].kind
 		chosen.location = candidates[best].location
 		chosen.otherFunded--
 		chosen.otherBalance -= chosen.balance
 	}
 
-	k, err := w.keysAt(chosen.location)
+	k, err := w.keysAt(chosen.kind, chosen.location)
 	return k, chosen, err
 }
 

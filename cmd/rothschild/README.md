@@ -29,19 +29,22 @@ transactions.
 
 Rothschild spends one address of the wallet. By default it finds the one to use: it asks the node for
 the balances of the wallet's addresses on both key chains, up to 100 indexes past the last used one as
-the wallet daemon scans, and spends the address of the run's key type that holds the most coins. It
+the wallet daemon scans, and spends the address of the run's key types that holds the most coins. It
 logs the address it picked, any other funded addresses (send their coins to the picked one to use
 them), and any coins on P2PKH or P2SH addresses, which it cannot spend. When no address holds coins it
 uses receive index 1, the first address `qdagwallet new-address` hands out, and prints it for you to
 fund. `--address-index N` skips the search and spends receive index N.
 
-`--key-type` selects the signature scheme, and so which of that index's addresses it uses:
+Without `--key-type`, the search covers both the wallet's own secp256k1 scheme and its ML-DSA-44
+addresses, and the run signs with whichever scheme the chosen address needs. An unfunded wallet, and
+`--address-index`, use the wallet's own scheme. `--key-type` restricts the run to one signature scheme,
+and so to one of each index's addresses:
 
 | `--key-type` | Address | Notes |
 |---|---|---|
-| `schnorr` (default for a Schnorr wallet) | P2PK | The address `qdagwallet new-address --address-type p2pk` gives. |
-| `ecdsa` (default for an `--ecdsa` wallet) | ECDSA P2PK | |
-| `mldsa44` | ML-DSA-44 P2PKH | Any non-imported wallet; derived from the mnemonic like `--address-type mldsa44`. ML-DSA-44 inputs make about 3.7 KB signature scripts, so a payment holds at most 10 inputs before the mempool rate-limits it as compound. |
+| `schnorr` (searched by default in a Schnorr wallet) | P2PK | The address `qdagwallet new-address --address-type p2pk` gives. |
+| `ecdsa` (searched by default in an `--ecdsa` wallet) | ECDSA P2PK | |
+| `mldsa44` (searched by default) | ML-DSA-44 P2PKH | Any non-imported wallet; derived from the mnemonic like `--address-type mldsa44`. ML-DSA-44 inputs make about 3.7 KB signature scripts, so a payment holds at most 10 inputs before the mempool rate-limits it as compound. |
 
 The secp256k1 scheme must be the wallet's own. The same key gives a Schnorr and an ECDSA address,
 but qdagwallet only shows the one its file records, so coins on the other would be invisible to it.
