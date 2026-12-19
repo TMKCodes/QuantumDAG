@@ -111,6 +111,22 @@ func (gds *ghostdagDataStore) GetWithoutCaching(dbContext model.DBReader, blockH
 	return gds.deserializeBlockGHOSTDAGData(blockGHOSTDAGDataBytes)
 }
 
+// HasCommitted reports whether blockHash has committed GHOSTDAG data, ignoring any staging area. The
+// cache only ever holds committed data - Commit and database reads fill it, staging does not - so a
+// cached block needs no database access, and any other block costs a key lookup, never a decoding of
+// its merge set.
+func (gds *ghostdagDataStore) HasCommitted(dbContext model.DBReader, blockHash *externalapi.DomainHash,
+	isTrustedData bool,
+) (bool, error) {
+	if blockHash == nil {
+		return false, errors.New("blockHash is nil")
+	}
+	if _, ok := gds.cache.Get(blockHash, isTrustedData); ok {
+		return true, nil
+	}
+	return dbContext.Has(gds.serializeKey(newKey(blockHash, isTrustedData)))
+}
+
 func (gds *ghostdagDataStore) serializeKey(k key) model.DBKey {
 	if k.isTrustedData {
 		return gds.trustedDataBucket.Key(k.hash.ByteSlice())

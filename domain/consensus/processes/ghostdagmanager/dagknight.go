@@ -672,10 +672,20 @@ func (gm *ghostdagManager) chainMeetingPoint(stagingArea *model.StagingArea, a, 
 
 	// Only consult the persistent cache when neither block is virtual and both have committed
 	// GHOSTDAG data. Committed selectedParent is immutable, so a cache hit is always correct.
+	// HasCommitted answers from the store's cache or a key lookup. Reading and decoding both blocks'
+	// GHOSTDAG data for this, as this did, was most of a nearly-synced IBD's DAGKnight time.
 	var bothCommitted bool
 	if !a.Equal(model.VirtualBlockHash) && !b.Equal(model.VirtualBlockHash) {
-		if _, err := gm.ghostdagDataStore.GetWithoutCaching(gm.databaseContext, a, false); err == nil {
-			if _, err := gm.ghostdagDataStore.GetWithoutCaching(gm.databaseContext, b, false); err == nil {
+		aCommitted, err := gm.ghostdagDataStore.HasCommitted(gm.databaseContext, a, false)
+		if err != nil {
+			return nil, err
+		}
+		if aCommitted {
+			bCommitted, err := gm.ghostdagDataStore.HasCommitted(gm.databaseContext, b, false)
+			if err != nil {
+				return nil, err
+			}
+			if bCommitted {
 				bothCommitted = true
 				if cached, ok := gm.persistentLCACache.get(key); ok {
 					return cached, nil

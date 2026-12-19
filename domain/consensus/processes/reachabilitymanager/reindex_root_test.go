@@ -37,6 +37,11 @@ func (g *ghostdagDataStoreMock) GetWithoutCaching(_ model.DBReader, blockHash *e
 	return g.Get(nil, nil, blockHash, isTrustedData)
 }
 
+func (g *ghostdagDataStoreMock) HasCommitted(_ model.DBReader, blockHash *externalapi.DomainHash, _ bool) (bool, error) {
+	_, ok := g.data[*blockHash]
+	return ok, nil
+}
+
 func (g *ghostdagDataStoreMock) Get(_ model.DBReader, _ *model.StagingArea, blockHash *externalapi.DomainHash,
 	_ bool,
 ) (*externalapi.BlockGHOSTDAGData, error) {

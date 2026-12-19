@@ -364,6 +364,11 @@ func (ds *GHOSTDAGDataStoreImpl) GetWithoutCaching(_ model.DBReader, blockHash *
 	return ds.Get(nil, nil, blockHash, isTrustedData)
 }
 
+func (ds *GHOSTDAGDataStoreImpl) HasCommitted(_ model.DBReader, blockHash *externalapi.DomainHash, _ bool) (bool, error) {
+	_, ok := ds.dagMap[*blockHash]
+	return ok, nil
+}
+
 func (ds *GHOSTDAGDataStoreImpl) Get(_ model.DBReader, _ *model.StagingArea, blockHash *externalapi.DomainHash, _ bool) (*externalapi.BlockGHOSTDAGData, error) {
 	v, ok := ds.dagMap[*blockHash]
 	if ok {

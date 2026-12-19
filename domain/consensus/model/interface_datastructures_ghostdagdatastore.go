@@ -10,6 +10,9 @@ type GHOSTDAGDataStore interface {
 	// GetWithoutCaching reads GHOSTDAG data from the database, bypassing the cache, for callers that
 	// do not hold the consensus lock.
 	GetWithoutCaching(dbContext DBReader, blockHash *externalapi.DomainHash, isTrustedData bool) (*externalapi.BlockGHOSTDAGData, error)
+	// HasCommitted reports whether blockHash has committed GHOSTDAG data, ignoring any staging area,
+	// without reading or deserializing the data.
+	HasCommitted(dbContext DBReader, blockHash *externalapi.DomainHash, isTrustedData bool) (bool, error)
 	UnstageAll(stagingArea *StagingArea)
 	CacheLen() int
 }

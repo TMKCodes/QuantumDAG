@@ -108,6 +108,12 @@ func (d *dkTestDAG) GetWithoutCaching(_ model.DBReader, h *externalapi.DomainHas
 	return gd, nil
 }
 
+// HasCommitted reports whether the in-memory map holds GHOSTDAG data for h.
+func (d *dkTestDAG) HasCommitted(_ model.DBReader, h *externalapi.DomainHash, _ bool) (bool, error) {
+	_, ok := d.gd[*h]
+	return ok, nil
+}
+
 // --- model.DAGTopologyManager
 
 func (d *dkTestDAG) Parents(_ *model.StagingArea, h *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
