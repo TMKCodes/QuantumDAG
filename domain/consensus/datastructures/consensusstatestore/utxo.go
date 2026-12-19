@@ -42,6 +42,7 @@ func (csss *consensusStateStagingShard) commitVirtualUTXODiff(dbTx model.DBTrans
 		}
 
 		csss.store.virtualUTXOSetCache.Remove(toRemoveOutpoint)
+		csss.store.absentVirtualUTXOCache.Add(toRemoveOutpoint, nil)
 
 		dbKey, err := csss.store.utxoKey(toRemoveOutpoint)
 		if err != nil {
@@ -61,6 +62,7 @@ func (csss *consensusStateStagingShard) commitVirtualUTXODiff(dbTx model.DBTrans
 			return err
 		}
 
+		csss.store.absentVirtualUTXOCache.Remove(toAddOutpoint)
 		csss.store.virtualUTXOSetCache.Add(toAddOutpoint, toAddEntry)
 
 		dbKey, err := csss.store.utxoKey(toAddOutpoint)
@@ -241,6 +243,24 @@ func (css *consensusStateStore) LookupUTXOByOutpointWithoutPopulatingCache(dbCon
 	return css.lookupUTXO(dbContext, css.stagingShard(stagingArea), outpoint, false)
 }
 
+// lookupUTXO answers from the staged diff, then virtualUTXOSetCache, then absentVirtualUTXOCache,
+// then the database.
+//
+// absentVirtualUTXOCache holds outpoints the database's virtual UTXO set is known not to hold: those
+// the last commit touching them deleted, and those a database read found missing. It exists for
+// spent coins. A transaction that spends one - a copy of a transaction already accepted through a
+// parallel block, or a double spend - is checked again in every merge set its block is in, twice
+// each time (prewarmMergeSetScriptCaches and the acceptance pass). In pebble such a lookup is the
+// expensive kind of miss: the coin's put and its deletion are still in the tree, so the bloom
+// filters pass it and the read goes through data blocks, often from disk. Nearly-synced IBD did
+// about 13 of these per transaction, at roughly 80 microseconds each.
+//
+// The cache gives the database's answer, never its own. Only two paths write this bucket:
+// commitVirtualUTXODiff, which adds every outpoint it deletes and removes every outpoint it puts,
+// in the order it writes them, and ImportPruningPointUTXOSetIntoVirtualUTXOSet, which clears the
+// cache before writing. Like virtualUTXOSetCache, it relies on the consensus lock keeping lookups
+// from running while a commit is under way. Evicting an entry only sends the next lookup to the
+// database.
 func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShard *consensusStateStagingShard,
 	outpoint *externalapi.DomainOutpoint, populateCacheOnMiss bool,
 ) (externalapi.UTXOEntry, bool, error) {
@@ -257,6 +277,10 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 		lookupCacheHits.Add(1)
 		return entry, true, nil
 	}
+	if css.absentVirtualUTXOCache.Has(outpoint) {
+		lookupAbsentHits.Add(1)
+		return nil, false, nil
+	}
 
 	key, err := css.utxoKey(outpoint)
 	if err != nil {
@@ -268,6 +292,9 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 	lookupDBNanoseconds.Add(int64(time.Since(dbStart)))
 	if database.IsNotFoundError(err) {
 		lookupDBNotFound.Add(1)
+		if populateCacheOnMiss {
+			css.absentVirtualUTXOCache.Add(outpoint, nil)
+		}
 		return nil, false, nil
 	}
 	if err != nil {

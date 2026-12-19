@@ -127,8 +127,9 @@ func TestLookupUTXOByOutpoint(t *testing.T) {
 		})
 	}
 
+	// A coin nothing has looked up yet: missing is now remembered as absent and needs no read.
 	faultyDB := &readCountingDB{DBReader: dbManager, err: errors.New("disk fault")}
-	if _, _, err := store.LookupUTXOByOutpoint(faultyDB, stagingArea, missing); err == nil ||
+	if _, _, err := store.LookupUTXOByOutpoint(faultyDB, stagingArea, randomOutpoint(random)); err == nil ||
 		consensusdatabase.IsNotFoundError(err) {
 		t.Errorf("a database fault came back as %v, want the fault itself", err)
 	}

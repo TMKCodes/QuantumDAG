@@ -9,10 +9,16 @@ import (
 
 var importingPruningPointUTXOSetKeyName = []byte("importing-pruning-point-utxo-set")
 
+// absentUTXOCacheSize bounds absentVirtualUTXOCache. A spent coin is asked for again for as long as
+// a block carrying a transaction that spends it is in a merge set being validated, which is seconds
+// to minutes; at a thousand transactions a second this holds the last few minutes of spends.
+const absentUTXOCacheSize = 250_000
+
 // consensusStateStore represents a store for the current consensus state
 type consensusStateStore struct {
 	shardID                         model.StagingShardID
 	virtualUTXOSetCache             *utxolrucache.LRUCache
+	absentVirtualUTXOCache          *utxolrucache.LRUCache
 	tipsCache                       []*externalapi.DomainHash
 	tipsKey                         model.DBKey
 	utxoSetBucket                   model.DBBucket
@@ -30,6 +36,7 @@ func New(prefixBucket model.DBBucket, utxoSetCacheSize int, preallocate bool) mo
 	return &consensusStateStore{
 		shardID:                         staging.GenerateShardingID(),
 		virtualUTXOSetCache:             utxolrucache.New(utxoSetCacheSize, preallocate),
+		absentVirtualUTXOCache:          utxolrucache.New(absentUTXOCacheSize, false),
 		tipsKey:                         prefixBucket.Key(tipsKeyName),
 		importingPruningPointUTXOSetKey: prefixBucket.Key(importingPruningPointUTXOSetKeyName),
 		utxoSetBucket:                   utxoSetBucket,

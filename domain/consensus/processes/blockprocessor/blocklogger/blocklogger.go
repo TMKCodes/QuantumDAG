@@ -68,13 +68,14 @@ func (bl *BlockLogger) LogBlock(block *externalapi.DomainBlock) {
 		headerStr = "header"
 	}
 
-	// Virtual UTXO lookups since the last line: how many the cache answered, and how many reached the
-	// database, found or not, with their summed database time.
+	// Virtual UTXO lookups since the last line: how many the caches answered (coins found, coins known
+	// to be spent), and how many reached the database, found or not, with their summed database time.
 	lookups := consensusstatestore.TakeVirtualUTXOLookupStats()
 	lookupsStr := ""
-	if lookups.CacheHits+lookups.DBFound+lookups.DBNotFound > 0 {
-		lookupsStr = fmt.Sprintf("; UTXO lookups: %d cached, %d read, %d absent, %s in the database",
-			lookups.CacheHits, lookups.DBFound, lookups.DBNotFound, lookups.DBTime.Round(time.Millisecond))
+	if lookups.CacheHits+lookups.AbsentHits+lookups.DBFound+lookups.DBNotFound > 0 {
+		lookupsStr = fmt.Sprintf("; UTXO lookups: %d cached, %d known spent, %d read, %d absent, %s in the database",
+			lookups.CacheHits, lookups.AbsentHits, lookups.DBFound, lookups.DBNotFound,
+			lookups.DBTime.Round(time.Millisecond))
 	}
 
 	log.Infof("Processed %d %s and %d %s in the last %s (%d %s, %s)%s",

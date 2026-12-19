@@ -30,8 +30,10 @@ func (css *consensusStateStore) ImportPruningPointUTXOSetIntoVirtualUTXOSet(dbCo
 			"without calling StartImportingPruningPointUTXOSet first")
 	}
 
-	// Clear the cache
+	// Clear the caches. Every coin of the imported set is written below without going through
+	// commitVirtualUTXODiff, so a coin remembered as absent may be put back.
 	css.virtualUTXOSetCache.Clear()
+	css.absentVirtualUTXOCache.Clear()
 
 	// Delete all the old UTXOs from the database
 	deleteCursor, err := dbContext.Cursor(css.utxoSetBucket)
