@@ -220,7 +220,7 @@ transactions.
 ### 1️⃣ Run a testnet node
 
 ```bash
-qdag --testnet --utxoindex
+qdag --testnet --utxoindex --addpeer=87.95.242.9:44413
 ```
 
 `--utxoindex` is needed by the wallet. The testnet has no DNS seeders yet, so tell the
