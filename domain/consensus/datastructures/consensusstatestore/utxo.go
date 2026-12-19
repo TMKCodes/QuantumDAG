@@ -2,6 +2,7 @@ package consensusstatestore
 
 import (
 	"bytes"
+	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
@@ -253,6 +254,7 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 	}
 
 	if entry, ok := css.virtualUTXOSetCache.Get(outpoint); ok {
+		lookupCacheHits.Add(1)
 		return entry, true, nil
 	}
 
@@ -261,14 +263,18 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 		return nil, false, err
 	}
 
+	dbStart := time.Now()
 	serializedUTXOEntry, err := dbContext.Get(key)
+	lookupDBNanoseconds.Add(int64(time.Since(dbStart)))
 	if database.IsNotFoundError(err) {
+		lookupDBNotFound.Add(1)
 		return nil, false, nil
 	}
 	if err != nil {
 		return nil, false, err
 	}
 
+	lookupDBFound.Add(1)
 	entry, err := deserializeUTXOEntry(serializedUTXOEntry)
 	if err != nil {
 		return nil, false, err

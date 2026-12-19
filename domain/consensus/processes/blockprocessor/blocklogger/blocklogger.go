@@ -5,8 +5,10 @@
 package blocklogger
 
 import (
+	"fmt"
 	"time"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/consensusstatestore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/util/mstime"
 )
@@ -66,9 +68,18 @@ func (bl *BlockLogger) LogBlock(block *externalapi.DomainBlock) {
 		headerStr = "header"
 	}
 
-	log.Infof("Processed %d %s and %d %s in the last %s (%d %s, %s)",
+	// Virtual UTXO lookups since the last line: how many the cache answered, and how many reached the
+	// database, found or not, with their summed database time.
+	lookups := consensusstatestore.TakeVirtualUTXOLookupStats()
+	lookupsStr := ""
+	if lookups.CacheHits+lookups.DBFound+lookups.DBNotFound > 0 {
+		lookupsStr = fmt.Sprintf("; UTXO lookups: %d cached, %d read, %d absent, %s in the database",
+			lookups.CacheHits, lookups.DBFound, lookups.DBNotFound, lookups.DBTime.Round(time.Millisecond))
+	}
+
+	log.Infof("Processed %d %s and %d %s in the last %s (%d %s, %s)%s",
 		bl.receivedLogBlocks, blockStr, bl.receivedLogHeaders, headerStr, truncatedDuration, bl.receivedLogTransactions,
-		txStr, mstime.UnixMilliseconds(block.Header.TimeInMilliseconds()))
+		txStr, mstime.UnixMilliseconds(block.Header.TimeInMilliseconds()), lookupsStr)
 
 	bl.receivedLogBlocks = 0
 	bl.receivedLogHeaders = 0
