@@ -19,7 +19,7 @@ func clearOptionsEnv(t *testing.T) {
 		"QDAG_BLOOM_FILTER_LEVEL", "QDAG_MEMTABLE_SIZE_MB", "QDAG_MEMTABLE_STOP_THRESHOLD",
 		"QDAG_PEBBLE_CACHE_MB", "QDAG_PEBBLE_MAX_OPEN_FILES", "QDAG_L0_COMPACTION_THRESHOLD",
 		"QDAG_L0_STOP_WRITES_THRESHOLD", "QDAG_L0_COMPACTION_FILE_THRESHOLD",
-		"QDAG_PEBBLE_DISABLE_WAL", "QDAG_TEST_MODE", "QDAG_PEBBLE_LOG_EVENTS",
+		"QDAG_PEBBLE_DISABLE_WAL", "QDAG_TEST_MODE", "QDAG_PEBBLE_LOG_EVENTS", "QDAG_PEBBLE_WAL_BYTES_PER_SYNC",
 	} {
 		t.Setenv(name, "")
 	}
@@ -65,7 +65,7 @@ func TestOpenLogsEffectiveOptions(t *testing.T) {
 				"l0_compaction_sublevels=8", "l0_stop_sublevels=40", "l0_compaction_files=6",
 				"compaction_concurrency=4-8", "max_open_files=40860", "bloom_bits_per_key=10",
 				"format=24", "value_separation=false", "wal_enabled=true", "bytes_per_sync=524288",
-				"wal_bytes_per_sync=0", "read_compaction_rate=16000", "read_sampling_multiplier=2",
+				"wal_bytes_per_sync=1048576", "read_compaction_rate=16000", "read_sampling_multiplier=2",
 			} {
 				if !strings.Contains(got, want) {
 					t.Errorf("missing %q in %q", want, got)
@@ -89,7 +89,7 @@ func TestEffectiveOptionsOverrides(t *testing.T) {
 		"QDAG_MEMTABLE_STOP_THRESHOLD": "3", "QDAG_PEBBLE_CACHE_MB": "512",
 		"QDAG_PEBBLE_MAX_OPEN_FILES": "128", "QDAG_L0_COMPACTION_THRESHOLD": "7",
 		"QDAG_L0_STOP_WRITES_THRESHOLD": "20", "QDAG_L0_COMPACTION_FILE_THRESHOLD": "5",
-		"QDAG_PEBBLE_DISABLE_WAL": "true",
+		"QDAG_PEBBLE_DISABLE_WAL": "true", "QDAG_PEBBLE_WAL_BYTES_PER_SYNC": "4096",
 	} {
 		t.Setenv(name, value)
 	}
@@ -98,7 +98,7 @@ func TestEffectiveOptionsOverrides(t *testing.T) {
 	got := effectiveOptionsSummary(opts, pebble.FormatValueSeparation)
 	for _, want := range []string{"bloom_bits_per_key=15", "memtable_bytes=33554432", "memtable_stop=3",
 		"cache_bytes=536870912", "max_open_files=128", "l0_compaction_sublevels=7",
-		"l0_stop_sublevels=20", "l0_compaction_files=5", "wal_enabled=false"} {
+		"l0_stop_sublevels=20", "l0_compaction_files=5", "wal_enabled=false", "wal_bytes_per_sync=4096"} {
 		if !strings.Contains(got, want) {
 			t.Errorf("missing %q in %q", want, got)
 		}

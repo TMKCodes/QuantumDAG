@@ -120,7 +120,14 @@ func Options(cacheSizeMiB int) *pebble.Options {
 		// WAL is not needed for integration tests and disabling it avoids WAL
 		// rotation paths that can be problematic under constrained CI environments.
 		DisableWAL: envBool("QDAG_PEBBLE_DISABLE_WAL") || envBool("QDAG_TEST_MODE"),
-		// WALBytesPerSync: 4 << 20,
+		// WALBytesPerSync has the WAL's flush goroutine start writeback every this many bytes. Without
+		// it nothing synced the WAL between rotations, so when a memtable filled, the commit that
+		// rotated it waited in LogWriter.Close for one fdatasync of the whole memtable's worth of WAL,
+		// up to MemTableSize. Block commits are NoSync, but they all paid that, a few hundred
+		// milliseconds every few blocks: a trace of nearly-synced IBD found the block insertion
+		// goroutine blocked in that fdatasync for 1.2s of every 5s. Commits stay NoSync; this only
+		// moves when the data reaches the disk.
+		WALBytesPerSync: getEnvInt("QDAG_PEBBLE_WAL_BYTES_PER_SYNC", 1<<20),
 		// BytesPerSync:    4 << 20,
 
 		CompactionConcurrencyRange: func() (int, int) { return 4, 8 },
