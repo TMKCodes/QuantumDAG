@@ -32,7 +32,9 @@ running full node and a public testnet. Its full node, QDAG, combines:
 - **DAGKnight** consensus over a BlockDAG at **10 blocks per second**: DAGKnight, the
   successor to GHOSTDAG, chooses every block's chain parent without assuming a delay
   bound, and colors blocks with the k-cluster rule it builds on from GHOSTDAG;
-- wallet tooling to **migrate** existing coins from classical to post-quantum addresses.
+- classical and post-quantum signatures side by side, with no enforced migration: Schnorr
+  and ECDSA as fast lanes, ML-DSA-44 for safekeeping, and wallet tooling to **move** coins
+  between them.
 
 This paper describes the design as implemented, the reasons behind its choices, and the
 questions it leaves open.
@@ -539,11 +541,23 @@ derivation is hash-only from end to end.
 
 ## 8. Migration from classical keys
 
-Schnorr and ECDSA remain valid. ML-DSA-44 is added alongside them, not in place of them,
-so that existing coins keep working and the cost of migration can be studied. That
-means coins on classical addresses are still exposed to a future quantum attacker, and
-the practical defense is to move them to ML-DSA-44 addresses before such an attacker
-exists.
+QuantumDAG does not force coins off classical keys. Schnorr and ECDSA remain valid, and
+ML-DSA-44 is added alongside them, not in place of them. The two serve different
+purposes:
+
+- **Schnorr and ECDSA are insecure fast lanes.** Their small keys and signatures keep
+  transaction mass low (about 1,100 grams per Schnorr input, section 7.4), so a block
+  carries many more of these transactions. They offer no protection against a quantum
+  attacker.
+- **ML-DSA-44 is for secure safekeeping.** An input weighs about 4,800 grams, but the
+  coins behind it stay secure as far as lattice assumptions hold.
+
+Each input of a transaction is checked by its own script, so one transaction can spend
+coins locked by any mix of the three schemes and pay to any of them. Coins move between
+the fast lanes and safekeeping whenever their owner chooses. Because of this, the chain
+can carry both kinds of key indefinitely and needs no deadline by which Schnorr and
+ECDSA coins must migrate. An owner who wants a coin protected moves it to an ML-DSA-44
+address before a quantum attacker exists.
 
 `qdagwallet protect` does this for one wallet. It moves every Schnorr and ECDSA coin of
 the wallet to one ML-DSA-44 address of the same wallet. Because a mistake here would send
@@ -559,8 +573,8 @@ coins somewhere their owner cannot reach, it is deliberately strict:
   rate limit (section 11).
 
 Migration on a live network raises questions this tool does not answer: what to do with
-coins whose public keys are already exposed, coins whose owners never move them, and
-whether classical signatures should eventually be retired. These are listed in section 13.
+coins whose public keys are already exposed, and with coins whose owners never move
+them. These are listed in section 13.
 
 *Source:* [`cmd/qdagwallet/protect.go`](../cmd/qdagwallet/protect.go).
 
@@ -718,10 +732,11 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
 
 ### 12.3 Known limitations
 
-- Classical signatures remain valid indefinitely. The network has no mechanism yet to
-  retire them or to protect coins whose keys are already exposed.
+- Classical signatures remain valid indefinitely, by design: they are the fast lane
+  (section 8). Coins left on them are exposed to a quantum attacker, and the network has
+  no mechanism to protect coins whose keys are already exposed.
 - ML-DSA-44 spends are roughly four times as heavy as Schnorr spends, which lowers
-  transaction throughput as users migrate.
+  transaction throughput as users move coins into safekeeping.
 - DAGKnight ranks conflicts only within a 100-block window (section 5.3). Deeper
   conflicts fall back to the most blue work, as do pruning-proof comparisons and the
   headers-proof sync trigger, whose forks are hundreds of thousands of blocks deep. The
@@ -745,8 +760,9 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
    on chain, once a quantum attacker is close? Options range from doing nothing, to a
    deadline after which classical spends are refused, to commit-reveal schemes that let
    owners prove ownership without exposing a key.
-3. **Activation of a classical sunset.** If classical signatures are retired, how should
-   the switch be activated and announced on a live network?
+3. **Activation of a classical sunset.** The design needs no sunset (section 8). If one
+   is ever wanted, for example to protect exposed keys, how should it be activated and
+   announced on a live network?
 4. **Signature aggregation and smaller schemes.** Can aggregation, or other post-quantum
    schemes (for example hash-based or Falcon-style signatures), reduce the on-chain cost?
 5. **Quantum cost of HoohashV2.** How many logical qubits and gates does a Grover search
@@ -856,3 +872,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-15 | 2.19.3 | `GetVirtualInfo`, `GetBlockRelations`, `GetBlockAcceptanceData` and `GetBlocksAcceptanceData` hold the consensus lock again. Without it the relay flow's `GetVirtualInfo` could cache virtual's GHOSTDAG data from before a commit; the node then verified the next block against the previous selected tip, broke its UTXO diff chain, and disqualified blocks every other node accepted. Two LRU caches promoted entries under a read lock, which collapsed their lists. Not consensus: no rule changes (section 3). |
 | 2026-12-15 | 2.19.3 | A newly verified block's UTXO diff is wired to the root of the UTXO diff chain, found by following diff children, instead of to virtual's selected parent as stored. When a block arrived with an update of virtual and DAGKnight's pending choice among the tips was resolved after it in the same step, both were wired to virtual's selected parent and the first was left as a second root that was never rebased, so the node restored wrong pasts and disqualified valid blocks. Not consensus: no rule changes (section 10). |
 | 2026-12-18 | 2.19.3 | **Consensus change.** The maximum block mass on mainnet, testnet, simnet and devnet is 700,000 grams instead of 2,000,000. At 10 BPS this still carries about 4,300 Schnorr 1-in/1-out transactions per second (1,624 grams each), or on the order of 140 ML-DSA-44 inputs per block. Testnet-b5 and testnet-b10 keep 1,000,000. Nodes on the new limit reject blocks between the two, including any such block already in the chain (sections 4.2, 7.4). |
+| 2026-12-19 | 2.19.3 | Migration is described as optional: Schnorr and ECDSA are insecure fast lanes for higher transaction throughput, ML-DSA-44 is for secure safekeeping, and transactions move coins freely between them, so no migration is enforced. Wording only, no rule changes (abstract, sections 8, 12.3, 13). |

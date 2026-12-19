@@ -108,8 +108,20 @@ covers how post-quantum data sizes affect block propagation, pruning and sync.
 
 ### 🔄 Migration
 
-How a live network moves from classical to post-quantum cryptography: activation,
-address migration, and what to do with coins that never move.
+QDAG does not force coins off classical keys. Schnorr and ECDSA stay valid, but they
+should be treated as **insecure fast lanes**: their small signatures keep transaction
+mass low, so more transactions fit in a block. They offer no protection against a
+quantum attacker. **ML-DSA-44** is for **secure safekeeping**: its transactions are
+larger, but they stay secure.
+
+A transaction can spend coins locked by any of the three signature types and pay to any
+of them. Coins can move between the fast lanes and safekeeping whenever their owner
+chooses, so the chain can carry both kinds of key indefinitely and needs no migration
+deadline for Schnorr and ECDSA coins. `qdagwallet protect` moves a wallet's classical
+coins to an ML-DSA-44 address.
+
+*Open questions:* what to do with coins whose public keys are already exposed, and with
+coins that never move.
 
 </td>
 </tr>
