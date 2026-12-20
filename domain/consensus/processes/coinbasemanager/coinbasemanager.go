@@ -348,17 +348,41 @@ func (c *coinbaseManager) calcMergedBlockReward(stagingArea *model.StagingArea, 
 		totalFees += acceptedFee(txAcceptanceData)
 	}
 
-	block, err := c.blockStore.Block(c.databaseContext, stagingArea, blockHash)
+	coinbaseTransaction, err := c.mergedBlockCoinbase(stagingArea, blockHash, blockAcceptanceData)
 	if err != nil {
 		return 0, err
 	}
-
-	_, _, subsidy, err := c.extractCoinbaseOf(blockHash, block.Transactions[transactionhelper.CoinbaseTransactionIndex])
+	_, _, subsidy, err := c.extractCoinbaseOf(blockHash, coinbaseTransaction)
 	if err != nil {
 		return 0, err
 	}
 
 	return subsidy + totalFees, nil
+}
+
+// mergedBlockCoinbase returns the coinbase of the merge set block blockHash. Its acceptance data
+// already holds it: applyMergeSetBlocks records every transaction of the block, in the block's order,
+// so the first is the coinbase. ExpectedCoinbaseTransactionInternal reads the miner's script public
+// key from that same transaction.
+//
+// Reading the subsidy from the block body instead decoded the whole block, every signature in it, for
+// each block in each merge set validated, only to read eight bytes of its coinbase's payload. The body
+// is read only when the acceptance data has no transactions; the coinbase then pays nothing to that
+// block either way, but the read keeps the error it always returned for a missing body.
+func (c *coinbaseManager) mergedBlockCoinbase(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+	blockAcceptanceData *externalapi.BlockAcceptanceData,
+) (*externalapi.DomainTransaction, error) {
+	if len(blockAcceptanceData.TransactionAcceptanceData) > transactionhelper.CoinbaseTransactionIndex {
+		coinbase := blockAcceptanceData.TransactionAcceptanceData[transactionhelper.CoinbaseTransactionIndex]
+		if coinbase != nil && coinbase.Transaction != nil {
+			return coinbase.Transaction, nil
+		}
+	}
+	block, err := c.blockStore.Block(c.databaseContext, stagingArea, blockHash)
+	if err != nil {
+		return nil, err
+	}
+	return block.Transactions[transactionhelper.CoinbaseTransactionIndex], nil
 }
 
 // New instantiates a new CoinbaseManager

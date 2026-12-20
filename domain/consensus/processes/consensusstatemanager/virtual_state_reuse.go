@@ -33,8 +33,9 @@ import (
 // accepted transaction in full, and decoding it again cost more than half of computing it.
 //
 // acceptanceData is handed to every block that takes the state over without a copy: it is complete
-// when recorded and nothing writes to acceptance data once applyMergeSetBlocks has built it (staging
-// it copies it). The multiset is copied for each.
+// when recorded and nothing writes to acceptance data once applyMergeSetBlocks has built it. Staging
+// keeps it without a copy too, so the record and the acceptance data store share it. The multiset is
+// copied for each.
 type virtualStateRecord struct {
 	parents        []externalapi.DomainHash // sorted
 	selectedParent externalapi.DomainHash

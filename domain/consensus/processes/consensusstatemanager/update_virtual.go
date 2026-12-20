@@ -150,7 +150,8 @@ func (csm *consensusStateManager) updateVirtualWithParents(
 	if err != nil {
 		return nil, err
 	}
-	// Staging copied the acceptance data and multiset, so the record owns these.
+	// Staging copied the multiset, so the record owns this one. It shares the acceptance data with the
+	// store, which is safe because nothing writes to acceptance data once it is built.
 	csm.stageVirtualState(stagingArea, newVirtualStateRecord(virtualParents, selectedTip, virtualDAAScore,
 		virtualAcceptanceData, virtualMultiset))
 

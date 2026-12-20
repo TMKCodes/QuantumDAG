@@ -40,10 +40,18 @@ func New(prefixBucket model.DBBucket, cacheSize int, cacheByteBudget int, preall
 	}
 }
 
-// Stage stages the given acceptanceData for the given blockHash
+// Stage stages the given acceptanceData for the given blockHash. It takes acceptanceData as it is,
+// without a copy: the caller must not write to it afterwards.
+//
+// Every caller stages acceptance data that applyMergeSetBlocks built, or that Get returned, and
+// nothing writes to acceptance data once it is built (see virtualStateRecord, which shares it the
+// same way). The copy this replaced deep-cloned every merged transaction, ML-DSA-44 signature and
+// public key included, once for the block and once for virtual: during nearly-synced IBD of full
+// blocks it was over a tenth of the time spent inserting a block. Get still returns a copy of staged
+// data, since its callers may write to what it returns.
 func (ads *acceptanceDataStore) Stage(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash, acceptanceData externalapi.AcceptanceData) {
 	stagingShard := ads.stagingShard(stagingArea)
-	stagingShard.toAdd[*blockHash] = acceptanceData.Clone()
+	stagingShard.toAdd[*blockHash] = acceptanceData
 }
 
 func (ads *acceptanceDataStore) IsStaged(stagingArea *model.StagingArea) bool {

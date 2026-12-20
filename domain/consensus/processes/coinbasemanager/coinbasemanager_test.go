@@ -204,3 +204,47 @@ func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow(t *testing.T) {
 		t.Fatalf("calcMergedBlockReward: want the block's own subsidy %d, got %d", subsidy, reward)
 	}
 }
+
+// TestCalcMergedBlockRewardReadsTheCoinbaseFromAcceptanceData pins that a merge set block's subsidy
+// comes from the coinbase its acceptance data holds, without decoding the block's body: the store
+// below fails any read.
+func TestCalcMergedBlockRewardReadsTheCoinbaseFromAcceptanceData(t *testing.T) {
+	const subsidy = uint64(777)
+	const fee = uint64(5)
+
+	coinbaseManagerInterface := New(
+		nil, 0, 0, 255, &externalapi.DomainHash{}, 0, 0, 1,
+		dagconfig.MainnetParams.TargetTimePerBlock,
+		nil, nil, nil, nil, nil, nil, nil)
+	cbm := coinbaseManagerInterface.(*coinbaseManager)
+
+	blockHash := *externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{2})
+	payload, err := cbm.serializeCoinbasePayload(1, &externalapi.DomainCoinbaseData{
+		ScriptPublicKey: &externalapi.ScriptPublicKey{Script: []byte{0xAB}, Version: 0},
+	}, subsidy, [lengthOfEntropy]byte{})
+	if err != nil {
+		t.Fatalf("serializeCoinbasePayload: %+v", err)
+	}
+	// A different hash makes singleBlockStore panic if the body is read.
+	cbm.blockStore = &singleBlockStore{hash: externalapi.DomainHash{}}
+
+	blockAcceptanceData := &externalapi.BlockAcceptanceData{
+		BlockHash: &blockHash,
+		TransactionAcceptanceData: []*externalapi.TransactionAcceptanceData{
+			{Transaction: &externalapi.DomainTransaction{Payload: payload}, IsAccepted: true},
+			{
+				Transaction: &externalapi.DomainTransaction{Inputs: []*externalapi.DomainTransactionInput{{}}},
+				Fee:         fee,
+				IsAccepted:  true,
+			},
+		},
+	}
+
+	reward, err := cbm.calcMergedBlockReward(model.NewStagingArea(), &blockHash, blockAcceptanceData)
+	if err != nil {
+		t.Fatalf("calcMergedBlockReward: %+v", err)
+	}
+	if reward != subsidy+fee {
+		t.Fatalf("calcMergedBlockReward: want subsidy %d plus fee %d, got %d", subsidy, fee, reward)
+	}
+}
