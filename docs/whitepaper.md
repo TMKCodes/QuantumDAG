@@ -269,7 +269,7 @@ QDAG uses DAGKnight for every choice of chain:
 Each block is colored with its own rank as k: a merge-set block is blue if fewer than
 k + 1 merge-set blocks are blue so far, at most k blues lie in its anticone, and no blue
 in its anticone already has k or more. Only when the rank saturated (255) is the
-configured K (80 on every public network) used instead. The blue set a block inherits
+configured K (40) used instead. The blue set a block inherits
 along its selected chain was colored with its ancestors' ranks, so the result is not a
 k-cluster for any single k. On an honest network ranks are small, so many merged blocks
 are red. They are still ordered, counted in the DAA score and paid (section 9.1). The
@@ -336,17 +336,17 @@ only the blocks the rank-based coloring makes blue.
 | Depth | Value | About | Meaning |
 |---|---|---|---|
 | Merge depth | 7,200 | 12 min | A block may not merge a red block from outside the future of its merge-depth root (this far below it) unless a blue block in its merge set already has that root in its past ("kosherizes" it). |
-| Finality depth | 108,000 | 3 h | The selected chain does not reorganize below the finality point. |
-| Pruning depth | 472,162 | 13.1 h | Block bodies and UTXO diffs below the pruning point may be deleted. |
+| Finality depth | 36,000 | 1 h | The selected chain does not reorganize below the finality point. |
+| Pruning depth | 97,682 | 2.7 h | Block bodies and UTXO diffs below the pruning point may be deleted. |
 
 The pruning depth follows the formula inherited from kaspad:
 
 ```
 pruning depth = 2 × finality depth × multiplier + 4 × merge-set limit × K + 2K + 2
-              = 2 × 108,000 × 1 + 4 × 800 × 80 + 2 × 80 + 2 = 472,162
+              = 2 × 36,000 × 1 + 4 × 160 × 40 + 2 × 40 + 2 = 97,682
 ```
 
-A block's merge set may hold at most 800 blocks. Blocks may name at most 16 parents.
+A block's merge set may hold at most 160 blocks. Blocks may name at most 16 parents.
 
 *Source:* [`domain/dagconfig/params.go`](../domain/dagconfig/params.go).
 
@@ -825,11 +825,11 @@ checked against the code by `TestWhitepaperParameters`.
 | `DefaultPort` | 44411 | P2P port (testnet 44413) |
 | `RPCPort` | 44410 | RPC port (testnet 44412) |
 | `TargetTimePerBlock` | 100ms | Target time between blocks (10 BPS) |
-| `K` | 80 | k-cluster K: colors every block, feeds depth formulas |
+| `K` | 40 | k-cluster K: colors a block whose DAGKnight rank saturated, feeds the pruning depth |
 | `MaxBlockParents` | 16 | Maximum direct parents per block |
-| `MergeSetSizeLimit` | 800 | Maximum blocks in a merge set |
+| `MergeSetSizeLimit` | 160 | Maximum blocks in a merge set |
 | `MergeDepth` | 7200 | Merge depth in blocks |
-| `FinalityDuration` | 3h0m0s | Finality window (finality depth 108,000 blocks) |
+| `FinalityDuration` | 1h0m0s | Finality window (finality depth 36,000 blocks) |
 | `PruningMultiplier` | 1 | Multiplier of the finality share of the pruning depth |
 | `DifficultyAdjustmentWindowSize` | 5280 | Blocks in the difficulty window |
 | `TimestampDeviationTolerance` | 132 | Timestamp tolerance, in blocks |
@@ -848,8 +848,8 @@ checked against the code by `TestWhitepaperParameters`.
 | `DeflationaryPhaseCurveFactor` | 2 | Years per division by 1.5 |
 <!-- whitepaper-params:end -->
 
-Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 blocks
-(about 13.1 h); blocks per emission year 315,576,000.
+Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
+(about 2.7 h); blocks per emission year 315,576,000.
 
 ## Appendix B: Revision history
 
@@ -873,3 +873,4 @@ Derived values: finality depth 108,000 blocks (3 h); pruning depth 472,162 block
 | 2026-12-15 | 2.19.3 | A newly verified block's UTXO diff is wired to the root of the UTXO diff chain, found by following diff children, instead of to virtual's selected parent as stored. When a block arrived with an update of virtual and DAGKnight's pending choice among the tips was resolved after it in the same step, both were wired to virtual's selected parent and the first was left as a second root that was never rebased, so the node restored wrong pasts and disqualified valid blocks. Not consensus: no rule changes (section 10). |
 | 2026-12-18 | 2.19.3 | **Consensus change.** The maximum block mass on mainnet, testnet, simnet and devnet is 700,000 grams instead of 2,000,000. At 10 BPS this still carries about 4,300 Schnorr 1-in/1-out transactions per second (1,624 grams each), or on the order of 140 ML-DSA-44 inputs per block. Testnet-b5 and testnet-b10 keep 1,000,000. Nodes on the new limit reject blocks between the two, including any such block already in the chain (sections 4.2, 7.4). |
 | 2026-12-19 | 2.19.3 | Migration is described as optional: Schnorr and ECDSA are insecure fast lanes for higher transaction throughput, ML-DSA-44 is for secure safekeeping, and transactions move coins freely between them, so no migration is enforced. Wording only, no rule changes (abstract, sections 8, 12.3, 13). |
+| 2026-12-21 | 2.19.3 | **Consensus change.** On mainnet, testnet, simnet and devnet K is 40 instead of 80, the merge-set limit 160 instead of 800 and the finality window 1 hour instead of 3, so the pruning depth is 97,682 blocks (2.7 h) instead of 472,162 (13.1 h) and a node stores fewer full blocks. K colors only blocks whose DAGKnight rank saturated. A syncing node is also sent GHOSTDAG data as deep as the rank window instead of K + 1 chain blocks, so it colors blocks as its peer does. Headers commit to the pruning point, so a chain made under the old values is not valid under the new ones (sections 5.3, 5.5, 10). |

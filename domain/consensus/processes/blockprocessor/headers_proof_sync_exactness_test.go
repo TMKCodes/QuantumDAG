@@ -277,6 +277,37 @@ func TestHeadersProofSyncReproducesSyncerGHOSTDAG(t *testing.T) {
 	})
 }
 
+// TestHeadersProofSyncReproducesSyncerGHOSTDAGWithSmallK pins that the syncer serves GHOSTDAG data as
+// deep as DAGKnight's rank window, not just K+1 chain blocks. With K below the depth of the conflicts
+// around the pruning point, serving K+1 left the syncee with proof-derived data for the rest, and it
+// colored blocks differently from the syncer. Each case here did before the fix.
+func TestHeadersProofSyncReproducesSyncerGHOSTDAGWithSmallK(t *testing.T) {
+	for _, test := range []struct {
+		finalityDepth int
+		seed          int64
+	}{{15, 1}, {120, 5}} {
+		t.Run(fmt.Sprintf("finality%d_seed%d", test.finalityDepth, test.seed), func(t *testing.T) {
+			cfg := &consensus.Config{Params: dagconfig.MainnetParams}
+			cfg.SkipProofOfWork = true
+			headersProofTestConfig(cfg)
+			cfg.FinalityDuration = time.Duration(test.finalityDepth) * cfg.TargetTimePerBlock
+			cfg.K = 0
+			cfg.MergeSetSizeLimit = 30
+			factory := consensus.NewFactory()
+			syncer, teardownSyncer, err := factory.NewTestConsensus(cfg, fmt.Sprintf("SmallKSyncer%d", test.seed))
+			if err != nil {
+				t.Fatalf("NewTestConsensus: %+v", err)
+			}
+			defer teardownSyncer(false)
+			buildWideDAG(t, syncer, cfg.GenesisHash, test.seed, 7)
+			syncee, teardownSyncee := syncThroughHeadersProof(t, factory, cfg, syncer,
+				fmt.Sprintf("SmallKSyncee%d", test.seed))
+			defer teardownSyncee(false)
+			assertSynceeMatchesSyncer(t, test.seed, syncer, syncee)
+		})
+	}
+}
+
 // TestPruningPointAnticoneIsServedInTopologicalOrder pins the second half: the syncer serves the
 // pruning point anticone parents before children, and a syncee that inserts it in the served order ends
 // up with the syncer's coloring.

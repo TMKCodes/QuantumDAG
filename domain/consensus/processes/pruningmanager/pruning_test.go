@@ -52,7 +52,7 @@ func TestPruning(t *testing.T) {
 		// Improve the performance of the test a little
 		consensusConfig.DisableDifficultyAdjustment = true
 		// The test data and the expected pruning points were made with K=18. K enters the pruning depth
-		// (4*MergeSetSizeLimit*K + 2*K + ...), and at the 10 BPS networks' K=80 the DAG file's depth
+		// (4*MergeSetSizeLimit*K + 2*K + ...), and at the 10 BPS networks' K the DAG file's depth
 		// exceeds its 2,026 blocks: the pruning point would stay at genesis and nothing would be pruned.
 		consensusConfig.K = 18
 		// The test block builder derives the header version from DAA score vs POWScores.

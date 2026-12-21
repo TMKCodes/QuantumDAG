@@ -54,8 +54,9 @@ func (bp *blockProcessor) validateAndInsertBlockWithTrustedData(stagingArea *mod
 // those header values (QDAG-006), and mainnet headers do misstate them, so the parents the proof
 // coloring selected and the merge sets it built can differ from the syncer's. Coloring the headers
 // above the imported pruning point walks down exactly these blocks - the trusted block's selected
-// chain, K+1 deep, which is what the syncer sends GHOSTDAG data for - so a node that kept the
-// proof-derived data could color those headers differently from the syncer (QDAG-196).
+// chain, as deep as DAGKnight's rank window or K+1, which is what the syncer sends GHOSTDAG data
+// for - so a node that kept the proof-derived data could color those headers differently from the
+// syncer (QDAG-196).
 //
 // Blocks this node has no GHOSTDAG data for are left alone, and references to blocks it cannot
 // color with are dropped the same way they are for the trusted block itself.

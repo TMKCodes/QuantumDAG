@@ -198,7 +198,7 @@ func (p *Params) NormalizeRPCServerAddress(addr string) (string, error) {
 }
 
 // FinalityDepth returns the finality duration represented in blocks. Integer division of the two
-// durations keeps it exact: 10800s / 100ms is 108000, where a float64 division would give 107999.
+// durations keeps it exact, where a float64 division can round down to one block less.
 func (p *Params) FinalityDepth() uint64 {
 	return uint64(p.FinalityDuration / p.TargetTimePerBlock)
 }
@@ -210,15 +210,21 @@ func (p *Params) PruningDepth() uint64 {
 }
 
 // The 10 BPS consensus parameters of mainnet, testnet and devnet. Every value that counts blocks is
-// sized so it spans the same wall-clock time as the 5 BPS parameters it replaced: K, the merge set
-// limit, the DAA window, merge depth and coinbase maturity are doubled; durations are unchanged.
+// sized so it spans the same wall-clock time as the 5 BPS parameters it replaced: the DAA window, merge
+// depth and coinbase maturity are doubled. K, the merge set limit and the finality duration are not:
+// they set the pruning depth, and with it how many full blocks a node stores (see PruningDepth).
+//
+// K is the 5 BPS value. A block is colored with its own DAGKnight rank, and K only stands in when the
+// conflict between its parents does not fit the rank window. Simulated at 10 BPS, K = 40 and K = 80
+// color the same up to 1 second of network delay. From about 1.5 seconds most conflicts outgrow the
+// window, K decides the coloring, and K = 40 marks more honest blocks red than K = 80 does.
 const (
 	tenBPSTargetTimePerBlock             = 100 * time.Millisecond
-	tenBPSGHOSTDAGK                      = 80
+	tenBPSGHOSTDAGK                      = 40
 	tenBPSMaxBlockParents                = 16
-	tenBPSMergeSetSizeLimit              = 10 * tenBPSGHOSTDAGK
+	tenBPSMergeSetSizeLimit              = 4 * tenBPSGHOSTDAGK
 	tenBPSDifficultyAdjustmentWindowSize = 5280
-	tenBPSFinalityDuration               = 3 * time.Hour
+	tenBPSFinalityDuration               = time.Hour
 	tenBPSMergeDepth                     = 7200
 	tenBPSBlockCoinbaseMaturity          = 200
 	tenBPSMaxBlockMass                   = 700_000

@@ -181,14 +181,14 @@ func TestCalculateK(t *testing.T) {
 	}
 }
 
-// TestTenBPSDepths pins mainnet's 10 BPS parameters: finality is a fixed 3 hours of blocks, and the
+// TestTenBPSDepths pins mainnet's 10 BPS parameters: finality is a fixed hour of blocks, and the
 // pruning depth follows from it, K and the merge set size limit.
 func TestTenBPSDepths(t *testing.T) {
 	params := &MainnetParams
 	if params.TargetTimePerBlock != 100*time.Millisecond {
 		t.Fatalf("TargetTimePerBlock = %s, want 100ms", params.TargetTimePerBlock)
 	}
-	if got, want := params.FinalityDepth(), uint64(3*60*60*10); got != want {
+	if got, want := params.FinalityDepth(), uint64(60*60*10); got != want {
 		t.Fatalf("FinalityDepth = %d, want %d", got, want)
 	}
 	k := uint64(params.K)
@@ -196,7 +196,7 @@ func TestTenBPSDepths(t *testing.T) {
 	if got := params.PruningDepth(); got != want {
 		t.Fatalf("PruningDepth = %d, want %d", got, want)
 	}
-	if got := params.PruningDepth(); got != 472162 {
-		t.Fatalf("PruningDepth = %d, want 472162", got)
+	if got := params.PruningDepth(); got != 97682 {
+		t.Fatalf("PruningDepth = %d, want 97682", got)
 	}
 }

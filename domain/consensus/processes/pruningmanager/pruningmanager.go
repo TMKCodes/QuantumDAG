@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/daascore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
@@ -2778,10 +2779,13 @@ func (pm *pruningManager) isPruningPointInPruningDepth(stagingArea *model.Stagin
 }
 
 func (pm *pruningManager) TrustedBlockAssociatedGHOSTDAGDataBlockHashes(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) ([]*externalapi.DomainHash, error) {
-	// GHOSTDAG colors every block with the configured K (DynamicK holds the DAGKnight rank of the
-	// chain-parent choice, not a K), so K+1 selected chain blocks bound what a peer needs to color
-	// blockHash's anticone again.
-	k := pm.k
+	// A peer rebuilds GHOSTDAG for the blocks above blockHash, and that walks down blockHash's selected
+	// chain. A conflict that fits DAGKnight's rank window reaches at most the latest common chain
+	// ancestor below the window, constants.MaxKColouringSize chain blocks down. A deeper one is colored
+	// with the configured K, which reaches at most K+1. Serving only K+1, as this did, left the peer with
+	// its proof-derived data for the rest of the window whenever K was smaller than the window, and it
+	// could then color blocks differently from this node.
+	k := max(pm.k, constants.MaxKColouringSize)
 	blockHashes := make([]*externalapi.DomainHash, 0, k+1)
 	current := blockHash
 	isTrustedData := false
