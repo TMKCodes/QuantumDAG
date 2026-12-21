@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/acceptancedatastore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockheaderstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockrelationstore"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/consensusstatestore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/daablocksstore"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/ghostdagdatastore"
@@ -110,12 +111,16 @@ func (pm *pruningManager) readViewWithContext(ctx context.Context, readSnapshot 
 	}
 	rm := reachabilitymanager.New(snapshot, ghost, reach)
 	topology := dagtopologymanager.New(snapshot, rm, blockrelationstore.New(level, 128, false), ghost)
+	blocks, e := blockstore.New(snapshot, p, 128, 8<<20, false)
+	if e != nil {
+		return nil, e
+	}
 	genesis := *pm.genesisHash
 	traversal := dagtraversalmanager.New(snapshot, topology, ghost, nil, rm, nil, nil, nil, &genesis, 0)
 	manager := &pruningManager{databaseContext: snapshot, genesisHash: &genesis,
 		pruningStore:     &indexedPruningStore{privatePruning, baseIndex + 1},
 		blockHeaderStore: header, ghostdagDataStore: ghost,
-		acceptanceDataStore: acceptancedatastore.New(p, 128, 1<<20, false),
+		acceptanceDataStore: acceptancedatastore.New(p, blocks, 128, 1<<20, false),
 		utxoDiffStore:       utxodiffstore.New(p, 128, 64<<20, false),
 		consensusStateStore: consensusstatestore.New(p, 128, false),
 		daaBlocksStore:      daablocksstore.New(p, 128, 128, false),

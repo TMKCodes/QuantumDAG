@@ -46,7 +46,10 @@ func TestAcceptanceDataRoundTripsAnAbsentInputEntry(t *testing.T) {
 	if err := dbAcceptanceData.UnmarshalVT(bytes); err != nil {
 		t.Fatalf("UnmarshalVT: %+v", err)
 	}
-	decoded, err := DbAcceptanceDataToDomainAcceptanceData(dbAcceptanceData)
+	decoded, err := DbAcceptanceDataToDomainAcceptanceData(dbAcceptanceData,
+		func(*externalapi.DomainHash) ([]*externalapi.DomainTransaction, error) {
+			return []*externalapi.DomainTransaction{transaction.Clone()}, nil
+		})
 	if err != nil {
 		t.Fatalf("DbAcceptanceDataToDomainAcceptanceData: %+v", err)
 	}

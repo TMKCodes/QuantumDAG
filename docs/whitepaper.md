@@ -668,6 +668,12 @@ node's existing state.
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
 
+Each transaction is stored once, in the body of the block that carries it. For every chain
+block the node also stores acceptance data: which transactions of each merged block it
+accepted, their fees and the coins they spent. That refers to the merged blocks' bodies
+instead of repeating their transactions, which matters most for ML-DSA-44 spends of about
+3.7 KB per input.
+
 **UTXO commitment mismatch.** A block whose UTXO set, as this node computes it, does not
 hash to the commitment in its header is either wrong or proof that this node's UTXO history
 differs from its miner's. A node that disqualifies it keeps running on its own view: it
@@ -874,3 +880,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-18 | 2.19.3 | **Consensus change.** The maximum block mass on mainnet, testnet, simnet and devnet is 700,000 grams instead of 2,000,000. At 10 BPS this still carries about 4,300 Schnorr 1-in/1-out transactions per second (1,624 grams each), or on the order of 140 ML-DSA-44 inputs per block. Testnet-b5 and testnet-b10 keep 1,000,000. Nodes on the new limit reject blocks between the two, including any such block already in the chain (sections 4.2, 7.4). |
 | 2026-12-19 | 2.19.3 | Migration is described as optional: Schnorr and ECDSA are insecure fast lanes for higher transaction throughput, ML-DSA-44 is for secure safekeeping, and transactions move coins freely between them, so no migration is enforced. Wording only, no rule changes (abstract, sections 8, 12.3, 13). |
 | 2026-12-21 | 2.19.3 | **Consensus change.** On mainnet, testnet, simnet and devnet K is 40 instead of 80, the merge-set limit 160 instead of 800 and the finality window 1 hour instead of 3, so the pruning depth is 97,682 blocks (2.7 h) instead of 472,162 (13.1 h) and a node stores fewer full blocks. K colors only blocks whose DAGKnight rank saturated. A syncing node is also sent GHOSTDAG data as deep as the rank window instead of K + 1 chain blocks, so it colors blocks as its peer does. Headers commit to the pruning point, so a chain made under the old values is not valid under the new ones (sections 5.3, 5.5, 10). |
+| 2026-12-21 | 2.19.3 | Acceptance data no longer repeats the merged transactions; they are read from the merged blocks' bodies. This nearly halves the disk a node uses for full blocks. Acceptance data written before is still read, but an older node cannot read what this one writes. Not consensus (section 10). |

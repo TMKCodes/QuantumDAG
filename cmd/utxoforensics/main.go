@@ -1019,7 +1019,7 @@ func newStores(dbManager model.DBManager, prefixBytes []byte) (*stores, error) {
 	}
 	return &stores{
 		db: dbManager, prefix: pb, headers: bhs, blocks: bs,
-		accept:     acceptancedatastore.New(pb, 100, 64<<20, false),
+		accept:     acceptancedatastore.New(pb, bs, 100, 64<<20, false),
 		ms:         multisetstore.New(pb, 100, false),
 		gd:         ghostdagdatastore.New(pb.Bucket([]byte{0}), 100, false),
 		daa:        daablocksstore.New(pb, 100, 100, false),
