@@ -912,13 +912,17 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	}
 	progressReporter := newIBDProgressReporter(lowBlockHeader.DAAScore(), highBlockHeader.DAAScore(), "blocks")
 	highestProcessedDAAScore := lowBlockHeader.DAAScore()
-	updateVirtual, err := flow.Domain().Consensus().IsNearlySynced()
+	startedNearlySynced, err := flow.Domain().Consensus().IsNearlySynced()
 	if err != nil {
 		return err
 	}
 	// Set once a block is inserted without updating virtual: its orphan children were left waiting, and are
 	// unorphaned after virtual is resolved.
 	keptOrphans := false
+	// Set while virtual has not been resolved over a block inserted without updating it.
+	virtualBehind := false
+	// Set while that is so for a block shouldUpdateVirtualForIBDBlock left for the end of its batch.
+	resolveAfterBatch := false
 
 	err = flow.fetchIBDBlockBatches(hashes, getIBDBatchSize(), func(batch []*externalapi.DomainHash,
 		receivedBlocks map[externalapi.DomainHash]*externalapi.DomainBlock,
@@ -930,13 +934,13 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 
 		// Process blocks in the order of expected hashes
 		for _, expectedHash := range batch {
-			updateVirtual, err := flow.Domain().Consensus().IsNearlySynced()
-			if err != nil {
-				return err
-			}
 			block, exists := receivedBlocks[*expectedHash]
 			if !exists {
 				continue
+			}
+			isNearlySynced, updateVirtual, err := flow.shouldUpdateVirtualForIBDBlock(expectedHash)
+			if err != nil {
+				return err
 			}
 			err = flow.Domain().Consensus().ValidateAndInsertBlock(block, updateVirtual, false)
 			if err != nil {
@@ -947,10 +951,13 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 				return err
 			}
 			if updateVirtual {
+				// Consensus resolved virtual over the blocks inserted before this one first.
+				virtualBehind, resolveAfterBatch = false, false
 				err = flow.OnNewBlock(block)
 			} else {
+				virtualBehind, keptOrphans = true, true
+				resolveAfterBatch = resolveAfterBatch || isNearlySynced
 				err = flow.OnNewBlockKeepingOrphans(block)
-				keptOrphans = true
 			}
 			if err != nil {
 				return err
@@ -973,6 +980,14 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 				len(batch), processingPhaseElapsed, processedInBatch)
 		}
 
+		if resolveAfterBatch {
+			err := flow.resolveVirtual(highestProcessedDAAScore)
+			if err != nil {
+				return err
+			}
+			virtualBehind, resolveAfterBatch = false, false
+		}
+
 		progressReporter.reportProgress(len(batch), highestProcessedDAAScore)
 		return nil
 	})
@@ -981,7 +996,7 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	}
 
 	log.Infof("Start resolving virtual")
-	if !updateVirtual {
+	if !startedNearlySynced || virtualBehind {
 		err = flow.resolveVirtual(highestProcessedDAAScore)
 		if err != nil {
 			return err
@@ -995,6 +1010,28 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	}
 
 	return flow.OnNewBlockTemplate()
+}
+
+// shouldUpdateVirtualForIBDBlock returns whether this node is nearly synced, and whether inserting the body of
+// blockHash should update virtual.
+//
+// Virtual is not updated until the end while far behind. Nearly synced, it is updated for every block built on top of
+// its selected parent, so that mining follows the sync. A block that is not lies on a branch beside virtual's selected
+// parent - this node and the peer mined apart for a while - and it only becomes one more block virtual merges.
+// Updating virtual for each of those recolored and re-merged up to a whole merge set per body, a merge set that the next
+// body replaced: a node synced a 30-second branch at 7 blocks per second, slower than the network makes them. The
+// caller resolves virtual once per batch instead, and anything that needs virtual before that, as inserting a mined
+// block or building a template does, makes consensus resolve it first. When the branch wins, that moves virtual onto it
+// and the blocks after it update virtual again.
+func (flow *handleIBDFlow) shouldUpdateVirtualForIBDBlock(blockHash *externalapi.DomainHash) (
+	isNearlySynced, updateVirtual bool, err error,
+) {
+	isNearlySynced, err = flow.Domain().Consensus().IsNearlySynced()
+	if err != nil || !isNearlySynced {
+		return false, false, err
+	}
+	updateVirtual, err = flow.Domain().Consensus().IsVirtualSelectedParentInPastOf(blockHash)
+	return true, updateVirtual, err
 }
 
 // fetchIBDBlockBatches downloads hashes from the peer in batches of batchSize and hands each batch,

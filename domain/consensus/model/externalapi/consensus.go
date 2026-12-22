@@ -60,6 +60,9 @@ type Consensus interface {
 	ArePruningPointsViolatingFinality(pruningPoints []BlockHeader) (bool, error)
 	GetVirtualSelectedParentChainFromBlock(blockHash *DomainHash) (*SelectedChainPath, error)
 	IsInSelectedParentChainOf(blockHashA *DomainHash, blockHashB *DomainHash) (bool, error)
+	// IsVirtualSelectedParentInPastOf returns whether blockHash, which may be header-only, is built on top of
+	// virtual's selected parent. A block that is not lies on a branch beside it.
+	IsVirtualSelectedParentInPastOf(blockHash *DomainHash) (bool, error)
 	GetHeadersSelectedTip() (*DomainHash, error)
 	Anticone(blockHash *DomainHash) ([]*DomainHash, error)
 	EstimateNetworkHashesPerSecond(startHash *DomainHash, windowSize int) (uint64, error)

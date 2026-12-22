@@ -1480,6 +1480,25 @@ func (s *consensus) IsInSelectedParentChainOf(blockHashA *externalapi.DomainHash
 	return s.dagTopologyManagers[0].IsInSelectedParentChainOf(stagingArea, blockHashA, blockHashB)
 }
 
+// IsVirtualSelectedParentInPastOf returns whether blockHash, which may be header-only, is built on top of virtual's
+// selected parent. While virtual is not updated for some blocks, this is the selected parent it last had.
+func (s *consensus) IsVirtualSelectedParentInPastOf(blockHash *externalapi.DomainHash) (bool, error) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
+	stagingArea := model.NewStagingArea()
+
+	err := s.validateBlockHashExists(stagingArea, blockHash)
+	if err != nil {
+		return false, err
+	}
+	virtualGHOSTDAGData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, model.VirtualBlockHash, false)
+	if err != nil {
+		return false, err
+	}
+	return s.dagTopologyManagers[0].IsAncestorOf(stagingArea, virtualGHOSTDAGData.SelectedParent(), blockHash)
+}
+
 func (s *consensus) GetHeadersSelectedTip() (*externalapi.DomainHash, error) {
 	s.lock.Lock()
 	defer s.lock.Unlock()

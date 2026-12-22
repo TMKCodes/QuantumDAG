@@ -3,7 +3,6 @@ package ghostdagmanager
 import (
 	"math"
 	"math/big"
-	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
@@ -99,9 +98,11 @@ func (gm *ghostdagManager) GHOSTDAG(stagingArea *model.StagingArea, blockHash *e
 		return err
 	}
 
+	chain := &selectedChain{gm: gm, stagingArea: stagingArea}
 	for _, blueCandidate := range mergeSetWithoutSelectedParent {
+		chain.newBlockData = newBlockData.toModel()
 		isBlue, candidateAnticoneSize, candidateBluesAnticoneSizes, err := gm.checkBlueCandidate(
-			stagingArea, newBlockData.toModel(), blueCandidate, k)
+			stagingArea, chain, blueCandidate, k)
 		if err != nil {
 			return err
 		}
@@ -160,13 +161,47 @@ type chainBlockData struct {
 	blockData *externalapi.BlockGHOSTDAGData
 }
 
-func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, newBlockData *externalapi.BlockGHOSTDAGData,
+// selectedChain is the selected chain of the block GHOSTDAG is coloring, from that block down, read from the store as
+// far as the coloring has walked it. Every merge set candidate walks the chain, and so does every blue it is checked
+// against, but only the new block's own data changes between them: a chain block's data is fixed once computed.
+type selectedChain struct {
+	gm           *ghostdagManager
+	stagingArea  *model.StagingArea
+	newBlockData *externalapi.BlockGHOSTDAGData
+	below        []chainBlockData
+}
+
+// at returns the chain block depth steps below the new block, which itself is at depth 0 and has no hash.
+func (sc *selectedChain) at(depth int) (chainBlockData, error) {
+	if depth == 0 {
+		return chainBlockData{blockData: sc.newBlockData}, nil
+	}
+	for len(sc.below) < depth {
+		last := sc.newBlockData
+		if len(sc.below) > 0 {
+			last = sc.below[len(sc.below)-1].blockData
+		}
+		selectedParent := last.SelectedParent()
+		if selectedParent == nil {
+			return chainBlockData{}, errors.Errorf("the selected chain ends %d blocks down, before depth %d",
+				len(sc.below), depth)
+		}
+		blockData, err := sc.gm.ghostdagDataStore.Get(sc.gm.databaseContext, sc.stagingArea, selectedParent, false)
+		if err != nil {
+			return chainBlockData{}, err
+		}
+		sc.below = append(sc.below, chainBlockData{hash: selectedParent, blockData: blockData})
+	}
+	return sc.below[depth-1], nil
+}
+
+func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, chain *selectedChain,
 	blueCandidate *externalapi.DomainHash, k externalapi.KType) (isBlue bool, candidateAnticoneSize externalapi.KType,
 	candidateBluesAnticoneSizes map[externalapi.DomainHash]externalapi.KType, err error,
 ) {
 	// The maximum length of node.blues can be K+1 because
 	// it contains the selected parent.
-	if externalapi.KType(len(newBlockData.MergeSetBlues())) == k+1 {
+	if externalapi.KType(len(chain.newBlockData.MergeSetBlues())) == k+1 {
 		return false, 0, nil, nil
 	}
 
@@ -183,12 +218,12 @@ func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, ne
 	// directly. Starting one chain block lower skipped all of them, so a candidate never counted the
 	// selected parent or its fellow merge set blues, and the stored sizes never grew for them either:
 	// the k-cluster bound only held against blues merged by OLDER chain blocks.
-	blueCandidateCheckStart := time.Now()
-	chainBlock := chainBlockData{
-		blockData: newBlockData,
-	}
-	for {
-		isBlue, isRed, err := gm.checkBlueCandidateWithChainBlock(stagingArea, newBlockData, chainBlock, blueCandidate,
+	for depth := 0; ; depth++ {
+		chainBlock, err := chain.at(depth)
+		if err != nil {
+			return false, 0, nil, err
+		}
+		isBlue, isRed, err := gm.checkBlueCandidateWithChainBlock(stagingArea, chain, chainBlock, blueCandidate,
 			candidateBluesAnticoneSizes, &candidateAnticoneSize, k)
 		if err != nil {
 			return false, 0, nil, err
@@ -201,23 +236,13 @@ func (gm *ghostdagManager) checkBlueCandidate(stagingArea *model.StagingArea, ne
 		if isRed {
 			return false, 0, nil, nil
 		}
-
-		selectedParentGHOSTDAGData, err := gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, chainBlock.blockData.SelectedParent(), false)
-		if err != nil {
-			return false, 0, nil, err
-		}
-
-		chainBlock = chainBlockData{hash: chainBlock.blockData.SelectedParent(),
-			blockData: selectedParentGHOSTDAGData,
-		}
 	}
-	log.Debugf("CheckBlueCandidate took %v", time.Since(blueCandidateCheckStart))
 
 	return true, candidateAnticoneSize, candidateBluesAnticoneSizes, nil
 }
 
 func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.StagingArea,
-	newBlockData *externalapi.BlockGHOSTDAGData, chainBlock chainBlockData, blueCandidate *externalapi.DomainHash,
+	chain *selectedChain, chainBlock chainBlockData, blueCandidate *externalapi.DomainHash,
 	candidateBluesAnticoneSizes map[externalapi.DomainHash]externalapi.KType,
 	candidateAnticoneSize *externalapi.KType, k externalapi.KType,
 ) (isBlue, isRed bool, err error) {
@@ -232,9 +257,7 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 
 	// We check if chainBlock is not the new block by checking if it has a hash.
 	if chainBlock.hash != nil {
-		isAncestorOfTimer := time.Now()
 		isAncestorOfBlueCandidate, err := gm.dagTopologyManager.IsAncestorOf(stagingArea, chainBlock.hash, blueCandidate)
-		log.Debugf("IsAncestorOf took %v", time.Since(isAncestorOfTimer))
 		if err != nil {
 			return false, false, err
 		}
@@ -242,12 +265,9 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 			return true, false, nil
 		}
 	}
-	log.Debugf("Len %d of MergeSetBlues", len(chainBlock.blockData.MergeSetBlues()))
 	for _, block := range chainBlock.blockData.MergeSetBlues() {
 		// Skip blocks that exist in the past of blueCandidate.
-		isAncestorOfTimer := time.Now()
 		isAncestorOfBlueCandidate, err := gm.dagTopologyManager.IsAncestorOf(stagingArea, block, blueCandidate)
-		log.Debugf("IsAncestorOf in MergeSetBlues loop took %v, with result %t", time.Since(isAncestorOfTimer), isAncestorOfBlueCandidate)
 		if err != nil {
 			return false, false, err
 		}
@@ -259,12 +279,10 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 		// The size must be read from the new block's worldview, not chainBlock's. chainBlock recorded the
 		// size as it was when chainBlock was colored; every blue merged since - by the chain blocks
 		// between chainBlock and the new block, and by the new block so far - may have grown it, and
-		// newBlockData's walk down the chain picks up the latest value. (A chain block's selected parent
+		// the walk down the chain picks up the latest value. (A chain block's selected parent
 		// in particular is stored with size 0 in that chain block and nowhere else above it unless a
 		// later block grew it, so the stale read always saw 0 for it.)
-		blueAnticoneSize := time.Now()
-		candidateBluesAnticoneSizes[*block], err = gm.blueAnticoneSize(stagingArea, block, newBlockData)
-		log.Debugf("blueAnticoneSize in MergeSetBlues loop took %v, with result %d", time.Since(blueAnticoneSize), candidateBluesAnticoneSizes[*block])
+		candidateBluesAnticoneSizes[*block], err = blueAnticoneSize(block, chain)
 		if err != nil {
 			return false, false, err
 		}
@@ -291,31 +309,27 @@ func (gm *ghostdagManager) checkBlueCandidateWithChainBlock(stagingArea *model.S
 	return false, false, nil
 }
 
-// blueAnticoneSize returns the blue anticone size of 'block' from the worldview of 'context'.
-// Expects 'block' to be in the blue set of 'context'.
+// blueAnticoneSize returns the blue anticone size of 'block' from the worldview of the block 'chain' starts at.
+// Expects 'block' to be in that block's blue set.
 //
-// It walks context's selected-parent chain to the first chain block that records a size for block.
+// It walks the selected-parent chain to the first chain block that records a size for block.
 // checkBlueCandidateWithChainBlock only asks about a merge set blue of a chain block it has already
 // reached, and GHOSTDAG records a size for every merge set blue it accepts, so the walk always ends
 // at that chain block at the latest. Not finding the size is therefore an error, as in kaspad. It used
 // to give up after 4*byte(k) steps (byte arithmetic, so the bound wrapped for k >= 64) or at genesis
 // and answer 0, which silently understated the size and let the k-cluster bound be exceeded.
-func (gm *ghostdagManager) blueAnticoneSize(stagingArea *model.StagingArea,
-	block *externalapi.DomainHash, context *externalapi.BlockGHOSTDAGData) (externalapi.KType, error) {
-
-	for current := context; current != nil; {
-		if blueAnticoneSize, ok := current.BluesAnticoneSizes()[*block]; ok {
-			return blueAnticoneSize, nil
-		}
-		selectedParent := current.SelectedParent()
-		if selectedParent == nil || selectedParent.Equal(model.VirtualGenesisBlockHash) {
-			break
-		}
-
-		var err error
-		current, err = gm.ghostdagDataStore.Get(gm.databaseContext, stagingArea, selectedParent, false)
+func blueAnticoneSize(block *externalapi.DomainHash, chain *selectedChain) (externalapi.KType, error) {
+	for depth := 0; ; depth++ {
+		current, err := chain.at(depth)
 		if err != nil {
 			return 0, err
+		}
+		if size, ok := current.blockData.BlueAnticoneSize(block); ok {
+			return size, nil
+		}
+		selectedParent := current.blockData.SelectedParent()
+		if selectedParent == nil || selectedParent.Equal(model.VirtualGenesisBlockHash) {
+			break
 		}
 	}
 	return 0, errors.Errorf("block %s is not in blue set of the given context", block)

@@ -113,6 +113,13 @@ func (bgd *BlockGHOSTDAGData) BluesAnticoneSizes() map[DomainHash]KType {
 	return cp
 }
 
+// BlueAnticoneSize returns the anticone size BluesAnticoneSizes holds for blue, and whether it holds one, without
+// copying the map. GHOSTDAG asks once per chain block it walks, for every blue it checks a candidate against.
+func (bgd *BlockGHOSTDAGData) BlueAnticoneSize(blue *DomainHash) (size KType, ok bool) {
+	size, ok = bgd.bluesAnticoneSizes[*blue]
+	return size, ok
+}
+
 func cloneHashSlice(hashes []*DomainHash) []*DomainHash {
 	if hashes == nil {
 		return nil

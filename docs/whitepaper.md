@@ -665,6 +665,13 @@ No checkpoint is pinned in the binary: genesis is the anchor. The new state is b
 swapped in atomically when complete, so an interrupted download does not corrupt the
 node's existing state.
 
+**Catching up.** A node that is nearly synced (virtual's selected parent is younger than one
+DAA window) also downloads missing blocks this way when relay falls behind, headers first.
+It updates virtual for each block built on top of virtual's selected parent, so mining
+follows the sync. A block on a branch beside it is inserted without updating virtual, and
+virtual is resolved once per batch of blocks, or earlier when a mined block or a template
+needs it. A node far behind resolves virtual once, after the last block.
+
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
 
@@ -881,3 +888,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-19 | 2.19.3 | Migration is described as optional: Schnorr and ECDSA are insecure fast lanes for higher transaction throughput, ML-DSA-44 is for secure safekeeping, and transactions move coins freely between them, so no migration is enforced. Wording only, no rule changes (abstract, sections 8, 12.3, 13). |
 | 2026-12-21 | 2.19.3 | **Consensus change.** On mainnet, testnet, simnet and devnet K is 40 instead of 80, the merge-set limit 160 instead of 800 and the finality window 1 hour instead of 3, so the pruning depth is 97,682 blocks (2.7 h) instead of 472,162 (13.1 h) and a node stores fewer full blocks. K colors only blocks whose DAGKnight rank saturated. A syncing node is also sent GHOSTDAG data as deep as the rank window instead of K + 1 chain blocks, so it colors blocks as its peer does. Headers commit to the pruning point, so a chain made under the old values is not valid under the new ones (sections 5.3, 5.5, 10). |
 | 2026-12-21 | 2.19.3 | Acceptance data no longer repeats the merged transactions; they are read from the merged blocks' bodies. This nearly halves the disk a node uses for full blocks. Acceptance data written before is still read, but an older node cannot read what this one writes. Not consensus (section 10). |
+| 2026-12-21 | 2.19.3 | A nearly synced node that downloads a branch beside virtual's selected parent resolves virtual once per batch instead of after every block, and virtual is colored once per update instead of twice. Not consensus: no rule changes (section 10). |

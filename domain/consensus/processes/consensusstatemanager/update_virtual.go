@@ -43,7 +43,7 @@ func (csm *consensusStateManager) updateVirtual(stagingArea *model.StagingArea, 
 	}
 
 	log.Debugf("Picking virtual parents from tips len: %d", len(tips))
-	virtualParents, err := csm.pickVirtualParentsWithSelectedParent(stagingArea, selectedParent, tips)
+	virtualParents, colored, err := csm.pickVirtualParentsAndColoring(stagingArea, selectedParent, tips)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -58,7 +58,13 @@ func (csm *consensusStateManager) updateVirtual(stagingArea *model.StagingArea, 
 		return &externalapi.SelectedChainPath{}, utxo.NewUTXODiff(), nil
 	}
 
-	virtualUTXODiff, err := csm.updateVirtualWithParents(stagingArea, virtualParents)
+	if !colored {
+		err = csm.setVirtualParentsAndColor(stagingArea, virtualParents)
+		if err != nil {
+			return nil, nil, err
+		}
+	}
+	virtualUTXODiff, err := csm.updateColoredVirtual(stagingArea, virtualParents)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -103,17 +109,30 @@ func sameParentSet(a, b []*externalapi.DomainHash) bool {
 func (csm *consensusStateManager) updateVirtualWithParents(
 	stagingArea *model.StagingArea, virtualParents []*externalapi.DomainHash,
 ) (externalapi.UTXODiff, error) {
-	err := csm.dagTopologyManager.SetParents(stagingArea, model.VirtualBlockHash, virtualParents)
+	err := csm.setVirtualParentsAndColor(stagingArea, virtualParents)
 	if err != nil {
 		return nil, err
+	}
+	return csm.updateColoredVirtual(stagingArea, virtualParents)
+}
+
+func (csm *consensusStateManager) setVirtualParentsAndColor(
+	stagingArea *model.StagingArea, virtualParents []*externalapi.DomainHash,
+) error {
+	err := csm.dagTopologyManager.SetParents(stagingArea, model.VirtualBlockHash, virtualParents)
+	if err != nil {
+		return err
 	}
 	log.Debugf("Set new parents for the virtual block hash")
 
-	err = csm.ghostdagManager.GHOSTDAG(stagingArea, model.VirtualBlockHash)
-	if err != nil {
-		return nil, err
-	}
+	return csm.ghostdagManager.GHOSTDAG(stagingArea, model.VirtualBlockHash)
+}
 
+// updateColoredVirtual recomputes the rest of virtual's state once stagingArea holds virtualParents as virtual's
+// parents, and the GHOSTDAG data computed from them.
+func (csm *consensusStateManager) updateColoredVirtual(
+	stagingArea *model.StagingArea, virtualParents []*externalapi.DomainHash,
+) (externalapi.UTXODiff, error) {
 	// Every caller - ResolveVirtual, AddBlock's updateVirtual, RecomputeVirtual, the pruning point import - can move
 	// virtual onto a block whose diff is still relative to another block; give it a virtual-relative one first.
 	selectedTip, err := csm.virtualSelectedParent(stagingArea)

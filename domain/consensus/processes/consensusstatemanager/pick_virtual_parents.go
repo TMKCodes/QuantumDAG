@@ -24,6 +24,17 @@ func (csm *consensusStateManager) pickVirtualParents(stagingArea *model.StagingA
 func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingArea *model.StagingArea,
 	selectedParent *externalapi.DomainHash, tips []*externalapi.DomainHash,
 ) ([]*externalapi.DomainHash, error) {
+	parents, _, err := csm.pickVirtualParentsAndColoring(stagingArea, selectedParent, tips)
+	return parents, err
+}
+
+// pickVirtualParentsAndColoring is pickVirtualParentsWithSelectedParent, reporting also whether stagingArea already
+// holds the returned parents as virtual's and the GHOSTDAG data computed from them. The bounded merge check sets both
+// for the parents it is given, so unless a parent is dropped after it, coloring virtual again would repeat it: with a
+// long branch beside virtual's selected parent, coloring its merge set is most of what updating virtual costs.
+func (csm *consensusStateManager) pickVirtualParentsAndColoring(stagingArea *model.StagingArea,
+	selectedParent *externalapi.DomainHash, tips []*externalapi.DomainHash,
+) (parents []*externalapi.DomainHash, colored bool, err error) {
 	// Scope the per-resolution windowTopology cache to a single virtual resolution so it never
 	// serves a topology built over stale or reorged staging state.
 	csm.ghostdagManager.ClearWindowTopologyCache()
@@ -41,7 +52,7 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 		}
 		err := candidatesHeap.Push(tip)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
 
@@ -49,12 +60,11 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 	// it cannot be virtual's parent, since it will make it virtual's selectedParent - disqualifying virtual itself.
 	// Therefore, in such a case we remove it from the list of virtual parent candidates, and replace with
 	// its parents that have no disqualified children
-	var err error
 	virtualSelectedParent := selectedParent
 	if virtualSelectedParent == nil {
 		virtualSelectedParent, err = csm.selectVirtualSelectedParent(stagingArea, candidatesHeap)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 	}
 	log.Debugf("The selected parent of the virtual is: %s", virtualSelectedParent)
@@ -119,7 +129,7 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 		if !candidateInPast {
 			candidateInPast, err = csm.dagTopologyManager.IsAncestorOfAny(stagingArea, candidate, selectedVirtualParents)
 			if err != nil {
-				return nil, err
+				return nil, false, err
 			}
 			if candidateInPast {
 				knownPastOfSelectedVirtualParents.Add(candidate)
@@ -133,7 +143,7 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 		canBeParent, newCandidate, mergeSetIncrease, err := csm.mergeSetIncrease(
 			stagingArea, candidate, selectedVirtualParents, mergeSetSize, knownPastOfSelectedVirtualParents)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if canBeParent {
 			mergeSetSize += mergeSetIncrease
@@ -144,7 +154,7 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 		// If we already have a candidate in the past of newCandidate then skip.
 		isInFutureOfCandidates, err := csm.dagTopologyManager.IsAnyAncestorOf(stagingArea, candidates, newCandidate)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		if isInFutureOfCandidates {
 			continue
@@ -152,7 +162,7 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 		// Remove all candidates in the future of newCandidate
 		candidates, err = csm.removeHashesInFutureOf(stagingArea, candidates, newCandidate)
 		if err != nil {
-			return nil, err
+			return nil, false, err
 		}
 		candidates = append(candidates, newCandidate)
 		log.Debugf("Block %s increases merge set too much, instead adding its ancestor %s", candidate, newCandidate)
@@ -160,7 +170,7 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 
 	selectedVirtualParents, err = csm.dropParentsThatOutrankSelectedParent(stagingArea, virtualSelectedParent, selectedVirtualParents)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 
 	// The stored virtual parents are the result of this function's previous call. Reaching the same
@@ -169,16 +179,17 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 	// this call does not pay for that GHOSTDAG either.
 	currentVirtualParents, currentParentsErr := csm.dagTopologyManager.Parents(stagingArea, model.VirtualBlockHash)
 	if currentParentsErr != nil && !database.IsNotFoundError(currentParentsErr) {
-		return nil, currentParentsErr
+		return nil, false, currentParentsErr
 	}
 	if currentParentsErr == nil && sameParentSet(currentVirtualParents, selectedVirtualParents) {
 		log.Debugf("Virtual parent set unchanged (%d parents), skipping bounded-merge GHOSTDAG", len(currentVirtualParents))
-		return currentVirtualParents, nil
+		return currentVirtualParents, false, nil
 	}
 
+	coloredParentsCount := len(selectedVirtualParents)
 	boundedMergeBreakingParents, err := csm.boundedMergeBreakingParents(stagingArea, selectedVirtualParents)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	// At Info, not Trace: dropping a parent here is the node quietly declining to merge a branch that
 	// bounded merge depth would reject, which permanently orphans every block on it. That is the right
@@ -203,10 +214,10 @@ func (csm *consensusStateManager) pickVirtualParentsWithSelectedParent(stagingAr
 	// A smaller set can change DAGKnight's choice.
 	selectedVirtualParents, err = csm.dropParentsThatOutrankSelectedParent(stagingArea, virtualSelectedParent, selectedVirtualParents)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	log.Debugf("The virtual parents resolved to be: %s", selectedVirtualParents)
-	return selectedVirtualParents, nil
+	return selectedVirtualParents, len(selectedVirtualParents) == coloredParentsCount, nil
 }
 
 func (csm *consensusStateManager) removeHashesInFutureOf(stagingArea *model.StagingArea, hashes []*externalapi.DomainHash,
