@@ -5,17 +5,16 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 // BenchmarkInsertBlocksIBDPath compares the relay path (header and body together) with the nearly-synced IBD path
-// (every header first, without updating virtual, then every body updating virtual) over the same blocks. ibd-on-top
-// updates virtual only for a body on top of its selected parent, as nearly-synced IBD does.
+// (every header first, then every body, neither updating virtual, which is resolved at the end of the batch) over the
+// same blocks. ibd-update-each updates virtual for every body instead.
 func BenchmarkInsertBlocksIBDPath(b *testing.B) {
 	setup, timed := mineInsertThroughputBlocks(b, 132, 60, 3)
-	for _, mode := range []string{"relay", "ibd", "ibd-on-top", "ibd-resolve-once"} {
+	for _, mode := range []string{"relay", "ibd-update-each", "ibd"} {
 		ibd := mode != "relay"
-		resolveOnce := mode == "ibd-resolve-once"
+		resolveOnce := mode == "ibd"
 		name := mode
 		b.Run(name, func(b *testing.B) {
 			var headers, bodies float64
@@ -40,19 +39,11 @@ func BenchmarkInsertBlocksIBDPath(b *testing.B) {
 				}
 				start := b.Elapsed()
 				for _, block := range timed {
-					updateVirtual := !resolveOnce
-					if mode == "ibd-on-top" {
-						var err error
-						updateVirtual, err = peer.IsVirtualSelectedParentInPastOf(consensushashing.BlockHash(block))
-						if err != nil {
-							b.Fatalf("IsVirtualSelectedParentInPastOf: %+v", err)
-						}
-					}
-					if err := peer.ValidateAndInsertBlock(block.Clone(), updateVirtual, true); err != nil {
+					if err := peer.ValidateAndInsertBlock(block.Clone(), !resolveOnce, true); err != nil {
 						b.Fatalf("block: %+v", err)
 					}
 				}
-				if resolveOnce || mode == "ibd-on-top" {
+				if resolveOnce {
 					if err := peer.ResolveVirtual(nil); err != nil {
 						b.Fatalf("ResolveVirtual: %+v", err)
 					}

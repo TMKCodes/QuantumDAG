@@ -19,10 +19,15 @@ import (
 )
 
 // nearlySyncedConsensus is a nearly synced node's consensus, counting the bodies inserted with and without updating
-// virtual.
+// virtual, and the times virtual is resolved.
 type nearlySyncedConsensus struct {
 	externalapi.Consensus
-	updating, deferring int
+	updating, deferring, resolving int
+}
+
+func (c *nearlySyncedConsensus) ResolveVirtual(progressReportCallback func(uint64, uint64)) error {
+	c.resolving++
+	return c.Consensus.ResolveVirtual(progressReportCallback)
 }
 
 func (c *nearlySyncedConsensus) IsNearlySynced() (bool, error) { return true, nil }
@@ -89,22 +94,22 @@ func insertBlocks(t *testing.T, node externalapi.Consensus, blocks []*externalap
 	}
 }
 
-// TestIBDUpdatesVirtualOnlyForBlocksOnTopOfIt runs the body sync of a nearly synced node over a chain that extends its
-// own, and over one mined apart from it. The first updates virtual for every body. The second must not until the batch
-// ends: updating virtual for each body of a branch beside its selected parent re-merged the whole branch every time.
-// Either way the node must end on the virtual of a node that updated virtual for every block.
-func TestIBDUpdatesVirtualOnlyForBlocksOnTopOfIt(t *testing.T) {
+// TestIBDResolvesVirtualOncePerBatch runs the body sync of a nearly synced node over a chain that extends its own, and
+// over one mined apart from it. Neither may update virtual for a body: with a branch of its own to merge, the node
+// decided the same conflict and merged the same branch again for each. Virtual is resolved once per batch, and the node
+// must end on the virtual of a node that updated virtual for every block.
+func TestIBDResolvesVirtualOncePerBatch(t *testing.T) {
 	common := mineChain(t, nil, 5, "common")
 	own := mineChain(t, common, 10, "own")
-	synced := mineChain(t, common, 25, "synced")
+	synced := mineChain(t, common, getIBDBatchSize()+25, "synced")
+	const wantResolves = 2 // one full batch and one of 25
 
 	for _, test := range []struct {
-		name                string
-		own                 []*externalapi.DomainBlock
-		updating, deferring int
+		name string
+		own  []*externalapi.DomainBlock
 	}{
-		{name: "extending", own: nil, updating: len(synced)},
-		{name: "beside", own: own, deferring: len(synced)},
+		{name: "extending", own: nil},
+		{name: "beside", own: own},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			consensusConfig := ibdTestConfig()
@@ -145,9 +150,10 @@ func TestIBDUpdatesVirtualOnlyForBlocksOnTopOfIt(t *testing.T) {
 			if err := flow.syncMissingBlockBodies(consensushashing.BlockHash(synced[len(synced)-1])); err != nil {
 				t.Fatalf("syncMissingBlockBodies: %+v", err)
 			}
-			if recording.updating != test.updating || recording.deferring != test.deferring {
-				t.Errorf("inserted %d bodies updating virtual and %d without, want %d and %d",
-					recording.updating, recording.deferring, test.updating, test.deferring)
+			if recording.updating != 0 || recording.deferring != len(synced) || recording.resolving != wantResolves {
+				t.Errorf("inserted %d bodies updating virtual and %d without, and resolved virtual %d times, "+
+					"want 0, %d and %d", recording.updating, recording.deferring, recording.resolving, len(synced),
+					wantResolves)
 			}
 
 			reference, teardown, err := consensus.NewFactory().NewTestConsensus(ibdTestConfig(), "reference"+test.name)

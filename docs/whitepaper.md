@@ -694,10 +694,11 @@ consider itself synced.
 
 **Catching up.** A node that is nearly synced (virtual's selected parent is younger than one
 DAA window) also downloads missing blocks this way when relay falls behind, headers first.
-It updates virtual for each block built on top of virtual's selected parent, so mining
-follows the sync. A block on a branch beside it is inserted without updating virtual, and
-virtual is resolved once per batch of blocks, or earlier when a mined block or a template
-needs it. A node far behind resolves virtual once, after the last block.
+It inserts the blocks without updating virtual and resolves virtual once per batch of 495
+blocks. The node gives out no block templates while it catches up, so mining does not need
+virtual sooner; a mined block submitted meanwhile, which the node takes only with
+`--allow-submit-block-when-not-synced`, makes it resolve virtual first. A node far behind
+resolves virtual once, after the last block.
 
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
@@ -919,3 +920,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-23 | 2.19.3 | New nodes can join a network whose pruning point is still genesis. Not consensus (section 10). |
 | 2026-12-23 | 2.19.3 | Mainnet disqualifies a block with a wrong UTXO commitment by default instead of stopping the node; the test networks still halt. Node policy, not a consensus rule change (section 10). |
 | 2026-12-23 | 2.19.3 | Networks can be defined in a file, with their own genesis and emission. Genesis is exempt from the check against a timestamp in the future, so that such a network can have a launch time. The built-in networks are unchanged (sections 2, 5.6 and 9.2). |
+| 2026-12-24 | 2.19.3 | A nearly synced node that downloads missing blocks resolves virtual once per batch for every block, not only for those on a branch beside virtual's selected parent. Not consensus: no rule changes (section 10). |

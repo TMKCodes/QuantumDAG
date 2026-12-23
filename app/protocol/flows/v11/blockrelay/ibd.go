@@ -888,6 +888,14 @@ func (flow *handleIBDFlow) receiveAndInsertPruningPointUTXOSet(
 	}
 }
 
+// syncMissingBlockBodies downloads and inserts the bodies missing in the past of highHash.
+//
+// No body updates virtual as it is inserted. Far behind, virtual is resolved once after the last body; nearly synced,
+// after every batch, so that virtual does not fall further behind than one batch. Mining does not need it
+// sooner: block templates are refused while IBD runs, and a submitted block, accepted then only with
+// --allow-submit-block-when-not-synced, makes consensus resolve virtual before inserting it. Updating virtual for each body instead cost far more than inserting the body. Blocks this node mined apart
+// from the peer stay unmerged for the whole download, so every update decided the same conflict and merged the same
+// branch again, and a node catching up fell behind the 10 blocks per second the network makes.
 func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHash) error {
 	hashes, err := flow.Domain().Consensus().GetMissingBlockBodyHashes(highHash)
 	log.Infof("Found %d missing block bodies to sync.", len(hashes))
@@ -916,13 +924,11 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	if err != nil {
 		return err
 	}
-	// Set once a block is inserted without updating virtual: its orphan children were left waiting, and are
-	// unorphaned after virtual is resolved.
+	// Set once a block is inserted: its orphan children were left waiting, and are unorphaned after virtual is
+	// resolved.
 	keptOrphans := false
-	// Set while virtual has not been resolved over a block inserted without updating it.
+	// Set while virtual has not been resolved over an inserted block.
 	virtualBehind := false
-	// Set while that is so for a block shouldUpdateVirtualForIBDBlock left for the end of its batch.
-	resolveAfterBatch := false
 
 	err = flow.fetchIBDBlockBatches(hashes, getIBDBatchSize(), func(batch []*externalapi.DomainHash,
 		receivedBlocks map[externalapi.DomainHash]*externalapi.DomainBlock,
@@ -938,11 +944,7 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 			if !exists {
 				continue
 			}
-			isNearlySynced, updateVirtual, err := flow.shouldUpdateVirtualForIBDBlock(expectedHash)
-			if err != nil {
-				return err
-			}
-			err = flow.Domain().Consensus().ValidateAndInsertBlock(block, updateVirtual, false)
+			err := flow.Domain().Consensus().ValidateAndInsertBlock(block, false, false)
 			if err != nil {
 				if errors.Is(err, ruleerrors.ErrDuplicateBlock) {
 					continue
@@ -950,15 +952,8 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 				log.Infof("Rejected block %s from %s during IBD", expectedHash, flow.peer)
 				return err
 			}
-			if updateVirtual {
-				// Consensus resolved virtual over the blocks inserted before this one first.
-				virtualBehind, resolveAfterBatch = false, false
-				err = flow.OnNewBlock(block)
-			} else {
-				virtualBehind, keptOrphans = true, true
-				resolveAfterBatch = resolveAfterBatch || isNearlySynced
-				err = flow.OnNewBlockKeepingOrphans(block)
-			}
+			virtualBehind, keptOrphans = true, true
+			err = flow.OnNewBlockKeepingOrphans(block)
 			if err != nil {
 				return err
 			}
@@ -980,12 +975,18 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 				len(batch), processingPhaseElapsed, processedInBatch)
 		}
 
-		if resolveAfterBatch {
-			err := flow.resolveVirtual(highestProcessedDAAScore)
+		if virtualBehind {
+			isNearlySynced, err := flow.Domain().Consensus().IsNearlySynced()
 			if err != nil {
 				return err
 			}
-			virtualBehind, resolveAfterBatch = false, false
+			if isNearlySynced {
+				err := flow.resolveVirtual(highestProcessedDAAScore)
+				if err != nil {
+					return err
+				}
+				virtualBehind = false
+			}
 		}
 
 		progressReporter.reportProgress(len(batch), highestProcessedDAAScore)
@@ -1010,28 +1011,6 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 	}
 
 	return flow.OnNewBlockTemplate()
-}
-
-// shouldUpdateVirtualForIBDBlock returns whether this node is nearly synced, and whether inserting the body of
-// blockHash should update virtual.
-//
-// Virtual is not updated until the end while far behind. Nearly synced, it is updated for every block built on top of
-// its selected parent, so that mining follows the sync. A block that is not lies on a branch beside virtual's selected
-// parent - this node and the peer mined apart for a while - and it only becomes one more block virtual merges.
-// Updating virtual for each of those recolored and re-merged up to a whole merge set per body, a merge set that the next
-// body replaced: a node synced a 30-second branch at 7 blocks per second, slower than the network makes them. The
-// caller resolves virtual once per batch instead, and anything that needs virtual before that, as inserting a mined
-// block or building a template does, makes consensus resolve it first. When the branch wins, that moves virtual onto it
-// and the blocks after it update virtual again.
-func (flow *handleIBDFlow) shouldUpdateVirtualForIBDBlock(blockHash *externalapi.DomainHash) (
-	isNearlySynced, updateVirtual bool, err error,
-) {
-	isNearlySynced, err = flow.Domain().Consensus().IsNearlySynced()
-	if err != nil || !isNearlySynced {
-		return false, false, err
-	}
-	updateVirtual, err = flow.Domain().Consensus().IsVirtualSelectedParentInPastOf(blockHash)
-	return true, updateVirtual, err
 }
 
 // fetchIBDBlockBatches downloads hashes from the peer in batches of batchSize and hands each batch,

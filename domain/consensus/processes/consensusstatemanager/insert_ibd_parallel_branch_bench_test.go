@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
 // mineParallelBranch returns the blocks a miner that saw only setup mines on top of it: rounds of one or two sibling
@@ -58,15 +57,16 @@ func mineParallelBranch(b testing.TB, name string, seed int64, setup, transactio
 }
 
 // BenchmarkInsertParallelBranchIBDPath measures nearly-synced IBD of a branch that forked from the node's own: the
-// node mined one branch while its peer mined the other, so until the synced branch wins, every body is a tip beside
-// virtual's selected parent rather than on top of it.
+// node mined one branch while its peer mined a longer one. Until the synced branch wins, every body is a tip beside
+// virtual's selected parent; after that every body extends it, with the node's own branch still to be merged.
 func BenchmarkInsertParallelBranchIBDPath(b *testing.B) {
-	const branchLength = 300
+	const localLength, syncedLength = 100, 600
 	setup, carriers := mineInsertThroughputBlocks(b, 5, 160, 3)
-	local := mineParallelBranch(b, "local", 1, setup, carriers, branchLength)
-	synced := mineParallelBranch(b, "synced", 2, setup, carriers, branchLength)
-	// update-on-top is what nearly-synced IBD does: virtual is updated only for a body on top of its selected parent.
-	for _, mode := range []string{"update-each", "update-on-top"} {
+	local := mineParallelBranch(b, "local", 1, setup, carriers, localLength)
+	synced := mineParallelBranch(b, "synced", 2, setup, carriers, syncedLength)
+	// resolve-per-batch is what nearly-synced IBD does.
+	const batchSize = 495
+	for _, mode := range []string{"update-each", "resolve-per-batch"} {
 		b.Run(mode, func(b *testing.B) {
 			var headers, bodies float64
 			for i := 0; i < b.N; i++ {
@@ -88,22 +88,15 @@ func BenchmarkInsertParallelBranchIBDPath(b *testing.B) {
 				}
 				headers += (b.Elapsed() - start).Seconds()
 				start = b.Elapsed()
-				for _, block := range synced {
-					updateVirtual := true
-					if mode == "update-on-top" {
-						var err error
-						updateVirtual, err = peer.IsVirtualSelectedParentInPastOf(consensushashing.BlockHash(block))
-						if err != nil {
-							b.Fatalf("IsVirtualSelectedParentInPastOf: %+v", err)
-						}
-					}
-					if err := peer.ValidateAndInsertBlock(block.Clone(), updateVirtual, true); err != nil {
+				for j, block := range synced {
+					updateEach := mode == "update-each"
+					if err := peer.ValidateAndInsertBlock(block.Clone(), updateEach, true); err != nil {
 						b.Fatalf("block: %+v", err)
 					}
-				}
-				if mode == "update-on-top" {
-					if err := peer.ResolveVirtual(nil); err != nil {
-						b.Fatalf("ResolveVirtual: %+v", err)
+					if !updateEach && ((j+1)%batchSize == 0 || j == len(synced)-1) {
+						if err := peer.ResolveVirtual(nil); err != nil {
+							b.Fatalf("ResolveVirtual: %+v", err)
+						}
 					}
 				}
 				bodies += (b.Elapsed() - start).Seconds()
