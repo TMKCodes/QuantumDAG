@@ -303,6 +303,62 @@ Report anything unexpected with the
 Include the node version (`qdag --version`), the operating system, the command you ran,
 and the relevant log lines. Logs are in the `logs` folder of the node's data directory.
 
+## 🌱 DNS seeders
+
+A new node does not know any other nodes yet. A DNS seeder solves that: it keeps a list of
+nodes that are online, and gives a new node some of their addresses.
+
+### Use a seeder with your node
+
+Start the node with the seeder's host name:
+
+```bash
+qdag --dnsseed=seed.example.com
+qdag --testnet --dnsseed=testnet-seed.example.com
+```
+
+Replace the example names with a real seeder for the same network. Without `--dnsseed` the node asks
+the seeders listed for its network in [`params.go`](domain/dagconfig/params.go). Seeding does
+nothing when you use `--connect` or `--nodnsseed`. If no seeder is available, use
+`--addpeer=<node address>` instead.
+
+To check that a seeder answers, look up its name with `n.` in front:
+
+```bash
+nslookup n.seed.example.com
+```
+
+It should list IP addresses of nodes. No addresses means that the seeder has not found any yet.
+
+> [!TIP]
+> To have seeders give out your own node, open its P2P port (44411 on mainnet, 44413 on
+> testnet) to the internet and keep the default port number.
+
+### Run your own seeder
+
+You need a server with a public IP address, a domain name, and the address of one running node.
+
+1. Add two records at your domain's DNS provider. `203.0.113.5` stands for your server:
+
+   ```
+   ns-seed.example.com.   A    203.0.113.5
+   seed.example.com.      NS   ns-seed.example.com.
+   ```
+
+2. Open port 53 on the server for both UDP and TCP.
+3. Build the seeder and start it (port 53 needs extra rights on Linux, see the full guide):
+
+   ```bash
+   go build -o qdagseeder ./cmd/qdagseeder
+   ./qdagseeder --host=seed.example.com --nameserver=ns-seed.example.com --addpeer=<node address>
+   ```
+
+   Add `--testnet` for a testnet seeder.
+4. Check it with `nslookup n.seed.example.com`, then start a node with `--dnsseed=seed.example.com`.
+
+The [seeder guide](cmd/qdagseeder/README.md) covers running it as a service, all options and
+troubleshooting.
+
 ## 🏗️ Architecture
 
 ```mermaid
@@ -348,7 +404,7 @@ flowchart LR
 | [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
-| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), `genkeypair` and forensics tools |
+| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), [`qdagseeder`](cmd/qdagseeder/README.md) (DNS and gRPC peer seeder), `genkeypair` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
 
 ## 🤝 Contributing
