@@ -189,6 +189,12 @@ type Params struct {
 	// cheap chain from genesis.
 	DisallowDirectBlocksOnTopOfGenesis bool
 
+	// HaltOnUTXOCommitmentMismatch is the network's default for --utxo-commitment-mismatch. On, a node
+	// stops at a block whose UTXO commitment does not match its own UTXO state, which preserves the
+	// evidence on a test network. Off, it disqualifies the block and carries on, so that one mined
+	// block cannot stop every node of a network people rely on.
+	HaltOnUTXOCommitmentMismatch bool
+
 	// MaxBlockLevel is the maximum possible block level.
 	MaxBlockLevel int
 
@@ -394,6 +400,8 @@ var TestnetParams = Params{
 	// This means that any block that has a level lower or equal to genesis will be level 0.
 	MaxBlockLevel: 225,
 	MergeDepth:    tenBPSMergeDepth,
+
+	HaltOnUTXOCommitmentMismatch: true,
 }
 
 // TestnetParamsB5 is a testnet variant at 5 blocks per second.
@@ -465,6 +473,8 @@ var TestnetParamsB5 = Params{
 
 	MaxBlockLevel: 225,
 	MergeDepth:    3600,
+
+	HaltOnUTXOCommitmentMismatch: true,
 }
 
 // TestnetParamsB10 is a testnet variant at 10 blocks per second with a lower K than TestnetParams.
@@ -536,6 +546,8 @@ var TestnetParamsB10 = Params{
 
 	MaxBlockLevel: 250,
 	MergeDepth:    3600,
+
+	HaltOnUTXOCommitmentMismatch: true,
 }
 
 // SimnetParams defines the network parameters for the simulation test QuantumDAG
@@ -603,6 +615,8 @@ var SimnetParams = Params{
 
 	MaxBlockLevel: 250,
 	MergeDepth:    tenBPSMergeDepth,
+
+	HaltOnUTXOCommitmentMismatch: true,
 }
 
 // DevnetParams defines the network parameters for the development QuantumDAG network.
@@ -670,6 +684,8 @@ var DevnetParams = Params{
 	// This means that any block that has a level lower or equal to genesis will be level 0.
 	MaxBlockLevel: 225,
 	MergeDepth:    tenBPSMergeDepth,
+
+	HaltOnUTXOCommitmentMismatch: true,
 }
 
 // ErrDuplicateNet describes an error where the parameters for a QuantumDAG

@@ -703,10 +703,9 @@ stops instead. It logs the full report, every element its replay removed from an
 to the selected parent's multiset, the commitment the other DAA-stamp rule would give,
 where virtual was, and a backtrace. It commits nothing for the block, so after a restart,
 or an upgrade carrying a fix, the block is verified again. Other UTXO failures, such as a
-bad coinbase or a missing input, still disqualify the block. Halting is the default on
-every network, mainnet included. Its price is that anyone who mines one block with valid
-proof of work and a wrong commitment stops every node that receives it;
-`--utxo-commitment-mismatch=disqualify` keeps such a node running.
+bad coinbase or a missing input, still disqualify the block. The price of halting is that
+anyone who mines one block with valid proof of work and a wrong commitment stops every node
+that receives it. Mainnet therefore disqualifies by default, and the test networks halt.
 
 **Protocol.** Nodes talk over gRPC streams. The current P2P protocol version is 11, and
 a node accepts only that version.
@@ -904,3 +903,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-21 | 2.19.3 | A nearly synced node that downloads a branch beside virtual's selected parent resolves virtual once per batch instead of after every block, and virtual is colored once per update instead of twice. Not consensus: no rule changes (section 10). |
 | 2026-12-23 | 2.19.3 | A pruning proof that shares no block with the node's DAG must hold 2*m* blue blocks on some level on every network, not only mainnet, and every proof header must meet the target of its own bits. Built proofs start a merge-set limit deeper, since an honest proof of a wide DAG could fall short of 2*m* and be refused. No block validity rule changes (section 10). |
 | 2026-12-23 | 2.19.3 | New nodes can join a network whose pruning point is still genesis. Not consensus (section 10). |
+| 2026-12-23 | 2.19.3 | Mainnet disqualifies a block with a wrong UTXO commitment by default instead of stopping the node; the test networks still halt. Node policy, not a consensus rule change (section 10). |
