@@ -177,6 +177,10 @@ const (
 	CmdGetFeeEstimateResponseMessage
 	CmdGetWalletUTXOsRequestMessage
 	CmdGetWalletUTXOsResponseMessage
+	CmdGetChainUpdatesRequestMessage
+	CmdGetChainUpdatesResponseMessage
+	CmdGetPruningPointUTXOsRequestMessage
+	CmdGetPruningPointUTXOsResponseMessage
 )
 
 // ProtocolMessageCommandToString maps all MessageCommands to their string representation
@@ -328,6 +332,10 @@ var RPCMessageCommandToString = map[MessageCommand]string{
 	CmdGetPaginatedUTXOsByAddressesResponseMessage:                "GetPaginatedUTXOsByAddressesResponse",
 	CmdGetWalletUTXOsRequestMessage:                               "GetWalletUTXOsRequest",
 	CmdGetWalletUTXOsResponseMessage:                              "GetWalletUTXOsResponse",
+	CmdGetChainUpdatesRequestMessage:                              "GetChainUpdatesRequest",
+	CmdGetChainUpdatesResponseMessage:                             "GetChainUpdatesResponse",
+	CmdGetPruningPointUTXOsRequestMessage:                         "GetPruningPointUTXOsRequest",
+	CmdGetPruningPointUTXOsResponseMessage:                        "GetPruningPointUTXOsResponse",
 }
 
 // Message is an interface that describes a quantumdag message. A type that

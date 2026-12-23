@@ -43,3 +43,15 @@ type SelectedChainPath struct {
 	Added   []*DomainHash
 	Removed []*DomainHash
 }
+
+// SelectedChainUpdates is a bounded piece of the path from a block to virtual's selected parent.
+type SelectedChainUpdates struct {
+	SelectedChainPath
+	// StartBlock is the block the path starts from.
+	StartBlock *DomainHash
+	// StartBlockUnknown is set when the requested start block is not in the pruning point's future, or not known at
+	// all. The path is empty then, and whoever asked has to start over from the pruning point.
+	StartBlockUnknown     bool
+	PruningPoint          *DomainHash
+	VirtualSelectedParent *DomainHash
+}

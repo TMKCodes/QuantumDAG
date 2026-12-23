@@ -25,6 +25,7 @@ var commandTypes = []reflect.Type{
 	reflect.TypeFor[protowire.QDAGMessage_GetSelectedTipHashRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_GetVirtualSelectedParentBlueScoreRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest](),
+	reflect.TypeFor[protowire.QDAGMessage_GetChainUpdatesRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_ResolveFinalityConflictRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_EstimateNetworkHashesPerSecondRequest](),
 

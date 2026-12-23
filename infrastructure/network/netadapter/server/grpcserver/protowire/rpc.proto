@@ -10,6 +10,8 @@
 syntax = "proto3";
 package protowire;
 
+import "p2p.proto";
+
 option go_package = "github.com/QuantumDAG/QDAG/v2/protowire";
 
 // RPCError represents a generic non-internal error.
@@ -893,5 +895,78 @@ message GetFeeEstimateRequestMessage {}
 
 message GetFeeEstimateResponseMessage {
   RpcFeeEstimate estimate = 1;
+  RPCError error = 1000;
+}
+
+// GetChainUpdatesRequestMessage requests what happened on the virtual selected parent chain since startHash, with
+// everything an indexer has to store: every block exactly once, and what became of each of its transactions.
+//
+// Ask with an empty startHash to begin at the pruning point, then with the hash of the last added chain block.
+// The answers are bounded, so ask again at once until isAtTip is set.
+message GetChainUpdatesRequestMessage {
+  string startHash = 1;
+  // How many chain blocks to return at most. 0 is the node's default.
+  uint32 limit = 2;
+}
+
+message GetChainUpdatesResponseMessage {
+  // The chain block the answer starts from: startHash, or the pruning point when that was empty.
+  string startHash = 1;
+  // startHash is unknown to this node or was pruned. Nothing else but pruningPointHash is set then.
+  bool startHashUnknown = 2;
+  // Chain blocks that left the chain, highest first. Undo them before applying the added ones.
+  repeated string removedChainBlockHashes = 3;
+  // Chain blocks that joined the chain, lowest first.
+  repeated ChainUpdate added = 4;
+  // The last added block is virtual's selected parent, or nothing was added because startHash is.
+  bool isAtTip = 5;
+  string pruningPointHash = 6;
+
+  RPCError error = 1000;
+}
+
+message ChainUpdate {
+  Hash hash = 1;
+  // The chain block's header. Its body comes with the chain block that merges it, the next one.
+  BlockHeader header = 2;
+  // The blocks it merged, its selected parent first.
+  repeated ChainUpdateMergedBlock mergedBlocks = 3;
+}
+
+message ChainUpdateMergedBlock {
+  Hash hash = 1;
+  BlockMessage block = 2;
+  bool isRed = 3;
+  Hash selectedParentHash = 4;
+  repeated Hash mergeSetBlues = 5;
+  repeated Hash mergeSetReds = 6;
+  // One for every transaction of the block, in the block's order.
+  repeated ChainUpdateTransactionAcceptance transactionAcceptance = 7;
+}
+
+message ChainUpdateTransactionAcceptance {
+  bool isAccepted = 1;
+  uint64 fee = 2;
+  // The coins an accepted transaction spent, in the order of its inputs. An entry without a scriptPublicKey is a coin
+  // the chain's UTXO set does not hold, which a chain that is known to be missing coins can accept.
+  repeated UtxoEntry inputUtxoEntries = 3;
+}
+
+// GetPruningPointUtxosRequestMessage requests a page of the pruning point's UTXO set: the coins that exist before
+// the first chain block GetChainUpdates returns is applied. No index has to be enabled for it.
+message GetPruningPointUtxosRequestMessage {
+  string pruningPointHash = 1;
+  // The last outpoint of the previous page; unset for the first page.
+  RpcOutpoint fromOutpoint = 2;
+  uint32 limit = 3;
+}
+
+message GetPruningPointUtxosResponseMessage {
+  repeated OutpointAndUtxoEntryPair entries = 1;
+  // The node's pruning point is another one by now, or its UTXO set is still being updated. Start over.
+  bool pruningPointChanged = 2;
+  // This was the last page.
+  bool isLast = 3;
+
   RPCError error = 1000;
 }

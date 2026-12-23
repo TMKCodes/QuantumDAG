@@ -1447,6 +1447,86 @@ func (s *consensus) GetVirtualSelectedParentChainFromBlock(blockHash *externalap
 	return s.consensusStateManager.GetVirtualSelectedParentChainFromBlock(stagingArea, blockHash)
 }
 
+// GetSelectedChainUpdates walks up from startBlock through selected children, unlike
+// GetVirtualSelectedParentChainFromBlock, which walks down from virtual and so costs the whole distance each time
+// a client that is catching up asks for its next piece.
+func (s *consensus) GetSelectedChainUpdates(startBlock *externalapi.DomainHash, limit int) (*externalapi.SelectedChainUpdates, error) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
+	stagingArea := model.NewStagingArea()
+
+	pruningPoint, err := s.pruningStore.PruningPoint(s.databaseContext, stagingArea)
+	if err != nil {
+		return nil, err
+	}
+	virtualGHOSTDAGData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, model.VirtualBlockHash, false)
+	if err != nil {
+		return nil, err
+	}
+	updates := &externalapi.SelectedChainUpdates{
+		StartBlock:            startBlock,
+		PruningPoint:          pruningPoint,
+		VirtualSelectedParent: virtualGHOSTDAGData.SelectedParent(),
+	}
+
+	if startBlock == nil {
+		updates.StartBlock = pruningPoint
+	} else {
+		// Below the pruning point there is no acceptance data, and the reachability tree has holes.
+		hasBody, err := s.hasUnprunedBody(stagingArea, startBlock, pruningPoint)
+		if err != nil {
+			return nil, err
+		}
+		if !hasBody {
+			updates.StartBlockUnknown = true
+			return updates, nil
+		}
+	}
+
+	current := updates.StartBlock
+	for {
+		isInChain, err := s.dagTopologyManagers[0].IsInSelectedParentChainOf(stagingArea, current, updates.VirtualSelectedParent)
+		if err != nil {
+			return nil, err
+		}
+		if isInChain {
+			break
+		}
+		updates.Removed = append(updates.Removed, current)
+		ghostdagData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, current, false)
+		if err != nil {
+			return nil, err
+		}
+		current = ghostdagData.SelectedParent()
+	}
+
+	for len(updates.Added) < limit && !current.Equal(updates.VirtualSelectedParent) {
+		current, err = s.dagTraversalManager.SelectedChild(stagingArea, updates.VirtualSelectedParent, current)
+		if err != nil {
+			return nil, err
+		}
+		updates.Added = append(updates.Added, current)
+	}
+	return updates, nil
+}
+
+// hasUnprunedBody returns whether the block is valid, has a body and is the pruning point or built on it.
+func (s *consensus) hasUnprunedBody(stagingArea *model.StagingArea, blockHash, pruningPoint *externalapi.DomainHash) (bool, error) {
+	exists, err := s.blockStatusStore.Exists(s.databaseContext, stagingArea, blockHash)
+	if err != nil || !exists {
+		return false, err
+	}
+	status, err := s.blockStatusStore.Get(s.databaseContext, stagingArea, blockHash)
+	if err != nil {
+		return false, err
+	}
+	if status == externalapi.StatusInvalid || status == externalapi.StatusHeaderOnly {
+		return false, nil
+	}
+	return s.dagTopologyManagers[0].IsAncestorOf(stagingArea, pruningPoint, blockHash)
+}
+
 func (s *consensus) validateBlockHashExists(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) error {
 	status, err := s.blockStatusStore.Get(s.databaseContext, stagingArea, blockHash)
 	if database.IsNotFoundError(err) {

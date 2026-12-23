@@ -64,6 +64,8 @@ var handlers = map[appmessage.MessageCommand]handler{
 	appmessage.CmdGetUsableAddressesRequestMessage:                          rpchandlers.HandleGetUsableAddresses,
 	appmessage.CmdGetPaginatedUTXOsByAddressesRequestMessage:                rpchandlers.HandleGetPaginatedUTXOsByAddresses,
 	appmessage.CmdGetWalletUTXOsRequestMessage:                              rpchandlers.HandleGetWalletUTXOs,
+	appmessage.CmdGetChainUpdatesRequestMessage:                             rpchandlers.HandleGetChainUpdates,
+	appmessage.CmdGetPruningPointUTXOsRequestMessage:                        rpchandlers.HandleGetPruningPointUTXOs,
 }
 
 func (m *Manager) routerInitializer(rtr *router.Router, netConnection *netadapter.NetConnection) {

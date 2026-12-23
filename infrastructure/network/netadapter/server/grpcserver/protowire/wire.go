@@ -821,6 +821,34 @@ func toRPCPayload(message appmessage.Message) (isQDAGMessage_Payload, error) {
 			return nil, err
 		}
 		return payload, nil
+	case *appmessage.GetChainUpdatesRequestMessage:
+		payload := new(QDAGMessage_GetChainUpdatesRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetChainUpdatesResponseMessage:
+		payload := new(QDAGMessage_GetChainUpdatesResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetPruningPointUTXOsRequestMessage:
+		payload := new(QDAGMessage_GetPruningPointUtxosRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetPruningPointUTXOsResponseMessage:
+		payload := new(QDAGMessage_GetPruningPointUtxosResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
 	case *appmessage.GetWalletUTXOsRequestMessage:
 		payload := new(QDAGMessage_GetWalletUtxosRequest)
 		err := payload.fromAppMessage(message)

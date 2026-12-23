@@ -169,6 +169,10 @@ type QDAGMessage struct {
 	//	*QDAGMessage_GetFeeEstimateResponse
 	//	*QDAGMessage_GetWalletUtxosRequest
 	//	*QDAGMessage_GetWalletUtxosResponse
+	//	*QDAGMessage_GetChainUpdatesRequest
+	//	*QDAGMessage_GetChainUpdatesResponse
+	//	*QDAGMessage_GetPruningPointUtxosRequest
+	//	*QDAGMessage_GetPruningPointUtxosResponse
 	Payload       isQDAGMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1507,6 +1511,42 @@ func (x *QDAGMessage) GetGetWalletUtxosResponse() *GetWalletUtxosResponseMessage
 	return nil
 }
 
+func (x *QDAGMessage) GetGetChainUpdatesRequest() *GetChainUpdatesRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetChainUpdatesRequest); ok {
+			return x.GetChainUpdatesRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetChainUpdatesResponse() *GetChainUpdatesResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetChainUpdatesResponse); ok {
+			return x.GetChainUpdatesResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetPruningPointUtxosRequest() *GetPruningPointUtxosRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetPruningPointUtxosRequest); ok {
+			return x.GetPruningPointUtxosRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetPruningPointUtxosResponse() *GetPruningPointUtxosResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetPruningPointUtxosResponse); ok {
+			return x.GetPruningPointUtxosResponse
+		}
+	}
+	return nil
+}
+
 type isQDAGMessage_Payload interface {
 	isQDAGMessage_Payload()
 }
@@ -2087,6 +2127,22 @@ type QDAGMessage_GetWalletUtxosResponse struct {
 	GetWalletUtxosResponse *GetWalletUtxosResponseMessage `protobuf:"bytes,1109,opt,name=getWalletUtxosResponse,proto3,oneof"`
 }
 
+type QDAGMessage_GetChainUpdatesRequest struct {
+	GetChainUpdatesRequest *GetChainUpdatesRequestMessage `protobuf:"bytes,1110,opt,name=getChainUpdatesRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetChainUpdatesResponse struct {
+	GetChainUpdatesResponse *GetChainUpdatesResponseMessage `protobuf:"bytes,1111,opt,name=getChainUpdatesResponse,proto3,oneof"`
+}
+
+type QDAGMessage_GetPruningPointUtxosRequest struct {
+	GetPruningPointUtxosRequest *GetPruningPointUtxosRequestMessage `protobuf:"bytes,1112,opt,name=getPruningPointUtxosRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetPruningPointUtxosResponse struct {
+	GetPruningPointUtxosResponse *GetPruningPointUtxosResponseMessage `protobuf:"bytes,1113,opt,name=getPruningPointUtxosResponse,proto3,oneof"`
+}
+
 func (*QDAGMessage_Addresses) isQDAGMessage_Payload() {}
 
 func (*QDAGMessage_Block) isQDAGMessage_Payload() {}
@@ -2375,11 +2431,19 @@ func (*QDAGMessage_GetWalletUtxosRequest) isQDAGMessage_Payload() {}
 
 func (*QDAGMessage_GetWalletUtxosResponse) isQDAGMessage_Payload() {}
 
+func (*QDAGMessage_GetChainUpdatesRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetChainUpdatesResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetPruningPointUtxosRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetPruningPointUtxosResponse) isQDAGMessage_Payload() {}
+
 var File_messages_proto protoreflect.FileDescriptor
 
 const file_messages_proto_rawDesc = "" +
 	"\n" +
-	"\x0emessages.proto\x12\tprotowire\x1a\tp2p.proto\x1a\trpc.proto\"\xccz\n" +
+	"\x0emessages.proto\x12\tprotowire\x1a\tp2p.proto\x1a\trpc.proto\"\x84~\n" +
 	"\vQDAGMessage\x12;\n" +
 	"\taddresses\x18\x01 \x01(\v2\x1b.protowire.AddressesMessageH\x00R\taddresses\x12/\n" +
 	"\x05block\x18\x02 \x01(\v2\x17.protowire.BlockMessageH\x00R\x05block\x12A\n" +
@@ -2527,7 +2591,11 @@ const file_messages_proto_rawDesc = "" +
 	"\x15getFeeEstimateRequest\x18\xd2\b \x01(\v2'.protowire.GetFeeEstimateRequestMessageH\x00R\x15getFeeEstimateRequest\x12c\n" +
 	"\x16getFeeEstimateResponse\x18\xd3\b \x01(\v2(.protowire.GetFeeEstimateResponseMessageH\x00R\x16getFeeEstimateResponse\x12`\n" +
 	"\x15getWalletUtxosRequest\x18\xd4\b \x01(\v2'.protowire.GetWalletUtxosRequestMessageH\x00R\x15getWalletUtxosRequest\x12c\n" +
-	"\x16getWalletUtxosResponse\x18\xd5\b \x01(\v2(.protowire.GetWalletUtxosResponseMessageH\x00R\x16getWalletUtxosResponseB\t\n" +
+	"\x16getWalletUtxosResponse\x18\xd5\b \x01(\v2(.protowire.GetWalletUtxosResponseMessageH\x00R\x16getWalletUtxosResponse\x12c\n" +
+	"\x16getChainUpdatesRequest\x18\xd6\b \x01(\v2(.protowire.GetChainUpdatesRequestMessageH\x00R\x16getChainUpdatesRequest\x12f\n" +
+	"\x17getChainUpdatesResponse\x18\xd7\b \x01(\v2).protowire.GetChainUpdatesResponseMessageH\x00R\x17getChainUpdatesResponse\x12r\n" +
+	"\x1bgetPruningPointUtxosRequest\x18\xd8\b \x01(\v2-.protowire.GetPruningPointUtxosRequestMessageH\x00R\x1bgetPruningPointUtxosRequest\x12u\n" +
+	"\x1cgetPruningPointUtxosResponse\x18\xd9\b \x01(\v2..protowire.GetPruningPointUtxosResponseMessageH\x00R\x1cgetPruningPointUtxosResponseB\t\n" +
 	"\apayload2L\n" +
 	"\x03P2P\x12E\n" +
 	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x012L\n" +
@@ -2692,6 +2760,10 @@ var file_messages_proto_goTypes = []any{
 	(*GetFeeEstimateResponseMessage)(nil),                              // 141: protowire.GetFeeEstimateResponseMessage
 	(*GetWalletUtxosRequestMessage)(nil),                               // 142: protowire.GetWalletUtxosRequestMessage
 	(*GetWalletUtxosResponseMessage)(nil),                              // 143: protowire.GetWalletUtxosResponseMessage
+	(*GetChainUpdatesRequestMessage)(nil),                              // 144: protowire.GetChainUpdatesRequestMessage
+	(*GetChainUpdatesResponseMessage)(nil),                             // 145: protowire.GetChainUpdatesResponseMessage
+	(*GetPruningPointUtxosRequestMessage)(nil),                         // 146: protowire.GetPruningPointUtxosRequestMessage
+	(*GetPruningPointUtxosResponseMessage)(nil),                        // 147: protowire.GetPruningPointUtxosResponseMessage
 }
 var file_messages_proto_depIdxs = []int32{
 	1,   // 0: protowire.QDAGMessage.addresses:type_name -> protowire.AddressesMessage
@@ -2838,15 +2910,19 @@ var file_messages_proto_depIdxs = []int32{
 	141, // 141: protowire.QDAGMessage.getFeeEstimateResponse:type_name -> protowire.GetFeeEstimateResponseMessage
 	142, // 142: protowire.QDAGMessage.getWalletUtxosRequest:type_name -> protowire.GetWalletUtxosRequestMessage
 	143, // 143: protowire.QDAGMessage.getWalletUtxosResponse:type_name -> protowire.GetWalletUtxosResponseMessage
-	0,   // 144: protowire.P2P.MessageStream:input_type -> protowire.QDAGMessage
-	0,   // 145: protowire.RPC.MessageStream:input_type -> protowire.QDAGMessage
-	0,   // 146: protowire.P2P.MessageStream:output_type -> protowire.QDAGMessage
-	0,   // 147: protowire.RPC.MessageStream:output_type -> protowire.QDAGMessage
-	146, // [146:148] is the sub-list for method output_type
-	144, // [144:146] is the sub-list for method input_type
-	144, // [144:144] is the sub-list for extension type_name
-	144, // [144:144] is the sub-list for extension extendee
-	0,   // [0:144] is the sub-list for field type_name
+	144, // 144: protowire.QDAGMessage.getChainUpdatesRequest:type_name -> protowire.GetChainUpdatesRequestMessage
+	145, // 145: protowire.QDAGMessage.getChainUpdatesResponse:type_name -> protowire.GetChainUpdatesResponseMessage
+	146, // 146: protowire.QDAGMessage.getPruningPointUtxosRequest:type_name -> protowire.GetPruningPointUtxosRequestMessage
+	147, // 147: protowire.QDAGMessage.getPruningPointUtxosResponse:type_name -> protowire.GetPruningPointUtxosResponseMessage
+	0,   // 148: protowire.P2P.MessageStream:input_type -> protowire.QDAGMessage
+	0,   // 149: protowire.RPC.MessageStream:input_type -> protowire.QDAGMessage
+	0,   // 150: protowire.P2P.MessageStream:output_type -> protowire.QDAGMessage
+	0,   // 151: protowire.RPC.MessageStream:output_type -> protowire.QDAGMessage
+	150, // [150:152] is the sub-list for method output_type
+	148, // [148:150] is the sub-list for method input_type
+	148, // [148:148] is the sub-list for extension type_name
+	148, // [148:148] is the sub-list for extension extendee
+	0,   // [0:148] is the sub-list for field type_name
 }
 
 func init() { file_messages_proto_init() }
@@ -3001,6 +3077,10 @@ func file_messages_proto_init() {
 		(*QDAGMessage_GetFeeEstimateResponse)(nil),
 		(*QDAGMessage_GetWalletUtxosRequest)(nil),
 		(*QDAGMessage_GetWalletUtxosResponse)(nil),
+		(*QDAGMessage_GetChainUpdatesRequest)(nil),
+		(*QDAGMessage_GetChainUpdatesResponse)(nil),
+		(*QDAGMessage_GetPruningPointUtxosRequest)(nil),
+		(*QDAGMessage_GetPruningPointUtxosResponse)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

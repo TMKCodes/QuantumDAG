@@ -59,6 +59,10 @@ type Consensus interface {
 	ValidateLowHashIsFunctionalPruningPoint(lowHash *DomainHash) (*DomainHash, error)
 	ArePruningPointsViolatingFinality(pruningPoints []BlockHeader) (bool, error)
 	GetVirtualSelectedParentChainFromBlock(blockHash *DomainHash) (*SelectedChainPath, error)
+	// GetSelectedChainUpdates returns the way from startBlock to virtual's selected parent like
+	// GetVirtualSelectedParentChainFromBlock, but at most limit added blocks of it, lowest first, and in time
+	// proportional to what it returns. A nil startBlock is the pruning point.
+	GetSelectedChainUpdates(startBlock *DomainHash, limit int) (*SelectedChainUpdates, error)
 	IsInSelectedParentChainOf(blockHashA *DomainHash, blockHashB *DomainHash) (bool, error)
 	// IsVirtualSelectedParentInPastOf returns whether blockHash, which may be header-only, is built on top of
 	// virtual's selected parent. A block that is not lies on a branch beside it.

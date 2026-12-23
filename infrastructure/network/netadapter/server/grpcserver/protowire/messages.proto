@@ -156,6 +156,11 @@ message QDAGMessage {
 
     GetWalletUtxosRequestMessage getWalletUtxosRequest = 1108;
     GetWalletUtxosResponseMessage getWalletUtxosResponse = 1109;
+
+    GetChainUpdatesRequestMessage getChainUpdatesRequest = 1110;
+    GetChainUpdatesResponseMessage getChainUpdatesResponse = 1111;
+    GetPruningPointUtxosRequestMessage getPruningPointUtxosRequest = 1112;
+    GetPruningPointUtxosResponseMessage getPruningPointUtxosResponse = 1113;
   }
 }
 
