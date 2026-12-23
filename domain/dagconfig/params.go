@@ -181,6 +181,12 @@ type Params struct {
 	// to its deflationary phase
 	DeflationaryPhaseDaaScore uint64
 
+	// DisallowDirectBlocksOnTopOfGenesis makes a node that holds only genesis refuse every chain that
+	// starts there, so it can join only through a headers proof. A network has no such proof to give
+	// until its pruning point first leaves genesis, about PruningDepth blocks after launch, so while
+	// this is on nobody can join a new network. Keep it off for a launch, and turn it on in a later
+	// release, once the network is well past its first pruning, so that a new node cannot be fed a
+	// cheap chain from genesis.
 	DisallowDirectBlocksOnTopOfGenesis bool
 
 	// MaxBlockLevel is the maximum possible block level.
@@ -307,7 +313,7 @@ var MainnetParams = Params{
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
-	DisallowDirectBlocksOnTopOfGenesis:      true,
+	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
 	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
 	// This means that any block that has a level lower or equal to genesis will be level 0.
@@ -382,7 +388,7 @@ var TestnetParams = Params{
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
-	DisallowDirectBlocksOnTopOfGenesis:      true,
+	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
 	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
 	// This means that any block that has a level lower or equal to genesis will be level 0.
@@ -658,7 +664,7 @@ var DevnetParams = Params{
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
-	DisallowDirectBlocksOnTopOfGenesis:      true,
+	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
 	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
 	// This means that any block that has a level lower or equal to genesis will be level 0.

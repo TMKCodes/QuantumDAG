@@ -669,6 +669,15 @@ No checkpoint is pinned in the binary: genesis is the anchor. The new state is b
 swapped in atomically when complete, so an interrupted download does not corrupt the
 node's existing state.
 
+**A new network.** Until the pruning point first leaves genesis there is no pruning proof to
+give, so a new node syncs the whole chain from genesis. Such a node cannot tell a young
+network from a cheap chain that somebody made on top of genesis; it leaves that chain through
+a pruning proof once it meets one that is heavier and at least a pruning depth longer. A
+release made after the network is well past its first pruning can close this by turning on
+`DisallowDirectBlocksOnTopOfGenesis`. The node that mines the first blocks needs
+`--allow-submit-block-when-not-synced`, since a node that holds only genesis does not
+consider itself synced.
+
 **Catching up.** A node that is nearly synced (virtual's selected parent is younger than one
 DAA window) also downloads missing blocks this way when relay falls behind, headers first.
 It updates virtual for each block built on top of virtual's selected parent, so mining
@@ -894,3 +903,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-21 | 2.19.3 | Acceptance data no longer repeats the merged transactions; they are read from the merged blocks' bodies. This nearly halves the disk a node uses for full blocks. Acceptance data written before is still read, but an older node cannot read what this one writes. Not consensus (section 10). |
 | 2026-12-21 | 2.19.3 | A nearly synced node that downloads a branch beside virtual's selected parent resolves virtual once per batch instead of after every block, and virtual is colored once per update instead of twice. Not consensus: no rule changes (section 10). |
 | 2026-12-23 | 2.19.3 | A pruning proof that shares no block with the node's DAG must hold 2*m* blue blocks on some level on every network, not only mainnet, and every proof header must meet the target of its own bits. Built proofs start a merge-set limit deeper, since an honest proof of a wide DAG could fall short of 2*m* and be refused. No block validity rule changes (section 10). |
+| 2026-12-23 | 2.19.3 | New nodes can join a network whose pruning point is still genesis. Not consensus (section 10). |

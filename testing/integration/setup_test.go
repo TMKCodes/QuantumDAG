@@ -34,6 +34,8 @@ type harnessParams struct {
 	utxoIndex               bool
 	overrideDAGParams       *dagconfig.Params
 	protocolVersion         uint32
+	// defaultSyncPolicy leaves --allow-submit-block-when-not-synced off, as on a user's node.
+	defaultSyncPolicy bool
 }
 
 // setupHarness creates a single appHarness with given parameters
@@ -48,6 +50,9 @@ func setupHarness(t *testing.T, params *harnessParams) (harness *appHarness, tea
 	}
 
 	setConfig(t, harness, params.protocolVersion)
+	if params.defaultSyncPolicy {
+		harness.config.AllowSubmitBlockWhenNotSynced = false
+	}
 	setDatabaseContext(t, harness)
 	setApp(t, harness)
 	// Dropped as late as possible, immediately before the node binds: holding the reservation until
