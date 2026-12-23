@@ -161,6 +161,20 @@ message QDAGMessage {
     GetChainUpdatesResponseMessage getChainUpdatesResponse = 1111;
     GetPruningPointUtxosRequestMessage getPruningPointUtxosRequest = 1112;
     GetPruningPointUtxosResponseMessage getPruningPointUtxosResponse = 1113;
+
+    GetBlockRewardRequestMessage getBlockRewardRequest = 1114;
+    GetBlockRewardResponseMessage getBlockRewardResponse = 1115;
+    GetLatestBlocksRequestMessage getLatestBlocksRequest = 1116;
+    GetLatestBlocksResponseMessage getLatestBlocksResponse = 1117;
+    GetBlocksByBlueScoreRequestMessage getBlocksByBlueScoreRequest = 1118;
+    GetBlocksByBlueScoreResponseMessage getBlocksByBlueScoreResponse = 1119;
+    GetTransactionsRequestMessage getTransactionsRequest = 1120;
+    GetTransactionsResponseMessage getTransactionsResponse = 1121;
+    GetAddressBalancesRequestMessage getAddressBalancesRequest = 1122;
+    GetAddressBalancesResponseMessage getAddressBalancesResponse = 1123;
+    NotifyDagInfoChangedRequestMessage notifyDagInfoChangedRequest = 1124;
+    NotifyDagInfoChangedResponseMessage notifyDagInfoChangedResponse = 1125;
+    DagInfoChangedNotificationMessage dagInfoChangedNotification = 1126;
   }
 }
 

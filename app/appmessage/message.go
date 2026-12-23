@@ -181,6 +181,19 @@ const (
 	CmdGetChainUpdatesResponseMessage
 	CmdGetPruningPointUTXOsRequestMessage
 	CmdGetPruningPointUTXOsResponseMessage
+	CmdGetBlockRewardRequestMessage
+	CmdGetBlockRewardResponseMessage
+	CmdGetLatestBlocksRequestMessage
+	CmdGetLatestBlocksResponseMessage
+	CmdGetBlocksByBlueScoreRequestMessage
+	CmdGetBlocksByBlueScoreResponseMessage
+	CmdGetTransactionsRequestMessage
+	CmdGetTransactionsResponseMessage
+	CmdGetAddressBalancesRequestMessage
+	CmdGetAddressBalancesResponseMessage
+	CmdNotifyDagInfoChangedRequestMessage
+	CmdNotifyDagInfoChangedResponseMessage
+	CmdDagInfoChangedNotificationMessage
 )
 
 // ProtocolMessageCommandToString maps all MessageCommands to their string representation
@@ -336,6 +349,19 @@ var RPCMessageCommandToString = map[MessageCommand]string{
 	CmdGetChainUpdatesResponseMessage:                             "GetChainUpdatesResponse",
 	CmdGetPruningPointUTXOsRequestMessage:                         "GetPruningPointUTXOsRequest",
 	CmdGetPruningPointUTXOsResponseMessage:                        "GetPruningPointUTXOsResponse",
+	CmdGetBlockRewardRequestMessage:                               "GetBlockRewardRequest",
+	CmdGetBlockRewardResponseMessage:                              "GetBlockRewardResponse",
+	CmdGetLatestBlocksRequestMessage:                              "GetLatestBlocksRequest",
+	CmdGetLatestBlocksResponseMessage:                             "GetLatestBlocksResponse",
+	CmdGetBlocksByBlueScoreRequestMessage:                         "GetBlocksByBlueScoreRequest",
+	CmdGetBlocksByBlueScoreResponseMessage:                        "GetBlocksByBlueScoreResponse",
+	CmdGetTransactionsRequestMessage:                              "GetTransactionsRequest",
+	CmdGetTransactionsResponseMessage:                             "GetTransactionsResponse",
+	CmdGetAddressBalancesRequestMessage:                           "GetAddressBalancesRequest",
+	CmdGetAddressBalancesResponseMessage:                          "GetAddressBalancesResponse",
+	CmdNotifyDagInfoChangedRequestMessage:                         "NotifyDagInfoChangedRequest",
+	CmdNotifyDagInfoChangedResponseMessage:                        "NotifyDagInfoChangedResponse",
+	CmdDagInfoChangedNotificationMessage:                          "DagInfoChangedNotification",
 }
 
 // Message is an interface that describes a quantumdag message. A type that

@@ -26,6 +26,9 @@ var commandTypes = []reflect.Type{
 	reflect.TypeFor[protowire.QDAGMessage_GetVirtualSelectedParentBlueScoreRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_GetVirtualSelectedParentChainFromBlockRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_GetChainUpdatesRequest](),
+	reflect.TypeFor[protowire.QDAGMessage_GetLatestBlocksRequest](),
+	reflect.TypeFor[protowire.QDAGMessage_GetBlocksByBlueScoreRequest](),
+	reflect.TypeFor[protowire.QDAGMessage_GetTransactionsRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_ResolveFinalityConflictRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_EstimateNetworkHashesPerSecondRequest](),
 
@@ -42,6 +45,8 @@ var commandTypes = []reflect.Type{
 	reflect.TypeFor[protowire.QDAGMessage_GetWalletUtxosRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_GetBalanceByAddressRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_GetCoinSupplyRequest](),
+	reflect.TypeFor[protowire.QDAGMessage_GetAddressBalancesRequest](),
+	reflect.TypeFor[protowire.QDAGMessage_GetBlockRewardRequest](),
 
 	reflect.TypeFor[protowire.QDAGMessage_BanRequest](),
 	reflect.TypeFor[protowire.QDAGMessage_UnbanRequest](),

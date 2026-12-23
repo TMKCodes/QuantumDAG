@@ -1374,6 +1374,123 @@ func (m *QDAGMessage_GetPruningPointUtxosResponse) CloneVT() isQDAGMessage_Paylo
 	return r
 }
 
+func (m *QDAGMessage_GetBlockRewardRequest) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetBlockRewardRequest)(nil)
+	}
+	r := new(QDAGMessage_GetBlockRewardRequest)
+	r.GetBlockRewardRequest = m.GetBlockRewardRequest.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetBlockRewardResponse) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetBlockRewardResponse)(nil)
+	}
+	r := new(QDAGMessage_GetBlockRewardResponse)
+	r.GetBlockRewardResponse = m.GetBlockRewardResponse.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetLatestBlocksRequest) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetLatestBlocksRequest)(nil)
+	}
+	r := new(QDAGMessage_GetLatestBlocksRequest)
+	r.GetLatestBlocksRequest = m.GetLatestBlocksRequest.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetLatestBlocksResponse) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetLatestBlocksResponse)(nil)
+	}
+	r := new(QDAGMessage_GetLatestBlocksResponse)
+	r.GetLatestBlocksResponse = m.GetLatestBlocksResponse.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetBlocksByBlueScoreRequest) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetBlocksByBlueScoreRequest)(nil)
+	}
+	r := new(QDAGMessage_GetBlocksByBlueScoreRequest)
+	r.GetBlocksByBlueScoreRequest = m.GetBlocksByBlueScoreRequest.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetBlocksByBlueScoreResponse) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetBlocksByBlueScoreResponse)(nil)
+	}
+	r := new(QDAGMessage_GetBlocksByBlueScoreResponse)
+	r.GetBlocksByBlueScoreResponse = m.GetBlocksByBlueScoreResponse.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetTransactionsRequest) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetTransactionsRequest)(nil)
+	}
+	r := new(QDAGMessage_GetTransactionsRequest)
+	r.GetTransactionsRequest = m.GetTransactionsRequest.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetTransactionsResponse) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetTransactionsResponse)(nil)
+	}
+	r := new(QDAGMessage_GetTransactionsResponse)
+	r.GetTransactionsResponse = m.GetTransactionsResponse.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetAddressBalancesRequest) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetAddressBalancesRequest)(nil)
+	}
+	r := new(QDAGMessage_GetAddressBalancesRequest)
+	r.GetAddressBalancesRequest = m.GetAddressBalancesRequest.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_GetAddressBalancesResponse) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_GetAddressBalancesResponse)(nil)
+	}
+	r := new(QDAGMessage_GetAddressBalancesResponse)
+	r.GetAddressBalancesResponse = m.GetAddressBalancesResponse.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_NotifyDagInfoChangedRequest) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_NotifyDagInfoChangedRequest)(nil)
+	}
+	r := new(QDAGMessage_NotifyDagInfoChangedRequest)
+	r.NotifyDagInfoChangedRequest = m.NotifyDagInfoChangedRequest.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_NotifyDagInfoChangedResponse) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_NotifyDagInfoChangedResponse)(nil)
+	}
+	r := new(QDAGMessage_NotifyDagInfoChangedResponse)
+	r.NotifyDagInfoChangedResponse = m.NotifyDagInfoChangedResponse.CloneVT()
+	return r
+}
+
+func (m *QDAGMessage_DagInfoChangedNotification) CloneVT() isQDAGMessage_Payload {
+	if m == nil {
+		return (*QDAGMessage_DagInfoChangedNotification)(nil)
+	}
+	r := new(QDAGMessage_DagInfoChangedNotification)
+	r.DagInfoChangedNotification = m.DagInfoChangedNotification.CloneVT()
+	return r
+}
+
 func (this *QDAGMessage) EqualVT(that *QDAGMessage) bool {
 	if this == that {
 		return true
@@ -5102,6 +5219,331 @@ func (this *QDAGMessage_GetPruningPointUtxosResponse) EqualVT(thatIface isQDAGMe
 	return true
 }
 
+func (this *QDAGMessage_GetBlockRewardRequest) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetBlockRewardRequest)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetBlockRewardRequest, that.GetBlockRewardRequest; p != q {
+		if p == nil {
+			p = &GetBlockRewardRequestMessage{}
+		}
+		if q == nil {
+			q = &GetBlockRewardRequestMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetBlockRewardResponse) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetBlockRewardResponse)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetBlockRewardResponse, that.GetBlockRewardResponse; p != q {
+		if p == nil {
+			p = &GetBlockRewardResponseMessage{}
+		}
+		if q == nil {
+			q = &GetBlockRewardResponseMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetLatestBlocksRequest) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetLatestBlocksRequest)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetLatestBlocksRequest, that.GetLatestBlocksRequest; p != q {
+		if p == nil {
+			p = &GetLatestBlocksRequestMessage{}
+		}
+		if q == nil {
+			q = &GetLatestBlocksRequestMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetLatestBlocksResponse) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetLatestBlocksResponse)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetLatestBlocksResponse, that.GetLatestBlocksResponse; p != q {
+		if p == nil {
+			p = &GetLatestBlocksResponseMessage{}
+		}
+		if q == nil {
+			q = &GetLatestBlocksResponseMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetBlocksByBlueScoreRequest) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetBlocksByBlueScoreRequest)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetBlocksByBlueScoreRequest, that.GetBlocksByBlueScoreRequest; p != q {
+		if p == nil {
+			p = &GetBlocksByBlueScoreRequestMessage{}
+		}
+		if q == nil {
+			q = &GetBlocksByBlueScoreRequestMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetBlocksByBlueScoreResponse) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetBlocksByBlueScoreResponse)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetBlocksByBlueScoreResponse, that.GetBlocksByBlueScoreResponse; p != q {
+		if p == nil {
+			p = &GetBlocksByBlueScoreResponseMessage{}
+		}
+		if q == nil {
+			q = &GetBlocksByBlueScoreResponseMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetTransactionsRequest) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetTransactionsRequest)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetTransactionsRequest, that.GetTransactionsRequest; p != q {
+		if p == nil {
+			p = &GetTransactionsRequestMessage{}
+		}
+		if q == nil {
+			q = &GetTransactionsRequestMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetTransactionsResponse) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetTransactionsResponse)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetTransactionsResponse, that.GetTransactionsResponse; p != q {
+		if p == nil {
+			p = &GetTransactionsResponseMessage{}
+		}
+		if q == nil {
+			q = &GetTransactionsResponseMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetAddressBalancesRequest) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetAddressBalancesRequest)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetAddressBalancesRequest, that.GetAddressBalancesRequest; p != q {
+		if p == nil {
+			p = &GetAddressBalancesRequestMessage{}
+		}
+		if q == nil {
+			q = &GetAddressBalancesRequestMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_GetAddressBalancesResponse) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_GetAddressBalancesResponse)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.GetAddressBalancesResponse, that.GetAddressBalancesResponse; p != q {
+		if p == nil {
+			p = &GetAddressBalancesResponseMessage{}
+		}
+		if q == nil {
+			q = &GetAddressBalancesResponseMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_NotifyDagInfoChangedRequest) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_NotifyDagInfoChangedRequest)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.NotifyDagInfoChangedRequest, that.NotifyDagInfoChangedRequest; p != q {
+		if p == nil {
+			p = &NotifyDagInfoChangedRequestMessage{}
+		}
+		if q == nil {
+			q = &NotifyDagInfoChangedRequestMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_NotifyDagInfoChangedResponse) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_NotifyDagInfoChangedResponse)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.NotifyDagInfoChangedResponse, that.NotifyDagInfoChangedResponse; p != q {
+		if p == nil {
+			p = &NotifyDagInfoChangedResponseMessage{}
+		}
+		if q == nil {
+			q = &NotifyDagInfoChangedResponseMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
+func (this *QDAGMessage_DagInfoChangedNotification) EqualVT(thatIface isQDAGMessage_Payload) bool {
+	that, ok := thatIface.(*QDAGMessage_DagInfoChangedNotification)
+	if !ok {
+		return false
+	}
+	if this == that {
+		return true
+	}
+	if this == nil && that != nil || this != nil && that == nil {
+		return false
+	}
+	if p, q := this.DagInfoChangedNotification, that.DagInfoChangedNotification; p != q {
+		if p == nil {
+			p = &DagInfoChangedNotificationMessage{}
+		}
+		if q == nil {
+			q = &DagInfoChangedNotificationMessage{}
+		}
+		if !p.EqualVT(q) {
+			return false
+		}
+	}
+	return true
+}
+
 // This is a compile-time assertion to ensure that this generated file
 // is compatible with the grpc package it is being compiled against.
 // Requires gRPC-Go v1.32.0 or later.
@@ -8473,6 +8915,279 @@ func (m *QDAGMessage_GetPruningPointUtxosResponse) MarshalToSizedBufferVT(dAtA [
 	}
 	return len(dAtA) - i, nil
 }
+func (m *QDAGMessage_GetBlockRewardRequest) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlockRewardRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlockRewardRequest != nil {
+		size, err := m.GetBlockRewardRequest.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xd2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetBlockRewardResponse) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlockRewardResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlockRewardResponse != nil {
+		size, err := m.GetBlockRewardResponse.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xda
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetLatestBlocksRequest) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetLatestBlocksRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetLatestBlocksRequest != nil {
+		size, err := m.GetLatestBlocksRequest.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xe2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetLatestBlocksResponse) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetLatestBlocksResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetLatestBlocksResponse != nil {
+		size, err := m.GetLatestBlocksResponse.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xea
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetBlocksByBlueScoreRequest) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlocksByBlueScoreRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlocksByBlueScoreRequest != nil {
+		size, err := m.GetBlocksByBlueScoreRequest.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xf2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetBlocksByBlueScoreResponse) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlocksByBlueScoreResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlocksByBlueScoreResponse != nil {
+		size, err := m.GetBlocksByBlueScoreResponse.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xfa
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetTransactionsRequest) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetTransactionsRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetTransactionsRequest != nil {
+		size, err := m.GetTransactionsRequest.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x82
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetTransactionsResponse) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetTransactionsResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetTransactionsResponse != nil {
+		size, err := m.GetTransactionsResponse.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x8a
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetAddressBalancesRequest) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetAddressBalancesRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetAddressBalancesRequest != nil {
+		size, err := m.GetAddressBalancesRequest.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x92
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetAddressBalancesResponse) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetAddressBalancesResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetAddressBalancesResponse != nil {
+		size, err := m.GetAddressBalancesResponse.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x9a
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_NotifyDagInfoChangedRequest) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_NotifyDagInfoChangedRequest) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.NotifyDagInfoChangedRequest != nil {
+		size, err := m.NotifyDagInfoChangedRequest.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0xa2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_NotifyDagInfoChangedResponse) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_NotifyDagInfoChangedResponse) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.NotifyDagInfoChangedResponse != nil {
+		size, err := m.NotifyDagInfoChangedResponse.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0xaa
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_DagInfoChangedNotification) MarshalToVT(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVT(dAtA[:size])
+}
+
+func (m *QDAGMessage_DagInfoChangedNotification) MarshalToSizedBufferVT(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.DagInfoChangedNotification != nil {
+		size, err := m.DagInfoChangedNotification.MarshalToSizedBufferVT(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0xb2
+	}
+	return len(dAtA) - i, nil
+}
 func (m *QDAGMessage) MarshalVTStrict() (dAtA []byte, err error) {
 	if m == nil {
 		return nil, nil
@@ -8502,6 +9217,97 @@ func (m *QDAGMessage) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
 	if m.unknownFields != nil {
 		i -= len(m.unknownFields)
 		copy(dAtA[i:], m.unknownFields)
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_DagInfoChangedNotification); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_NotifyDagInfoChangedResponse); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_NotifyDagInfoChangedRequest); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetAddressBalancesResponse); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetAddressBalancesRequest); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetTransactionsResponse); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetTransactionsRequest); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetBlocksByBlueScoreResponse); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetBlocksByBlueScoreRequest); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetLatestBlocksResponse); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetLatestBlocksRequest); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetBlockRewardResponse); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+	}
+	if msg, ok := m.Payload.(*QDAGMessage_GetBlockRewardRequest); ok {
+		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
 	}
 	if msg, ok := m.Payload.(*QDAGMessage_GetPruningPointUtxosResponse); ok {
 		size, err := msg.MarshalToSizedBufferVTStrict(dAtA[:i])
@@ -12630,6 +13436,279 @@ func (m *QDAGMessage_GetPruningPointUtxosResponse) MarshalToSizedBufferVTStrict(
 	}
 	return len(dAtA) - i, nil
 }
+func (m *QDAGMessage_GetBlockRewardRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlockRewardRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlockRewardRequest != nil {
+		size, err := m.GetBlockRewardRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xd2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetBlockRewardResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlockRewardResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlockRewardResponse != nil {
+		size, err := m.GetBlockRewardResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xda
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetLatestBlocksRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetLatestBlocksRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetLatestBlocksRequest != nil {
+		size, err := m.GetLatestBlocksRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xe2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetLatestBlocksResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetLatestBlocksResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetLatestBlocksResponse != nil {
+		size, err := m.GetLatestBlocksResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xea
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetBlocksByBlueScoreRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlocksByBlueScoreRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlocksByBlueScoreRequest != nil {
+		size, err := m.GetBlocksByBlueScoreRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xf2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetBlocksByBlueScoreResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetBlocksByBlueScoreResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetBlocksByBlueScoreResponse != nil {
+		size, err := m.GetBlocksByBlueScoreResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x45
+		i--
+		dAtA[i] = 0xfa
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetTransactionsRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetTransactionsRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetTransactionsRequest != nil {
+		size, err := m.GetTransactionsRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x82
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetTransactionsResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetTransactionsResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetTransactionsResponse != nil {
+		size, err := m.GetTransactionsResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x8a
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetAddressBalancesRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetAddressBalancesRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetAddressBalancesRequest != nil {
+		size, err := m.GetAddressBalancesRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x92
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_GetAddressBalancesResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_GetAddressBalancesResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.GetAddressBalancesResponse != nil {
+		size, err := m.GetAddressBalancesResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0x9a
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_NotifyDagInfoChangedRequest) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_NotifyDagInfoChangedRequest) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.NotifyDagInfoChangedRequest != nil {
+		size, err := m.NotifyDagInfoChangedRequest.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0xa2
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_NotifyDagInfoChangedResponse) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_NotifyDagInfoChangedResponse) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.NotifyDagInfoChangedResponse != nil {
+		size, err := m.NotifyDagInfoChangedResponse.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0xaa
+	}
+	return len(dAtA) - i, nil
+}
+func (m *QDAGMessage_DagInfoChangedNotification) MarshalToVTStrict(dAtA []byte) (int, error) {
+	size := m.SizeVT()
+	return m.MarshalToSizedBufferVTStrict(dAtA[:size])
+}
+
+func (m *QDAGMessage_DagInfoChangedNotification) MarshalToSizedBufferVTStrict(dAtA []byte) (int, error) {
+	i := len(dAtA)
+	if m.DagInfoChangedNotification != nil {
+		size, err := m.DagInfoChangedNotification.MarshalToSizedBufferVTStrict(dAtA[:i])
+		if err != nil {
+			return 0, err
+		}
+		i -= size
+		i = protohelpers.EncodeVarint(dAtA, i, uint64(size))
+		i--
+		dAtA[i] = 0x46
+		i--
+		dAtA[i] = 0xb2
+	}
+	return len(dAtA) - i, nil
+}
 func (m *QDAGMessage) SizeVT() (n int) {
 	if m == nil {
 		return 0
@@ -14415,6 +15494,162 @@ func (m *QDAGMessage_GetPruningPointUtxosResponse) SizeVT() (n int) {
 	_ = l
 	if m.GetPruningPointUtxosResponse != nil {
 		l = m.GetPruningPointUtxosResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetBlockRewardRequest) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetBlockRewardRequest != nil {
+		l = m.GetBlockRewardRequest.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetBlockRewardResponse) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetBlockRewardResponse != nil {
+		l = m.GetBlockRewardResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetLatestBlocksRequest) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetLatestBlocksRequest != nil {
+		l = m.GetLatestBlocksRequest.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetLatestBlocksResponse) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetLatestBlocksResponse != nil {
+		l = m.GetLatestBlocksResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetBlocksByBlueScoreRequest) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetBlocksByBlueScoreRequest != nil {
+		l = m.GetBlocksByBlueScoreRequest.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetBlocksByBlueScoreResponse) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetBlocksByBlueScoreResponse != nil {
+		l = m.GetBlocksByBlueScoreResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetTransactionsRequest) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetTransactionsRequest != nil {
+		l = m.GetTransactionsRequest.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetTransactionsResponse) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetTransactionsResponse != nil {
+		l = m.GetTransactionsResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetAddressBalancesRequest) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetAddressBalancesRequest != nil {
+		l = m.GetAddressBalancesRequest.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_GetAddressBalancesResponse) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.GetAddressBalancesResponse != nil {
+		l = m.GetAddressBalancesResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_NotifyDagInfoChangedRequest) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.NotifyDagInfoChangedRequest != nil {
+		l = m.NotifyDagInfoChangedRequest.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_NotifyDagInfoChangedResponse) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.NotifyDagInfoChangedResponse != nil {
+		l = m.NotifyDagInfoChangedResponse.SizeVT()
+		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
+	}
+	return n
+}
+func (m *QDAGMessage_DagInfoChangedNotification) SizeVT() (n int) {
+	if m == nil {
+		return 0
+	}
+	var l int
+	_ = l
+	if m.DagInfoChangedNotification != nil {
+		l = m.DagInfoChangedNotification.SizeVT()
 		n += 2 + l + protohelpers.SizeOfVarint(uint64(l))
 	}
 	return n
@@ -20514,6 +21749,539 @@ func (m *QDAGMessage) UnmarshalVT(dAtA []byte) error {
 					return err
 				}
 				m.Payload = &QDAGMessage_GetPruningPointUtxosResponse{GetPruningPointUtxosResponse: v}
+			}
+			iNdEx = postIndex
+		case 1114:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlockRewardRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlockRewardRequest); ok {
+				if err := oneof.GetBlockRewardRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlockRewardRequestMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlockRewardRequest{GetBlockRewardRequest: v}
+			}
+			iNdEx = postIndex
+		case 1115:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlockRewardResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlockRewardResponse); ok {
+				if err := oneof.GetBlockRewardResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlockRewardResponseMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlockRewardResponse{GetBlockRewardResponse: v}
+			}
+			iNdEx = postIndex
+		case 1116:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetLatestBlocksRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetLatestBlocksRequest); ok {
+				if err := oneof.GetLatestBlocksRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetLatestBlocksRequestMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetLatestBlocksRequest{GetLatestBlocksRequest: v}
+			}
+			iNdEx = postIndex
+		case 1117:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetLatestBlocksResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetLatestBlocksResponse); ok {
+				if err := oneof.GetLatestBlocksResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetLatestBlocksResponseMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetLatestBlocksResponse{GetLatestBlocksResponse: v}
+			}
+			iNdEx = postIndex
+		case 1118:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlocksByBlueScoreRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlocksByBlueScoreRequest); ok {
+				if err := oneof.GetBlocksByBlueScoreRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlocksByBlueScoreRequestMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlocksByBlueScoreRequest{GetBlocksByBlueScoreRequest: v}
+			}
+			iNdEx = postIndex
+		case 1119:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlocksByBlueScoreResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlocksByBlueScoreResponse); ok {
+				if err := oneof.GetBlocksByBlueScoreResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlocksByBlueScoreResponseMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlocksByBlueScoreResponse{GetBlocksByBlueScoreResponse: v}
+			}
+			iNdEx = postIndex
+		case 1120:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetTransactionsRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetTransactionsRequest); ok {
+				if err := oneof.GetTransactionsRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetTransactionsRequestMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetTransactionsRequest{GetTransactionsRequest: v}
+			}
+			iNdEx = postIndex
+		case 1121:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetTransactionsResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetTransactionsResponse); ok {
+				if err := oneof.GetTransactionsResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetTransactionsResponseMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetTransactionsResponse{GetTransactionsResponse: v}
+			}
+			iNdEx = postIndex
+		case 1122:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetAddressBalancesRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetAddressBalancesRequest); ok {
+				if err := oneof.GetAddressBalancesRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetAddressBalancesRequestMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetAddressBalancesRequest{GetAddressBalancesRequest: v}
+			}
+			iNdEx = postIndex
+		case 1123:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetAddressBalancesResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetAddressBalancesResponse); ok {
+				if err := oneof.GetAddressBalancesResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetAddressBalancesResponseMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetAddressBalancesResponse{GetAddressBalancesResponse: v}
+			}
+			iNdEx = postIndex
+		case 1124:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotifyDagInfoChangedRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_NotifyDagInfoChangedRequest); ok {
+				if err := oneof.NotifyDagInfoChangedRequest.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &NotifyDagInfoChangedRequestMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_NotifyDagInfoChangedRequest{NotifyDagInfoChangedRequest: v}
+			}
+			iNdEx = postIndex
+		case 1125:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotifyDagInfoChangedResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_NotifyDagInfoChangedResponse); ok {
+				if err := oneof.NotifyDagInfoChangedResponse.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &NotifyDagInfoChangedResponseMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_NotifyDagInfoChangedResponse{NotifyDagInfoChangedResponse: v}
+			}
+			iNdEx = postIndex
+		case 1126:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DagInfoChangedNotification", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_DagInfoChangedNotification); ok {
+				if err := oneof.DagInfoChangedNotification.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &DagInfoChangedNotificationMessage{}
+				if err := v.UnmarshalVT(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_DagInfoChangedNotification{DagInfoChangedNotification: v}
 			}
 			iNdEx = postIndex
 		default:
@@ -26633,6 +28401,539 @@ func (m *QDAGMessage) UnmarshalVTUnsafe(dAtA []byte) error {
 					return err
 				}
 				m.Payload = &QDAGMessage_GetPruningPointUtxosResponse{GetPruningPointUtxosResponse: v}
+			}
+			iNdEx = postIndex
+		case 1114:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlockRewardRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlockRewardRequest); ok {
+				if err := oneof.GetBlockRewardRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlockRewardRequestMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlockRewardRequest{GetBlockRewardRequest: v}
+			}
+			iNdEx = postIndex
+		case 1115:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlockRewardResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlockRewardResponse); ok {
+				if err := oneof.GetBlockRewardResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlockRewardResponseMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlockRewardResponse{GetBlockRewardResponse: v}
+			}
+			iNdEx = postIndex
+		case 1116:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetLatestBlocksRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetLatestBlocksRequest); ok {
+				if err := oneof.GetLatestBlocksRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetLatestBlocksRequestMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetLatestBlocksRequest{GetLatestBlocksRequest: v}
+			}
+			iNdEx = postIndex
+		case 1117:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetLatestBlocksResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetLatestBlocksResponse); ok {
+				if err := oneof.GetLatestBlocksResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetLatestBlocksResponseMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetLatestBlocksResponse{GetLatestBlocksResponse: v}
+			}
+			iNdEx = postIndex
+		case 1118:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlocksByBlueScoreRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlocksByBlueScoreRequest); ok {
+				if err := oneof.GetBlocksByBlueScoreRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlocksByBlueScoreRequestMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlocksByBlueScoreRequest{GetBlocksByBlueScoreRequest: v}
+			}
+			iNdEx = postIndex
+		case 1119:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetBlocksByBlueScoreResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetBlocksByBlueScoreResponse); ok {
+				if err := oneof.GetBlocksByBlueScoreResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetBlocksByBlueScoreResponseMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetBlocksByBlueScoreResponse{GetBlocksByBlueScoreResponse: v}
+			}
+			iNdEx = postIndex
+		case 1120:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetTransactionsRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetTransactionsRequest); ok {
+				if err := oneof.GetTransactionsRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetTransactionsRequestMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetTransactionsRequest{GetTransactionsRequest: v}
+			}
+			iNdEx = postIndex
+		case 1121:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetTransactionsResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetTransactionsResponse); ok {
+				if err := oneof.GetTransactionsResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetTransactionsResponseMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetTransactionsResponse{GetTransactionsResponse: v}
+			}
+			iNdEx = postIndex
+		case 1122:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetAddressBalancesRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetAddressBalancesRequest); ok {
+				if err := oneof.GetAddressBalancesRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetAddressBalancesRequestMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetAddressBalancesRequest{GetAddressBalancesRequest: v}
+			}
+			iNdEx = postIndex
+		case 1123:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field GetAddressBalancesResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_GetAddressBalancesResponse); ok {
+				if err := oneof.GetAddressBalancesResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &GetAddressBalancesResponseMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_GetAddressBalancesResponse{GetAddressBalancesResponse: v}
+			}
+			iNdEx = postIndex
+		case 1124:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotifyDagInfoChangedRequest", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_NotifyDagInfoChangedRequest); ok {
+				if err := oneof.NotifyDagInfoChangedRequest.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &NotifyDagInfoChangedRequestMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_NotifyDagInfoChangedRequest{NotifyDagInfoChangedRequest: v}
+			}
+			iNdEx = postIndex
+		case 1125:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field NotifyDagInfoChangedResponse", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_NotifyDagInfoChangedResponse); ok {
+				if err := oneof.NotifyDagInfoChangedResponse.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &NotifyDagInfoChangedResponseMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_NotifyDagInfoChangedResponse{NotifyDagInfoChangedResponse: v}
+			}
+			iNdEx = postIndex
+		case 1126:
+			if wireType != 2 {
+				return fmt.Errorf("proto: wrong wireType = %d for field DagInfoChangedNotification", wireType)
+			}
+			var msglen int
+			for shift := uint(0); ; shift += 7 {
+				if shift >= 64 {
+					return protohelpers.ErrIntOverflow
+				}
+				if iNdEx >= l {
+					return io.ErrUnexpectedEOF
+				}
+				b := dAtA[iNdEx]
+				iNdEx++
+				msglen |= int(b&0x7F) << shift
+				if b < 0x80 {
+					break
+				}
+			}
+			if msglen < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			postIndex := iNdEx + msglen
+			if postIndex < 0 {
+				return protohelpers.ErrInvalidLength
+			}
+			if postIndex > l {
+				return io.ErrUnexpectedEOF
+			}
+			if oneof, ok := m.Payload.(*QDAGMessage_DagInfoChangedNotification); ok {
+				if err := oneof.DagInfoChangedNotification.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+			} else {
+				v := &DagInfoChangedNotificationMessage{}
+				if err := v.UnmarshalVTUnsafe(dAtA[iNdEx:postIndex]); err != nil {
+					return err
+				}
+				m.Payload = &QDAGMessage_DagInfoChangedNotification{DagInfoChangedNotification: v}
 			}
 			iNdEx = postIndex
 		default:

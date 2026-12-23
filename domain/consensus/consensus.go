@@ -1511,6 +1511,85 @@ func (s *consensus) GetSelectedChainUpdates(startBlock *externalapi.DomainHash, 
 	return updates, nil
 }
 
+// GetSelectedChainBlockByBlueScore searches the index of the headers selected chain instead of walking down from
+// virtual, which would hold the lock for as long as the node has blocks.
+func (s *consensus) GetSelectedChainBlockByBlueScore(blueScore uint64) (*externalapi.DomainHash, error) {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
+	stagingArea := model.NewStagingArea()
+
+	virtualGHOSTDAGData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, model.VirtualBlockHash, false)
+	if err != nil {
+		return nil, err
+	}
+	virtualSelectedParent := virtualGHOSTDAGData.SelectedParent()
+	blueScoreOf := func(blockHash *externalapi.DomainHash) (uint64, error) {
+		ghostdagData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, blockHash, false)
+		if err != nil {
+			return 0, err
+		}
+		return ghostdagData.BlueScore(), nil
+	}
+	highest, err := blueScoreOf(virtualSelectedParent)
+	if err != nil {
+		return nil, err
+	}
+	if highest <= blueScore {
+		return virtualSelectedParent, nil
+	}
+
+	pruningPoint, err := s.pruningStore.PruningPoint(s.databaseContext, stagingArea)
+	if err != nil {
+		return nil, err
+	}
+	headersSelectedTip, err := s.headersSelectedTipStore.HeadersSelectedTip(s.databaseContext, stagingArea)
+	if err != nil {
+		return nil, err
+	}
+	low, err := s.headersSelectedChainStore.GetIndexByHash(s.databaseContext, stagingArea, pruningPoint)
+	if err != nil {
+		return nil, err
+	}
+	high, err := s.headersSelectedChainStore.GetIndexByHash(s.databaseContext, stagingArea, headersSelectedTip)
+	if err != nil {
+		return nil, err
+	}
+	current := pruningPoint
+	for low < high {
+		middle := low + (high-low+1)/2
+		blockHash, err := s.headersSelectedChainStore.GetHashByIndex(s.databaseContext, stagingArea, middle)
+		if err != nil {
+			return nil, err
+		}
+		middleBlueScore, err := blueScoreOf(blockHash)
+		if err != nil {
+			return nil, err
+		}
+		if middleBlueScore > blueScore {
+			high = middle - 1
+			continue
+		}
+		low, current = middle, blockHash
+	}
+
+	// The headers selected chain can be on another branch than virtual. Its blocks below the fork are on both.
+	for {
+		isInChain, err := s.dagTopologyManagers[0].IsInSelectedParentChainOf(stagingArea, current, virtualSelectedParent)
+		if err != nil {
+			return nil, err
+		}
+		if isInChain {
+			return current, nil
+		}
+		ghostdagData, err := s.ghostdagDataStores[0].Get(s.databaseContext, stagingArea, current, false)
+		if err != nil {
+			return nil, err
+		}
+		current = ghostdagData.SelectedParent()
+	}
+}
+
 // hasUnprunedBody returns whether the block is valid, has a body and is the pruning point or built on it.
 func (s *consensus) hasUnprunedBody(stagingArea *model.StagingArea, blockHash, pruningPoint *externalapi.DomainHash) (bool, error) {
 	exists, err := s.blockStatusStore.Exists(s.databaseContext, stagingArea, blockHash)

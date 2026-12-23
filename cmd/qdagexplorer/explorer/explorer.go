@@ -232,21 +232,3 @@ func maxSupply(params *dagconfig.Params, blocksPerYear uint64) uint64 {
 	}
 	return supply
 }
-
-// nextReduction returns the DAA score at which the block reward changes next and the reward from then on. There is
-// none at the end of the schedule.
-func (e *Explorer) nextReduction(daaScore uint64) (atDAAScore, reward uint64, exists bool) {
-	current := coinbasemanager.BlockSubsidy(e.params, daaScore)
-	if daaScore < e.params.DeflationaryPhaseDaaScore {
-		return e.params.DeflationaryPhaseDaaScore, coinbasemanager.BlockSubsidy(e.params, e.params.DeflationaryPhaseDaaScore), true
-	}
-	perYear := e.blocksPerYear()
-	year := (daaScore - e.params.DeflationaryPhaseDaaScore) / perYear
-	for i := range uint64(1000) {
-		at := e.params.DeflationaryPhaseDaaScore + (year+1+i)*perYear
-		if next := coinbasemanager.BlockSubsidy(e.params, at); next != current {
-			return at, next, true
-		}
-	}
-	return 0, 0, false
-}

@@ -66,6 +66,12 @@ var handlers = map[appmessage.MessageCommand]handler{
 	appmessage.CmdGetWalletUTXOsRequestMessage:                              rpchandlers.HandleGetWalletUTXOs,
 	appmessage.CmdGetChainUpdatesRequestMessage:                             rpchandlers.HandleGetChainUpdates,
 	appmessage.CmdGetPruningPointUTXOsRequestMessage:                        rpchandlers.HandleGetPruningPointUTXOs,
+	appmessage.CmdGetBlockRewardRequestMessage:                              rpchandlers.HandleGetBlockReward,
+	appmessage.CmdGetLatestBlocksRequestMessage:                             rpchandlers.HandleGetLatestBlocks,
+	appmessage.CmdGetBlocksByBlueScoreRequestMessage:                        rpchandlers.HandleGetBlocksByBlueScore,
+	appmessage.CmdGetTransactionsRequestMessage:                             rpchandlers.HandleGetTransactions,
+	appmessage.CmdGetAddressBalancesRequestMessage:                          rpchandlers.HandleGetAddressBalances,
+	appmessage.CmdNotifyDagInfoChangedRequestMessage:                        rpchandlers.HandleNotifyDagInfoChanged,
 }
 
 func (m *Manager) routerInitializer(rtr *router.Router, netConnection *netadapter.NetConnection) {
@@ -118,7 +124,7 @@ func (m *Manager) routerInitializer(rtr *router.Router, netConnection *netadapte
 
 // addressIndexCommands are the requests that check every coin of an address against virtual's UTXO set. For an address
 // with many coins, such as a mining pool's, that takes minutes, so they are handled apart from the client's other
-// requests.
+// requests. Adding up all balances and searching the chain for transactions take seconds, and are handled there too.
 var addressIndexCommands = map[appmessage.MessageCommand]struct{}{
 	appmessage.CmdGetBalanceByAddressRequestMessage:          {},
 	appmessage.CmdGetBalancesByAddressesRequestMessage:       {},
@@ -126,6 +132,8 @@ var addressIndexCommands = map[appmessage.MessageCommand]struct{}{
 	appmessage.CmdGetPaginatedUTXOsByAddressesRequestMessage: {},
 	appmessage.CmdGetUsableAddressesRequestMessage:           {},
 	appmessage.CmdGetWalletUTXOsRequestMessage:               {},
+	appmessage.CmdGetAddressBalancesRequestMessage:           {},
+	appmessage.CmdGetTransactionsRequestMessage:              {},
 }
 
 const addressIndexRequestsQueueSize = 100

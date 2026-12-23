@@ -1,6 +1,8 @@
 package rpccontext
 
 import (
+	"sync/atomic"
+
 	"github.com/QuantumDAG/QDAG/v2/app/protocol"
 	"github.com/QuantumDAG/QDAG/v2/domain"
 	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
@@ -22,6 +24,11 @@ type Context struct {
 	ShutDownChan      chan<- struct{}
 
 	GetBlockDAGInfoCache GetBlockDAGInfoCache
+	addressBalances      addressBalancesCache
+
+	// IsStopping is set when the node shuts down. A handler that reads for seconds has to look at it, because the
+	// shutdown waits for the handlers before it closes the database.
+	IsStopping atomic.Bool
 
 	NotificationManager *NotificationManager
 }

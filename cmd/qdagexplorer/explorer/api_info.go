@@ -155,7 +155,7 @@ type reductionJSON struct {
 }
 
 func (e *Explorer) reductionAfter(daaScore uint64) *reductionJSON {
-	at, reward, exists := e.nextReduction(daaScore)
+	at, reward, exists := coinbasemanager.NextBlockSubsidyChange(e.params, daaScore)
 	if !exists {
 		return nil
 	}

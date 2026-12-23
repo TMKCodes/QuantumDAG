@@ -970,3 +970,156 @@ message GetPruningPointUtxosResponseMessage {
 
   RPCError error = 1000;
 }
+
+// GetBlockRewardRequestMessage requests what a block pays its miner now, without fees, and when that changes.
+message GetBlockRewardRequestMessage {}
+
+message GetBlockRewardResponseMessage {
+  // In sompi
+  uint64 blockReward = 1;
+  // Virtual's DAA score, which decides the reward
+  uint64 virtualDaaScore = 2;
+  // The DAA score from which blocks pay nextBlockReward. 0 when the reward does not change any more.
+  uint64 nextRewardDaaScore = 3;
+  uint64 nextBlockReward = 4;
+  // About when that is, in milliseconds since 1970, if blocks come at the network's target rate
+  int64 nextRewardTimestamp = 5;
+
+  RPCError error = 1000;
+}
+
+// GetLatestBlocksRequestMessage requests the blocks with the highest blue scores, highest first, whether they are
+// merged yet or not.
+message GetLatestBlocksRequestMessage {
+  // 0 is the node's default. The most is 500, or 100 with transactions.
+  uint32 limit = 1;
+  bool includeTransactions = 2;
+}
+
+message GetLatestBlocksResponseMessage {
+  repeated RpcBlock blocks = 1;
+
+  RPCError error = 1000;
+}
+
+// GetBlocksByBlueScoreRequestMessage requests the blocks whose blue score is in a range, lowest first. The node only
+// has the blocks above its pruning point.
+message GetBlocksByBlueScoreRequestMessage {
+  uint64 fromBlueScore = 1;
+  // Included. 0 means fromBlueScore, for the blocks of one blue score.
+  uint64 toBlueScore = 2;
+  bool includeTransactions = 3;
+}
+
+message GetBlocksByBlueScoreResponseMessage {
+  repeated RpcBlock blocks = 1;
+  // The answers are bounded. When this is not 0, ask again with it as fromBlueScore for the rest of the range.
+  uint64 nextBlueScore = 2;
+
+  RPCError error = 1000;
+}
+
+// GetTransactionsRequestMessage requests accepted transactions, newest first: the ones with the given IDs, the ones
+// that pay or spend from the given addresses, or all of them when both are empty.
+//
+// The node has no index of transactions. It walks down the virtual selected parent chain, to its pruning point at
+// most, and answers after about a second with what it has found until then. An answer can therefore be empty while
+// nextStartHash is set, which means that there is more to search.
+message GetTransactionsRequestMessage {
+  repeated string transactionIds = 1;
+  repeated string addresses = 2;
+  // Empty to start at the tip, then the nextStartHash of the previous answer
+  string startHash = 3;
+  // Stop after the chain block with which there are this many. 0 is the node's default, the most is 1000.
+  uint32 limit = 4;
+  bool excludeCoinbases = 5;
+}
+
+message GetTransactionsResponseMessage {
+  repeated RpcTransactionEntry entries = 1;
+  // The chain block to go on from. Empty when all the given IDs were found, or there is nothing left to search.
+  string nextStartHash = 2;
+
+  RPCError error = 1000;
+}
+
+message RpcTransactionEntry {
+  RpcTransaction transaction = 1;
+  // The transaction waits in the mempool. Only fee is set then of the fields below. Only looked up by ID, in the
+  // first answer; GetMempoolEntriesByAddresses returns the ones of an address.
+  bool isInMempool = 2;
+  uint64 fee = 3;
+  bool isCoinbase = 4;
+  // The chain block that accepted it. The block it was in is in the transaction's verboseData.
+  string acceptingBlockHash = 5;
+  uint64 acceptingBlockBlueScore = 6;
+  int64 acceptingBlockTimestamp = 7;
+  uint64 confirmations = 8;
+  // The coins it spent, in the order of its inputs
+  repeated RpcSpentCoin spentCoins = 9;
+}
+
+message RpcSpentCoin {
+  RpcUtxoEntry utxoEntry = 1;
+  // Empty when the script has none
+  string address = 2;
+}
+
+// GetAddressBalancesRequestMessage requests how many coins there are at each address, highest balance first.
+//
+// This call is only available when this qdag was started with `--utxoindex`. The balances are added up from the whole
+// index and then kept for a minute, so that the pages of a list belong together.
+message GetAddressBalancesRequestMessage {
+  uint32 offset = 1;
+  // 0 is the node's default, the most is 10000.
+  uint32 limit = 2;
+}
+
+message GetAddressBalancesResponseMessage {
+  repeated RpcAddressBalance entries = 1;
+  // Of all addresses together
+  uint64 addressCount = 2;
+  uint64 circulatingSompi = 3;
+  repeated RpcAddressTypeSummary types = 4;
+  // When the balances were added up, in milliseconds since 1970. Another one than in the previous page means that the
+  // list was made again meanwhile.
+  int64 timestamp = 5;
+
+  RPCError error = 1000;
+}
+
+message RpcAddressBalance {
+  // Empty when the script has none
+  string address = 1;
+  RpcScriptPublicKey scriptPublicKey = 2;
+  uint64 balance = 3;
+  uint64 utxoCount = 4;
+}
+
+message RpcAddressTypeSummary {
+  // The kind of script, like scriptPublicKeyType in a transaction output's verboseData
+  string scriptPublicKeyType = 1;
+  uint64 addressCount = 2;
+  uint64 balance = 3;
+}
+
+// NotifyDagInfoChangedRequestMessage registers this connection for dagInfoChanged notifications.
+//
+// See: DagInfoChangedNotificationMessage
+message NotifyDagInfoChangedRequestMessage {}
+
+message NotifyDagInfoChangedResponseMessage {
+  RPCError error = 1000;
+}
+
+// DagInfoChangedNotificationMessage is sent when virtual changed, once a second at most.
+//
+// See: NotifyDagInfoChangedRequestMessage
+message DagInfoChangedNotificationMessage {
+  // What GetBlockDagInfo returns
+  GetBlockDagInfoResponseMessage dagInfo = 1;
+  uint64 virtualSelectedParentBlueScore = 2;
+  // Whether this qdag was started with `--utxoindex` and the index is synced, so that circulatingSompi is known
+  bool hasCirculatingSompi = 3;
+  uint64 circulatingSompi = 4;
+}

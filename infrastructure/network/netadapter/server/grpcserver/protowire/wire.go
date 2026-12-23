@@ -849,6 +849,97 @@ func toRPCPayload(message appmessage.Message) (isQDAGMessage_Payload, error) {
 			return nil, err
 		}
 		return payload, nil
+	case *appmessage.GetBlockRewardRequestMessage:
+		payload := new(QDAGMessage_GetBlockRewardRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetBlockRewardResponseMessage:
+		payload := new(QDAGMessage_GetBlockRewardResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetLatestBlocksRequestMessage:
+		payload := new(QDAGMessage_GetLatestBlocksRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetLatestBlocksResponseMessage:
+		payload := new(QDAGMessage_GetLatestBlocksResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetBlocksByBlueScoreRequestMessage:
+		payload := new(QDAGMessage_GetBlocksByBlueScoreRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetBlocksByBlueScoreResponseMessage:
+		payload := new(QDAGMessage_GetBlocksByBlueScoreResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetTransactionsRequestMessage:
+		payload := new(QDAGMessage_GetTransactionsRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetTransactionsResponseMessage:
+		payload := new(QDAGMessage_GetTransactionsResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetAddressBalancesRequestMessage:
+		payload := new(QDAGMessage_GetAddressBalancesRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.GetAddressBalancesResponseMessage:
+		payload := new(QDAGMessage_GetAddressBalancesResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.NotifyDagInfoChangedRequestMessage:
+		payload := new(QDAGMessage_NotifyDagInfoChangedRequest)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.NotifyDagInfoChangedResponseMessage:
+		payload := new(QDAGMessage_NotifyDagInfoChangedResponse)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
+	case *appmessage.DagInfoChangedNotificationMessage:
+		payload := new(QDAGMessage_DagInfoChangedNotification)
+		err := payload.fromAppMessage(message)
+		if err != nil {
+			return nil, err
+		}
+		return payload, nil
 	case *appmessage.GetWalletUTXOsRequestMessage:
 		payload := new(QDAGMessage_GetWalletUtxosRequest)
 		err := payload.fromAppMessage(message)

@@ -41,6 +41,7 @@ type NotificationListener struct {
 	propagateVirtualDaaScoreChangedNotifications                bool
 	propagatePruningPointUTXOSetOverrideNotifications           bool
 	propagateNewBlockTemplateNotifications                      bool
+	propagateDagInfoChangedNotifications                        bool
 
 	propagateUTXOsChangedNotificationAddresses                                    map[utxoindex.ScriptPublicKeyString]*UTXOsChangedNotificationAddress
 	includeAcceptedTransactionIDsInVirtualSelectedParentChainChangedNotifications bool
@@ -268,6 +269,36 @@ func (nm *NotificationManager) NotifyVirtualDaaScoreChanged(
 
 	for router, listener := range nm.listeners {
 		if listener.propagateVirtualDaaScoreChangedNotifications {
+			err := router.OutgoingRoute().MaybeEnqueue(notification)
+			if err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+// HasDagInfoChangedListeners indicates if the notification manager has any listeners for `DagInfoChanged` events
+func (nm *NotificationManager) HasDagInfoChangedListeners() bool {
+	nm.RLock()
+	defer nm.RUnlock()
+
+	for _, listener := range nm.listeners {
+		if listener.propagateDagInfoChangedNotifications {
+			return true
+		}
+	}
+	return false
+}
+
+// NotifyDagInfoChanged notifies the notification manager that virtual, and with it what GetBlockDAGInfo returns, has
+// changed
+func (nm *NotificationManager) NotifyDagInfoChanged(notification *appmessage.DagInfoChangedNotificationMessage) error {
+	nm.RLock()
+	defer nm.RUnlock()
+
+	for router, listener := range nm.listeners {
+		if listener.propagateDagInfoChangedNotifications {
 			err := router.OutgoingRoute().MaybeEnqueue(notification)
 			if err != nil {
 				return err
@@ -533,6 +564,12 @@ func (nl *NotificationListener) PropagateVirtualDaaScoreChangedNotifications() {
 // new block template notifications to the remote listener
 func (nl *NotificationListener) PropagateNewBlockTemplateNotifications() {
 	nl.propagateNewBlockTemplateNotifications = true
+}
+
+// PropagateDagInfoChangedNotifications instructs the listener to send
+// DAG info notifications to the remote listener
+func (nl *NotificationListener) PropagateDagInfoChangedNotifications() {
+	nl.propagateDagInfoChangedNotifications = true
 }
 
 // PropagatePruningPointUTXOSetOverrideNotifications instructs the listener to send pruning point UTXO set override notifications

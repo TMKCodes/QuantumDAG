@@ -261,6 +261,27 @@ func BlockSubsidy(params *dagconfig.Params, blockDAAScore uint64) uint64 {
 	return deflationaryPeriodBlockSubsidy(params.SubsidyPerSecondByYear, params.TargetTimePerBlock, params.DeflationaryPhaseDaaScore, blockDAAScore)
 }
 
+// NextBlockSubsidyChange returns the DAA score above blockDAAScore from which blocks pay another subsidy, and that
+// subsidy. There is none at the end of the schedule.
+func NextBlockSubsidyChange(params *dagconfig.Params, blockDAAScore uint64) (daaScore, subsidy uint64, exists bool) {
+	if blockDAAScore < params.DeflationaryPhaseDaaScore {
+		return params.DeflationaryPhaseDaaScore, BlockSubsidy(params, params.DeflationaryPhaseDaaScore), true
+	}
+	blocksPerYear := uint64(secondsPerYear * time.Second / params.TargetTimePerBlock)
+	yearTable := params.SubsidyPerSecondByYear
+	if yearTable == nil {
+		yearTable = subsidyByDeflationaryYearTable
+	}
+	current := BlockSubsidy(params, blockDAAScore)
+	for year := (blockDAAScore-params.DeflationaryPhaseDaaScore)/blocksPerYear + 1; year < uint64(len(yearTable)); year++ {
+		daaScore = params.DeflationaryPhaseDaaScore + year*blocksPerYear
+		if subsidy = BlockSubsidy(params, daaScore); subsidy != current {
+			return daaScore, subsidy, true
+		}
+	}
+	return 0, 0, false
+}
+
 // secondsPerYear is a year of 365.25 days.
 const secondsPerYear = 31_557_600
 

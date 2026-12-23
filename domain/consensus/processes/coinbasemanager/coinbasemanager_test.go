@@ -249,3 +249,35 @@ func TestCalcMergedBlockRewardReadsTheCoinbaseFromAcceptanceData(t *testing.T) {
 		t.Fatalf("calcMergedBlockReward: want subsidy %d plus fee %d, got %d", subsidy, fee, reward)
 	}
 }
+
+// TestNextBlockSubsidyChange follows the schedule from change to change and requires the subsidy to be constant
+// between them, up to the end of the table.
+func TestNextBlockSubsidyChange(t *testing.T) {
+	custom := dagconfig.MainnetParams
+	custom.SubsidyPerSecondByYear = []uint64{500, 500, 300, 0}
+	for _, test := range []struct {
+		name    string
+		params  dagconfig.Params
+		changes int
+	}{{"mainnet", dagconfig.MainnetParams, 0}, {"custom", custom, 3}} {
+		daaScore, changes := uint64(0), 0
+		for {
+			next, subsidy, exists := NextBlockSubsidyChange(&test.params, daaScore)
+			if !exists {
+				break
+			}
+			before := BlockSubsidy(&test.params, daaScore)
+			if next <= daaScore || BlockSubsidy(&test.params, next-1) != before || BlockSubsidy(&test.params, next) != subsidy || subsidy == before {
+				t.Fatalf("%s: the change after %d is at %d to %d", test.name, daaScore, next, subsidy)
+			}
+			daaScore = next
+			changes++
+		}
+		if BlockSubsidy(&test.params, daaScore) != 0 {
+			t.Errorf("%s: the schedule ends with a subsidy of %d", test.name, BlockSubsidy(&test.params, daaScore))
+		}
+		if changes < 3 || test.changes > 0 && changes != test.changes {
+			t.Errorf("%s: %d changes", test.name, changes)
+		}
+	}
+}

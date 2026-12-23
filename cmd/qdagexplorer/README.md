@@ -109,6 +109,24 @@ signed with ML-DSA-44: the public key and the signature are that long and cannot
 of the latter kind took 9 GB. The index is a [Pebble](https://github.com/cockroachdb/pebble) database in
 `<appdir>/<network>/index`. To copy it, stop the program first.
 
+## What a node answers without the explorer
+
+A wallet or a small website may not need an index. These commands give what the Python REST and socket servers offered,
+straight from a node, over gRPC or with `qdagctl`:
+
+| Command | What it returns | In the Python servers |
+|---|---|---|
+| `GetBlockReward` | What a block pays now, and when that changes | `/info/blockreward`, `/info/halving` |
+| `GetLatestBlocks` | The newest blocks, merged or not | `last-blocks` |
+| `GetBlocksByBlueScore` | The blocks of a range of blue scores | `/blocks-from-bluescore`, `/blocks-range` |
+| `GetTransactions` | Accepted transactions by ID, by address or all, newest first, with the coins they spent | `/transactions/{id}`, `/transactions/search`, `/addresses/{address}/full-transactions` |
+| `GetAddressBalances` | All addresses by balance, and their number by type. Needs `--utxoindex` | `/addresses/balances/...`, `/addresses/types/summary` |
+| `NotifyDagInfoChanged` | The DAG's info and the supply, once a second at most | the `blockdag` and `coinsupply` rooms |
+
+A node only has the blocks above its pruning point, about 2.7 hours, and searches them one by one: `GetTransactions`
+answers after a second at most and says where to go on. The history from before that, daily balances, statistics and
+quick answers for busy addresses need the explorer. The coin's price is not something a node knows.
+
 ## Work on it
 
 `npm run dev` in `site/` rebuilds the website when you save; `npm run backend -- --testnet` starts the backend from

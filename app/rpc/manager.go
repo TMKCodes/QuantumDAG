@@ -34,6 +34,8 @@ type Manager struct {
 	handlersLock    sync.Mutex
 	handlersStopped bool
 	handlersRunning sync.WaitGroup
+
+	dagInfoNotifications dagInfoNotifications
 }
 
 // NewManager creates a new RPC Manager
@@ -129,6 +131,9 @@ func (m *Manager) StopRequestHandlers(timeout time.Duration) bool {
 	m.handlersLock.Lock()
 	m.handlersStopped = true
 	m.handlersLock.Unlock()
+	if m.context != nil { // nil in tests that have no handlers
+		m.context.IsStopping.Store(true)
+	}
 
 	returned := make(chan struct{})
 	spawn("StopRequestHandlers", func() {
@@ -215,6 +220,8 @@ func (m *Manager) notifyVirtualChange(virtualChangeSet *externalapi.VirtualChang
 	if err != nil {
 		return err
 	}
+
+	m.scheduleDagInfoNotification()
 
 	if virtualChangeSet.VirtualSelectedParentChainChanges == nil ||
 		(len(virtualChangeSet.VirtualSelectedParentChainChanges.Added) == 0 &&

@@ -82,6 +82,8 @@ func TestGetSelectedChainUpdates(t *testing.T) {
 		t.Fatalf("after the reorg: removed %s, added %s", removed, added)
 	}
 
+	requireChainBlocksByBlueScore(t, tc, config.GenesisHash, added)
+
 	updates, err := tc.GetSelectedChainUpdates(externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{1}), 5)
 	if err != nil {
 		t.Fatalf("GetSelectedChainUpdates: %+v", err)
@@ -134,6 +136,7 @@ func TestGetSelectedChainUpdatesFromPrunedBlock(t *testing.T) {
 		t.Fatalf("a pruned block gave %+v", updates)
 	}
 	_, added := collectChainUpdates(t, tc, nil, 4)
+	requireChainBlocksByBlueScore(t, tc, pruningPoint, added)
 	if len(added) == 0 || !added[len(added)-1].Equal(tip) {
 		t.Fatalf("the chain from the pruning point is %s, want it to end at %s", added, tip)
 	}
@@ -145,6 +148,33 @@ func TestGetSelectedChainUpdatesFromPrunedBlock(t *testing.T) {
 		header, err := tc.GetBlockHeader(acceptanceData[0].BlockHash)
 		if err != nil || !consensushashing.HeaderHash(header).Equal(acceptanceData[0].BlockHash) {
 			t.Fatalf("GetBlockHeader(%s): %+v", acceptanceData[0].BlockHash, err)
+		}
+	}
+}
+
+// requireChainBlocksByBlueScore compares GetSelectedChainBlockByBlueScore with a search through the whole chain.
+func requireChainBlocksByBlueScore(t *testing.T, tc externalapi.Consensus, pruningPoint *externalapi.DomainHash, added []*externalapi.DomainHash) {
+	t.Helper()
+	blueScoreOf := func(hash *externalapi.DomainHash) uint64 {
+		info, err := tc.GetBlockInfo(hash)
+		if err != nil {
+			t.Fatalf("GetBlockInfo: %+v", err)
+		}
+		return info.BlueScore
+	}
+	for blueScore := range blueScoreOf(added[len(added)-1]) + 3 {
+		want := pruningPoint
+		for _, hash := range added {
+			if blueScoreOf(hash) <= blueScore {
+				want = hash
+			}
+		}
+		got, err := tc.GetSelectedChainBlockByBlueScore(blueScore)
+		if err != nil {
+			t.Fatalf("GetSelectedChainBlockByBlueScore(%d): %+v", blueScore, err)
+		}
+		if !got.Equal(want) {
+			t.Fatalf("the chain block of blue score %d is %s, want %s", blueScore, got, want)
 		}
 	}
 }

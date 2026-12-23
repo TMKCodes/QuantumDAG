@@ -63,6 +63,9 @@ type Consensus interface {
 	// GetVirtualSelectedParentChainFromBlock, but at most limit added blocks of it, lowest first, and in time
 	// proportional to what it returns. A nil startBlock is the pruning point.
 	GetSelectedChainUpdates(startBlock *DomainHash, limit int) (*SelectedChainUpdates, error)
+	// GetSelectedChainBlockByBlueScore returns the highest block of the virtual selected parent chain whose blue score
+	// is not above blueScore, or the pruning point when that is above it too.
+	GetSelectedChainBlockByBlueScore(blueScore uint64) (*DomainHash, error)
 	IsInSelectedParentChainOf(blockHashA *DomainHash, blockHashB *DomainHash) (bool, error)
 	// IsVirtualSelectedParentInPastOf returns whether blockHash, which may be header-only, is built on top of
 	// virtual's selected parent. A block that is not lies on a branch beside it.

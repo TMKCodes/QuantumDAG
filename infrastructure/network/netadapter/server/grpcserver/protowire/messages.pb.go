@@ -173,6 +173,19 @@ type QDAGMessage struct {
 	//	*QDAGMessage_GetChainUpdatesResponse
 	//	*QDAGMessage_GetPruningPointUtxosRequest
 	//	*QDAGMessage_GetPruningPointUtxosResponse
+	//	*QDAGMessage_GetBlockRewardRequest
+	//	*QDAGMessage_GetBlockRewardResponse
+	//	*QDAGMessage_GetLatestBlocksRequest
+	//	*QDAGMessage_GetLatestBlocksResponse
+	//	*QDAGMessage_GetBlocksByBlueScoreRequest
+	//	*QDAGMessage_GetBlocksByBlueScoreResponse
+	//	*QDAGMessage_GetTransactionsRequest
+	//	*QDAGMessage_GetTransactionsResponse
+	//	*QDAGMessage_GetAddressBalancesRequest
+	//	*QDAGMessage_GetAddressBalancesResponse
+	//	*QDAGMessage_NotifyDagInfoChangedRequest
+	//	*QDAGMessage_NotifyDagInfoChangedResponse
+	//	*QDAGMessage_DagInfoChangedNotification
 	Payload       isQDAGMessage_Payload `protobuf_oneof:"payload"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1547,6 +1560,123 @@ func (x *QDAGMessage) GetGetPruningPointUtxosResponse() *GetPruningPointUtxosRes
 	return nil
 }
 
+func (x *QDAGMessage) GetGetBlockRewardRequest() *GetBlockRewardRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockRewardRequest); ok {
+			return x.GetBlockRewardRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetBlockRewardResponse() *GetBlockRewardResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlockRewardResponse); ok {
+			return x.GetBlockRewardResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetLatestBlocksRequest() *GetLatestBlocksRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetLatestBlocksRequest); ok {
+			return x.GetLatestBlocksRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetLatestBlocksResponse() *GetLatestBlocksResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetLatestBlocksResponse); ok {
+			return x.GetLatestBlocksResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetBlocksByBlueScoreRequest() *GetBlocksByBlueScoreRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlocksByBlueScoreRequest); ok {
+			return x.GetBlocksByBlueScoreRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetBlocksByBlueScoreResponse() *GetBlocksByBlueScoreResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetBlocksByBlueScoreResponse); ok {
+			return x.GetBlocksByBlueScoreResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetTransactionsRequest() *GetTransactionsRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetTransactionsRequest); ok {
+			return x.GetTransactionsRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetTransactionsResponse() *GetTransactionsResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetTransactionsResponse); ok {
+			return x.GetTransactionsResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetAddressBalancesRequest() *GetAddressBalancesRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetAddressBalancesRequest); ok {
+			return x.GetAddressBalancesRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetGetAddressBalancesResponse() *GetAddressBalancesResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_GetAddressBalancesResponse); ok {
+			return x.GetAddressBalancesResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetNotifyDagInfoChangedRequest() *NotifyDagInfoChangedRequestMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyDagInfoChangedRequest); ok {
+			return x.NotifyDagInfoChangedRequest
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetNotifyDagInfoChangedResponse() *NotifyDagInfoChangedResponseMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_NotifyDagInfoChangedResponse); ok {
+			return x.NotifyDagInfoChangedResponse
+		}
+	}
+	return nil
+}
+
+func (x *QDAGMessage) GetDagInfoChangedNotification() *DagInfoChangedNotificationMessage {
+	if x != nil {
+		if x, ok := x.Payload.(*QDAGMessage_DagInfoChangedNotification); ok {
+			return x.DagInfoChangedNotification
+		}
+	}
+	return nil
+}
+
 type isQDAGMessage_Payload interface {
 	isQDAGMessage_Payload()
 }
@@ -2143,6 +2273,58 @@ type QDAGMessage_GetPruningPointUtxosResponse struct {
 	GetPruningPointUtxosResponse *GetPruningPointUtxosResponseMessage `protobuf:"bytes,1113,opt,name=getPruningPointUtxosResponse,proto3,oneof"`
 }
 
+type QDAGMessage_GetBlockRewardRequest struct {
+	GetBlockRewardRequest *GetBlockRewardRequestMessage `protobuf:"bytes,1114,opt,name=getBlockRewardRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetBlockRewardResponse struct {
+	GetBlockRewardResponse *GetBlockRewardResponseMessage `protobuf:"bytes,1115,opt,name=getBlockRewardResponse,proto3,oneof"`
+}
+
+type QDAGMessage_GetLatestBlocksRequest struct {
+	GetLatestBlocksRequest *GetLatestBlocksRequestMessage `protobuf:"bytes,1116,opt,name=getLatestBlocksRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetLatestBlocksResponse struct {
+	GetLatestBlocksResponse *GetLatestBlocksResponseMessage `protobuf:"bytes,1117,opt,name=getLatestBlocksResponse,proto3,oneof"`
+}
+
+type QDAGMessage_GetBlocksByBlueScoreRequest struct {
+	GetBlocksByBlueScoreRequest *GetBlocksByBlueScoreRequestMessage `protobuf:"bytes,1118,opt,name=getBlocksByBlueScoreRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetBlocksByBlueScoreResponse struct {
+	GetBlocksByBlueScoreResponse *GetBlocksByBlueScoreResponseMessage `protobuf:"bytes,1119,opt,name=getBlocksByBlueScoreResponse,proto3,oneof"`
+}
+
+type QDAGMessage_GetTransactionsRequest struct {
+	GetTransactionsRequest *GetTransactionsRequestMessage `protobuf:"bytes,1120,opt,name=getTransactionsRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetTransactionsResponse struct {
+	GetTransactionsResponse *GetTransactionsResponseMessage `protobuf:"bytes,1121,opt,name=getTransactionsResponse,proto3,oneof"`
+}
+
+type QDAGMessage_GetAddressBalancesRequest struct {
+	GetAddressBalancesRequest *GetAddressBalancesRequestMessage `protobuf:"bytes,1122,opt,name=getAddressBalancesRequest,proto3,oneof"`
+}
+
+type QDAGMessage_GetAddressBalancesResponse struct {
+	GetAddressBalancesResponse *GetAddressBalancesResponseMessage `protobuf:"bytes,1123,opt,name=getAddressBalancesResponse,proto3,oneof"`
+}
+
+type QDAGMessage_NotifyDagInfoChangedRequest struct {
+	NotifyDagInfoChangedRequest *NotifyDagInfoChangedRequestMessage `protobuf:"bytes,1124,opt,name=notifyDagInfoChangedRequest,proto3,oneof"`
+}
+
+type QDAGMessage_NotifyDagInfoChangedResponse struct {
+	NotifyDagInfoChangedResponse *NotifyDagInfoChangedResponseMessage `protobuf:"bytes,1125,opt,name=notifyDagInfoChangedResponse,proto3,oneof"`
+}
+
+type QDAGMessage_DagInfoChangedNotification struct {
+	DagInfoChangedNotification *DagInfoChangedNotificationMessage `protobuf:"bytes,1126,opt,name=dagInfoChangedNotification,proto3,oneof"`
+}
+
 func (*QDAGMessage_Addresses) isQDAGMessage_Payload() {}
 
 func (*QDAGMessage_Block) isQDAGMessage_Payload() {}
@@ -2439,11 +2621,37 @@ func (*QDAGMessage_GetPruningPointUtxosRequest) isQDAGMessage_Payload() {}
 
 func (*QDAGMessage_GetPruningPointUtxosResponse) isQDAGMessage_Payload() {}
 
+func (*QDAGMessage_GetBlockRewardRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetBlockRewardResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetLatestBlocksRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetLatestBlocksResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetBlocksByBlueScoreRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetBlocksByBlueScoreResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetTransactionsRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetTransactionsResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetAddressBalancesRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_GetAddressBalancesResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_NotifyDagInfoChangedRequest) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_NotifyDagInfoChangedResponse) isQDAGMessage_Payload() {}
+
+func (*QDAGMessage_DagInfoChangedNotification) isQDAGMessage_Payload() {}
+
 var File_messages_proto protoreflect.FileDescriptor
 
 const file_messages_proto_rawDesc = "" +
 	"\n" +
-	"\x0emessages.proto\x12\tprotowire\x1a\tp2p.proto\x1a\trpc.proto\"\x84~\n" +
+	"\x0emessages.proto\x12\tprotowire\x1a\tp2p.proto\x1a\trpc.proto\"\x8b\x89\x01\n" +
 	"\vQDAGMessage\x12;\n" +
 	"\taddresses\x18\x01 \x01(\v2\x1b.protowire.AddressesMessageH\x00R\taddresses\x12/\n" +
 	"\x05block\x18\x02 \x01(\v2\x17.protowire.BlockMessageH\x00R\x05block\x12A\n" +
@@ -2595,7 +2803,20 @@ const file_messages_proto_rawDesc = "" +
 	"\x16getChainUpdatesRequest\x18\xd6\b \x01(\v2(.protowire.GetChainUpdatesRequestMessageH\x00R\x16getChainUpdatesRequest\x12f\n" +
 	"\x17getChainUpdatesResponse\x18\xd7\b \x01(\v2).protowire.GetChainUpdatesResponseMessageH\x00R\x17getChainUpdatesResponse\x12r\n" +
 	"\x1bgetPruningPointUtxosRequest\x18\xd8\b \x01(\v2-.protowire.GetPruningPointUtxosRequestMessageH\x00R\x1bgetPruningPointUtxosRequest\x12u\n" +
-	"\x1cgetPruningPointUtxosResponse\x18\xd9\b \x01(\v2..protowire.GetPruningPointUtxosResponseMessageH\x00R\x1cgetPruningPointUtxosResponseB\t\n" +
+	"\x1cgetPruningPointUtxosResponse\x18\xd9\b \x01(\v2..protowire.GetPruningPointUtxosResponseMessageH\x00R\x1cgetPruningPointUtxosResponse\x12`\n" +
+	"\x15getBlockRewardRequest\x18\xda\b \x01(\v2'.protowire.GetBlockRewardRequestMessageH\x00R\x15getBlockRewardRequest\x12c\n" +
+	"\x16getBlockRewardResponse\x18\xdb\b \x01(\v2(.protowire.GetBlockRewardResponseMessageH\x00R\x16getBlockRewardResponse\x12c\n" +
+	"\x16getLatestBlocksRequest\x18\xdc\b \x01(\v2(.protowire.GetLatestBlocksRequestMessageH\x00R\x16getLatestBlocksRequest\x12f\n" +
+	"\x17getLatestBlocksResponse\x18\xdd\b \x01(\v2).protowire.GetLatestBlocksResponseMessageH\x00R\x17getLatestBlocksResponse\x12r\n" +
+	"\x1bgetBlocksByBlueScoreRequest\x18\xde\b \x01(\v2-.protowire.GetBlocksByBlueScoreRequestMessageH\x00R\x1bgetBlocksByBlueScoreRequest\x12u\n" +
+	"\x1cgetBlocksByBlueScoreResponse\x18\xdf\b \x01(\v2..protowire.GetBlocksByBlueScoreResponseMessageH\x00R\x1cgetBlocksByBlueScoreResponse\x12c\n" +
+	"\x16getTransactionsRequest\x18\xe0\b \x01(\v2(.protowire.GetTransactionsRequestMessageH\x00R\x16getTransactionsRequest\x12f\n" +
+	"\x17getTransactionsResponse\x18\xe1\b \x01(\v2).protowire.GetTransactionsResponseMessageH\x00R\x17getTransactionsResponse\x12l\n" +
+	"\x19getAddressBalancesRequest\x18\xe2\b \x01(\v2+.protowire.GetAddressBalancesRequestMessageH\x00R\x19getAddressBalancesRequest\x12o\n" +
+	"\x1agetAddressBalancesResponse\x18\xe3\b \x01(\v2,.protowire.GetAddressBalancesResponseMessageH\x00R\x1agetAddressBalancesResponse\x12r\n" +
+	"\x1bnotifyDagInfoChangedRequest\x18\xe4\b \x01(\v2-.protowire.NotifyDagInfoChangedRequestMessageH\x00R\x1bnotifyDagInfoChangedRequest\x12u\n" +
+	"\x1cnotifyDagInfoChangedResponse\x18\xe5\b \x01(\v2..protowire.NotifyDagInfoChangedResponseMessageH\x00R\x1cnotifyDagInfoChangedResponse\x12o\n" +
+	"\x1adagInfoChangedNotification\x18\xe6\b \x01(\v2,.protowire.DagInfoChangedNotificationMessageH\x00R\x1adagInfoChangedNotificationB\t\n" +
 	"\apayload2L\n" +
 	"\x03P2P\x12E\n" +
 	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x012L\n" +
@@ -2764,6 +2985,19 @@ var file_messages_proto_goTypes = []any{
 	(*GetChainUpdatesResponseMessage)(nil),                             // 145: protowire.GetChainUpdatesResponseMessage
 	(*GetPruningPointUtxosRequestMessage)(nil),                         // 146: protowire.GetPruningPointUtxosRequestMessage
 	(*GetPruningPointUtxosResponseMessage)(nil),                        // 147: protowire.GetPruningPointUtxosResponseMessage
+	(*GetBlockRewardRequestMessage)(nil),                               // 148: protowire.GetBlockRewardRequestMessage
+	(*GetBlockRewardResponseMessage)(nil),                              // 149: protowire.GetBlockRewardResponseMessage
+	(*GetLatestBlocksRequestMessage)(nil),                              // 150: protowire.GetLatestBlocksRequestMessage
+	(*GetLatestBlocksResponseMessage)(nil),                             // 151: protowire.GetLatestBlocksResponseMessage
+	(*GetBlocksByBlueScoreRequestMessage)(nil),                         // 152: protowire.GetBlocksByBlueScoreRequestMessage
+	(*GetBlocksByBlueScoreResponseMessage)(nil),                        // 153: protowire.GetBlocksByBlueScoreResponseMessage
+	(*GetTransactionsRequestMessage)(nil),                              // 154: protowire.GetTransactionsRequestMessage
+	(*GetTransactionsResponseMessage)(nil),                             // 155: protowire.GetTransactionsResponseMessage
+	(*GetAddressBalancesRequestMessage)(nil),                           // 156: protowire.GetAddressBalancesRequestMessage
+	(*GetAddressBalancesResponseMessage)(nil),                          // 157: protowire.GetAddressBalancesResponseMessage
+	(*NotifyDagInfoChangedRequestMessage)(nil),                         // 158: protowire.NotifyDagInfoChangedRequestMessage
+	(*NotifyDagInfoChangedResponseMessage)(nil),                        // 159: protowire.NotifyDagInfoChangedResponseMessage
+	(*DagInfoChangedNotificationMessage)(nil),                          // 160: protowire.DagInfoChangedNotificationMessage
 }
 var file_messages_proto_depIdxs = []int32{
 	1,   // 0: protowire.QDAGMessage.addresses:type_name -> protowire.AddressesMessage
@@ -2914,15 +3148,28 @@ var file_messages_proto_depIdxs = []int32{
 	145, // 145: protowire.QDAGMessage.getChainUpdatesResponse:type_name -> protowire.GetChainUpdatesResponseMessage
 	146, // 146: protowire.QDAGMessage.getPruningPointUtxosRequest:type_name -> protowire.GetPruningPointUtxosRequestMessage
 	147, // 147: protowire.QDAGMessage.getPruningPointUtxosResponse:type_name -> protowire.GetPruningPointUtxosResponseMessage
-	0,   // 148: protowire.P2P.MessageStream:input_type -> protowire.QDAGMessage
-	0,   // 149: protowire.RPC.MessageStream:input_type -> protowire.QDAGMessage
-	0,   // 150: protowire.P2P.MessageStream:output_type -> protowire.QDAGMessage
-	0,   // 151: protowire.RPC.MessageStream:output_type -> protowire.QDAGMessage
-	150, // [150:152] is the sub-list for method output_type
-	148, // [148:150] is the sub-list for method input_type
-	148, // [148:148] is the sub-list for extension type_name
-	148, // [148:148] is the sub-list for extension extendee
-	0,   // [0:148] is the sub-list for field type_name
+	148, // 148: protowire.QDAGMessage.getBlockRewardRequest:type_name -> protowire.GetBlockRewardRequestMessage
+	149, // 149: protowire.QDAGMessage.getBlockRewardResponse:type_name -> protowire.GetBlockRewardResponseMessage
+	150, // 150: protowire.QDAGMessage.getLatestBlocksRequest:type_name -> protowire.GetLatestBlocksRequestMessage
+	151, // 151: protowire.QDAGMessage.getLatestBlocksResponse:type_name -> protowire.GetLatestBlocksResponseMessage
+	152, // 152: protowire.QDAGMessage.getBlocksByBlueScoreRequest:type_name -> protowire.GetBlocksByBlueScoreRequestMessage
+	153, // 153: protowire.QDAGMessage.getBlocksByBlueScoreResponse:type_name -> protowire.GetBlocksByBlueScoreResponseMessage
+	154, // 154: protowire.QDAGMessage.getTransactionsRequest:type_name -> protowire.GetTransactionsRequestMessage
+	155, // 155: protowire.QDAGMessage.getTransactionsResponse:type_name -> protowire.GetTransactionsResponseMessage
+	156, // 156: protowire.QDAGMessage.getAddressBalancesRequest:type_name -> protowire.GetAddressBalancesRequestMessage
+	157, // 157: protowire.QDAGMessage.getAddressBalancesResponse:type_name -> protowire.GetAddressBalancesResponseMessage
+	158, // 158: protowire.QDAGMessage.notifyDagInfoChangedRequest:type_name -> protowire.NotifyDagInfoChangedRequestMessage
+	159, // 159: protowire.QDAGMessage.notifyDagInfoChangedResponse:type_name -> protowire.NotifyDagInfoChangedResponseMessage
+	160, // 160: protowire.QDAGMessage.dagInfoChangedNotification:type_name -> protowire.DagInfoChangedNotificationMessage
+	0,   // 161: protowire.P2P.MessageStream:input_type -> protowire.QDAGMessage
+	0,   // 162: protowire.RPC.MessageStream:input_type -> protowire.QDAGMessage
+	0,   // 163: protowire.P2P.MessageStream:output_type -> protowire.QDAGMessage
+	0,   // 164: protowire.RPC.MessageStream:output_type -> protowire.QDAGMessage
+	163, // [163:165] is the sub-list for method output_type
+	161, // [161:163] is the sub-list for method input_type
+	161, // [161:161] is the sub-list for extension type_name
+	161, // [161:161] is the sub-list for extension extendee
+	0,   // [0:161] is the sub-list for field type_name
 }
 
 func init() { file_messages_proto_init() }
@@ -3081,6 +3328,19 @@ func file_messages_proto_init() {
 		(*QDAGMessage_GetChainUpdatesResponse)(nil),
 		(*QDAGMessage_GetPruningPointUtxosRequest)(nil),
 		(*QDAGMessage_GetPruningPointUtxosResponse)(nil),
+		(*QDAGMessage_GetBlockRewardRequest)(nil),
+		(*QDAGMessage_GetBlockRewardResponse)(nil),
+		(*QDAGMessage_GetLatestBlocksRequest)(nil),
+		(*QDAGMessage_GetLatestBlocksResponse)(nil),
+		(*QDAGMessage_GetBlocksByBlueScoreRequest)(nil),
+		(*QDAGMessage_GetBlocksByBlueScoreResponse)(nil),
+		(*QDAGMessage_GetTransactionsRequest)(nil),
+		(*QDAGMessage_GetTransactionsResponse)(nil),
+		(*QDAGMessage_GetAddressBalancesRequest)(nil),
+		(*QDAGMessage_GetAddressBalancesResponse)(nil),
+		(*QDAGMessage_NotifyDagInfoChangedRequest)(nil),
+		(*QDAGMessage_NotifyDagInfoChangedResponse)(nil),
+		(*QDAGMessage_DagInfoChangedNotification)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

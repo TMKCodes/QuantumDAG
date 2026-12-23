@@ -7441,6 +7441,1102 @@ func (x *GetPruningPointUtxosResponseMessage) GetError() *RPCError {
 	return nil
 }
 
+// GetBlockRewardRequestMessage requests what a block pays its miner now, without fees, and when that changes.
+type GetBlockRewardRequestMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBlockRewardRequestMessage) Reset() {
+	*x = GetBlockRewardRequestMessage{}
+	mi := &file_rpc_proto_msgTypes[132]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlockRewardRequestMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlockRewardRequestMessage) ProtoMessage() {}
+
+func (x *GetBlockRewardRequestMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[132]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlockRewardRequestMessage.ProtoReflect.Descriptor instead.
+func (*GetBlockRewardRequestMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{132}
+}
+
+type GetBlockRewardResponseMessage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// In sompi
+	BlockReward uint64 `protobuf:"varint,1,opt,name=blockReward,proto3" json:"blockReward,omitempty"`
+	// Virtual's DAA score, which decides the reward
+	VirtualDaaScore uint64 `protobuf:"varint,2,opt,name=virtualDaaScore,proto3" json:"virtualDaaScore,omitempty"`
+	// The DAA score from which blocks pay nextBlockReward. 0 when the reward does not change any more.
+	NextRewardDaaScore uint64 `protobuf:"varint,3,opt,name=nextRewardDaaScore,proto3" json:"nextRewardDaaScore,omitempty"`
+	NextBlockReward    uint64 `protobuf:"varint,4,opt,name=nextBlockReward,proto3" json:"nextBlockReward,omitempty"`
+	// About when that is, in milliseconds since 1970, if blocks come at the network's target rate
+	NextRewardTimestamp int64     `protobuf:"varint,5,opt,name=nextRewardTimestamp,proto3" json:"nextRewardTimestamp,omitempty"`
+	Error               *RPCError `protobuf:"bytes,1000,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *GetBlockRewardResponseMessage) Reset() {
+	*x = GetBlockRewardResponseMessage{}
+	mi := &file_rpc_proto_msgTypes[133]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlockRewardResponseMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlockRewardResponseMessage) ProtoMessage() {}
+
+func (x *GetBlockRewardResponseMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[133]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlockRewardResponseMessage.ProtoReflect.Descriptor instead.
+func (*GetBlockRewardResponseMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{133}
+}
+
+func (x *GetBlockRewardResponseMessage) GetBlockReward() uint64 {
+	if x != nil {
+		return x.BlockReward
+	}
+	return 0
+}
+
+func (x *GetBlockRewardResponseMessage) GetVirtualDaaScore() uint64 {
+	if x != nil {
+		return x.VirtualDaaScore
+	}
+	return 0
+}
+
+func (x *GetBlockRewardResponseMessage) GetNextRewardDaaScore() uint64 {
+	if x != nil {
+		return x.NextRewardDaaScore
+	}
+	return 0
+}
+
+func (x *GetBlockRewardResponseMessage) GetNextBlockReward() uint64 {
+	if x != nil {
+		return x.NextBlockReward
+	}
+	return 0
+}
+
+func (x *GetBlockRewardResponseMessage) GetNextRewardTimestamp() int64 {
+	if x != nil {
+		return x.NextRewardTimestamp
+	}
+	return 0
+}
+
+func (x *GetBlockRewardResponseMessage) GetError() *RPCError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+// GetLatestBlocksRequestMessage requests the blocks with the highest blue scores, highest first, whether they are
+// merged yet or not.
+type GetLatestBlocksRequestMessage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// 0 is the node's default. The most is 500, or 100 with transactions.
+	Limit               uint32 `protobuf:"varint,1,opt,name=limit,proto3" json:"limit,omitempty"`
+	IncludeTransactions bool   `protobuf:"varint,2,opt,name=includeTransactions,proto3" json:"includeTransactions,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *GetLatestBlocksRequestMessage) Reset() {
+	*x = GetLatestBlocksRequestMessage{}
+	mi := &file_rpc_proto_msgTypes[134]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLatestBlocksRequestMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLatestBlocksRequestMessage) ProtoMessage() {}
+
+func (x *GetLatestBlocksRequestMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[134]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLatestBlocksRequestMessage.ProtoReflect.Descriptor instead.
+func (*GetLatestBlocksRequestMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{134}
+}
+
+func (x *GetLatestBlocksRequestMessage) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *GetLatestBlocksRequestMessage) GetIncludeTransactions() bool {
+	if x != nil {
+		return x.IncludeTransactions
+	}
+	return false
+}
+
+type GetLatestBlocksResponseMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Blocks        []*RpcBlock            `protobuf:"bytes,1,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	Error         *RPCError              `protobuf:"bytes,1000,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetLatestBlocksResponseMessage) Reset() {
+	*x = GetLatestBlocksResponseMessage{}
+	mi := &file_rpc_proto_msgTypes[135]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetLatestBlocksResponseMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetLatestBlocksResponseMessage) ProtoMessage() {}
+
+func (x *GetLatestBlocksResponseMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[135]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetLatestBlocksResponseMessage.ProtoReflect.Descriptor instead.
+func (*GetLatestBlocksResponseMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{135}
+}
+
+func (x *GetLatestBlocksResponseMessage) GetBlocks() []*RpcBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+func (x *GetLatestBlocksResponseMessage) GetError() *RPCError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+// GetBlocksByBlueScoreRequestMessage requests the blocks whose blue score is in a range, lowest first. The node only
+// has the blocks above its pruning point.
+type GetBlocksByBlueScoreRequestMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	FromBlueScore uint64                 `protobuf:"varint,1,opt,name=fromBlueScore,proto3" json:"fromBlueScore,omitempty"`
+	// Included. 0 means fromBlueScore, for the blocks of one blue score.
+	ToBlueScore         uint64 `protobuf:"varint,2,opt,name=toBlueScore,proto3" json:"toBlueScore,omitempty"`
+	IncludeTransactions bool   `protobuf:"varint,3,opt,name=includeTransactions,proto3" json:"includeTransactions,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *GetBlocksByBlueScoreRequestMessage) Reset() {
+	*x = GetBlocksByBlueScoreRequestMessage{}
+	mi := &file_rpc_proto_msgTypes[136]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlocksByBlueScoreRequestMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlocksByBlueScoreRequestMessage) ProtoMessage() {}
+
+func (x *GetBlocksByBlueScoreRequestMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[136]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlocksByBlueScoreRequestMessage.ProtoReflect.Descriptor instead.
+func (*GetBlocksByBlueScoreRequestMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{136}
+}
+
+func (x *GetBlocksByBlueScoreRequestMessage) GetFromBlueScore() uint64 {
+	if x != nil {
+		return x.FromBlueScore
+	}
+	return 0
+}
+
+func (x *GetBlocksByBlueScoreRequestMessage) GetToBlueScore() uint64 {
+	if x != nil {
+		return x.ToBlueScore
+	}
+	return 0
+}
+
+func (x *GetBlocksByBlueScoreRequestMessage) GetIncludeTransactions() bool {
+	if x != nil {
+		return x.IncludeTransactions
+	}
+	return false
+}
+
+type GetBlocksByBlueScoreResponseMessage struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Blocks []*RpcBlock            `protobuf:"bytes,1,rep,name=blocks,proto3" json:"blocks,omitempty"`
+	// The answers are bounded. When this is not 0, ask again with it as fromBlueScore for the rest of the range.
+	NextBlueScore uint64    `protobuf:"varint,2,opt,name=nextBlueScore,proto3" json:"nextBlueScore,omitempty"`
+	Error         *RPCError `protobuf:"bytes,1000,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetBlocksByBlueScoreResponseMessage) Reset() {
+	*x = GetBlocksByBlueScoreResponseMessage{}
+	mi := &file_rpc_proto_msgTypes[137]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetBlocksByBlueScoreResponseMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetBlocksByBlueScoreResponseMessage) ProtoMessage() {}
+
+func (x *GetBlocksByBlueScoreResponseMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[137]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetBlocksByBlueScoreResponseMessage.ProtoReflect.Descriptor instead.
+func (*GetBlocksByBlueScoreResponseMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{137}
+}
+
+func (x *GetBlocksByBlueScoreResponseMessage) GetBlocks() []*RpcBlock {
+	if x != nil {
+		return x.Blocks
+	}
+	return nil
+}
+
+func (x *GetBlocksByBlueScoreResponseMessage) GetNextBlueScore() uint64 {
+	if x != nil {
+		return x.NextBlueScore
+	}
+	return 0
+}
+
+func (x *GetBlocksByBlueScoreResponseMessage) GetError() *RPCError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+// GetTransactionsRequestMessage requests accepted transactions, newest first: the ones with the given IDs, the ones
+// that pay or spend from the given addresses, or all of them when both are empty.
+//
+// The node has no index of transactions. It walks down the virtual selected parent chain, to its pruning point at
+// most, and answers after about a second with what it has found until then. An answer can therefore be empty while
+// nextStartHash is set, which means that there is more to search.
+type GetTransactionsRequestMessage struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TransactionIds []string               `protobuf:"bytes,1,rep,name=transactionIds,proto3" json:"transactionIds,omitempty"`
+	Addresses      []string               `protobuf:"bytes,2,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	// Empty to start at the tip, then the nextStartHash of the previous answer
+	StartHash string `protobuf:"bytes,3,opt,name=startHash,proto3" json:"startHash,omitempty"`
+	// Stop after the chain block with which there are this many. 0 is the node's default, the most is 1000.
+	Limit            uint32 `protobuf:"varint,4,opt,name=limit,proto3" json:"limit,omitempty"`
+	ExcludeCoinbases bool   `protobuf:"varint,5,opt,name=excludeCoinbases,proto3" json:"excludeCoinbases,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *GetTransactionsRequestMessage) Reset() {
+	*x = GetTransactionsRequestMessage{}
+	mi := &file_rpc_proto_msgTypes[138]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTransactionsRequestMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTransactionsRequestMessage) ProtoMessage() {}
+
+func (x *GetTransactionsRequestMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[138]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTransactionsRequestMessage.ProtoReflect.Descriptor instead.
+func (*GetTransactionsRequestMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{138}
+}
+
+func (x *GetTransactionsRequestMessage) GetTransactionIds() []string {
+	if x != nil {
+		return x.TransactionIds
+	}
+	return nil
+}
+
+func (x *GetTransactionsRequestMessage) GetAddresses() []string {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
+}
+
+func (x *GetTransactionsRequestMessage) GetStartHash() string {
+	if x != nil {
+		return x.StartHash
+	}
+	return ""
+}
+
+func (x *GetTransactionsRequestMessage) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+func (x *GetTransactionsRequestMessage) GetExcludeCoinbases() bool {
+	if x != nil {
+		return x.ExcludeCoinbases
+	}
+	return false
+}
+
+type GetTransactionsResponseMessage struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Entries []*RpcTransactionEntry `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	// The chain block to go on from. Empty when all the given IDs were found, or there is nothing left to search.
+	NextStartHash string    `protobuf:"bytes,2,opt,name=nextStartHash,proto3" json:"nextStartHash,omitempty"`
+	Error         *RPCError `protobuf:"bytes,1000,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetTransactionsResponseMessage) Reset() {
+	*x = GetTransactionsResponseMessage{}
+	mi := &file_rpc_proto_msgTypes[139]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetTransactionsResponseMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetTransactionsResponseMessage) ProtoMessage() {}
+
+func (x *GetTransactionsResponseMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[139]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetTransactionsResponseMessage.ProtoReflect.Descriptor instead.
+func (*GetTransactionsResponseMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{139}
+}
+
+func (x *GetTransactionsResponseMessage) GetEntries() []*RpcTransactionEntry {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *GetTransactionsResponseMessage) GetNextStartHash() string {
+	if x != nil {
+		return x.NextStartHash
+	}
+	return ""
+}
+
+func (x *GetTransactionsResponseMessage) GetError() *RPCError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type RpcTransactionEntry struct {
+	state       protoimpl.MessageState `protogen:"open.v1"`
+	Transaction *RpcTransaction        `protobuf:"bytes,1,opt,name=transaction,proto3" json:"transaction,omitempty"`
+	// The transaction waits in the mempool. Only fee is set then of the fields below. Only looked up by ID, in the
+	// first answer; GetMempoolEntriesByAddresses returns the ones of an address.
+	IsInMempool bool   `protobuf:"varint,2,opt,name=isInMempool,proto3" json:"isInMempool,omitempty"`
+	Fee         uint64 `protobuf:"varint,3,opt,name=fee,proto3" json:"fee,omitempty"`
+	IsCoinbase  bool   `protobuf:"varint,4,opt,name=isCoinbase,proto3" json:"isCoinbase,omitempty"`
+	// The chain block that accepted it. The block it was in is in the transaction's verboseData.
+	AcceptingBlockHash      string `protobuf:"bytes,5,opt,name=acceptingBlockHash,proto3" json:"acceptingBlockHash,omitempty"`
+	AcceptingBlockBlueScore uint64 `protobuf:"varint,6,opt,name=acceptingBlockBlueScore,proto3" json:"acceptingBlockBlueScore,omitempty"`
+	AcceptingBlockTimestamp int64  `protobuf:"varint,7,opt,name=acceptingBlockTimestamp,proto3" json:"acceptingBlockTimestamp,omitempty"`
+	Confirmations           uint64 `protobuf:"varint,8,opt,name=confirmations,proto3" json:"confirmations,omitempty"`
+	// The coins it spent, in the order of its inputs
+	SpentCoins    []*RpcSpentCoin `protobuf:"bytes,9,rep,name=spentCoins,proto3" json:"spentCoins,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcTransactionEntry) Reset() {
+	*x = RpcTransactionEntry{}
+	mi := &file_rpc_proto_msgTypes[140]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcTransactionEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcTransactionEntry) ProtoMessage() {}
+
+func (x *RpcTransactionEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[140]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcTransactionEntry.ProtoReflect.Descriptor instead.
+func (*RpcTransactionEntry) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{140}
+}
+
+func (x *RpcTransactionEntry) GetTransaction() *RpcTransaction {
+	if x != nil {
+		return x.Transaction
+	}
+	return nil
+}
+
+func (x *RpcTransactionEntry) GetIsInMempool() bool {
+	if x != nil {
+		return x.IsInMempool
+	}
+	return false
+}
+
+func (x *RpcTransactionEntry) GetFee() uint64 {
+	if x != nil {
+		return x.Fee
+	}
+	return 0
+}
+
+func (x *RpcTransactionEntry) GetIsCoinbase() bool {
+	if x != nil {
+		return x.IsCoinbase
+	}
+	return false
+}
+
+func (x *RpcTransactionEntry) GetAcceptingBlockHash() string {
+	if x != nil {
+		return x.AcceptingBlockHash
+	}
+	return ""
+}
+
+func (x *RpcTransactionEntry) GetAcceptingBlockBlueScore() uint64 {
+	if x != nil {
+		return x.AcceptingBlockBlueScore
+	}
+	return 0
+}
+
+func (x *RpcTransactionEntry) GetAcceptingBlockTimestamp() int64 {
+	if x != nil {
+		return x.AcceptingBlockTimestamp
+	}
+	return 0
+}
+
+func (x *RpcTransactionEntry) GetConfirmations() uint64 {
+	if x != nil {
+		return x.Confirmations
+	}
+	return 0
+}
+
+func (x *RpcTransactionEntry) GetSpentCoins() []*RpcSpentCoin {
+	if x != nil {
+		return x.SpentCoins
+	}
+	return nil
+}
+
+type RpcSpentCoin struct {
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	UtxoEntry *RpcUtxoEntry          `protobuf:"bytes,1,opt,name=utxoEntry,proto3" json:"utxoEntry,omitempty"`
+	// Empty when the script has none
+	Address       string `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RpcSpentCoin) Reset() {
+	*x = RpcSpentCoin{}
+	mi := &file_rpc_proto_msgTypes[141]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcSpentCoin) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcSpentCoin) ProtoMessage() {}
+
+func (x *RpcSpentCoin) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[141]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcSpentCoin.ProtoReflect.Descriptor instead.
+func (*RpcSpentCoin) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{141}
+}
+
+func (x *RpcSpentCoin) GetUtxoEntry() *RpcUtxoEntry {
+	if x != nil {
+		return x.UtxoEntry
+	}
+	return nil
+}
+
+func (x *RpcSpentCoin) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+// GetAddressBalancesRequestMessage requests how many coins there are at each address, highest balance first.
+//
+// This call is only available when this qdag was started with `--utxoindex`. The balances are added up from the whole
+// index and then kept for a minute, so that the pages of a list belong together.
+type GetAddressBalancesRequestMessage struct {
+	state  protoimpl.MessageState `protogen:"open.v1"`
+	Offset uint32                 `protobuf:"varint,1,opt,name=offset,proto3" json:"offset,omitempty"`
+	// 0 is the node's default, the most is 10000.
+	Limit         uint32 `protobuf:"varint,2,opt,name=limit,proto3" json:"limit,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAddressBalancesRequestMessage) Reset() {
+	*x = GetAddressBalancesRequestMessage{}
+	mi := &file_rpc_proto_msgTypes[142]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAddressBalancesRequestMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAddressBalancesRequestMessage) ProtoMessage() {}
+
+func (x *GetAddressBalancesRequestMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[142]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAddressBalancesRequestMessage.ProtoReflect.Descriptor instead.
+func (*GetAddressBalancesRequestMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{142}
+}
+
+func (x *GetAddressBalancesRequestMessage) GetOffset() uint32 {
+	if x != nil {
+		return x.Offset
+	}
+	return 0
+}
+
+func (x *GetAddressBalancesRequestMessage) GetLimit() uint32 {
+	if x != nil {
+		return x.Limit
+	}
+	return 0
+}
+
+type GetAddressBalancesResponseMessage struct {
+	state   protoimpl.MessageState `protogen:"open.v1"`
+	Entries []*RpcAddressBalance   `protobuf:"bytes,1,rep,name=entries,proto3" json:"entries,omitempty"`
+	// Of all addresses together
+	AddressCount     uint64                   `protobuf:"varint,2,opt,name=addressCount,proto3" json:"addressCount,omitempty"`
+	CirculatingSompi uint64                   `protobuf:"varint,3,opt,name=circulatingSompi,proto3" json:"circulatingSompi,omitempty"`
+	Types            []*RpcAddressTypeSummary `protobuf:"bytes,4,rep,name=types,proto3" json:"types,omitempty"`
+	// When the balances were added up, in milliseconds since 1970. Another one than in the previous page means that the
+	// list was made again meanwhile.
+	Timestamp     int64     `protobuf:"varint,5,opt,name=timestamp,proto3" json:"timestamp,omitempty"`
+	Error         *RPCError `protobuf:"bytes,1000,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetAddressBalancesResponseMessage) Reset() {
+	*x = GetAddressBalancesResponseMessage{}
+	mi := &file_rpc_proto_msgTypes[143]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetAddressBalancesResponseMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetAddressBalancesResponseMessage) ProtoMessage() {}
+
+func (x *GetAddressBalancesResponseMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[143]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetAddressBalancesResponseMessage.ProtoReflect.Descriptor instead.
+func (*GetAddressBalancesResponseMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{143}
+}
+
+func (x *GetAddressBalancesResponseMessage) GetEntries() []*RpcAddressBalance {
+	if x != nil {
+		return x.Entries
+	}
+	return nil
+}
+
+func (x *GetAddressBalancesResponseMessage) GetAddressCount() uint64 {
+	if x != nil {
+		return x.AddressCount
+	}
+	return 0
+}
+
+func (x *GetAddressBalancesResponseMessage) GetCirculatingSompi() uint64 {
+	if x != nil {
+		return x.CirculatingSompi
+	}
+	return 0
+}
+
+func (x *GetAddressBalancesResponseMessage) GetTypes() []*RpcAddressTypeSummary {
+	if x != nil {
+		return x.Types
+	}
+	return nil
+}
+
+func (x *GetAddressBalancesResponseMessage) GetTimestamp() int64 {
+	if x != nil {
+		return x.Timestamp
+	}
+	return 0
+}
+
+func (x *GetAddressBalancesResponseMessage) GetError() *RPCError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+type RpcAddressBalance struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Empty when the script has none
+	Address         string              `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	ScriptPublicKey *RpcScriptPublicKey `protobuf:"bytes,2,opt,name=scriptPublicKey,proto3" json:"scriptPublicKey,omitempty"`
+	Balance         uint64              `protobuf:"varint,3,opt,name=balance,proto3" json:"balance,omitempty"`
+	UtxoCount       uint64              `protobuf:"varint,4,opt,name=utxoCount,proto3" json:"utxoCount,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *RpcAddressBalance) Reset() {
+	*x = RpcAddressBalance{}
+	mi := &file_rpc_proto_msgTypes[144]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcAddressBalance) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcAddressBalance) ProtoMessage() {}
+
+func (x *RpcAddressBalance) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[144]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcAddressBalance.ProtoReflect.Descriptor instead.
+func (*RpcAddressBalance) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{144}
+}
+
+func (x *RpcAddressBalance) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *RpcAddressBalance) GetScriptPublicKey() *RpcScriptPublicKey {
+	if x != nil {
+		return x.ScriptPublicKey
+	}
+	return nil
+}
+
+func (x *RpcAddressBalance) GetBalance() uint64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
+func (x *RpcAddressBalance) GetUtxoCount() uint64 {
+	if x != nil {
+		return x.UtxoCount
+	}
+	return 0
+}
+
+type RpcAddressTypeSummary struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// The kind of script, like scriptPublicKeyType in a transaction output's verboseData
+	ScriptPublicKeyType string `protobuf:"bytes,1,opt,name=scriptPublicKeyType,proto3" json:"scriptPublicKeyType,omitempty"`
+	AddressCount        uint64 `protobuf:"varint,2,opt,name=addressCount,proto3" json:"addressCount,omitempty"`
+	Balance             uint64 `protobuf:"varint,3,opt,name=balance,proto3" json:"balance,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *RpcAddressTypeSummary) Reset() {
+	*x = RpcAddressTypeSummary{}
+	mi := &file_rpc_proto_msgTypes[145]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RpcAddressTypeSummary) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RpcAddressTypeSummary) ProtoMessage() {}
+
+func (x *RpcAddressTypeSummary) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[145]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RpcAddressTypeSummary.ProtoReflect.Descriptor instead.
+func (*RpcAddressTypeSummary) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{145}
+}
+
+func (x *RpcAddressTypeSummary) GetScriptPublicKeyType() string {
+	if x != nil {
+		return x.ScriptPublicKeyType
+	}
+	return ""
+}
+
+func (x *RpcAddressTypeSummary) GetAddressCount() uint64 {
+	if x != nil {
+		return x.AddressCount
+	}
+	return 0
+}
+
+func (x *RpcAddressTypeSummary) GetBalance() uint64 {
+	if x != nil {
+		return x.Balance
+	}
+	return 0
+}
+
+// NotifyDagInfoChangedRequestMessage registers this connection for dagInfoChanged notifications.
+//
+// See: DagInfoChangedNotificationMessage
+type NotifyDagInfoChangedRequestMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyDagInfoChangedRequestMessage) Reset() {
+	*x = NotifyDagInfoChangedRequestMessage{}
+	mi := &file_rpc_proto_msgTypes[146]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyDagInfoChangedRequestMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyDagInfoChangedRequestMessage) ProtoMessage() {}
+
+func (x *NotifyDagInfoChangedRequestMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[146]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyDagInfoChangedRequestMessage.ProtoReflect.Descriptor instead.
+func (*NotifyDagInfoChangedRequestMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{146}
+}
+
+type NotifyDagInfoChangedResponseMessage struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Error         *RPCError              `protobuf:"bytes,1000,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyDagInfoChangedResponseMessage) Reset() {
+	*x = NotifyDagInfoChangedResponseMessage{}
+	mi := &file_rpc_proto_msgTypes[147]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyDagInfoChangedResponseMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyDagInfoChangedResponseMessage) ProtoMessage() {}
+
+func (x *NotifyDagInfoChangedResponseMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[147]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyDagInfoChangedResponseMessage.ProtoReflect.Descriptor instead.
+func (*NotifyDagInfoChangedResponseMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{147}
+}
+
+func (x *NotifyDagInfoChangedResponseMessage) GetError() *RPCError {
+	if x != nil {
+		return x.Error
+	}
+	return nil
+}
+
+// DagInfoChangedNotificationMessage is sent when virtual changed, once a second at most.
+//
+// See: NotifyDagInfoChangedRequestMessage
+type DagInfoChangedNotificationMessage struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// What GetBlockDagInfo returns
+	DagInfo                        *GetBlockDagInfoResponseMessage `protobuf:"bytes,1,opt,name=dagInfo,proto3" json:"dagInfo,omitempty"`
+	VirtualSelectedParentBlueScore uint64                          `protobuf:"varint,2,opt,name=virtualSelectedParentBlueScore,proto3" json:"virtualSelectedParentBlueScore,omitempty"`
+	// Whether this qdag was started with `--utxoindex` and the index is synced, so that circulatingSompi is known
+	HasCirculatingSompi bool   `protobuf:"varint,3,opt,name=hasCirculatingSompi,proto3" json:"hasCirculatingSompi,omitempty"`
+	CirculatingSompi    uint64 `protobuf:"varint,4,opt,name=circulatingSompi,proto3" json:"circulatingSompi,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
+}
+
+func (x *DagInfoChangedNotificationMessage) Reset() {
+	*x = DagInfoChangedNotificationMessage{}
+	mi := &file_rpc_proto_msgTypes[148]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DagInfoChangedNotificationMessage) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DagInfoChangedNotificationMessage) ProtoMessage() {}
+
+func (x *DagInfoChangedNotificationMessage) ProtoReflect() protoreflect.Message {
+	mi := &file_rpc_proto_msgTypes[148]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DagInfoChangedNotificationMessage.ProtoReflect.Descriptor instead.
+func (*DagInfoChangedNotificationMessage) Descriptor() ([]byte, []int) {
+	return file_rpc_proto_rawDescGZIP(), []int{148}
+}
+
+func (x *DagInfoChangedNotificationMessage) GetDagInfo() *GetBlockDagInfoResponseMessage {
+	if x != nil {
+		return x.DagInfo
+	}
+	return nil
+}
+
+func (x *DagInfoChangedNotificationMessage) GetVirtualSelectedParentBlueScore() uint64 {
+	if x != nil {
+		return x.VirtualSelectedParentBlueScore
+	}
+	return 0
+}
+
+func (x *DagInfoChangedNotificationMessage) GetHasCirculatingSompi() bool {
+	if x != nil {
+		return x.HasCirculatingSompi
+	}
+	return false
+}
+
+func (x *DagInfoChangedNotificationMessage) GetCirculatingSompi() uint64 {
+	if x != nil {
+		return x.CirculatingSompi
+	}
+	return 0
+}
+
 var File_rpc_proto protoreflect.FileDescriptor
 
 const file_rpc_proto_rawDesc = "" +
@@ -7901,7 +8997,83 @@ const file_rpc_proto_rawDesc = "" +
 	"\aentries\x18\x01 \x03(\v2#.protowire.OutpointAndUtxoEntryPairR\aentries\x120\n" +
 	"\x13pruningPointChanged\x18\x02 \x01(\bR\x13pruningPointChanged\x12\x16\n" +
 	"\x06isLast\x18\x03 \x01(\bR\x06isLast\x12*\n" +
-	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error*\xf7\x01\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"\x1e\n" +
+	"\x1cGetBlockRewardRequestMessage\"\xa3\x02\n" +
+	"\x1dGetBlockRewardResponseMessage\x12 \n" +
+	"\vblockReward\x18\x01 \x01(\x04R\vblockReward\x12(\n" +
+	"\x0fvirtualDaaScore\x18\x02 \x01(\x04R\x0fvirtualDaaScore\x12.\n" +
+	"\x12nextRewardDaaScore\x18\x03 \x01(\x04R\x12nextRewardDaaScore\x12(\n" +
+	"\x0fnextBlockReward\x18\x04 \x01(\x04R\x0fnextBlockReward\x120\n" +
+	"\x13nextRewardTimestamp\x18\x05 \x01(\x03R\x13nextRewardTimestamp\x12*\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"g\n" +
+	"\x1dGetLatestBlocksRequestMessage\x12\x14\n" +
+	"\x05limit\x18\x01 \x01(\rR\x05limit\x120\n" +
+	"\x13includeTransactions\x18\x02 \x01(\bR\x13includeTransactions\"y\n" +
+	"\x1eGetLatestBlocksResponseMessage\x12+\n" +
+	"\x06blocks\x18\x01 \x03(\v2\x13.protowire.RpcBlockR\x06blocks\x12*\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"\x9e\x01\n" +
+	"\"GetBlocksByBlueScoreRequestMessage\x12$\n" +
+	"\rfromBlueScore\x18\x01 \x01(\x04R\rfromBlueScore\x12 \n" +
+	"\vtoBlueScore\x18\x02 \x01(\x04R\vtoBlueScore\x120\n" +
+	"\x13includeTransactions\x18\x03 \x01(\bR\x13includeTransactions\"\xa4\x01\n" +
+	"#GetBlocksByBlueScoreResponseMessage\x12+\n" +
+	"\x06blocks\x18\x01 \x03(\v2\x13.protowire.RpcBlockR\x06blocks\x12$\n" +
+	"\rnextBlueScore\x18\x02 \x01(\x04R\rnextBlueScore\x12*\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"\xc5\x01\n" +
+	"\x1dGetTransactionsRequestMessage\x12&\n" +
+	"\x0etransactionIds\x18\x01 \x03(\tR\x0etransactionIds\x12\x1c\n" +
+	"\taddresses\x18\x02 \x03(\tR\taddresses\x12\x1c\n" +
+	"\tstartHash\x18\x03 \x01(\tR\tstartHash\x12\x14\n" +
+	"\x05limit\x18\x04 \x01(\rR\x05limit\x12*\n" +
+	"\x10excludeCoinbases\x18\x05 \x01(\bR\x10excludeCoinbases\"\xac\x01\n" +
+	"\x1eGetTransactionsResponseMessage\x128\n" +
+	"\aentries\x18\x01 \x03(\v2\x1e.protowire.RpcTransactionEntryR\aentries\x12$\n" +
+	"\rnextStartHash\x18\x02 \x01(\tR\rnextStartHash\x12*\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"\xa9\x03\n" +
+	"\x13RpcTransactionEntry\x12;\n" +
+	"\vtransaction\x18\x01 \x01(\v2\x19.protowire.RpcTransactionR\vtransaction\x12 \n" +
+	"\visInMempool\x18\x02 \x01(\bR\visInMempool\x12\x10\n" +
+	"\x03fee\x18\x03 \x01(\x04R\x03fee\x12\x1e\n" +
+	"\n" +
+	"isCoinbase\x18\x04 \x01(\bR\n" +
+	"isCoinbase\x12.\n" +
+	"\x12acceptingBlockHash\x18\x05 \x01(\tR\x12acceptingBlockHash\x128\n" +
+	"\x17acceptingBlockBlueScore\x18\x06 \x01(\x04R\x17acceptingBlockBlueScore\x128\n" +
+	"\x17acceptingBlockTimestamp\x18\a \x01(\x03R\x17acceptingBlockTimestamp\x12$\n" +
+	"\rconfirmations\x18\b \x01(\x04R\rconfirmations\x127\n" +
+	"\n" +
+	"spentCoins\x18\t \x03(\v2\x17.protowire.RpcSpentCoinR\n" +
+	"spentCoins\"_\n" +
+	"\fRpcSpentCoin\x125\n" +
+	"\tutxoEntry\x18\x01 \x01(\v2\x17.protowire.RpcUtxoEntryR\tutxoEntry\x12\x18\n" +
+	"\aaddress\x18\x02 \x01(\tR\aaddress\"P\n" +
+	" GetAddressBalancesRequestMessage\x12\x16\n" +
+	"\x06offset\x18\x01 \x01(\rR\x06offset\x12\x14\n" +
+	"\x05limit\x18\x02 \x01(\rR\x05limit\"\xad\x02\n" +
+	"!GetAddressBalancesResponseMessage\x126\n" +
+	"\aentries\x18\x01 \x03(\v2\x1c.protowire.RpcAddressBalanceR\aentries\x12\"\n" +
+	"\faddressCount\x18\x02 \x01(\x04R\faddressCount\x12*\n" +
+	"\x10circulatingSompi\x18\x03 \x01(\x04R\x10circulatingSompi\x126\n" +
+	"\x05types\x18\x04 \x03(\v2 .protowire.RpcAddressTypeSummaryR\x05types\x12\x1c\n" +
+	"\ttimestamp\x18\x05 \x01(\x03R\ttimestamp\x12*\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"\xae\x01\n" +
+	"\x11RpcAddressBalance\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\x12G\n" +
+	"\x0fscriptPublicKey\x18\x02 \x01(\v2\x1d.protowire.RpcScriptPublicKeyR\x0fscriptPublicKey\x12\x18\n" +
+	"\abalance\x18\x03 \x01(\x04R\abalance\x12\x1c\n" +
+	"\tutxoCount\x18\x04 \x01(\x04R\tutxoCount\"\x87\x01\n" +
+	"\x15RpcAddressTypeSummary\x120\n" +
+	"\x13scriptPublicKeyType\x18\x01 \x01(\tR\x13scriptPublicKeyType\x12\"\n" +
+	"\faddressCount\x18\x02 \x01(\x04R\faddressCount\x12\x18\n" +
+	"\abalance\x18\x03 \x01(\x04R\abalance\"$\n" +
+	"\"NotifyDagInfoChangedRequestMessage\"Q\n" +
+	"#NotifyDagInfoChangedResponseMessage\x12*\n" +
+	"\x05error\x18\xe8\a \x01(\v2\x13.protowire.RPCErrorR\x05error\"\x8e\x02\n" +
+	"!DagInfoChangedNotificationMessage\x12C\n" +
+	"\adagInfo\x18\x01 \x01(\v2).protowire.GetBlockDagInfoResponseMessageR\adagInfo\x12F\n" +
+	"\x1evirtualSelectedParentBlueScore\x18\x02 \x01(\x04R\x1evirtualSelectedParentBlueScore\x120\n" +
+	"\x13hasCirculatingSompi\x18\x03 \x01(\bR\x13hasCirculatingSompi\x12*\n" +
+	"\x10circulatingSompi\x18\x04 \x01(\x04R\x10circulatingSompi*\xf7\x01\n" +
 	"\x11TransactionStatus\x12\x1e\n" +
 	"\x1aTRANSACTION_STATUS_UNKNOWN\x10\x00\x12 \n" +
 	"\x1cTRANSACTION_STATUS_NOT_FOUND\x10\x01\x12\x1e\n" +
@@ -7924,7 +9096,7 @@ func file_rpc_proto_rawDescGZIP() []byte {
 }
 
 var file_rpc_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
-var file_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 132)
+var file_rpc_proto_msgTypes = make([]protoimpl.MessageInfo, 149)
 var file_rpc_proto_goTypes = []any{
 	(TransactionStatus)(0),                                             // 0: protowire.TransactionStatus
 	(SubmitBlockResponseMessage_RejectReason)(0),                       // 1: protowire.SubmitBlockResponseMessage.RejectReason
@@ -8060,11 +9232,28 @@ var file_rpc_proto_goTypes = []any{
 	(*ChainUpdateTransactionAcceptance)(nil),                           // 131: protowire.ChainUpdateTransactionAcceptance
 	(*GetPruningPointUtxosRequestMessage)(nil),                         // 132: protowire.GetPruningPointUtxosRequestMessage
 	(*GetPruningPointUtxosResponseMessage)(nil),                        // 133: protowire.GetPruningPointUtxosResponseMessage
-	(*Hash)(nil),                     // 134: protowire.Hash
-	(*BlockHeader)(nil),              // 135: protowire.BlockHeader
-	(*BlockMessage)(nil),             // 136: protowire.BlockMessage
-	(*UtxoEntry)(nil),                // 137: protowire.UtxoEntry
-	(*OutpointAndUtxoEntryPair)(nil), // 138: protowire.OutpointAndUtxoEntryPair
+	(*GetBlockRewardRequestMessage)(nil),                               // 134: protowire.GetBlockRewardRequestMessage
+	(*GetBlockRewardResponseMessage)(nil),                              // 135: protowire.GetBlockRewardResponseMessage
+	(*GetLatestBlocksRequestMessage)(nil),                              // 136: protowire.GetLatestBlocksRequestMessage
+	(*GetLatestBlocksResponseMessage)(nil),                             // 137: protowire.GetLatestBlocksResponseMessage
+	(*GetBlocksByBlueScoreRequestMessage)(nil),                         // 138: protowire.GetBlocksByBlueScoreRequestMessage
+	(*GetBlocksByBlueScoreResponseMessage)(nil),                        // 139: protowire.GetBlocksByBlueScoreResponseMessage
+	(*GetTransactionsRequestMessage)(nil),                              // 140: protowire.GetTransactionsRequestMessage
+	(*GetTransactionsResponseMessage)(nil),                             // 141: protowire.GetTransactionsResponseMessage
+	(*RpcTransactionEntry)(nil),                                        // 142: protowire.RpcTransactionEntry
+	(*RpcSpentCoin)(nil),                                               // 143: protowire.RpcSpentCoin
+	(*GetAddressBalancesRequestMessage)(nil),                           // 144: protowire.GetAddressBalancesRequestMessage
+	(*GetAddressBalancesResponseMessage)(nil),                          // 145: protowire.GetAddressBalancesResponseMessage
+	(*RpcAddressBalance)(nil),                                          // 146: protowire.RpcAddressBalance
+	(*RpcAddressTypeSummary)(nil),                                      // 147: protowire.RpcAddressTypeSummary
+	(*NotifyDagInfoChangedRequestMessage)(nil),                         // 148: protowire.NotifyDagInfoChangedRequestMessage
+	(*NotifyDagInfoChangedResponseMessage)(nil),                        // 149: protowire.NotifyDagInfoChangedResponseMessage
+	(*DagInfoChangedNotificationMessage)(nil),                          // 150: protowire.DagInfoChangedNotificationMessage
+	(*Hash)(nil),                     // 151: protowire.Hash
+	(*BlockHeader)(nil),              // 152: protowire.BlockHeader
+	(*BlockMessage)(nil),             // 153: protowire.BlockMessage
+	(*UtxoEntry)(nil),                // 154: protowire.UtxoEntry
+	(*OutpointAndUtxoEntryPair)(nil), // 155: protowire.OutpointAndUtxoEntryPair
 }
 var file_rpc_proto_depIdxs = []int32{
 	4,   // 0: protowire.RpcBlock.header:type_name -> protowire.RpcBlockHeader
@@ -8164,24 +9353,40 @@ var file_rpc_proto_depIdxs = []int32{
 	2,   // 94: protowire.GetFeeEstimateResponseMessage.error:type_name -> protowire.RPCError
 	129, // 95: protowire.GetChainUpdatesResponseMessage.added:type_name -> protowire.ChainUpdate
 	2,   // 96: protowire.GetChainUpdatesResponseMessage.error:type_name -> protowire.RPCError
-	134, // 97: protowire.ChainUpdate.hash:type_name -> protowire.Hash
-	135, // 98: protowire.ChainUpdate.header:type_name -> protowire.BlockHeader
+	151, // 97: protowire.ChainUpdate.hash:type_name -> protowire.Hash
+	152, // 98: protowire.ChainUpdate.header:type_name -> protowire.BlockHeader
 	130, // 99: protowire.ChainUpdate.mergedBlocks:type_name -> protowire.ChainUpdateMergedBlock
-	134, // 100: protowire.ChainUpdateMergedBlock.hash:type_name -> protowire.Hash
-	136, // 101: protowire.ChainUpdateMergedBlock.block:type_name -> protowire.BlockMessage
-	134, // 102: protowire.ChainUpdateMergedBlock.selectedParentHash:type_name -> protowire.Hash
-	134, // 103: protowire.ChainUpdateMergedBlock.mergeSetBlues:type_name -> protowire.Hash
-	134, // 104: protowire.ChainUpdateMergedBlock.mergeSetReds:type_name -> protowire.Hash
+	151, // 100: protowire.ChainUpdateMergedBlock.hash:type_name -> protowire.Hash
+	153, // 101: protowire.ChainUpdateMergedBlock.block:type_name -> protowire.BlockMessage
+	151, // 102: protowire.ChainUpdateMergedBlock.selectedParentHash:type_name -> protowire.Hash
+	151, // 103: protowire.ChainUpdateMergedBlock.mergeSetBlues:type_name -> protowire.Hash
+	151, // 104: protowire.ChainUpdateMergedBlock.mergeSetReds:type_name -> protowire.Hash
 	131, // 105: protowire.ChainUpdateMergedBlock.transactionAcceptance:type_name -> protowire.ChainUpdateTransactionAcceptance
-	137, // 106: protowire.ChainUpdateTransactionAcceptance.inputUtxoEntries:type_name -> protowire.UtxoEntry
+	154, // 106: protowire.ChainUpdateTransactionAcceptance.inputUtxoEntries:type_name -> protowire.UtxoEntry
 	11,  // 107: protowire.GetPruningPointUtxosRequestMessage.fromOutpoint:type_name -> protowire.RpcOutpoint
-	138, // 108: protowire.GetPruningPointUtxosResponseMessage.entries:type_name -> protowire.OutpointAndUtxoEntryPair
+	155, // 108: protowire.GetPruningPointUtxosResponseMessage.entries:type_name -> protowire.OutpointAndUtxoEntryPair
 	2,   // 109: protowire.GetPruningPointUtxosResponseMessage.error:type_name -> protowire.RPCError
-	110, // [110:110] is the sub-list for method output_type
-	110, // [110:110] is the sub-list for method input_type
-	110, // [110:110] is the sub-list for extension type_name
-	110, // [110:110] is the sub-list for extension extendee
-	0,   // [0:110] is the sub-list for field type_name
+	2,   // 110: protowire.GetBlockRewardResponseMessage.error:type_name -> protowire.RPCError
+	3,   // 111: protowire.GetLatestBlocksResponseMessage.blocks:type_name -> protowire.RpcBlock
+	2,   // 112: protowire.GetLatestBlocksResponseMessage.error:type_name -> protowire.RPCError
+	3,   // 113: protowire.GetBlocksByBlueScoreResponseMessage.blocks:type_name -> protowire.RpcBlock
+	2,   // 114: protowire.GetBlocksByBlueScoreResponseMessage.error:type_name -> protowire.RPCError
+	142, // 115: protowire.GetTransactionsResponseMessage.entries:type_name -> protowire.RpcTransactionEntry
+	2,   // 116: protowire.GetTransactionsResponseMessage.error:type_name -> protowire.RPCError
+	7,   // 117: protowire.RpcTransactionEntry.transaction:type_name -> protowire.RpcTransaction
+	143, // 118: protowire.RpcTransactionEntry.spentCoins:type_name -> protowire.RpcSpentCoin
+	12,  // 119: protowire.RpcSpentCoin.utxoEntry:type_name -> protowire.RpcUtxoEntry
+	146, // 120: protowire.GetAddressBalancesResponseMessage.entries:type_name -> protowire.RpcAddressBalance
+	147, // 121: protowire.GetAddressBalancesResponseMessage.types:type_name -> protowire.RpcAddressTypeSummary
+	2,   // 122: protowire.GetAddressBalancesResponseMessage.error:type_name -> protowire.RPCError
+	9,   // 123: protowire.RpcAddressBalance.scriptPublicKey:type_name -> protowire.RpcScriptPublicKey
+	2,   // 124: protowire.NotifyDagInfoChangedResponseMessage.error:type_name -> protowire.RPCError
+	63,  // 125: protowire.DagInfoChangedNotificationMessage.dagInfo:type_name -> protowire.GetBlockDagInfoResponseMessage
+	126, // [126:126] is the sub-list for method output_type
+	126, // [126:126] is the sub-list for method input_type
+	126, // [126:126] is the sub-list for extension type_name
+	126, // [126:126] is the sub-list for extension extendee
+	0,   // [0:126] is the sub-list for field type_name
 }
 
 func init() { file_rpc_proto_init() }
@@ -8199,7 +9404,7 @@ func file_rpc_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_rpc_proto_rawDesc), len(file_rpc_proto_rawDesc)),
 			NumEnums:      2,
-			NumMessages:   132,
+			NumMessages:   149,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
