@@ -1,0 +1,103 @@
+import { FormEvent, useEffect, useRef, useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { Link, NavLink, useLocation } from "react-router";
+import { Overview } from "./api";
+import { formatDay } from "./format";
+import { loadPage, Shown, viewOf } from "./pages";
+import { browserGet, SiteProvider, useNow } from "./site";
+
+const titles: Record<number, string> = { 400: 'That does not look right', 404: 'Not found', 503: 'The explorer is not ready' };
+
+function Header({ overview }: { overview: Overview | null }) {
+  const search = (event: FormEvent<HTMLFormElement>) => {
+    if (!new FormData(event.currentTarget).get('q')?.toString().trim()) event.preventDefault();
+  };
+  return (
+    <header>
+      <Link to="/" className="site-name">{overview ? `${overview.network.title} explorer` : 'Explorer'}
+        {/* QuantumDAG's test networks, whose coins are worth nothing */}
+        {overview && !overview.network.isFork && !overview.network.name.endsWith('mainnet') && <small> {overview.network.name.replace('quantumdag-', '')}</small>}
+      </Link>
+      <nav aria-label="Main">
+        <NavLink to="/blocks">Blocks</NavLink>
+        <NavLink to="/transactions">Transactions</NavLink>
+        <NavLink to="/addresses">Addresses</NavLink>
+        <NavLink to="/stats">Statistics</NavLink>
+      </nav>
+      {/* A plain form: the server knows where to go, also for browsers without JavaScript. */}
+      <form action="/search" role="search" onSubmit={search}>
+        <input type="search" name="q" aria-label="Search for a hash, address or blue score" placeholder="Hash, address or blue score" autoComplete="off" spellCheck={false} maxLength={500} />
+        <button>Search</button>
+      </form>
+    </header>
+  );
+}
+
+function Footer({ overview }: { overview: Overview | null }) {
+  return (
+    <footer>
+      {overview && <p>Network {overview.network.name}</p>}
+      {overview && overview.index.historyStart > 0 && (
+        <p>This explorer has the network’s history since {formatDay(overview.index.historyStart)}. Balances include what came before.</p>
+      )}
+      <p>
+        <a href="/api/docs">API</a>
+        {overview && /^https?:\/\//.test(overview.network.website) && <> <a href={overview.network.website} rel="noopener">{overview.network.title}’s website</a></>}
+      </p>
+    </footer>
+  );
+}
+
+export default function App({ first }: { first: Shown }) {
+  const location = useLocation();
+  const url = location.pathname + location.search;
+  const [shown, setShown] = useState(first);
+  const [attempt, setAttempt] = useState(0);
+  const now = useNow(first.time);
+  const lastUrl = useRef(url);
+  const isLoading = shown.url !== url;
+
+  useEffect(() => {
+    if (lastUrl.current === url && attempt === 0) return undefined;
+    lastUrl.current = url;
+    let isCurrent = true;
+    loadPage(browserGet, url).then((page) => {
+      if (!isCurrent) return;
+      setShown(page);
+      window.scrollTo(0, 0);
+    });
+    return () => { isCurrent = false; };
+  }, [url, attempt]);
+
+  const view = viewOf(shown.url);
+  const isPreparing = !!shown.overview && !shown.overview.index.isReady && shown.problem?.status !== 404;
+  useEffect(() => {
+    if (!isPreparing) return undefined;
+    const timer = setInterval(() => setAttempt((count) => count + 1), 5000);
+    return () => clearInterval(timer);
+  }, [isPreparing]);
+  return (
+    <div aria-busy={isLoading} className={isLoading ? 'loading' : undefined}>
+      <Header overview={shown.overview} />
+      {isPreparing ? (
+        <main className="message">
+          <Helmet><title>Not ready yet</title></Helmet>
+          <h1>Not ready yet</h1>
+          <p>The explorer is waiting for its node to catch up with the network, or reading what the node has. This page opens by itself when that is done.</p>
+        </main>
+      ) : shown.problem || !shown.overview || !view ? (
+        <main className="message">
+          <Helmet><title>{titles[shown.problem?.status ?? 0] ?? 'Something went wrong'}</title></Helmet>
+          <h1>{titles[shown.problem?.status ?? 0] ?? 'Something went wrong'}</h1>
+          <p>{shown.problem?.message}</p>
+          {(shown.problem?.status ?? 500) >= 500 && <p><button type="button" onClick={() => setAttempt(attempt + 1)}>Try again</button></p>}
+        </main>
+      ) : (
+        <SiteProvider value={{ overview: shown.overview, now }}>
+          <view.View key={shown.url} data={shown.data} query={view.query} />
+        </SiteProvider>
+      )}
+      <Footer overview={shown.overview} />
+    </div>
+  );
+}
