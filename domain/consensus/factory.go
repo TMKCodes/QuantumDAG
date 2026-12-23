@@ -591,6 +591,9 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		config.K,
 		config.PruningProofM,
 		config.MaxBlockLevel,
+		config.MergeSetSizeLimit,
+		config.PowMax,
+		config.SkipProofOfWork,
 	)
 
 	c = &consensus{

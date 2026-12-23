@@ -19,9 +19,10 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
 	"github.com/pkg/errors"
 )
@@ -59,6 +60,10 @@ type pruningProofManager struct {
 	k             externalapi.KType
 	pruningProofM uint64
 	maxBlockLevel int
+	// mergeSetSizeLimit is how far below depth 2m a proof level starts. See proofRootDepth.
+	mergeSetSizeLimit uint64
+	powMax            *big.Int
+	skipPoW           bool
 
 	cachedPruningPoint *externalapi.DomainHash
 	cachedProof        *externalapi.PruningPointProof
@@ -88,6 +93,9 @@ func New(
 	k externalapi.KType,
 	pruningProofM uint64,
 	maxBlockLevel int,
+	mergeSetSizeLimit uint64,
+	powMax *big.Int,
+	skipPoW bool,
 ) model.PruningProofManager {
 	return &pruningProofManager{
 		databaseContext:      databaseContext,
@@ -111,7 +119,53 @@ func New(
 		k:             k,
 		pruningProofM: pruningProofM,
 		maxBlockLevel: maxBlockLevel,
+
+		mergeSetSizeLimit: mergeSetSizeLimit,
+		powMax:            powMax,
+		skipPoW:           skipPoW,
 	}
+}
+
+// proofRootDepth is the blue-score depth at which each level of a built proof starts.
+//
+// ValidatePruningPointProof asks for 2m blue blocks on a level, counted over the proof alone. The proof
+// holds the root's future, so blue blocks in the root's anticone are missing from it, and a proof rooted
+// at exactly 2m counts a few short whenever the DAG is wide there. On a young network nearly every block
+// is level 0, the widest level, and no higher level makes up for it. The merge set limit is a generous
+// allowance for that anticone.
+func (ppm *pruningProofManager) proofRootDepth() uint64 {
+	return 2*ppm.pruningProofM + ppm.mergeSetSizeLimit
+}
+
+// checkProofHeaderProofOfWork checks that a proof header meets the target of its own bits. The proof's
+// blue work is computed from those bits, so without this a header could claim any amount of work for free.
+func (ppm *pruningProofManager) checkProofHeaderProofOfWork(blockHash *externalapi.DomainHash, header externalapi.BlockHeader) error {
+	if ppm.skipPoW || blockHash.Equal(ppm.genesisHash) {
+		return nil
+	}
+
+	target := difficulty.CompactToBig(header.Bits())
+	if target.Sign() <= 0 {
+		return errors.Wrapf(ruleerrors.ErrNegativeTarget, "the proof header %s has a target of %064x, which is "+
+			"too low", blockHash, target)
+	}
+	if target.Cmp(ppm.powMax) > 0 {
+		return errors.Wrapf(ruleerrors.ErrTargetTooHigh, "the proof header %s has a target of %064x, which is "+
+			"higher than the maximum of %064x", blockHash, target, ppm.powMax)
+	}
+
+	// The block level check has usually hashed the header already.
+	var powValue *big.Int
+	if valuer, ok := header.(interface{ ComputedPoWValue() *big.Int }); ok {
+		powValue = valuer.ComputedPoWValue()
+	}
+	if powValue == nil {
+		powValue = pow.ProofOfWorkValue(header)
+	}
+	if powValue.Cmp(target) > 0 {
+		return errors.Wrapf(ruleerrors.ErrInvalidPoW, "the proof header %s does not meet its target", blockHash)
+	}
+	return nil
 }
 
 func (ppm *pruningProofManager) BuildPruningPointProof(stagingArea *model.StagingArea) (*externalapi.PruningPointProof, error) {
@@ -220,7 +274,7 @@ func (ppm *pruningProofManager) buildPruningPointProof(stagingArea *model.Stagin
 		if selectedTip.Equal(pruningPoint) && blockLevel != pruningPointLevel {
 			ghostdagStoreForSelectedTip = ppm.ghostdagDataStores[pruningPointLevel]
 		}
-		blockAtDepth2M, err := ppm.blockAtDepth(stagingArea, ghostdagStoreForSelectedTip, selectedTip, 2*ppm.pruningProofM)
+		blockAtDepth2M, err := ppm.blockAtDepth(stagingArea, ghostdagStoreForSelectedTip, selectedTip, ppm.proofRootDepth())
 		if err != nil {
 			return nil, err
 		}
@@ -458,6 +512,9 @@ func (ppm *pruningProofManager) ValidatePruningPointProof(pruningPointProof *ext
 			if header.BlockLevel(ppm.maxBlockLevel) < blockLevel {
 				return errors.Wrapf(ruleerrors.ErrPruningProofWrongBlockLevel, "block %s level is %d when it's "+
 					"expected to be at least %d", blockHash, header.BlockLevel(ppm.maxBlockLevel), blockLevel)
+			}
+			if err := ppm.checkProofHeaderProofOfWork(blockHash, header); err != nil {
+				return err
 			}
 
 			blockHeaderStore.Stage(stagingArea, blockHash, header)
@@ -714,19 +771,17 @@ func (ppm *pruningProofManager) ValidatePruningPointProof(pruningPointProof *ext
 	// loop looked at the current DAG alone, and its first level (maxLevel, where the current pruning
 	// point is normally absent) accepted any proof, including one with no proof of work at all.
 	for blockLevel := maxLevel; blockLevel >= 0; blockLevel-- {
-		if ppm.genesisHash.Equal(dagconfig.MainnetParams.GenesisHash) {
-			proofSelectedTip := selectedTipByLevel[blockLevel]
-			if proofSelectedTip.Equal(model.VirtualGenesisBlockHash) {
-				continue
-			}
-			proofSelectedTipGHOSTDAGData, err := ghostdagDataStores[blockLevel].Get(
-				ppm.databaseContext, stagingArea, proofSelectedTip, false)
-			if err != nil {
-				return err
-			}
-			if proofSelectedTipGHOSTDAGData.BlueScore() < 2*ppm.pruningProofM {
-				continue
-			}
+		proofSelectedTip := selectedTipByLevel[blockLevel]
+		if proofSelectedTip.Equal(model.VirtualGenesisBlockHash) {
+			continue
+		}
+		proofSelectedTipGHOSTDAGData, err := ghostdagDataStores[blockLevel].Get(
+			ppm.databaseContext, stagingArea, proofSelectedTip, false)
+		if err != nil {
+			return err
+		}
+		if proofSelectedTipGHOSTDAGData.BlueScore() < 2*ppm.pruningProofM {
+			continue
 		}
 
 		currentDAGPruningPointParents, err := ppm.dagTopologyManagers[blockLevel].Parents(model.NewStagingArea(), currentDAGPruningPoint)
