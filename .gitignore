@@ -27,6 +27,9 @@ cmd/gencerts/gencerts
 cmd/qdagctl/qdagctl
 cmd/qdagminer/qdagminer
 cmd/qdagseeder/qdagseeder
+cmd/qdagfork/qdagfork
+/qdagfork
+/fork-binaries/
 cmd/qdagstratum/qdagstratum
 *.exe
 *.exe~

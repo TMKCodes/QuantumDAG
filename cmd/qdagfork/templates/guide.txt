@@ -1,0 +1,77 @@
+{{.Name}} ({{.Ticker}})
+{{if .Website}}{{.Website}}
+{{end}}
+This folder holds everything to run {{.Name}}, a fork of QuantumDAG with its own
+coins and its own ledger.
+
+Network name:    {{.NetworkName}}
+Starts:          {{.Start}}
+Address prefix:  {{.AddressPrefix}}:
+P2P port:        {{.P2PPort}}
+RPC port:        {{.RPCPort}}
+
+
+STARTING THE NETWORK (only its founder does this, once)
+
+ 1. Run start-first-node{{.Script}} and leave it open. If the start time above is still
+    ahead, you can already do this, but no block counts before that time.
+ 2. Run start-wallet{{.Script}}. The first time it creates your wallet and asks for a
+    password. Write down the words it shows: they are the only backup of your coins.
+    Leave this window open too.
+ 3. In a new terminal in this folder, get an address:
+      {{.Run}}{{.ID}}-wallet{{.Extension}} new-address
+ 4. Run mine{{.Script}} and paste that address.
+
+Keep the first node running, on a computer that is always on and reachable from the
+internet on TCP port {{.P2PPort}}. Other people's nodes connect to it. Always start that
+one with start-first-node{{.Script}}. Keep port {{.RPCPort}} closed to the internet: anyone who
+reaches it controls the node.
+
+
+JOINING THE NETWORK (everyone else)
+
+ 1. Run start-node{{.Script}}.{{if or .SeedNodes .DNSSeeds}} It finds the network by itself.{{else}} This package names no node to connect to, so add
+    the address of one that is running:
+      start-node{{.Script}} --addpeer=<address of the first node>{{end}}
+ 2. Do steps 2 to 4 above.
+
+
+WALLET
+
+With start-wallet{{.Script}} running, in a terminal in this folder:
+
+  {{.Run}}{{.ID}}-wallet{{.Extension}} balance
+  {{.Run}}{{.ID}}-wallet{{.Extension}} send --keys-file={{if .Windows}}data\wallet.json{{else}}data/wallet.json{{end}} --to-address=<address> --send-amount=<amount>
+
+Mined coins can be spent after 200 more blocks, about 20 seconds at full speed.
+
+
+SHARING
+
+Give other people the link of the page you made this fork with, this same package, or the
+file qdag-network.json, which defines the network. Never make a second fork with the same answers: it would be another network.
+To get the programs for another system, open qdag-network.json on the page you made
+this fork with.
+
+Do not change the start time, message, name, prefix or rewards in qdag-network.json:
+that makes another network. You can change the seeds, ports, ticker and website, and
+nodes with the old and the new file still understand each other.
+
+
+OTHER PROGRAMS
+
+  {{.ID}}-stratum{{.Extension}}   lets graphics cards and other stratum miners mine on your node
+  {{.ID}}-seeder{{.Extension}}    a DNS seeder, which helps new nodes find the network
+  {{.ID}}-ctl{{.Extension}}       sends commands to the node
+
+Add --help to any of them. They are QuantumDAG's programs, so their help texts say QDAG.
+{{if .Mac}}
+macOS blocks programs downloaded from the internet. To allow these, run this in the
+folder once:  xattr -dr com.apple.quarantine .
+{{end}}
+
+GOOD TO KNOW
+
+{{.Name}} uses the same mining algorithm as QuantumDAG. While only a few people mine
+it, someone with more computing power than all of them can rewrite its recent history.
+Source code and license: https://github.com/TMKCodes/QuantumDAG and the LICENSE file.

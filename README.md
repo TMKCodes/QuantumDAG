@@ -359,6 +359,21 @@ You need a server with a public IP address, a domain name, and the address of on
 The [seeder guide](cmd/qdagseeder/README.md) covers running it as a service, all options and
 troubleshooting.
 
+## 🍴 Create your own fork
+
+`qdagfork` is a website with a button that makes a fork of QuantumDAG. It asks for the name, coins and network
+settings, and gives you a package with the node, wallet, miner and start scripts, ready to run on Windows, Linux
+or macOS. With Go and Node.js installed, start it from this repository:
+
+```bash
+cd cmd/qdagfork/site
+npm ci
+npm run local
+```
+
+Then open <http://127.0.0.1:8090>. A fork has its own ledger and starts without coins. See the
+[fork guide](cmd/qdagfork/README.md) for how forks work and how to put the website online.
+
 ## 🏗️ Architecture
 
 ```mermaid
@@ -404,7 +419,7 @@ flowchart LR
 | [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
-| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), [`qdagseeder`](cmd/qdagseeder/README.md) (DNS and gRPC peer seeder), `genkeypair` and forensics tools |
+| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), [`qdagseeder`](cmd/qdagseeder/README.md) (DNS and gRPC peer seeder), [`qdagfork`](cmd/qdagfork/README.md) (website that makes forks), `genkeypair` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
 
 ## 🤝 Contributing

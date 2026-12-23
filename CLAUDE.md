@@ -46,7 +46,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `infrastructure/logger/` | Subsystem loggers. Each package has a `log.go` with `log = logger.RegisterSubSystem("XXXX")` and `spawn = panics.GoroutineWrapperFunc(log)`. Start goroutines with `spawn`, not a bare `go`. |
 | `infrastructure/autoupdate/` | GitHub release auto-updater and panic issue reporting. |
 | `util/` | Addresses (bech32 `quantumdag:` / `quantumdagtest:`), amounts, difficulty, `mstime`, `txmass`, `staging.CommitAllChanges`. |
-| `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `qdagstratum` (stratum bridge for GPU/ASIC miners; solo, pays each miner's own address; protocol logic in `cmd/qdagstratum/bridge`), `qdagseeder` (crawls the P2P network and serves the nodes that answer over DNS and gRPC, for `infrastructure/network/dnsseed`; logic in `cmd/qdagseeder/seeder`), `rothschild` (transaction generator for network stress tests; spends one address of a qdagwallet keys file with Schnorr, ECDSA or ML-DSA-44; honors the mempool's input min age, spam-output and compound rules), `genkeypair`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
+| `cmd/` | `qdagctl` (RPC CLI), `qdagwallet` (wallet plus gRPC daemon), `qdagminer` (CPU miner), `qdagstratum` (stratum bridge for GPU/ASIC miners; solo, pays each miner's own address; protocol logic in `cmd/qdagstratum/bridge`), `qdagseeder` (crawls the P2P network and serves the nodes that answer over DNS and gRPC, for `infrastructure/network/dnsseed`; logic in `cmd/qdagseeder/seeder`), `qdagfork` (website that packages forks of QuantumDAG: prebuilt programs plus a `qdag-network.json`; Go packager with package files in `cmd/qdagfork/templates`; the page in `cmd/qdagfork/site` is a Node.js React app made with Hoosat Create, `npm run local` there starts both), `rothschild` (transaction generator for network stress tests; spends one address of a qdagwallet keys file with Schnorr, ECDSA or ML-DSA-44; honors the mempool's input min age, spam-output and compound rules), `genkeypair`, `ldbtool`, `utxoforensics` (offline datadir forensics), `muhashjournal` (analyzes MuHash journals). |
 | `tools/` | `pruningproof-harness`. (`pebble-tool` was removed in QDAG-177 — an ELF with no source; see `tools/pebble-tool/README.md`.) |
 | `docs/` | `whitepaper.md` (the design as implemented; keep it current, see below), `script-engine.md` (txscript VM), `design/` (design notes). |
 
@@ -80,6 +80,7 @@ testutils.ForAllNets(t, true /*skipPow*/, func(t *testing.T, cfg *consensus.Conf
 })
 ```
 
+- A network that is not built in is a `dagconfig.NetworkDefinition` (`--network-file`, or `qdag-network.json` next to the program). Its genesis is derived from the definition, so changing `genesisBlock`, `consensusCommitment` or `customGenesisBits` splits every existing fork; `TestNetworkDefinitionParams` pins the result. A new consensus field must go into the commitment.
 - `QDAG_TEST_MODE=true` bypasses the nearly-synced check in some RPC handlers.
 - Regenerate the ghostdag fixture data with `UPDATE_GHOSTDAG_FIXTURES=1 go test ./domain/consensus/processes/ghostdagmanager -run TestUpdateGHOSTDAGFixtures -count=1`.
 - `TXSCRIPT_TRACE` traces script execution.
