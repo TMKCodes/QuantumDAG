@@ -115,12 +115,12 @@ func sweep(conf *sweepConfig) error {
 	fmt.Println("\nTransaction ID(s):")
 	for i, txID := range response.TxIDs {
 		fmt.Printf("\t%s\n", txID)
-		fmt.Println("\tSwept:\t", utils.FomatHSAT(splitTransactions[i].Outputs[0].Value), " QDAG")
+		fmt.Println("\tSwept:\t", utils.FomatHSAT(splitTransactions[i].Outputs[0].Value), " "+conf.NetParams().Ticker())
 		totalExtracted += splitTransactions[i].Outputs[0].Value
 	}
 
 	fmt.Println("\nTotal Funds swept (including transaction fees):")
-	fmt.Println("\t", utils.FomatHSAT(totalExtracted), " QDAG")
+	fmt.Println("\t", utils.FomatHSAT(totalExtracted), " "+conf.NetParams().Ticker())
 
 	return nil
 }

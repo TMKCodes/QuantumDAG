@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"math/big"
 	"os"
+	"path/filepath"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -22,6 +23,7 @@ type NetworkFlags struct {
 	TestnetB10            bool   `long:"testnet-b10" description:"Use the test network"`
 	Simnet                bool   `long:"simnet" description:"Use the simulation test network"`
 	Devnet                bool   `long:"devnet" description:"Use the development test network"`
+	NetworkFile           string `long:"network-file" description:"Use the network defined in this file, a fork of QuantumDAG. A qdag-network.json next to the program is used without this flag"`
 	OverrideDAGParamsFile string `long:"override-dag-params-file" description:"Overrides DAG params (allowed only on devnet)"`
 
 	ActiveNetParams *dagconfig.Params
@@ -84,6 +86,22 @@ func (networkFlags *NetworkFlags) ResolveNetwork(parser *flags.Parser) error {
 		numNets++
 		networkFlags.ActiveNetParams = &dagconfig.DevnetParams
 	}
+	networkFile := networkFlags.NetworkFile
+	if networkFile == "" {
+		networkFile = networkFileNextToExecutable()
+	}
+	if networkFile != "" {
+		// A program of a fork must not end up on a QuantumDAG network because of a leftover flag.
+		if numNets > 0 {
+			return errors.Errorf("this program runs the network in %s, which cannot be combined with "+
+				"--testnet, --simnet or --devnet", networkFile)
+		}
+		params, err := dagconfig.LoadNetworkDefinition(networkFile)
+		if err != nil {
+			return err
+		}
+		networkFlags.ActiveNetParams = params
+	}
 	if numNets > 1 {
 		message := "Multiple networks parameters (testnet, simnet, devnet, etc.) cannot be used" +
 			"together. Please choose only one network"
@@ -99,6 +117,20 @@ func (networkFlags *NetworkFlags) ResolveNetwork(parser *flags.Parser) error {
 	}
 
 	return nil
+}
+
+// networkFileNextToExecutable returns the path of the network definition that a fork's programs are shipped
+// with, or an empty string if there is none.
+func networkFileNextToExecutable() string {
+	executable, err := os.Executable()
+	if err != nil {
+		return ""
+	}
+	path := filepath.Join(filepath.Dir(executable), dagconfig.NetworkDefinitionFilename)
+	if _, err := os.Stat(path); err != nil {
+		return ""
+	}
+	return path
 }
 
 // NetParams returns the ActiveNetParams

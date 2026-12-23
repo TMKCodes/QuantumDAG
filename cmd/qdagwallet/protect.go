@@ -64,8 +64,21 @@ func protect(conf *protectConfig) error {
 
 func protectWithClient(conf *protectConfig, keysFile *keys.File, daemonClient pb.QdagwalletdClient) error {
 	run := &protectRun{conf: conf, keysFile: keysFile, daemon: daemonClient,
-		input: os.Stdin, output: os.Stdout, sleep: time.Sleep, now: time.Now, readoutTimeout: protectReadoutTimeout}
+		input: os.Stdin, output: &tickerWriter{writer: os.Stdout, ticker: conf.NetParams().Ticker()}, sleep: time.Sleep, now: time.Now, readoutTimeout: protectReadoutTimeout}
 	return run.run()
+}
+
+// tickerWriter writes the texts below with the coin of a network that is not built in.
+type tickerWriter struct {
+	writer io.Writer
+	ticker string
+}
+
+func (w *tickerWriter) Write(text []byte) (int, error) {
+	if _, err := w.writer.Write(bytes.ReplaceAll(text, []byte("QDAG"), []byte(w.ticker))); err != nil {
+		return 0, err
+	}
+	return len(text), nil
 }
 
 func protectRefusal(err error) error {
@@ -788,8 +801,8 @@ func (r *protectRun) readout(target string, sent []protectTransaction, lastErr e
 			fmt.Fprintf(r.output, "%s QDAG remains available on Schnorr or ECDSA addresses, but the wallet daemon could select no coins to spend from it.\n", protectAmount(final.available))
 		case builderEnd && errors.Is(lastErr, errProtectSmallCoins):
 			fmt.Fprintln(r.output, lastErr)
-			return errors.Errorf("%s QDAG remains available on Schnorr or ECDSA addresses; the coins the wallet daemon could select "+
-				"cannot pay the fee and still leave an output above the dust limit (see above), so protect cannot move them now.", protectAmount(final.available))
+			return errors.Errorf("%s %s remains available on Schnorr or ECDSA addresses; the coins the wallet daemon could select "+
+				"cannot pay the fee and still leave an output above the dust limit (see above), so protect cannot move them now.", protectAmount(final.available), r.conf.NetParams().Ticker())
 		case lastErr != nil:
 			fmt.Fprintln(r.output, lastErr)
 		}

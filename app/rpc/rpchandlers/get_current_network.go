@@ -8,6 +8,12 @@ import (
 
 // HandleGetCurrentNetwork handles the respectively named RPC command
 func HandleGetCurrentNetwork(context *rpccontext.Context, _ *router.Router, _ appmessage.Message) (appmessage.Message, error) {
-	response := appmessage.NewGetCurrentNetworkResponseMessage(context.Config.ActiveNetParams.Net.String())
+	params := context.Config.ActiveNetParams
+	currentNetwork := params.Net.String()
+	if params.Definition != nil {
+		// The magic number of a network that is not built in has no name.
+		currentNetwork = params.Name
+	}
+	response := appmessage.NewGetCurrentNetworkResponseMessage(currentNetwork)
 	return response, nil
 }

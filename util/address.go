@@ -5,6 +5,9 @@
 package util
 
 import (
+	"strings"
+	"sync"
+
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/blake2b"
 
@@ -67,8 +70,30 @@ var stringsToBech32Prefixes = map[string]Bech32Prefix{
 	"quantumdagsim":  Bech32PrefixQuantumDAGSim,
 }
 
+// bech32PrefixesLock guards stringsToBech32Prefixes, which RegisterBech32Prefix can extend.
+var bech32PrefixesLock sync.RWMutex
+
+// RegisterBech32Prefix returns the Bech32Prefix of prefixString, and adds it if there is none yet. It is for
+// networks that are not built in; a program calls it when it selects its network.
+func RegisterBech32Prefix(prefixString string) (Bech32Prefix, error) {
+	if prefixString == "" || strings.ContainsFunc(prefixString, func(r rune) bool { return r < 'a' || r > 'z' }) {
+		return Bech32PrefixUnknown, errors.Errorf("%q cannot be an address prefix", prefixString)
+	}
+	bech32PrefixesLock.Lock()
+	defer bech32PrefixesLock.Unlock()
+	if prefix, ok := stringsToBech32Prefixes[prefixString]; ok {
+		return prefix, nil
+	}
+	// The built-in prefixes are numbered from 1.
+	prefix := Bech32Prefix(len(stringsToBech32Prefixes) + 1)
+	stringsToBech32Prefixes[prefixString] = prefix
+	return prefix, nil
+}
+
 // ParsePrefix attempts to parse a Bech32 address prefix.
 func ParsePrefix(prefixString string) (Bech32Prefix, error) {
+	bech32PrefixesLock.RLock()
+	defer bech32PrefixesLock.RUnlock()
 	prefix, ok := stringsToBech32Prefixes[prefixString]
 	if !ok {
 		return Bech32PrefixUnknown, errors.Errorf("could not parse prefix %s", prefixString)
@@ -79,6 +104,8 @@ func ParsePrefix(prefixString string) (Bech32Prefix, error) {
 
 // Converts from Bech32 address prefixes to their string values
 func (prefix Bech32Prefix) String() string {
+	bech32PrefixesLock.RLock()
+	defer bech32PrefixesLock.RUnlock()
 	for key, value := range stringsToBech32Prefixes {
 		if prefix == value {
 			return key

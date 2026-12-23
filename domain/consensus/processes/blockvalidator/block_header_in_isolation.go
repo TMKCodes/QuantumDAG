@@ -27,11 +27,13 @@ func (v *blockValidator) ValidateHeaderInIsolation(stagingArea *model.StagingAre
 		if err != nil {
 			return err
 		}
-	}
 
-	err = v.checkBlockTimestampInIsolation(header)
-	if err != nil {
-		return err
+		// Genesis is part of the network's definition, and one with a time in the future is a launch time: a
+		// node may start before it, and no block on top of genesis is valid until then.
+		err = v.checkBlockTimestampInIsolation(header)
+		if err != nil {
+			return err
+		}
 	}
 
 	err = v.checkParentsLimit(header)

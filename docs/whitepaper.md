@@ -119,6 +119,14 @@ and the [README](../README.md).
 *Source:* [`domain/consensus/utils/constants/`](../domain/consensus/utils/constants/),
 [`domain/dagconfig/`](../domain/dagconfig/).
 
+Anyone can run a separate network with the same software from a network definition
+(`--network-file`): its own genesis, ledger, address prefix and emission, and mainnet's other
+rules. The genesis commits to every field that is consensus, and the network name nodes compare in the
+handshake holds part of the genesis hash, so networks with different rules do not connect. A genesis time in
+the future is a launch time: no block on top of it is valid before.
+
+*Source:* [`domain/dagconfig/network_definition.go`](../domain/dagconfig/network_definition.go).
+
 ## 3. System overview
 
 QDAG is a single Go binary with these parts:
@@ -358,6 +366,9 @@ values the node computes itself, its pruning point, its parent count and parent
 consistency (no parent may be in another parent's past), and its merge-set size. All of
 these apply from genesis. The headers-proof sync trigger (section 12.3) relies on the
 blue-work check: it compares the blue work a peer's header claims.
+
+A header whose timestamp is too far ahead of the node's own clock is also refused. Genesis is exempt, so a
+network may have a launch time in the future (section 2).
 
 *Source:* [`domain/consensus/processes/blockvalidator/`](../domain/consensus/processes/blockvalidator/).
 
@@ -630,6 +641,9 @@ per second; the actual emission per second tracks the actual block rate.
 There is no separate hard-coded supply cap: the supply is whatever the schedule emits.
 (`MaxSompi`, 17.1 billion coins, bounds the amount of a single transaction, not the
 total supply.) There is no developer fee.
+
+A network that is not built in (section 2) has its own schedule: a reward per block that falls by a fixed share
+each year, in integer arithmetic, after an optional number of launch blocks.
 
 *Source:* [`coinbasemanager.go`](../domain/consensus/processes/coinbasemanager/coinbasemanager.go),
 [`domain/dagconfig/consensus_defaults.go`](../domain/dagconfig/consensus_defaults.go).
@@ -904,3 +918,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-23 | 2.19.3 | A pruning proof that shares no block with the node's DAG must hold 2*m* blue blocks on some level on every network, not only mainnet, and every proof header must meet the target of its own bits. Built proofs start a merge-set limit deeper, since an honest proof of a wide DAG could fall short of 2*m* and be refused. No block validity rule changes (section 10). |
 | 2026-12-23 | 2.19.3 | New nodes can join a network whose pruning point is still genesis. Not consensus (section 10). |
 | 2026-12-23 | 2.19.3 | Mainnet disqualifies a block with a wrong UTXO commitment by default instead of stopping the node; the test networks still halt. Node policy, not a consensus rule change (section 10). |
+| 2026-12-23 | 2.19.3 | Networks can be defined in a file, with their own genesis and emission. Genesis is exempt from the check against a timestamp in the future, so that such a network can have a launch time. The built-in networks are unchanged (sections 2, 5.6 and 9.2). |

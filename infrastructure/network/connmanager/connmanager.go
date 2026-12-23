@@ -3,6 +3,7 @@ package connmanager
 import (
 	"net"
 	"slices"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -358,6 +359,9 @@ func (c *ConnectionManager) hostIPs(host string) ([]net.IP, error) {
 func (c *ConnectionManager) seedFromDNS() {
 	cfg := c.cfg
 	if c.needsMoreOutboundPeers() && !cfg.DisableDNSSeed {
+		if len(cfg.NetParams().SeedNodes) > 0 {
+			spawn("ConnectionManager.addSeedNodes", c.addSeedNodes)
+		}
 		dnsseed.SeedFromDNS(cfg.NetParams(), cfg.DNSSeed, false, nil,
 			cfg.Lookup, func(addresses []*appmessage.NetAddress) {
 				// QDAG uses a lookup of the dns seeder here. Since seeder returns
@@ -370,6 +374,30 @@ func (c *ConnectionManager) seedFromDNS() {
 			func(addresses []*appmessage.NetAddress) {
 				_ = c.addressManager.AddAddresses(addresses...)
 			})
+	}
+}
+
+// addSeedNodes adds the network's seed nodes to the addresses to connect to.
+func (c *ConnectionManager) addSeedNodes() {
+	for _, seedNode := range c.cfg.NetParams().SeedNodes {
+		host, portString, err := net.SplitHostPort(seedNode)
+		if err != nil {
+			log.Errorf("Invalid seed node %s: %s", seedNode, err)
+			continue
+		}
+		port, err := strconv.ParseUint(portString, 10, 16)
+		if err != nil {
+			log.Errorf("Invalid seed node %s: %s", seedNode, err)
+			continue
+		}
+		ips, err := c.hostIPs(host)
+		if err != nil {
+			log.Infof("Could not look up seed node %s: %s", seedNode, err)
+			continue
+		}
+		for _, ip := range ips {
+			_ = c.addressManager.AddAddresses(appmessage.NewNetAddressIPPort(ip, uint16(port)))
+		}
 	}
 }
 

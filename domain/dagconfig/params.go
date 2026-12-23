@@ -65,6 +65,9 @@ type Params struct {
 	// as one method to discover peers.
 	DNSSeeds []string
 
+	// SeedNodes are nodes, as host:port, that a node connects to when it needs peers.
+	SeedNodes []string
+
 	// GRPCSeeds defines a list of GRPC seeds for the network that are used
 	// as one method to discover peers.
 	GRPCSeeds []string
@@ -90,6 +93,11 @@ type Params struct {
 	PreDeflationaryPhaseBaseSubsidy uint64
 	DeflationaryPhaseBaseSubsidy    uint64
 	DeflationaryPhaseCurveFactor    float64
+
+	// SubsidyPerSecondByYear is what the blocks of one second pay together in each year of the
+	// deflationary phase, in sompi. Its last value applies to every later year. Nil selects QuantumDAG's
+	// own table.
+	SubsidyPerSecondByYear []uint64
 
 	// TargetTimePerBlock is the desired amount of time to generate each
 	// block.
@@ -201,6 +209,18 @@ type Params struct {
 	// MergeDepth is the maximum depth, in blue score, below a block's selected parent at which the block
 	// may still merge another block.
 	MergeDepth uint64
+
+	// Definition is what a network that is not built in was made from (see NetworkDefinition), and nil on
+	// the built-in networks.
+	Definition *NetworkDefinition
+}
+
+// Ticker returns the short name of the network's coin.
+func (p *Params) Ticker() string {
+	if p.Definition != nil {
+		return p.Definition.Ticker
+	}
+	return "QDAG"
 }
 
 // NormalizeRPCServerAddress returns addr with the current network default

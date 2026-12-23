@@ -530,6 +530,11 @@ func LoadConfig() (*Config, error) {
 		return nil, err
 	}
 
+	if cfg.NetParams().Definition != nil && (bool(cfg.AutoUpdateEnabled) || bool(cfg.AutoReportIssues)) {
+		return nil, errors.Errorf("--autoupdate and --autoreport-issues belong to QuantumDAG and cannot be used on %s",
+			cfg.NetParams().Name)
+	}
+
 	if cfg.RPCAllowIPs.Set {
 		cfg.RPCAllowIPNets, err = parseRPCAllowIPNetworks(cfg.RPCAllowIPs.Value)
 		if err != nil {

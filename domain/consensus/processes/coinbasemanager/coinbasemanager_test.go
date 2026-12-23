@@ -34,7 +34,7 @@ func TestCalcDeflationaryPeriodBlockSubsidy(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		blockSubsidy := deflationaryPeriodBlockSubsidy(targetTimePerBlock, deflationaryPhaseDaaScore, test.blockDaaScore)
+		blockSubsidy := deflationaryPeriodBlockSubsidy(nil, targetTimePerBlock, deflationaryPhaseDaaScore, test.blockDaaScore)
 		if blockSubsidy != test.expectedBlockSubsidy {
 			t.Errorf("TestCalcDeflationaryPeriodBlockSubsidy: test '%s' failed. Want: %d, got: %d",
 				test.name, test.expectedBlockSubsidy, blockSubsidy)
@@ -95,6 +95,7 @@ func TestBuildSubsidyTable(t *testing.T) {
 		deflationaryPhaseBaseSubsidy,
 		deflationaryPhaseCurveFactor,
 		dagconfig.MainnetParams.TargetTimePerBlock,
+		nil,
 		nil,
 		nil,
 		nil,
@@ -175,7 +176,7 @@ func TestCalcMergedBlockRewardPaysRegardlessOfDAAWindow(t *testing.T) {
 
 	coinbaseManagerInterface := New(
 		nil, 0, 0, 255, &externalapi.DomainHash{}, 0, 0, 1,
-		dagconfig.MainnetParams.TargetTimePerBlock,
+		dagconfig.MainnetParams.TargetTimePerBlock, nil,
 		nil, nil, nil, nil, nil, nil, nil)
 	cbm := coinbaseManagerInterface.(*coinbaseManager)
 
@@ -214,7 +215,7 @@ func TestCalcMergedBlockRewardReadsTheCoinbaseFromAcceptanceData(t *testing.T) {
 
 	coinbaseManagerInterface := New(
 		nil, 0, 0, 255, &externalapi.DomainHash{}, 0, 0, 1,
-		dagconfig.MainnetParams.TargetTimePerBlock,
+		dagconfig.MainnetParams.TargetTimePerBlock, nil,
 		nil, nil, nil, nil, nil, nil, nil)
 	cbm := coinbaseManagerInterface.(*coinbaseManager)
 

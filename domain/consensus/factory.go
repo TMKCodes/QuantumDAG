@@ -330,6 +330,7 @@ func (f *factory) NewConsensus(config *Config, db infrastructuredatabase.Databas
 		config.DeflationaryPhaseBaseSubsidy,
 		config.DeflationaryPhaseCurveFactor,
 		config.TargetTimePerBlock,
+		config.SubsidyPerSecondByYear,
 
 		dagTraversalManager,
 		ghostdagDataStore,

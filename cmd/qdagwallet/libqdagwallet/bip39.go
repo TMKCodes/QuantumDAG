@@ -78,6 +78,9 @@ func extendedKeyFromMnemonicAndPath(mnemonic string, path string, params *dagcon
 }
 
 func versionFromParams(params *dagconfig.Params) ([4]byte, error) {
+	if params.Definition != nil {
+		return bip32.QuantumDAGMainnetPrivate, nil
+	}
 	switch params.Name {
 	case dagconfig.MainnetParams.Name:
 		return bip32.QuantumDAGMainnetPrivate, nil

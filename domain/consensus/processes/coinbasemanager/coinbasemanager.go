@@ -27,6 +27,7 @@ type coinbaseManager struct {
 	deflationaryPhaseBaseSubsidy            uint64
 	deflationaryPhaseCurveFactor            float64
 	targetTimePerBlock                      time.Duration
+	subsidyPerSecondByYear                  []uint64
 
 	databaseContext     model.DBReader
 	dagTraversalManager model.DAGTraversalManager
@@ -246,7 +247,7 @@ func (c *coinbaseManager) CalcBlockSubsidy(stagingArea *model.StagingArea, block
 	if blockDaaScore < c.deflationaryPhaseDaaScore {
 		return c.preDeflationaryPhaseBaseSubsidy, nil
 	}
-	return deflationaryPeriodBlockSubsidy(c.targetTimePerBlock, c.deflationaryPhaseDaaScore, blockDaaScore), nil
+	return deflationaryPeriodBlockSubsidy(c.subsidyPerSecondByYear, c.targetTimePerBlock, c.deflationaryPhaseDaaScore, blockDaaScore), nil
 }
 
 // BlockSubsidy is the coinbase subsidy a block at the given DAA score pays, as a pure function of
@@ -257,29 +258,32 @@ func BlockSubsidy(params *dagconfig.Params, blockDAAScore uint64) uint64 {
 	if blockDAAScore < params.DeflationaryPhaseDaaScore {
 		return params.PreDeflationaryPhaseBaseSubsidy
 	}
-	return deflationaryPeriodBlockSubsidy(params.TargetTimePerBlock, params.DeflationaryPhaseDaaScore, blockDAAScore)
+	return deflationaryPeriodBlockSubsidy(params.SubsidyPerSecondByYear, params.TargetTimePerBlock, params.DeflationaryPhaseDaaScore, blockDAAScore)
 }
 
 // secondsPerYear is a year of 365.25 days.
 const secondsPerYear = 31_557_600
 
 // deflationaryPeriodBlockSubsidy returns the subsidy of a block in the deflationary phase. The year
-// is counted in blocks from the start of the phase, and subsidyByDeflationaryYearTable gives the
-// emission per second, scaled here to one block's share. Integer arithmetic only, so every platform
+// is counted in blocks from the start of the phase, and perSecondByYear, or when it is nil
+// subsidyByDeflationaryYearTable, gives the emission per second, scaled here to one block's share. Integer arithmetic only, so every platform
 // pays the same amount.
-func deflationaryPeriodBlockSubsidy(targetTimePerBlock time.Duration, deflationaryPhaseDaaScore uint64,
-	blockDaaScore uint64,
+func deflationaryPeriodBlockSubsidy(perSecondByYear []uint64, targetTimePerBlock time.Duration,
+	deflationaryPhaseDaaScore uint64, blockDaaScore uint64,
 ) uint64 {
 	blocksPerYear := uint64(secondsPerYear * time.Second / targetTimePerBlock)
 	year := (blockDaaScore - deflationaryPhaseDaaScore) / blocksPerYear
-	return deflationaryPeriodBlockSubsidyFromTable(year, targetTimePerBlock)
+	if perSecondByYear == nil {
+		perSecondByYear = subsidyByDeflationaryYearTable
+	}
+	return deflationaryPeriodBlockSubsidyFromTable(perSecondByYear, year, targetTimePerBlock)
 }
 
-func deflationaryPeriodBlockSubsidyFromTable(year uint64, targetTimePerBlock time.Duration) uint64 {
-	if year >= uint64(len(subsidyByDeflationaryYearTable)) {
-		year = uint64(len(subsidyByDeflationaryYearTable) - 1)
+func deflationaryPeriodBlockSubsidyFromTable(table []uint64, year uint64, targetTimePerBlock time.Duration) uint64 {
+	if year >= uint64(len(table)) {
+		year = uint64(len(table) - 1)
 	}
-	return subsidyByDeflationaryYearTable[year] * uint64(targetTimePerBlock) / uint64(time.Second)
+	return table[year] * uint64(targetTimePerBlock) / uint64(time.Second)
 }
 
 /*
@@ -397,6 +401,7 @@ func New(
 	deflationaryPhaseBaseSubsidy uint64,
 	defaultdeflationaryPhaseCurveFactor float64,
 	targetTimePerBlock time.Duration,
+	subsidyPerSecondByYear []uint64,
 	dagTraversalManager model.DAGTraversalManager,
 	ghostdagDataStore model.GHOSTDAGDataStore,
 	acceptanceDataStore model.AcceptanceDataStore,
@@ -416,6 +421,7 @@ func New(
 		deflationaryPhaseBaseSubsidy:            deflationaryPhaseBaseSubsidy,
 		deflationaryPhaseCurveFactor:            defaultdeflationaryPhaseCurveFactor,
 		targetTimePerBlock:                      targetTimePerBlock,
+		subsidyPerSecondByYear:                  subsidyPerSecondByYear,
 
 		dagTraversalManager: dagTraversalManager,
 		ghostdagDataStore:   ghostdagDataStore,
