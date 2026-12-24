@@ -2,7 +2,7 @@ import { ReactNode, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Get, Transaction as TransactionData } from "../api";
 import { formatNumber, plural, shorten } from "../format";
-import { AddressLink, BlockLink, Coins, Copy, Facts, Time, total, TransactionLink, transactionState } from "../parts";
+import { AddressLink, BlockLink, Coins, Copy, Facts, PageHead, Time, total, TransactionLink, transactionState } from "../parts";
 
 export const loadTransaction = (get: Get, { id }: Record<string, string>) => (
   get<TransactionData>(`/transactions/${encodeURIComponent(id)}?resolve_previous_outpoints=light`)
@@ -27,8 +27,10 @@ export function Transaction({ data: transaction }: { data: TransactionData }) {
   return (
     <main>
       <Helmet><title>{`Transaction ${shorten(id)}`}</title></Helmet>
-      <h1>{transaction.is_coinbase ? 'Mining reward' : 'Transaction'}</h1>
-      <p className="whole-id">{id} <Copy text={id} /></p>
+      <PageHead>
+        <h1>{transaction.is_coinbase ? 'Mining reward' : 'Transaction'}</h1>
+        <p className="whole-id">{id} <Copy text={id} /></p>
+      </PageHead>
       <Facts facts={[
         ['State', transaction.is_accepted && transaction.confirmations !== undefined ? `${state}, ${plural(transaction.confirmations, 'confirmation')}` : state],
         ['Amount', <Coins amount={total(outputs)} />],

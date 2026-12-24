@@ -5,11 +5,12 @@ import { plural, shorten } from "./format";
 import { blockState, State, stateNames } from "./parts";
 import { ChainEvent } from "./site";
 
-const colors = { ink: '#1b1550', main: '#4a3fd0', red: '#c81063', page: '#e9ebfa' };
-const size = 14;
-const laneHeight = 30;
+/** Those of the band the picture is on, see .stage in style.css. */
+const colors = { chain: '#ffc83d', main: '#8297ff', red: '#ff6a93', band: '#1c1560' };
+const size = 18;
+const laneHeight = 34;
 /** The room a block needs in its lane. */
-const blockWidth = size + 5;
+const blockWidth = size + 7;
 
 /** Far enough apart for a chain without parallel blocks to stay in one lane, as a straight line. */
 export const stepFor = (blocksPerSecond: number) => Math.min(40, Math.max(blockWidth + 1, 140 / blocksPerSecond));
@@ -17,6 +18,8 @@ export const stepFor = (blocksPerSecond: number) => Math.min(40, Math.max(blockW
 const rightMargin = 60;
 /** How many milliseconds the picture takes to cover most of the way to a new block. Blocks come irregularly, and it moves smoothly. */
 const followTime = 500;
+/** How many milliseconds the ring around a new block takes to spread and fade. */
+const ringTime = 900;
 
 interface Drawn { block: BlockSummary; lane: number; shownAt: number }
 
@@ -120,12 +123,14 @@ export class DagPicture {
         const from = positions.get(parent);
         if (!from) continue;
         const isChain = block.isChainBlock && parent === block.selectedParent;
-        context.globalAlpha = hash === pointedAt || parent === pointedAt ? 1 : isChain ? 0.9 : 0.35;
-        context.strokeStyle = isChain ? colors.ink : colors.main;
+        context.globalAlpha = hash === pointedAt || parent === pointedAt ? 1 : isChain ? 0.9 : 0.5;
+        context.strokeStyle = isChain ? colors.chain : colors.main;
         context.lineWidth = isChain ? 3 : 1.5;
         context.beginPath();
         context.moveTo(from[0], from[1]);
-        context.lineTo(x, y);
+        // Straight within a lane; to another one it leaves and arrives sideways
+        const middle = (from[0] + x) / 2;
+        context.bezierCurveTo(middle, from[1], middle, y, x, y);
         context.stroke();
       }
     }
@@ -135,9 +140,20 @@ export class DagPicture {
       const grown = isStill ? 1 : Math.min(1, 0.3 + (now - shownAt) / 250);
       const side = size * grown * (hash === pointedAt ? 1.4 : 1);
       const state = blockState(block);
+      const spread = (now - shownAt) / ringTime;
+      if (!isStill && spread < 1) {
+        const ring = size + 18 * spread;
+        context.globalAlpha = 0.7 * (1 - spread);
+        context.strokeStyle = colors.chain;
+        context.lineWidth = 1.5;
+        context.beginPath();
+        context.roundRect(x - ring / 2, y - ring / 2, ring, ring, 4 + 6 * spread);
+        context.stroke();
+        context.globalAlpha = 1;
+      }
       context.beginPath();
-      context.roundRect(x - side / 2, y - side / 2, side, side, 3);
-      context.fillStyle = { chain: colors.ink, merged: colors.main, red: colors.red, new: colors.page }[state];
+      context.roundRect(x - side / 2, y - side / 2, side, side, 4);
+      context.fillStyle = { chain: colors.chain, merged: colors.main, red: colors.red, new: colors.band }[state];
       context.fill();
       if (state === 'new') {
         context.strokeStyle = colors.main;

@@ -62,6 +62,7 @@ export function Chart({ title, note, points, kind, step, format }: Props) {
   const slotWidth = plotWidth / slots;
   const x = (time: number) => margin.left + ((time - first) / step + 0.5) * slotWidth;
   const y = (value: number) => height - margin.bottom - ((value - bottom) / (top - bottom)) * (height - margin.top - margin.bottom);
+  const line = points.map(({ time, value }) => `L${x(time)},${y(value)}`).join('');
   const barWidth = Math.min(24, Math.max(1, slotWidth - 2));
   const isShown = pointed !== undefined && pointed < points.length ? points[pointed] : undefined;
 
@@ -89,9 +90,12 @@ export function Chart({ title, note, points, kind, step, format }: Props) {
             ? points.map(({ time, value }, index) => value > 0 && (
               <path key={time} className={index === pointed ? 'bar pointed' : 'bar'} d={bar(x(time) - barWidth / 2, y(value), barWidth, y(0))} />
             ))
-            : <path className="line" d={points.map(({ time, value }, index) => `${index ? 'L' : 'M'}${x(time)},${y(value)}`).join('')} />}
+            : <>
+              <path className="area" d={`M${x(first)},${y(bottom)}${line}L${x(points[points.length - 1].time)},${y(bottom)}Z`} />
+              <path className="line" d={line.replace('L', 'M')} />
+            </>}
           {isShown && <line className="cursor" x1={x(isShown.time)} x2={x(isShown.time)} y1={margin.top} y2={height - margin.bottom} />}
-          {kind === 'line' && (isShown || points.length === 1) && <circle cx={x((isShown ?? points[0]).time)} cy={y((isShown ?? points[0]).value)} r={5} />}
+          {kind === 'line' && <circle cx={x((isShown ?? points[points.length - 1]).time)} cy={y((isShown ?? points[points.length - 1]).value)} r={5} />}
           <text x={points.length > 1 ? margin.left : x(first)} y={height - 6} textAnchor={points.length > 1 ? undefined : 'middle'}>{label(first)}</text>
           {points.length > 1 && <text x={width - margin.right} y={height - 6} textAnchor="end">{label(points[points.length - 1].time)}</text>}
         </svg>

@@ -14,18 +14,22 @@ export const AddressLink = ({ address, tag, full }: { address: string; tag?: str
   address === '' ? <>No address</> : <Link className="id" to={`/addresses/${address}`} title={address}>{tag || (full ? address : shorten(address))}</Link>
 );
 
+/** What a page is about, on the band that goes on from the header. */
+export const PageHead = ({ children }: { children: ReactNode }) => <div className="head">{children}</div>;
+
 export function Time({ at, exact }: { at: number; exact?: boolean }) {
   const { now } = useSite();
   if (!at) return <>Unknown</>;
   const age = formatAge(now - at);
   const time = formatTime(at);
-  return <time dateTime={new Date(at).toISOString()} title={exact ? undefined : time}>{exact ? `${time}, ${age}` : age}</time>;
+  return <time dateTime={new Date(at).toISOString()} title={exact ? undefined : time}>{exact ? <>{time}, <span className="age">{age}</span></> : age}</time>;
 }
 
 export function Coins({ amount, decimals, signed }: { amount: Amount; decimals?: number; signed?: boolean }) {
   const { overview } = useSite();
-  const sign = signed && BigInt(amount) > 0n ? '+' : '';
-  return <span className="coins">{sign}{formatCoins(amount, decimals)} {overview.network.ticker}</span>;
+  const isGain = signed && BigInt(amount) > 0n;
+  const sign = isGain ? '+' : '';
+  return <span className={isGain ? 'coins gain' : 'coins'}>{sign}{formatCoins(amount, decimals)} {overview.network.ticker}</span>;
 }
 
 export function Copy({ text }: { text: string }) {
@@ -92,7 +96,7 @@ export const total = (outputs: { amount: Amount }[] = []) => outputs.reduce((sum
 export function Following({ newest: { isPaused, isLost, setPaused } }: { newest: Newest<unknown> }) {
   return (
     <p className="following">
-      <button type="button" onClick={() => setPaused(!isPaused)}>{isPaused ? 'Continue' : 'Pause'}</button>
+      <button type="button" className="quiet" onClick={() => setPaused(!isPaused)}>{isPaused ? 'Continue' : 'Pause'}</button>
       <span role="status" className={isLost && !isPaused ? 'problem' : undefined}>
         {isPaused ? 'The list is paused.' : isLost ? 'The connection to the explorer is lost. It is trying again.' : 'New ones appear by themselves.'}
       </span>

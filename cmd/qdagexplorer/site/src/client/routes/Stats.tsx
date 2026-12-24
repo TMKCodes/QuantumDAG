@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Get, StatsPoint } from "../api";
 import { Chart } from "../Chart";
 import { formatCompact, formatHashrate, formatNumber, toCoins } from "../format";
+import { PageHead } from "../parts";
 import { useSite } from "../site";
 
 const ranges = [{ days: 2, name: '2 days' }, { days: 14, name: '2 weeks' }, { days: 90, name: '3 months' }, { days: 730, name: '2 years' }];
@@ -24,10 +25,12 @@ export function Stats({ data, query }: { data: StatsPoint[]; query: URLSearchPar
   return (
     <main>
       <Helmet><title>Statistics</title></Helmet>
-      <h1>Statistics</h1>
-      <nav className="ranges" aria-label="Time shown">
-        {ranges.map((range) => <Link key={range.days} to={`/stats?days=${range.days}`} aria-current={range.days === days ? 'true' : undefined}>{range.name}</Link>)}
-      </nav>
+      <PageHead>
+        <h1>Statistics</h1>
+        <nav className="ranges" aria-label="Time shown">
+          {ranges.map((range) => <Link key={range.days} to={`/stats?days=${range.days}`} aria-current={range.days === days ? 'true' : undefined}>{range.name}</Link>)}
+        </nav>
+      </PageHead>
       <div className="charts">
         <Chart title={`Transactions in an ${unit}`.replace('an day', 'a day')} kind="bars" step={step} points={points(({ transactions }) => transactions)} format={formatCompact} note={`With mining rewards. ${soFar}`} />
         <Chart title="Hashrate" kind="line" step={step} points={points(({ hashrate }) => hashrate)} format={formatHashrate} note="From the blocks’ difficulty, on average." />

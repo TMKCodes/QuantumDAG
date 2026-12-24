@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { BlockSummary, Get, Overview, TransactionSummary } from "../api";
-import { formatDay, formatHashrate, formatNumber, formatShare } from "../format";
+import { formatCompact, formatDay, formatHashrate, formatNumber, formatShare, toCoins } from "../format";
 import { DagPicture, LiveDag, stepFor } from "../LiveDag";
 import { BlockTable, Coins, Facts, Time } from "../parts";
 import { browserGet, listen, useSite } from "../site";
@@ -88,25 +88,35 @@ export function Home({ data }: { data: Data }) {
         <title>{`${network.title} explorer`}</title>
         <meta name="description" content={`Blocks, transactions and addresses of ${network.title}, live.`} />
       </Helmet>
-      <div className="intro">
-        <h1>{network.title}, block by block</h1>
-        <p role="status" className={problem ? 'problem' : undefined}>
-          {problem || <>The newest block is from <Time at={blocks[0]?.timestamp ?? overview.time} />.</>}
-        </p>
+      <div className="stage">
+        <div className="intro">
+          <h1>{network.title}, block by block</h1>
+          <p role="status" className={problem ? 'problem' : undefined}>
+            {problem || <>The newest block is from <Time at={blocks[0]?.timestamp ?? overview.time} />.</>}
+          </p>
+        </div>
+        <LiveDag picture={picture} />
       </div>
-      <LiveDag picture={picture} />
       <main>
-        <Facts facts={[
-          ['Coins in circulation', <Coins amount={overview.supply} decimals={0} />],
-          ['Mined of all there will be', formatShare(overview.supply, network.maxSupply)],
-          ['Block reward', <Coins amount={overview.blockReward} />],
-          ...(nextReduction ? [[`Reward from ${formatDay(nextReduction.nextHalvingTimestamp * 1000)}`, `${formatNumber(nextReduction.nextHalvingAmount, 8)} ${network.ticker}`] as [string, string]] : []),
-          ['Network hashrate', formatHashrate(overview.hashrate)],
-          [index.historyStart ? `Transactions since ${formatDay(index.historyStart)}` : 'Transactions', formatNumber(overview.transactions)],
-          ['Waiting transactions', formatNumber(overview.mempoolSize)],
-          ['Addresses with a history', formatNumber(overview.addresses)],
-          ...(price ? [['Price', `$${formatNumber(price, 8)}`] as [string, string]] : []),
-        ]} />
+        <div className="overview">
+          <section className="supply-so-far">
+            <h2>Coins in circulation</h2>
+            <p className="figure"><Coins amount={overview.supply} decimals={0} /></p>
+            <svg viewBox="0 0 100 1" preserveAspectRatio="none" aria-hidden="true">
+              <rect className="all" width="100" height="1" />
+              <rect className="mined" width={Math.min(100, (toCoins(overview.supply) / (toCoins(network.maxSupply) || 1)) * 100)} height="1" />
+            </svg>
+            <p>{formatShare(overview.supply, network.maxSupply)} of the {formatCompact(toCoins(network.maxSupply))} there will ever be. Every block adds <Coins amount={overview.blockReward} />
+              {nextReduction && <>, and from {formatDay(nextReduction.nextHalvingTimestamp * 1000)} it adds {formatNumber(nextReduction.nextHalvingAmount, 8)} {network.ticker}</>}.</p>
+          </section>
+          <Facts facts={[
+            ['Network hashrate', formatHashrate(overview.hashrate)],
+            [index.historyStart ? `Transactions since ${formatDay(index.historyStart)}` : 'Transactions', formatNumber(overview.transactions)],
+            ['Waiting transactions', formatNumber(overview.mempoolSize)],
+            ['Addresses with a history', formatNumber(overview.addresses)],
+            ...(price ? [['Price', `$${formatNumber(price, 8)}`] as [string, string]] : []),
+          ]} />
+        </div>
         <div className="columns">
           <section>
             <BlockTable caption="Newest blocks" blocks={blocks} short />

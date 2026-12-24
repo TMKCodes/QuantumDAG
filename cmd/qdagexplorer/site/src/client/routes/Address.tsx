@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { Address as AddressData, Amount, Get, HistoryEntry, Pending } from "../api";
 import { Chart, ChartPoint } from "../Chart";
 import { formatCompact, formatNumber, shorten, toCoins } from "../format";
-import { Coins, Copy, Facts, Table, Time, TransactionLink } from "../parts";
+import { Coins, Copy, Facts, PageHead, Table, Time, TransactionLink } from "../parts";
 import { useSite } from "../site";
 
 interface DayBalance { date: string; balance: Amount }
@@ -40,8 +40,10 @@ export function Address({ data: { address, history, pending, days }, query }: { 
   return (
     <main>
       <Helmet><title>{address.tag || `Address ${shorten(address.address)}`}</title></Helmet>
-      <h1>{address.tag || 'Address'}</h1>
-      <p className="whole-id">{address.address} <Copy text={address.address} /></p>
+      <PageHead>
+        <h1>{address.tag || 'Address'}</h1>
+        <p className="whole-id">{address.address} <Copy text={address.address} /></p>
+      </PageHead>
       <Facts facts={[
         ['Balance', <Coins amount={address.balance} />], ['Unspent outputs', formatNumber(address.coins)],
         ['Received', <Coins amount={address.received} />], ['Sent', <Coins amount={address.sent} />],
@@ -62,7 +64,7 @@ export function Address({ data: { address, history, pending, days }, query }: { 
         columns={['Transaction', 'Accepted', '#Change', '#Confirmations']}
         rows={history.transactions.map((entry) => ({
           key: entry.transaction_id,
-          cells: [<><TransactionLink id={entry.transaction_id} />{entry.is_coinbase && ' mining reward'}</>, <Time at={entry.time} />,
+          cells: [<><TransactionLink id={entry.transaction_id} />{entry.is_coinbase && <> <span className="tag">mining reward</span></>}</>, <Time at={entry.time} />,
             <Coins amount={(BigInt(entry.received) - BigInt(entry.sent)).toString()} signed />, formatNumber(entry.confirmations)],
         }))} />
       <nav className="pages" aria-label="More transactions">

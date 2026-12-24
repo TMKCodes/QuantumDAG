@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { Get, TransactionSummary } from "../api";
-import { Coins, Following, Table, Time, TransactionLink } from "../parts";
+import { Coins, Following, PageHead, Table, Time, TransactionLink } from "../parts";
 import { browserGet, useNewest } from "../site";
 
 interface Data { transactions: TransactionSummary[]; next: string }
@@ -17,7 +17,7 @@ export const TransactionTable = ({ caption, transactions, short }: { caption: st
     columns={['Transaction', 'Accepted', '#Amount', ...(short ? [] : ['#Fee', '#Inputs', '#Outputs'])]}
     rows={transactions.map((transaction) => ({
       key: transaction.transaction_id,
-      cells: [<><TransactionLink id={transaction.transaction_id} />{transaction.is_coinbase && ' mining reward'}</>, <Time at={transaction.time} />,
+      cells: [<><TransactionLink id={transaction.transaction_id} />{transaction.is_coinbase && <> <span className="tag">mining reward</span></>}</>, <Time at={transaction.time} />,
         <Coins amount={transaction.amount} decimals={short ? 4 : 8} />,
         ...(short ? [] : [transaction.is_coinbase ? '–' : <Coins amount={transaction.fee} />, transaction.inputs, transaction.outputs])],
     }))} />
@@ -32,12 +32,14 @@ export function Transactions({ data: first, query }: { data: Data; query: URLSea
   return (
     <main>
       <Helmet><title>Transactions</title></Helmet>
-      <h1>Transactions</h1>
-      <nav className="ranges" aria-label="Transactions shown">
-        <Link to="/transactions" aria-current={without ? undefined : 'true'}>All</Link>
-        <Link to="/transactions?rewards=no" aria-current={without ? 'true' : undefined}>Without mining rewards</Link>
-      </nav>
-      <p>Transactions that the network accepted. The amount is all that was sent, with the change that went back to the sender.</p>
+      <PageHead>
+        <h1>Transactions</h1>
+        <p>Transactions that the network accepted. The amount is all that was sent, with the change that went back to the sender.</p>
+        <nav className="ranges" aria-label="Transactions shown">
+          <Link to="/transactions" aria-current={without ? undefined : 'true'}>All</Link>
+          <Link to="/transactions?rewards=no" aria-current={without ? 'true' : undefined}>Without mining rewards</Link>
+        </nav>
+      </PageHead>
       {isNewest && <Following newest={newest} />}
       <TransactionTable caption={query.get('after') ? 'Older transactions' : 'Newest first'} transactions={data.transactions} />
       <nav className="pages" aria-label="More transactions">

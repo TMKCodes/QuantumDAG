@@ -1,7 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { BlockSummary, Get } from "../api";
-import { BlockTable, Following } from "../parts";
+import { BlockTable, Following, PageHead } from "../parts";
 import { browserGet, useNewest } from "../site";
 
 export const loadBlocks = (get: Get, _: Record<string, string>, query: URLSearchParams) => {
@@ -20,8 +20,10 @@ export function Blocks({ data: first, query }: { data: BlockSummary[]; query: UR
   return (
     <main>
       <Helmet><title>Blocks</title></Helmet>
-      <h1>Blocks</h1>
-      <p>Many blocks are mined at the same time. The selected chain puts them in order: each of its blocks merges the ones around it.</p>
+      <PageHead>
+        <h1>Blocks</h1>
+        <p>Many blocks are mined at the same time. The selected chain puts them in order: each of its blocks merges the ones around it.</p>
+      </PageHead>
       {isNewest && <Following newest={newest} />}
       <BlockTable caption={query.get('before') ? `Blocks below blue score ${Number(query.get('before')).toLocaleString('en-US')}` : 'Newest first'} blocks={whole} />
       <nav className="pages" aria-label="More blocks">

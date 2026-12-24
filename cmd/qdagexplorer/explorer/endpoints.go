@@ -199,18 +199,20 @@ var documentationPage = template.Must(template.New("docs").Parse(`<!doctype html
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{.Title}} explorer API</title>
 <style>
-body { margin: 0; background: #e9ebfa; color: #1b1550; font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
+:root { color-scheme: light dark; --page: #f0f1f9; --sheet: #fff; --ink: #1a1446; }
+@media (prefers-color-scheme: dark) { :root { --page: #130f2e; --sheet: #1e1945; --ink: #f0eefe; } }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Segoe UI", system-ui, sans-serif; }
 main { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 6rem; }
 h1, h2 { font-family: Bahnschrift, "DIN Alternate", "Segoe UI", sans-serif; line-height: 1.1; }
 h1 { font-size: 2.6rem; margin: 0 0 .5rem; }
 h2 { margin: 3rem 0 .5rem; }
-article { background: #fff; padding: 1rem 1.25rem; margin: .5rem 0; border-radius: 4px; }
+article { background: var(--sheet); padding: 1rem 1.25rem; margin: .5rem 0; border-radius: 8px; }
 article p { margin: .25rem 0 0; }
 code { font-family: Consolas, Menlo, monospace; overflow-wrap: anywhere; }
 .old { opacity: .6; }
 dl { display: grid; grid-template-columns: minmax(9rem, auto) 1fr; gap: .25rem 1rem; margin: .75rem 0 0; font-size: .95rem; }
 dt, dd { margin: 0; }
-pre { overflow-x: auto; background: #e9ebfa; padding: .5rem .75rem; }
+pre { overflow-x: auto; background: var(--page); padding: .5rem .75rem; }
 @media (max-width: 40rem) { dl { grid-template-columns: 1fr; } dd { margin-bottom: .5rem; } }
 </style>
 </head>

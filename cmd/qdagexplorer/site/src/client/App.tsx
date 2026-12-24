@@ -11,13 +11,24 @@ import { browserGet, SiteProvider, useNow } from "./site";
 
 const titles: Record<number, string> = { 400: 'That does not look right', 404: 'Not found', 503: 'The explorer is not ready' };
 
+/** The same as in public/icon.svg, without its background. */
+const Mark = () => (
+  <svg viewBox="0 0 32 32" aria-hidden="true">
+    <path d="M7 16h18M7 16 16 6l9 10M7 16l9 10 9-10" fill="none" stroke="#8297ff" strokeWidth="2"/>
+    <rect x="3" y="12" width="8" height="8" rx="2" fill="#ffc83d"/>
+    <rect x="21" y="12" width="8" height="8" rx="2" fill="#ffc83d"/>
+    <rect x="12" y="3" width="8" height="8" rx="2" fill="#8297ff"/>
+    <rect x="12" y="21" width="8" height="8" rx="2" fill="#ff6a93"/>
+  </svg>
+);
+
 function Header({ overview }: { overview: Overview | null }) {
   const search = (event: FormEvent<HTMLFormElement>) => {
     if (!new FormData(event.currentTarget).get('q')?.toString().trim()) event.preventDefault();
   };
   return (
     <header>
-      <Link to="/" className="site-name">{overview ? `${overview.network.title} explorer` : 'Explorer'}
+      <Link to="/" className="site-name"><Mark />{overview ? `${overview.network.title} explorer` : 'Explorer'}
         {/* QuantumDAG's test networks, whose coins are worth nothing */}
         {overview && !overview.network.isFork && !overview.network.name.endsWith('mainnet') && <small> {overview.network.name.replace('quantumdag-', '')}</small>}
       </Link>

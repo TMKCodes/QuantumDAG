@@ -2,7 +2,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { Amount, Get, Holder } from "../api";
 import { formatShare } from "../format";
-import { AddressLink, Coins, Table } from "../parts";
+import { AddressLink, Coins, PageHead, Table } from "../parts";
 
 const perPage = 50;
 interface Data { addresses: Holder[]; supply: Amount; page: number }
@@ -16,8 +16,10 @@ export function Addresses({ data }: { data: Data }) {
   return (
     <main>
       <Helmet><title>Addresses</title></Helmet>
-      <h1>Addresses</h1>
-      <p>Who holds most coins. One person can have many addresses, and an exchange’s address can hold the coins of many people.</p>
+      <PageHead>
+        <h1>Addresses</h1>
+        <p>Who holds most coins. One person can have many addresses, and an exchange’s address can hold the coins of many people.</p>
+      </PageHead>
       <Table caption={data.page > 1 ? `Page ${data.page}` : 'Largest balances'} empty="No address holds coins on this page."
         columns={['#Rank', 'Address', '#Balance', '#Share', '#Since yesterday']}
         rows={data.addresses.map((holder) => ({

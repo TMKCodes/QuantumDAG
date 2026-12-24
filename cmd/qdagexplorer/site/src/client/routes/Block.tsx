@@ -2,7 +2,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { ApiError, Block as BlockData, Get, Transaction } from "../api";
 import { formatNumber, plural, shorten } from "../format";
-import { AddressLink, BlockLink, blockState, Coins, Copy, Facts, stateNames, Table, Time, total, TransactionLink, transactionState } from "../parts";
+import { AddressLink, BlockLink, blockState, Coins, Copy, Facts, PageHead, stateNames, Table, Time, total, TransactionLink, transactionState } from "../parts";
 
 const perPage = 25;
 interface Data { block: BlockData; transactions: Transaction[]; page: number }
@@ -34,8 +34,10 @@ export function Block({ data: { block: { header, verboseData, explorer }, transa
   return (
     <main>
       <Helmet><title>{`Block ${shorten(hash)}`}</title></Helmet>
-      <h1>Block <span className="score">{formatNumber(header.blueScore)}</span></h1>
-      <p className="whole-id">{hash} <Copy text={hash} /></p>
+      <PageHead>
+        <h1>Block <span className="score">{formatNumber(header.blueScore)}</span></h1>
+        <p className="whole-id">{hash} <Copy text={hash} /></p>
+      </PageHead>
       <Facts facts={[
         ['State', <span className={`state ${state}`}>{stateNames[state]}</span>],
         ['Added', <Time at={header.timestamp} exact />],
