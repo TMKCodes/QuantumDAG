@@ -30,6 +30,7 @@ type writer struct {
 	batch *pebble.Batch
 	state *State
 
+	accepted  map[Hash]struct{} // payments of this batch
 	addresses map[scriptID]*openAddress
 	hours     map[uint32]*HourStats
 	powMax    *big.Int
@@ -50,7 +51,7 @@ func newWriter(store *Store, state *State, powMax *big.Int) *writer {
 	copied.Gaps = append([]Gap(nil), state.Gaps...)
 	return &writer{
 		store: store, view: &View{reader: store.db}, batch: store.db.NewBatch(), state: &copied,
-		addresses: make(map[scriptID]*openAddress), hours: make(map[uint32]*HourStats), powMax: powMax,
+		accepted: make(map[Hash]struct{}), addresses: make(map[scriptID]*openAddress), hours: make(map[uint32]*HourStats), powMax: powMax,
 	}
 }
 
@@ -299,18 +300,14 @@ func (w *writer) applyMergedBlock(chainHash Hash, chain *ChainRecord, stats *Hou
 		id := txIDOf(consensushashing.TransactionID(transaction))
 		block.TransactionIDs[i] = id
 
-		body, err := encodeTransaction(transaction)
-		if err != nil {
-			return err
-		}
-		if err := w.set(transactionKey(id, partBody), body); err != nil {
-			return err
-		}
 		blockLink := append(transactionKey(id, partBlock), hash[:]...)
 		if err := w.set(blockLink, transactionBlock.encodeValue()); err != nil {
 			return err
 		}
 		if !merged.TransactionAcceptance[i].IsAccepted {
+			if err := w.storeUnaccepted(id, transaction); err != nil {
+				return errors.Wrapf(err, "transaction %s", id)
+			}
 			continue
 		}
 		acceptance := &Acceptance{
@@ -432,7 +429,43 @@ func (w *writer) accept(id Hash, transaction *externalapi.DomainTransaction, acc
 			return err
 		}
 	}
+	if err := w.storeAccepted(id, transaction, acceptance.Inputs); err != nil {
+		return err
+	}
 	return w.set(transactionKey(id, partAcceptance), acceptance.encode())
+}
+
+func (w *writer) storeAccepted(id Hash, transaction *externalapi.DomainTransaction, coins []Coin) error {
+	if len(transaction.Inputs) > 0 {
+		w.accepted[id] = struct{}{}
+	}
+	if w.store.keepSignatures {
+		return w.storeBody(id, &signedTransaction{DomainTransaction: transaction})
+	}
+	return w.storeBody(id, omitSignatures(transaction, coins))
+}
+
+// storeUnaccepted stores a transaction whole, since only the acceptance tells which coins it spends. Parallel blocks
+// often have the same transactions; one that is accepted from another block is stored already.
+func (w *writer) storeUnaccepted(id Hash, transaction *externalapi.DomainTransaction) error {
+	if len(transaction.Inputs) > 0 {
+		if _, ok := w.accepted[id]; ok {
+			return nil
+		}
+		acceptance, err := w.view.get(transactionKey(id, partAcceptance))
+		if err != nil || acceptance != nil {
+			return err
+		}
+	}
+	return w.storeBody(id, &signedTransaction{DomainTransaction: transaction})
+}
+
+func (w *writer) storeBody(id Hash, transaction *signedTransaction) error {
+	body, err := transaction.encode()
+	if err != nil {
+		return err
+	}
+	return w.set(transactionKey(id, partBody), body)
 }
 
 // undo takes the last chain block off the chain again. Its blocks and transactions stay known, as they are still in
@@ -496,6 +529,8 @@ func (w *writer) undo(hash Hash) error {
 	return nil
 }
 
+// unaccept leaves the transaction's body as it is, so signatures that were left out when it was accepted stay out. They
+// come back if another block with the transaction is merged and does not get it accepted.
 func (w *writer) unaccept(id, chainHash, blockHash Hash, stats *HourStats) error {
 	transaction, err := w.view.Transaction(id)
 	if err != nil {
@@ -546,11 +581,11 @@ func (w *writer) unaccept(id, chainHash, blockHash Hash, stats *HourStats) error
 			return err
 		}
 	}
-	w.countTransaction(transaction.Body, acceptance.Fee, stats, -1)
+	w.countTransaction(transaction.Body.DomainTransaction, acceptance.Fee, stats, -1)
 	if err := w.delete(latestKey(keyLatest, acceptance.BlueScore, id)); err != nil {
 		return err
 	}
-	if !isCoinbase(transaction.Body) {
+	if !isCoinbase(transaction.Body.DomainTransaction) {
 		if err := w.delete(latestKey(keyPayment, acceptance.BlueScore, id)); err != nil {
 			return err
 		}

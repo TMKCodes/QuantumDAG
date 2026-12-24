@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/pkg/errors"
@@ -29,7 +28,7 @@ const (
 type fullBlock struct {
 	hash         Hash
 	record       *BlockRecord
-	transactions []*externalapi.DomainTransaction
+	transactions []*signedTransaction
 	receivedAt   time.Time
 }
 
@@ -232,11 +231,13 @@ func fullBlockOf(rpcBlock *appmessage.RPCBlock) (*fullBlock, error) {
 			*list.to = append(*list.to, hash)
 		}
 	}
-	for _, transaction := range block.Transactions {
+	transactions := make([]*signedTransaction, len(block.Transactions))
+	for i, transaction := range block.Transactions {
+		transactions[i] = &signedTransaction{DomainTransaction: transaction}
 		record.TransactionIDs = append(record.TransactionIDs, txIDOf(consensushashing.TransactionID(transaction)))
 	}
 	return &fullBlock{
-		hash: hashOf(consensushashing.HeaderHash(block.Header)), record: record, transactions: block.Transactions,
+		hash: hashOf(consensushashing.HeaderHash(block.Header)), record: record, transactions: transactions,
 		receivedAt: time.Now(),
 	}, nil
 }

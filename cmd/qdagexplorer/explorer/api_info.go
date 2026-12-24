@@ -294,7 +294,7 @@ func (e *Explorer) getMempoolEntries(c *call) (*answer, error) {
 				return nil, err
 			}
 		}
-		rendered := e.renderBlockTransaction(id, transaction, Hash{}, 0)
+		rendered := e.renderBlockTransaction(id, &signedTransaction{DomainTransaction: transaction}, Hash{}, 0)
 		rendered.VerboseData.BlockHash, rendered.VerboseData.BlockTime = "", ""
 		entries = append(entries, &mempoolEntryJSON{
 			Fee: strconv.FormatUint(entry.Fee, 10), Transaction: &rendered, IsOrphan: entry.IsOrphan,

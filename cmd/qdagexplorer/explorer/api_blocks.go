@@ -5,7 +5,6 @@ import (
 	"math"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 )
 
@@ -97,7 +96,7 @@ func (e *Explorer) renderFoundBlock(view *View, block *fullBlock, tip uint64) (*
 		extra.Confirmations = tip - mergedAt + 1
 	}
 	if len(block.transactions) > 0 {
-		extra.MinerAddress, extra.MinerData = e.minerOf(block.hash, block.transactions[0])
+		extra.MinerAddress, extra.MinerData = e.minerOf(block.hash, block.transactions[0].DomainTransaction)
 	}
 	rendered.Explorer = extra
 	return rendered, nil
@@ -374,7 +373,7 @@ func (e *Explorer) getLatestBlocks(c *call) (*answer, error) {
 	return &answer{value: blocks[:min(len(blocks), int(limit))]}, nil
 }
 
-func firstOf(transactions []*externalapi.DomainTransaction) *externalapi.DomainTransaction {
+func firstOf(transactions []*signedTransaction) *signedTransaction {
 	if len(transactions) == 0 {
 		return nil
 	}

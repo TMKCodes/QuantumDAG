@@ -60,7 +60,8 @@ func run() error {
 	e, err := explorer.New(&explorer.Config{
 		Params: cfg.NetParams(), DataDir: cfg.dataDir, CacheMB: cfg.CacheMB,
 		NodeAddress: cfg.nodeAddress, NodeConnections: cfg.NodeConnections, AllowUnsyncedNode: cfg.AllowUnsyncedNode,
-		Tags: cfg.tags, PriceURL: cfg.PriceURL, PriceField: cfg.PriceField,
+		KeepSignatures: cfg.KeepSignatures,
+		Tags:           cfg.tags, PriceURL: cfg.PriceURL, PriceField: cfg.PriceField,
 	})
 	if err != nil {
 		return err

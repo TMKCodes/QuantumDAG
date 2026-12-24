@@ -8,7 +8,6 @@ import (
 	"strconv"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
@@ -236,7 +235,7 @@ func printable(data []byte) string {
 	return string(data[:min(end, 200)])
 }
 
-func (e *Explorer) renderBlock(hash Hash, record *BlockRecord, transactions []*externalapi.DomainTransaction) *blockJSON {
+func (e *Explorer) renderBlock(hash Hash, record *BlockRecord, transactions []*signedTransaction) *blockJSON {
 	header := record.Header
 	block := &blockJSON{
 		Header: blockHeaderJSON{
@@ -276,7 +275,7 @@ func (e *Explorer) renderBlock(hash Hash, record *BlockRecord, transactions []*e
 	return block
 }
 
-func (e *Explorer) renderBlockTransaction(id Hash, transaction *externalapi.DomainTransaction, blockHash Hash, blockTime int64) blockTransactionJSON {
+func (e *Explorer) renderBlockTransaction(id Hash, transaction *signedTransaction, blockHash Hash, blockTime int64) blockTransactionJSON {
 	result := blockTransactionJSON{
 		Version:      transaction.Version,
 		Inputs:       make([]blockTransactionInputJSON, len(transaction.Inputs)),
@@ -287,8 +286,8 @@ func (e *Explorer) renderBlockTransaction(id Hash, transaction *externalapi.Doma
 		Payload:      hex.EncodeToString(transaction.Payload),
 		VerboseData: blockTransactionVerboseJSON{
 			TransactionID: id.String(),
-			Hash:          consensushashing.TransactionHash(transaction).String(),
-			Mass:          strconv.FormatUint(e.mass.CalculateTransactionMass(transaction), 10),
+			Hash:          transaction.transactionHash(),
+			Mass:          strconv.FormatUint(transaction.mass(e.mass), 10),
 			BlockHash:     blockHash.String(),
 			BlockTime:     strconv.FormatInt(blockTime, 10),
 		},
@@ -348,10 +347,10 @@ func (e *Explorer) renderTransaction(view *View, transaction *Transaction, tip u
 		result.TransactionID = id
 	}
 	if options.wants("hash") {
-		result.Hash = consensushashing.TransactionHash(body).String()
+		result.Hash = body.transactionHash()
 	}
 	if options.wants("mass") {
-		result.Mass = strconv.FormatUint(e.mass.CalculateTransactionMass(body), 10)
+		result.Mass = strconv.FormatUint(body.mass(e.mass), 10)
 	}
 	if options.wants("block_hash") {
 		for _, block := range transaction.Blocks {
@@ -366,7 +365,7 @@ func (e *Explorer) renderTransaction(view *View, transaction *Transaction, tip u
 		result.IsAccepted = &isAccepted
 	}
 	if options.wants("is_coinbase") {
-		coinbase := isCoinbase(body)
+		coinbase := isCoinbase(body.DomainTransaction)
 		result.IsCoinbase = &coinbase
 	}
 	if options.wants("payload") {
@@ -482,7 +481,7 @@ type blockSummaryJSON struct {
 	IsRed          bool     `json:"isRed"`
 }
 
-func (e *Explorer) summarize(hash Hash, record *BlockRecord, coinbase *externalapi.DomainTransaction) *blockSummaryJSON {
+func (e *Explorer) summarize(hash Hash, record *BlockRecord, coinbase *signedTransaction) *blockSummaryJSON {
 	summary := &blockSummaryJSON{
 		Hash: hash.String(), Parents: domainHashStrings(record.Header.DirectParents()),
 		BlueScore: record.Header.BlueScore(), DAAScore: record.Header.DAAScore(),
@@ -493,7 +492,7 @@ func (e *Explorer) summarize(hash Hash, record *BlockRecord, coinbase *externala
 		summary.SelectedParent = record.SelectedParent.String()
 	}
 	if coinbase != nil {
-		summary.MinerAddress, summary.MinerData = e.minerOf(hash, coinbase)
+		summary.MinerAddress, summary.MinerData = e.minerOf(hash, coinbase.DomainTransaction)
 	}
 	return summary
 }
@@ -504,7 +503,7 @@ func (e *Explorer) summarizeIndexed(view *View, hash Hash) (*blockSummaryJSON, e
 	if err != nil || record == nil {
 		return nil, err
 	}
-	var coinbase *externalapi.DomainTransaction
+	var coinbase *signedTransaction
 	if len(record.TransactionIDs) > 0 {
 		coinbase, err = lookup(view, transactionKey(record.TransactionIDs[0], partBody), decodeTransaction)
 		if err != nil {

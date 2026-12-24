@@ -26,12 +26,13 @@ type configFlags struct {
 	NodeConnections   int    `long:"node-connections" description:"How many requests to the node can run at the same time" default:"4"`
 	AllowUnsyncedNode bool   `long:"allow-unsynced-node" description:"Make the index although the node says it is not synced, for a new network that has no blocks yet"`
 
-	CacheMB    int64  `long:"cache" description:"Megabytes of memory to keep the often read parts of the index in" default:"512"`
-	Reindex    bool   `long:"reindex" description:"Delete the index and make it again from what the node still has. History from before the node's pruning point is lost"`
-	TagsFile   string `long:"tags" description:"CSV file with names of addresses to show: address,name"`
-	PriceURL   string `long:"price-url" description:"URL that answers with JSON that has the coin's price in dollars. Empty shows no price"`
-	PriceField string `long:"price-field" description:"Where the price is in that JSON, such as data.usd or 0.price" default:"price"`
-	Profile    string `long:"profile" description:"Enable HTTP profiling on the given port or host:port"`
+	CacheMB        int64  `long:"cache" description:"Megabytes of memory to keep the often read parts of the index in" default:"512"`
+	Reindex        bool   `long:"reindex" description:"Delete the index and make it again from what the node still has. History from before the node's pruning point is lost"`
+	KeepSignatures bool   `long:"keep-signatures" description:"Also store the signature scripts of payments from ordinary addresses, 3.8 KB for each ML-DSA-44 input. Without it the API leaves them empty"`
+	TagsFile       string `long:"tags" description:"CSV file with names of addresses to show: address,name"`
+	PriceURL       string `long:"price-url" description:"URL that answers with JSON that has the coin's price in dollars. Empty shows no price"`
+	PriceField     string `long:"price-field" description:"Where the price is in that JSON, such as data.usd or 0.price" default:"price"`
+	Profile        string `long:"profile" description:"Enable HTTP profiling on the given port or host:port"`
 	config.NetworkFlags
 
 	dataDir, nodeAddress string

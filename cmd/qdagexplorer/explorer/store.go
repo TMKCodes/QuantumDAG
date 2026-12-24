@@ -7,12 +7,17 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/cockroachdb/pebble/v2"
 	"github.com/cockroachdb/pebble/v2/bloom"
+	"github.com/cockroachdb/pebble/v2/sstable"
+	"github.com/cockroachdb/pebble/v2/sstable/block"
 	"github.com/cockroachdb/pebble/v2/vfs"
 	"github.com/pkg/errors"
 )
 
 // schemaVersion changes when the records change. An index of another version is not read; it has to be made again.
-const schemaVersion = 2
+const schemaVersion = 3
+
+// upgradableSchema is the version that upgrade can turn into this one. It has every signature script.
+const upgradableSchema = 2
 
 // The first byte of every key. Numbers in keys are big-endian so that keys sort by them; "~" is the complement,
 // which sorts the newest first.
@@ -96,6 +101,9 @@ type State struct {
 	// Importing is set while the balances are read from the node's pruning point. Until it is done they are not whole.
 	Importing bool
 
+	// OmittingSignatures is set while the signatures are taken out of an index of the version before.
+	OmittingSignatures bool `json:",omitempty"`
+
 	// Gaps are the pieces of history that are missing: before the index was made, and whenever it was off for so
 	// long that the node had pruned the blocks it needed.
 	Gaps []Gap
@@ -132,6 +140,8 @@ type DifficultyRecord struct {
 // Store is the explorer's own database.
 type Store struct {
 	db *pebble.DB
+	// keepSignatures stores the signature scripts of ordinary payments too.
+	keepSignatures bool
 }
 
 // OpenStore opens or makes the database at path. An empty path keeps it in memory, for tests.
@@ -145,9 +155,13 @@ func OpenStore(path string, options *pebble.Options) (*Store, error) {
 	options.L0StopWritesThreshold = 24
 	options.CompactionConcurrencyRange = func() (int, int) { return 1, 3 }
 	options.MaxOpenFiles = 2000
+	// Most of a record is hashes, which do not get smaller. What does is what is alike in neighbors, and a block of 4 KB
+	// has too few of them.
 	for i := range options.Levels {
 		options.Levels[i].FilterPolicy = bloom.FilterPolicy(10)
 		options.Levels[i].FilterType = pebble.TableFilter
+		options.Levels[i].BlockSize = 32 << 10
+		options.Levels[i].Compression = func() *sstable.CompressionProfile { return block.ZstdCompression }
 	}
 	db, err := pebble.Open(path, options)
 	if err != nil {
@@ -309,7 +323,7 @@ func (v *View) scored(prefix byte, from, to uint64, newestFirst bool, limit int)
 // Transaction is a transaction and what became of it.
 type Transaction struct {
 	ID     Hash
-	Body   *externalapi.DomainTransaction
+	Body   *signedTransaction
 	Blocks []TransactionBlock
 	// Acceptance is nil for a transaction that no chain block accepted.
 	Acceptance *Acceptance

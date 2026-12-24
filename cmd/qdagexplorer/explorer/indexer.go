@@ -121,9 +121,17 @@ func (x *indexer) follow(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	if state != nil && (state.Schema != schemaVersion || state.Network != x.params.Name || state.Genesis != x.params.GenesisHash.String()) {
+	isOld := state != nil && state.Schema == upgradableSchema
+	if state != nil && (state.Schema != schemaVersion && !isOld || state.Network != x.params.Name || state.Genesis != x.params.GenesisHash.String()) {
 		return errors.Wrapf(errInconsistent, "this is an index of %s with genesis %s in format %d, not of %s with genesis %s in format %d",
 			state.Network, state.Genesis, state.Schema, x.params.Name, x.params.GenesisHash, schemaVersion)
+	}
+	if state != nil && (isOld || state.OmittingSignatures) {
+		// Not a problem: the website takes one for a lost node. The index is only behind until this is done.
+		x.setProblem("")
+		if state, err = x.store.upgrade(ctx, state); err != nil {
+			return err
+		}
 	}
 	if err := x.checkNode(ctx); err != nil {
 		return err

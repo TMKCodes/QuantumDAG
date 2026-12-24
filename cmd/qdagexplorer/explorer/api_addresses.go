@@ -151,7 +151,7 @@ func (e *Explorer) getHistory(c *call) (*answer, error) {
 			if err != nil {
 				return nil, err
 			}
-			result.Transactions[i].IsCoinbase = body != nil && isCoinbase(body)
+			result.Transactions[i].IsCoinbase = body != nil && isCoinbase(body.DomainTransaction)
 		}
 	}
 	if len(entries) == int(limit) {

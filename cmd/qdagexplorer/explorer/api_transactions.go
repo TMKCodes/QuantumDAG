@@ -74,7 +74,7 @@ func (e *Explorer) findTransaction(c *call, id Hash) (transaction *Transaction, 
 	if err != nil {
 		return nil, false, err
 	}
-	return &Transaction{ID: id, Body: body}, true, nil
+	return &Transaction{ID: id, Body: &signedTransaction{DomainTransaction: body}}, true, nil
 }
 
 func (e *Explorer) getTransaction(c *call) (*answer, error) {
@@ -246,7 +246,7 @@ func (e *Explorer) getLatestTransactions(c *call) (*answer, error) {
 			TransactionID: entry.TransactionID.String(), Time: transaction.Acceptance.Time, Fee: transaction.Acceptance.Fee,
 			Inputs: len(transaction.Body.Inputs), Outputs: len(transaction.Body.Outputs),
 			Confirmations: tip - min(tip, entry.BlueScore) + 1,
-			IsCoinbase:    isCoinbase(transaction.Body),
+			IsCoinbase:    isCoinbase(transaction.Body.DomainTransaction),
 		}
 		for _, output := range transaction.Body.Outputs {
 			rendered.Amount += output.Value

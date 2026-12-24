@@ -54,6 +54,7 @@ On a new network with one node, that node says it is not synced. Start the backe
 | `--tags` | none | CSV file with `address,name` lines. The names are shown in place of the addresses |
 | `--price-url`, `--price-field` | none, `price` | URL of JSON with the coin's price in dollars, and where it is in there, such as `data.usd` |
 | `--reindex` | | Delete the index and make it again. Loses the history the node has pruned |
+| `--keep-signatures` | | Also store the signatures of ordinary payments, see [How it works](#how-it-works) |
 | `--allow-unsynced-node` | | Follow a node that says it is not synced |
 
 The website's settings are environment variables: `PORT` (`8092`), `HOST` (`127.0.0.1`) and `BACKEND`
@@ -86,6 +87,8 @@ Differences:
   the node, a fraction of a second.
 - `/info/blockreward` has a `devreward` of 0, because QuantumDAG has no development fee.
 - `/info/price` and `/info/marketcap` answer 404 without a price source. There is no `/info/market-data`.
+- The signature script of an input that spends from an ordinary address is empty, unless the backend runs with
+  `--keep-signatures`. A transaction's `hash` and `mass` are those of the whole transaction all the same.
 - Blocks and transactions have more fields, such as the fee, the confirmations and what spent an output.
 
 New blocks come over server-sent events at `/live`, or Socket.IO at `/ws/socket.io` with the rooms and events of
@@ -104,9 +107,22 @@ begins there.** The same happens when the explorer was off for longer than the n
 again and the history has a gap, which `/info/overview` names. To have the whole history of a new network, start its
 explorer in the first hours.
 
-Expect about 400 bytes of disk for a transaction with Schnorr or ECDSA signatures, and 3.8 KB more for each input that is
-signed with ML-DSA-44: the public key and the signature are that long and cannot be compressed. Two million transactions
-of the latter kind took 9 GB. The index is a [Pebble](https://github.com/cockroachdb/pebble) database in
+The signatures of payments from ordinary addresses are not stored. The node has checked them, the transaction ID does not
+cover them, and an ML-DSA-44 signature with its public key is 3.7 KB, ten times the rest of a transaction. The signature
+scripts that say more are always stored: those that spend from a script hash, a multisig hash or a script of no known
+kind. So are those of transactions that no chain block has accepted; one that was accepted and lost that in a
+reorganization stays without. `--keep-signatures` stores all of them, from then on: what an index left out before does
+not come back.
+
+Expect about 1.2 KB of disk for each block with its payments: 370,000 blocks with 250,000 payments took 440 MB. That is
+1 GB a day at 10 blocks per second. With `--keep-signatures` add up to 3.8 KB for each input that is signed with
+ML-DSA-44.
+
+An index made before signatures were left out is converted when the new program first opens it, which takes some seconds
+for each GB. **This deletes the ordinary signatures it has**, unless the program runs with `--keep-signatures`. The
+program of before cannot read the index afterwards.
+
+The index is a [Pebble](https://github.com/cockroachdb/pebble) database in
 `<appdir>/<network>/index`. To copy it, stop the program first.
 
 ## What a node answers without the explorer

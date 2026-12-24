@@ -28,6 +28,8 @@ type Config struct {
 	NodeConnections int
 	// AllowUnsyncedNode starts the index although the node says it is not synced, as one alone on a new network does.
 	AllowUnsyncedNode bool
+	// KeepSignatures stores the signature scripts of ordinary payments too, which are most of the index then.
+	KeepSignatures bool
 	// Tags names addresses.
 	Tags map[string]string
 	// PriceURL answers with JSON that has the coin's price in dollars at PriceField, such as "data.usd".
@@ -77,6 +79,7 @@ func New(config *Config) (*Explorer, error) {
 		cache.Unref()
 		return nil, err
 	}
+	store.keepSignatures = config.KeepSignatures
 
 	e := &Explorer{
 		config: config, params: config.Params, store: store, cache: cache,

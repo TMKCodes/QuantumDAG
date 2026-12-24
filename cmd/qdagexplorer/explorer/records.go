@@ -405,16 +405,3 @@ func decodeHourStats(hour uint32, data []byte) (*HourStats, error) {
 	}
 	return r, d.err
 }
-
-func encodeTransaction(transaction *externalapi.DomainTransaction) ([]byte, error) {
-	data, err := proto.Marshal(serialization.DomainTransactionToDbTransaction(transaction))
-	return data, errors.WithStack(err)
-}
-
-func decodeTransaction(data []byte) (*externalapi.DomainTransaction, error) {
-	dbTransaction := &serialization.DbTransaction{}
-	if err := proto.Unmarshal(data, dbTransaction); err != nil {
-		return nil, errors.WithStack(err)
-	}
-	return serialization.DbTransactionToDomainTransaction(dbTransaction)
-}
