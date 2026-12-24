@@ -30,6 +30,8 @@ cmd/qdagseeder/qdagseeder
 cmd/qdagfork/qdagfork
 /qdagfork
 /fork-binaries/
+cmd/qdagexplorer/qdagexplorer
+/qdagexplorer
 cmd/qdagstratum/qdagstratum
 *.exe
 *.exe~
@@ -75,6 +77,9 @@ esscapes_summary.txt
 /utxoforensics
 /c5-runs/
 
+
+# Left behind by the fork website, which is now part of cmd/qdagexplorer/site
+/cmd/qdagfork/site/
 
 #Graphify
 graphify-out/
