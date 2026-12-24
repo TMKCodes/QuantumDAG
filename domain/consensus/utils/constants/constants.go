@@ -50,7 +50,7 @@ const (
 	UnacceptedDAAScore = math.MaxUint64
 
 	// MaxDAGKnightTips bounds how many tips virtual resolution hands one DAGKnight chain-parent choice (more
-	// tips go through a tournament of hash-sorted groups of this size), and how many DAGKnight picks it makes
+	// tips go through a tournament of groups of at most this size), and how many DAGKnight picks it makes
 	// before ordering the remaining tips by hash. Not a consensus rule.
 	MaxDAGKnightTips = 24
 

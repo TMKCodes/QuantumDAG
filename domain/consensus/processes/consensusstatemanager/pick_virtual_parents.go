@@ -1,8 +1,6 @@
 package consensusstatemanager
 
 import (
-	"sort"
-
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/util/math"
 	"github.com/pkg/errors"
@@ -412,33 +410,56 @@ func (csm *consensusStateManager) selectVirtualSelectedParent(stagingArea *model
 // another candidate, as GHOSTDAG makes it for a block with those parents.
 //
 // An unhealthy network can leave hundreds of tips, and one DAGKnight choice over all of them is too expensive, so more
-// than constants.MaxDAGKnightTips candidates are decided by a DAGKnight tournament: sorted by hash, split into groups
-// of at most MaxDAGKnightTips, DAGKnight chooses in each group, and the group winners compete the same way until one
-// is left. Every candidate is seen by DAGKnight, and nothing but rank and the paper's tie-breaking decides a round.
-// DAGKnight's pairwise choices are not transitive, so with more than MaxDAGKnightTips candidates the winner can differ
-// from a single choice over all of them; the hash grouping makes it the same on every node. This is not a consensus
-// rule: virtual's GHOSTDAG then runs DAGKnight over virtual's parents, which never number more than MaxBlockParents.
+// than constants.MaxDAGKnightTips candidates are decided by a DAGKnight tournament: split into groups by the first four
+// bits of their hash, a group still too large by the next four and so on, DAGKnight chooses in each group, and the
+// winners of a split compete among themselves. Every candidate is seen by DAGKnight, and nothing but rank and the paper's
+// tie-breaking decides a group. DAGKnight's pairwise choices are not transitive, so with more than MaxDAGKnightTips
+// candidates the winner can differ from a single choice over all of them; the hash grouping makes it the same on every
+// node with the same tips. This is not a consensus rule: virtual's GHOSTDAG then runs DAGKnight over virtual's parents,
+// which never number more than MaxBlockParents.
+//
+// A group is defined by a hash prefix rather than by position in a sorted list, so a new tip changes only the groups it
+// falls in, and the choice in every other group is remembered from the previous block. Tips nothing will ever merge
+// otherwise make every block repeat the whole tournament: 311 of them cost a quarter of a second per block.
 func (csm *consensusStateManager) chooseAmongVirtualCandidates(stagingArea *model.StagingArea,
 	candidates []*externalapi.DomainHash,
 ) (*externalapi.DomainHash, error) {
-	if len(candidates) <= constants.MaxDAGKnightTips {
-		return csm.ghostdagManager.ChooseSelectedParent(stagingArea, candidates...)
+	return csm.chooseInHashPrefixGroups(stagingArea, candidates, 0)
+}
+
+// chooseInHashPrefixGroups runs chooseAmongVirtualCandidates' tournament over candidates that share the first depth
+// four-bit digits of their hash.
+func (csm *consensusStateManager) chooseInHashPrefixGroups(stagingArea *model.StagingArea,
+	candidates []*externalapi.DomainHash, depth int,
+) (*externalapi.DomainHash, error) {
+	// Past the last digit only repeats of one hash are left.
+	if len(candidates) <= constants.MaxDAGKnightTips || depth == 2*externalapi.DomainHashSize {
+		return csm.ghostdagManager.ChooseSelectedParentCached(stagingArea, candidates...)
 	}
-	round := append([]*externalapi.DomainHash(nil), candidates...)
-	sort.Slice(round, func(i, j int) bool { return round[i].Less(round[j]) })
-	for len(round) > constants.MaxDAGKnightTips {
-		winners := make([]*externalapi.DomainHash, 0, (len(round)+constants.MaxDAGKnightTips-1)/constants.MaxDAGKnightTips)
-		for start := 0; start < len(round); start += constants.MaxDAGKnightTips {
-			group := round[start:min(start+constants.MaxDAGKnightTips, len(round))]
-			winner, err := csm.ghostdagManager.ChooseSelectedParent(stagingArea, group...)
-			if err != nil {
-				return nil, err
-			}
-			winners = append(winners, winner)
+	var groups [16][]*externalapi.DomainHash
+	for _, candidate := range candidates {
+		digit := candidate.ByteArray()[depth/2]
+		if depth%2 == 0 {
+			digit >>= 4
 		}
-		round = winners
+		groups[digit&0xf] = append(groups[digit&0xf], candidate)
 	}
-	return csm.ghostdagManager.ChooseSelectedParent(stagingArea, round...)
+	winners := make([]*externalapi.DomainHash, 0, len(groups))
+	for _, group := range groups {
+		switch len(group) {
+		case 0:
+			continue
+		case 1:
+			winners = append(winners, group[0])
+			continue
+		}
+		winner, err := csm.chooseInHashPrefixGroups(stagingArea, group, depth+1)
+		if err != nil {
+			return nil, err
+		}
+		winners = append(winners, winner)
+	}
+	return csm.ghostdagManager.ChooseSelectedParentCached(stagingArea, winners...)
 }
 
 // dropParentsThatOutrankSelectedParent removes from parents every block DAGKnight would choose over selectedParent

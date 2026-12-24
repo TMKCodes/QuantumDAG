@@ -302,9 +302,10 @@ The node keeps a **virtual block** whose parents are the current tips. The virtu
 block's selected chain is the node's view of consensus. When new blocks arrive, the node
 orders the candidate tips in **DAGKnight order**: the next tip is DAGKnight's choice
 among the remaining ones, for up to 24 picks. With more than 24 tips the choice is a
-tournament: the tips, sorted by hash, are split into groups of 24, DAGKnight chooses in
-each group, and the winners compete the same way. The tips left after 24 picks follow in
-hash order. The node verifies the first
+tournament: the tips are split into groups of at most 24 by the leading digits of their
+hash, DAGKnight chooses in each group, and the winners compete the same way. A new tip
+changes only the groups it falls in; the node remembers the choice in the others. The tips
+left after 24 picks follow in hash order. The node verifies the first
 usable tip in that order, meaning UTXO-valid or pending and not violating finality. A tip
 that resolves to disqualified drops out, and its parents can take its place.
 
@@ -921,3 +922,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-23 | 2.19.3 | Mainnet disqualifies a block with a wrong UTXO commitment by default instead of stopping the node; the test networks still halt. Node policy, not a consensus rule change (section 10). |
 | 2026-12-23 | 2.19.3 | Networks can be defined in a file, with their own genesis and emission. Genesis is exempt from the check against a timestamp in the future, so that such a network can have a launch time. The built-in networks are unchanged (sections 2, 5.6 and 9.2). |
 | 2026-12-24 | 2.19.3 | A nearly synced node that downloads missing blocks resolves virtual once per batch for every block, not only for those on a branch beside virtual's selected parent. Not consensus: no rule changes (section 10). |
+| 2026-12-24 | 2.19.3 | The tournament over more than 24 tips groups them by hash prefix and remembers the choice in unchanged groups, so tips that are never merged no longer slow down every block. Node policy, not a consensus rule change (section 5.4). |

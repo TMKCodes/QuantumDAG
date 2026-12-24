@@ -23,7 +23,7 @@ work like this:
 | Decision | Rule | Code |
 |---|---|---|
 | A block's selected (chain) parent | DAGKnight, Algorithm 2 lines 6-14 over the block's parents | `dagKnightChainParent`, called by `GHOSTDAG` and `ChooseSelectedParent` |
-| Virtual's selected parent | the same DAGKnight choice over virtual's candidate tips; above 24 tips a tournament of hash-sorted groups of 24 | `consensusstatemanager`: `selectVirtualSelectedParent`, `chooseAmongVirtualCandidates`, `visitTipsInDAGKnightOrder`, `dropParentsThatOutrankSelectedParent` |
+| Virtual's selected parent | the same DAGKnight choice over virtual's candidate tips; above 24 tips a tournament of groups by hash prefix, at most 24 each | `consensusstatemanager`: `selectVirtualSelectedParent`, `chooseAmongVirtualCandidates`, `visitTipsInDAGKnightOrder`, `dropParentsThatOutrankSelectedParent` |
 | Virtual's parents after 24 DAGKnight picks | hash order | `resolve.go` |
 | Order of a merge set | Algorithm 2 line 15: hash-based bottom-up topological order | `topoSortByHash`, used by `mergeSetWithoutSelectedParent` and `GetSortedMergeSet` |
 | Blue/red coloring, blue score, blue work | GHOSTDAG's anticone rule with k = the block's own rank (`DynamicK`); configured K only when the rank saturated | `ghostdag`, `checkBlueCandidate`, `blueAnticoneSize` |
@@ -102,8 +102,8 @@ truncated at |G| tied such a tip with genuine winners and left the choice to the
 3. **Tie-breaking direction.** The paper says "according to hash" without a direction. Algorithm 5 line 12
    and Algorithm 4 break ties toward the larger hash. Topological orders place the smallest hash first.
 4. **Virtual resolution bounds.** When virtual has more than 24 (`constants.MaxDAGKnightTips`) candidate
-   tips, they are sorted by hash and split into groups of 24; DAGKnight chooses in each group, and the
-   winners compete the same way. This is not the paper's single choice over all tips, but no blue work
+   tips, they are split into groups of at most 24 by the leading digits of their hash; DAGKnight chooses in
+   each group, and the winners compete the same way. This is not the paper's single choice over all tips, but no blue work
    enters it. After 24 picks the remaining tips follow in hash order. Virtual's parent set is trimmed so
    that DAGKnight over it still picks the UTXO-valid selected parent, which is what GHOSTDAG recolors
    virtual with.

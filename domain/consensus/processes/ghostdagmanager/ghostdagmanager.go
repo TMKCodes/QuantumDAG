@@ -38,6 +38,9 @@ type ghostdagManager struct {
 	// (ClearPersistentLCACache).
 	persistentLCACache *boundedLCACache
 
+	// committedChainParentCache keeps ChooseSelectedParentCached's answers, and is cleared with persistentLCACache.
+	committedChainParentCache *committedChainParentCache
+
 	// chainParentMemoShardID names the staging-area shard dagKnightChainParent memoizes its answers in (see
 	// chainParentMemoShard). Zero, as in managers tests build by hand, turns the memo off.
 	chainParentMemoShardID model.StagingShardID
@@ -72,6 +75,7 @@ func New(
 		genesisHash:                 genesisHash,
 		windowTopologyCache:         newWindowTopologyCache(windowTopologyCacheCapacity),
 		persistentLCACache:          newBoundedLCACache(10000),
+		committedChainParentCache:   newCommittedChainParentCache(committedChainParentCacheCapacity),
 		chainParentMemoShardID:      staging.GenerateShardingID(),
 		useIncrementalCalculateRank: true,
 	}
@@ -83,11 +87,12 @@ func (gm *ghostdagManager) ClearWindowTopologyCache() {
 	gm.windowTopologyCache.clear()
 }
 
-// ClearPersistentLCACache drops all cached latestCommonChainAncestor results. Consensus calls it before
+// ClearPersistentLCACache drops all cached latestCommonChainAncestor results and chain-parent choices. Consensus calls it before
 // and after inserting a block with trusted data, which replaces committed GHOSTDAG data, so no stale
-// LCA entry is ever served.
+// entry is ever served.
 func (gm *ghostdagManager) ClearPersistentLCACache() {
 	gm.persistentLCACache.clear()
+	gm.committedChainParentCache.clear()
 }
 
 // SetDAGTraversalManager sets the DAG traversal manager for this ghostdag manager
