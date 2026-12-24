@@ -8,29 +8,41 @@ import { ChainEvent } from "./site";
 const colors = { ink: '#1b1550', main: '#4a3fd0', red: '#c81063', page: '#e9ebfa' };
 const size = 14;
 const laneHeight = 30;
-/** How far behind the newest block the picture may run on when there is no new one. */
-const maxQuiet = 800;
+/** The room a block needs in its lane. */
+const blockWidth = size + 5;
+
+/** Far enough apart for a chain without parallel blocks to stay in one lane, as a straight line. */
+export const stepFor = (blocksPerSecond: number) => Math.min(40, Math.max(blockWidth + 1, 140 / blocksPerSecond));
+/** The place of the newest block, left of the right edge. */
+const rightMargin = 60;
+/** How many milliseconds the picture takes to cover most of the way to a new block. Blocks come irregularly, and it moves smoothly. */
+const followTime = 500;
 
 interface Drawn { block: BlockSummary; lane: number; shownAt: number }
 
-/** The newest blocks by time, from left to right, each connected to the blocks it was built on. */
+/**
+ * The newest blocks by DAA score, from left to right, each connected to the blocks it was built on. The DAA score counts the
+ * blocks in a block's past, so a block is always to the right of its parents. Timestamps are the miners' clocks and blue
+ * scores leave out red blocks: neither has that order.
+ */
 export class DagPicture {
   readonly blocks = new Map<string, Drawn>();
-  private skew: number | undefined;
   private newest = 0;
-  /** Set while the visitor points at a block, which would run away otherwise. */
+  /** The DAA score at the picture's right side, and when that was worked out. */
+  private reached: { score: number; at: number } | undefined;
+  /** The DAA score to stay at. Set while the visitor points at a block, which would run away otherwise. */
   frozenAt: number | undefined;
 
-  constructor(readonly pixelsPerSecond: number, private lanes = 7) {}
+  constructor(readonly pixelsPerBlock: number, private lanes = 7) {}
 
   setHeight(height: number) { this.lanes = Math.max(1, Math.floor(height / laneHeight) - 1); }
 
   /** Lanes are counted from the middle: 0, 1, -1, 2, -2 and so on. */
-  private freeLane(time: number): number {
-    const gap = ((size + 5) / this.pixelsPerSecond) * 1000;
+  private freeLane(score: number): number {
+    const gap = blockWidth / this.pixelsPerBlock;
     const taken = new Map<number, number>();
     for (const { block, lane } of this.blocks.values()) {
-      const distance = Math.abs(block.timestamp - time);
+      const distance = Math.abs(block.daaScore - score);
       if (distance < (taken.get(lane) ?? gap)) taken.set(lane, distance);
     }
     let best = 0;
@@ -49,12 +61,8 @@ export class DagPicture {
       if (!isNew) known.block = { ...block };
       return;
     }
-    this.blocks.set(block.hash, { block: { ...block }, lane: this.freeLane(block.timestamp), shownAt: isNew ? now : 0 });
-    this.newest = Math.max(this.newest, block.timestamp);
-    // Blocks have the miners' clocks, and arrive a little later. Follow the usual delay slowly, so that it runs smoothly.
-    const delay = now - block.timestamp;
-    if (this.skew === undefined || (!isNew && delay < this.skew)) this.skew = delay;
-    else if (isNew) this.skew += (delay - this.skew) * 0.05;
+    this.blocks.set(block.hash, { block: { ...block }, lane: this.freeLane(block.daaScore), shownAt: isNew ? now : 0 });
+    this.newest = Math.max(this.newest, block.daaScore);
   }
 
   change(event: ChainEvent) {
@@ -69,18 +77,27 @@ export class DagPicture {
     }
   }
 
-  clock(now: number): number { return this.frozenAt ?? Math.min(now - (this.skew ?? 0), this.newest + maxQuiet); }
+  /** The DAA score the picture has reached: it follows the newest block, and stops when there is no new one. */
+  scoreAt(now: number): number {
+    if (!this.blocks.size) return this.newest;
+    this.reached ??= { score: this.newest, at: now };
+    const passed = Math.max(0, now - this.reached.at);
+    this.reached.at = now;
+    if (this.frozenAt !== undefined) return this.frozenAt;
+    this.reached.score += (this.newest - this.reached.score) * (1 - Math.exp(-passed / followTime));
+    return this.reached.score;
+  }
 
-  position({ block, lane }: Drawn, clock: number, width: number, height: number): [x: number, y: number] {
-    return [width - 40 - ((clock - block.timestamp) / 1000) * this.pixelsPerSecond, height / 2 + lane * laneHeight];
+  position({ block, lane }: Drawn, score: number, width: number, height: number): [x: number, y: number] {
+    return [width - rightMargin - (score - block.daaScore) * this.pixelsPerBlock, height / 2 + lane * laneHeight];
   }
 
   at(x: number, y: number, now: number, width: number, height: number): BlockSummary | undefined {
-    const clock = this.clock(now);
+    const score = this.scoreAt(now);
     let nearest: BlockSummary | undefined;
     let nearestDistance = size * 1.3;
     for (const drawn of this.blocks.values()) {
-      const [blockX, blockY] = this.position(drawn, clock, width, height);
+      const [blockX, blockY] = this.position(drawn, score, width, height);
       const distance = Math.max(Math.abs(blockX - x), Math.abs(blockY - y));
       if (distance < nearestDistance) [nearest, nearestDistance] = [drawn.block, distance];
     }
@@ -88,11 +105,11 @@ export class DagPicture {
   }
 
   draw(context: CanvasRenderingContext2D, width: number, height: number, now: number, pointedAt?: string, isStill = false) {
-    const clock = this.clock(now);
+    const score = this.scoreAt(now);
     context.clearRect(0, 0, width, height);
     const positions = new Map<string, [number, number]>();
     for (const [hash, drawn] of this.blocks) {
-      const position = this.position(drawn, clock, width, height);
+      const position = this.position(drawn, score, width, height);
       // Nothing that is drawn reaches this far any more
       if (position[0] < -width / 2 && this.frozenAt === undefined) this.blocks.delete(hash);
       else positions.set(hash, position);
@@ -165,7 +182,7 @@ export function LiveDag({ picture }: { picture: DagPicture }) {
     const box = canvas.current!.getBoundingClientRect();
     const now = Date.now();
     const block = picture.at(event.clientX - box.left, event.clientY - box.top, now, box.width, box.height);
-    if (block) picture.frozenAt ??= picture.clock(now);
+    if (block) picture.frozenAt ??= picture.scoreAt(now);
     pointed.current = block;
     setShown(block);
   };

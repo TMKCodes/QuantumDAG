@@ -1,7 +1,7 @@
 import { ApiError, BlockSummary, getFrom, parse } from "../client/api";
 import { labelsFor, ticksFor } from "../client/Chart";
 import { formatAge, formatCoins, formatCompact, formatHashrate, formatShare, shorten } from "../client/format";
-import { DagPicture } from "../client/LiveDag";
+import { DagPicture, stepFor } from "../client/LiveDag";
 import { everyDay } from "../client/routes/Address";
 
 it('keeps amounts exact that a number would round', () => {
@@ -51,16 +51,16 @@ it('fills the days on which a balance did not change', () => {
   expect(everyDay(days, Date.parse('2026-01-05T12:00:00Z')).map(({ value }) => value)).toEqual([1, 1, 1, 3, 3]);
 });
 
-const block = (hash: string, timestamp: number, state: Partial<BlockSummary> = {}): BlockSummary => ({
-  hash, timestamp, parents: [], selectedParent: '', blueScore: 1, daaScore: 1, difficulty: 1, txCount: 1, minerAddress: '', minerData: '',
+const block = (hash: string, daaScore: number, state: Partial<BlockSummary> = {}): BlockSummary => ({
+  hash, timestamp: 1000, parents: [], selectedParent: '', blueScore: 1, daaScore, difficulty: 1, txCount: 1, minerAddress: '', minerData: '',
   isMerged: false, isChainBlock: false, isRed: false, ...state,
 });
 
-it('puts blocks of the same time in different lanes and follows the chain', () => {
-  const picture = new DagPicture(100);
-  picture.add(block('a', 1000), 1100);
-  picture.add(block('b', 1010), 1110);
-  picture.add(block('c', 2000), 2100);
+it('puts blocks of the same DAA score in different lanes and follows the chain', () => {
+  const picture = new DagPicture(14);
+  picture.add(block('a', 100), 1100);
+  picture.add(block('b', 100), 1110);
+  picture.add(block('c', 110), 2100);
   const lanes = ['a', 'b', 'c'].map((hash) => picture.blocks.get(hash)!.lane);
   expect(lanes[0]).not.toBe(lanes[1]);
   expect(lanes[2]).toBe(0);
@@ -71,9 +71,43 @@ it('puts blocks of the same time in different lanes and follows the chain', () =
   picture.change({ removed: ['c'], added: [] });
   expect(picture.blocks.get('c')!.block.isChainBlock).toBe(false);
 
-  const [x, y] = picture.position(picture.blocks.get('c')!, picture.clock(2100), 800, 200);
+  const [x, y] = picture.position(picture.blocks.get('c')!, picture.scoreAt(2100), 800, 200);
   expect(picture.at(x + 3, y - 3, 2100, 800, 200)?.hash).toBe('c');
   expect(picture.at(x + 100, y, 2100, 800, 200)).toBeUndefined();
   // Without new blocks the picture stops instead of running empty
-  expect(picture.clock(1e9)).toBeLessThan(3000);
+  expect(picture.scoreAt(1e9)).toBe(110);
+});
+
+it('puts a block to the right of its parents whatever its timestamp and blue score say', () => {
+  const picture = new DagPicture(14);
+  picture.add(block('parent', 100, { timestamp: 9000, blueScore: 90 }), 1000);
+  picture.add(block('child', 101, { timestamp: 2000, blueScore: 80, parents: ['parent'] }), 1100);
+  const [parent, child] = ['parent', 'child'].map((hash) => picture.position(picture.blocks.get(hash)!, picture.scoreAt(1100), 800, 200)[0]);
+  expect(child - parent).toBeCloseTo(14);
+});
+
+it('draws a chain as a straight line that only parallel blocks leave', () => {
+  for (const blocksPerSecond of [0.02, 1, 10, 100]) {
+    const picture = new DagPicture(stepFor(blocksPerSecond));
+    for (let score = 100; score < 120; score++) picture.add(block(`${score}`, score), 0);
+    picture.add(block('parallel', 119), 0);
+    const lanes = [...picture.blocks.values()].map(({ lane }) => lane);
+    expect(new Set(lanes.slice(0, 20))).toEqual(new Set([0]));
+    expect(lanes[20]).not.toBe(0);
+  }
+});
+
+it('moves smoothly to a new block, and stays while the visitor points at one', () => {
+  const picture = new DagPicture(14);
+  picture.add(block('a', 100), 0, false);
+  expect(picture.scoreAt(0)).toBe(100);
+  picture.add(block('b', 110), 0);
+  const early = picture.scoreAt(100);
+  expect(early).toBeGreaterThan(100);
+  expect(early).toBeLessThan(105);
+  picture.frozenAt = early;
+  expect(picture.scoreAt(60_000)).toBe(early);
+  picture.frozenAt = undefined;
+  expect(picture.scoreAt(60_016)).toBeLessThan(105);
+  expect(picture.scoreAt(70_000)).toBeCloseTo(110);
 });

@@ -3,7 +3,7 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { BlockSummary, Get, Overview, TransactionSummary } from "../api";
 import { formatDay, formatHashrate, formatNumber, formatShare } from "../format";
-import { DagPicture, LiveDag } from "../LiveDag";
+import { DagPicture, LiveDag, stepFor } from "../LiveDag";
 import { BlockTable, Coins, Facts, Time } from "../parts";
 import { browserGet, listen, useSite } from "../site";
 import { TransactionTable } from "./Transactions";
@@ -23,7 +23,7 @@ export async function loadHome(get: Get): Promise<Data> {
 export function Home({ data }: { data: Data }) {
   const site = useSite();
   const { network } = site.overview;
-  const [picture] = useState(() => new DagPicture(Math.min(140, Math.max(10, network.blocksPerSecond * 14))));
+  const [picture] = useState(() => new DagPicture(stepFor(network.blocksPerSecond)));
   const [overview, setOverview] = useState<Overview>(site.overview);
   const [blocks, setBlocks] = useState(data.blocks.slice(0, shownBlocks));
   const [transactions, setTransactions] = useState(data.transactions);
@@ -31,14 +31,14 @@ export function Home({ data }: { data: Data }) {
 
   useEffect(() => {
     const now = Date.now();
-    for (const block of data.blocks.toSorted((a, b) => a.timestamp - b.timestamp)) picture.add(block, now, false);
+    for (const block of data.blocks.toSorted((a, b) => a.daaScore - b.daaScore)) picture.add(block, now, false);
     let newest = data.blocks.slice(0, shownBlocks);
     let isStopped = false;
     // The blocks between the page being made, or the connection being lost, and now
     const fillIn = async () => {
       try {
         const latest = await browserGet<BlockSummary[]>(`/blocks/latest?limit=${pictureBlocks}`);
-        if (!isStopped) for (const block of latest.toSorted((a, b) => a.timestamp - b.timestamp)) picture.add(block, Date.now(), false);
+        if (!isStopped) for (const block of latest.toSorted((a, b) => a.daaScore - b.daaScore)) picture.add(block, Date.now(), false);
       } catch {
         // The picture has a gap then, which moves out of sight
       }
