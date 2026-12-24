@@ -1,7 +1,7 @@
 # qdagfork
 
-`qdagfork` serves a website where anyone can make a fork of QuantumDAG. The visitor presses **Create a fork**,
-answers questions about the name, coins and network, and downloads a zip with everything to run it:
+`qdagfork` makes the packages for the **Create a fork** pages of the [explorer's website](../qdagexplorer/README.md).
+The visitor answers questions about the name, coins and network, and downloads a zip with everything to run it:
 
 - the node, wallet, miner, stratum bridge, DNS seeder and command-line tool, named after the fork,
 - `qdag-network.json`, which defines the network,
@@ -12,27 +12,19 @@ Packages are for Windows, Linux (x86-64 and ARM) and macOS (Apple silicon). Nobo
 
 ## Run
 
-You need Go and [Node.js](https://nodejs.org) 22, 24 or 26. In `cmd/qdagfork/site`:
+In `cmd/qdagexplorer/site`, `npm ci && npm run local` starts the website with everything behind it, this program
+included. Then open <http://127.0.0.1:8092/create>. The first start takes some minutes, because it builds the programs
+for all systems. The fork pages also work while the explorer's backend has no node.
+
+The parts can be started one by one too. In the root of this repository:
 
 ```bash
-npm ci
-npm run local
+go build -o qdagfork ./cmd/qdagfork
+./qdagfork --build=.
 ```
 
-Then open <http://127.0.0.1:8090>. The first start takes some minutes, because it builds the programs for all systems.
-Ctrl+C stops it.
-
-It has two parts:
-
-| Part | What it does | Address |
-|---|---|---|
-| [`site/`](site/) | The website: a server-rendered React app made with [Hoosat Create](https://create.hoosat.fi). Forwards `/api/` and `/download` to the packager. | `127.0.0.1:8090` |
-| `qdagfork` | The packager, in Go: checks the answers and makes the packages, with the same code the nodes use. | `127.0.0.1:8091` |
-
-To work on the website, run `npm run packager` in one terminal and `npm run dev` in another. The page is rebuilt when
-you save. `npm test` and `npm run typecheck` check it.
-
-The packager's options:
+Leave `--build=.` out on later starts, and use it again after updating the source. The website expects the program at
+`http://127.0.0.1:8091`; its environment variable `PACKAGER` changes that.
 
 | Flag | Default | Meaning |
 |---|---|---|
@@ -40,37 +32,11 @@ The packager's options:
 | `--binaries` | `fork-binaries` | Directory with the built programs |
 | `--build` | none | Build the programs from the source in this directory first |
 
-The website's settings are environment variables: `PORT` (`8090`), `HOST` (`127.0.0.1`) and `PACKAGER`
-(`http://127.0.0.1:8091`).
-
 ## Put it online
 
-1. In the root of this repository, build the packager and the programs, and leave it running:
-
-   ```bash
-   go build -o qdagfork ./cmd/qdagfork
-   ./qdagfork --build=.
-   ```
-
-   Leave `--build=.` out on later starts, and use it again after updating the source.
-2. In `cmd/qdagfork/site`, build the website and leave it running:
-
-   ```bash
-   npm ci
-   npm run build
-   npm start
-   ```
-3. Both speak plain HTTP and listen on the local machine only. Put a web server with HTTPS in front of the website.
-   With [Caddy](https://caddyserver.com) the whole configuration is:
-
-   ```
-   fork.example.com {
-       reverse_proxy 127.0.0.1:8090
-   }
-   ```
-
-A server without Go works too: copy `qdagfork` and `fork-binaries/` to it, and `package.json` and `build/` of the
-website. The packager needs about 200 MB of memory. A package is about 50 MB, and at most 64 are sent at the same time.
+Only the website has to be reachable, see [its guide](../qdagexplorer/README.md#put-it-online). A server without Go works
+too: copy `qdagfork` and `fork-binaries/` to it. The packager needs about 200 MB of memory. A package is about 50 MB, and
+at most 64 are sent at the same time.
 
 Nothing is stored about the forks. The address of a finished fork holds its whole network file after the `#`, which
 browsers do not send, so its founder can share the link and everyone gets packages for the same network.

@@ -1,6 +1,7 @@
 import { ComponentType } from "react";
 import { matchPath } from "react-router";
 import { ApiError, Get, Overview } from "./api";
+import { isForkPage } from "./fork/fork";
 import { Address, loadAddress } from "./routes/Address";
 import { Addresses, loadAddresses } from "./routes/Addresses";
 import { Block, loadBlock } from "./routes/Block";
@@ -49,9 +50,15 @@ export interface Shown {
   overview: Overview | null;
   data?: unknown;
   problem?: { status: number; message: string };
+  /** Whether this site makes forks too. */
+  canFork: boolean;
 }
 
-export async function loadPage(get: Get, url: string): Promise<Shown> {
+export async function loadPage(get: Get, url: string, canFork: boolean): Promise<Shown> {
+  if (canFork && isForkPage(new URL(url, 'http://site').pathname)) {
+    // Only the site's header and footer use the overview, and a fork can be made while the explorer is down
+    return { url, time: Date.now(), overview: await get<Overview>('/info/overview').catch(() => null), canFork };
+  }
   const failed = (error: unknown) => {
     if (!(error instanceof ApiError)) throw error;
     return { status: error.status, message: error.message };
@@ -63,5 +70,5 @@ export async function loadPage(get: Get, url: string): Promise<Shown> {
     get<Overview>('/info/overview').catch((error) => { problem = failed(error); return null; }),
     found?.page.load(get, found.params, found.query).catch((error) => { problem ??= failed(error); return undefined; }),
   ]);
-  return { url, time: Date.now(), overview, data, problem };
+  return { url, time: Date.now(), overview, data, problem, canFork };
 }

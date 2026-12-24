@@ -91,6 +91,10 @@ export function toRequest(form: Form) {
   };
 }
 
+/** The pages about forks. Those of the explorer are in pages.ts. */
+const forkPages = ['/create', ...steps.map(({ name }) => `/create/${name}`), '/fork'];
+export const isForkPage = (pathname: string): boolean => forkPages.includes(pathname.replace(/(?<=.)\/$/, ''));
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {

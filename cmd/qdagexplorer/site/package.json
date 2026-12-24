@@ -2,7 +2,7 @@
   "type": "module",
   "name": "qdagexplorer-site",
   "version": "1.0.0",
-  "description": "Block explorer for QuantumDAG and its forks",
+  "description": "Website of QuantumDAG and its forks: a block explorer, and a form that makes forks",
   "license": "ISC",
   "repository": {
     "type": "git",
@@ -44,7 +44,8 @@
     "production:start": "node build/server.js",
     "start": "npm run production:start",
     "backend": "cross-env CGO_ENABLED=0 go run ..",
-    "local": "npm-run-all build --parallel backend start"
+    "packager": "cross-env CGO_ENABLED=0 go run ../../qdagfork --build=../../.. --binaries=../../../fork-binaries",
+    "local": "npm-run-all build --parallel backend packager start"
   },
   "dependencies": {
     "formidable": "^3.5.4",

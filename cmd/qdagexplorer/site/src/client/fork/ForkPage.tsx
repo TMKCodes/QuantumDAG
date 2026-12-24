@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, useLocation, useNavigate } from "react-router";
-import { useAnswers } from "../answers";
-import { Dag } from "../Dag";
-import { definitionFrom, finalSupply, Fork, loadPlatforms, localTime, openFork, Platform } from "../fork";
-import { OpenFork } from "../OpenFork";
+import { useAnswers } from "./answers";
+import { Dag } from "./Dag";
+import { definitionFrom, finalSupply, Fork, loadPlatforms, localTime, openFork, Platform } from "./fork";
+import { OpenFork } from "./OpenFork";
 
 function ownPlatform(): string {
   const system = navigator.userAgent;
@@ -68,7 +68,7 @@ export const ForkPage = () => {
       <main className="message">
         <Helmet><title>A QuantumDAG fork</title></Helmet>
         <noscript><p className="error">This page needs JavaScript. Turn it on and reload the page.</p></noscript>
-        {error ? <><h1>This fork did not open</h1><p role="alert">{error}</p><OpenFork /><p><Link to="/">Create a fork</Link></p></> : <p>Opening the fork…</p>}
+        {error ? <><h1>This fork did not open</h1><p role="alert">{error}</p><OpenFork /><p><Link to="/create">Create a fork</Link></p></> : <p>Opening the fork…</p>}
       </main>
     );
   }

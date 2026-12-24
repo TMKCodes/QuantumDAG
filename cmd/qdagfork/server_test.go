@@ -204,7 +204,7 @@ func TestForkProblems(t *testing.T) {
 // TestSiteFields pins that the site's form knows every field the server checks. The site's own tests check that the
 // form shows them.
 func TestSiteFields(t *testing.T) {
-	form, err := os.ReadFile(filepath.Join("site", "src", "client", "fork.ts"))
+	form, err := os.ReadFile(filepath.Join("..", "qdagexplorer", "site", "src", "client", "fork", "fork.ts"))
 	if err != nil {
 		t.Fatalf("ReadFile: %+v", err)
 	}

@@ -21,13 +21,17 @@ function refuse(res: ServerResponse, status: number, message: string) {
 
 const passedOn = ['content-type', 'content-length', 'transfer-encoding', 'accept-encoding'];
 
-/** Forwards a request for /api/… to the explorer's backend, and what it answers as it comes. */
-function forward(backend: URL, agent: http.Agent, req: IncomingMessage, res: ServerResponse) {
+/** What the pages about forks ask the packager, by the paths it has them under. */
+const packagerPaths = ['/api/platforms', '/api/fork', '/api/open', '/download'];
+
+/** Forwards a request to one of the programs behind the site, and what it answers as it comes. notRunning answers when it does not. */
+function forward(backend: URL, path: string, agent: http.Agent, req: IncomingMessage, res: ServerResponse, notRunning: () => void) {
   const passed = Object.fromEntries(passedOn.flatMap((name) => (req.headers[name] ? [[name, req.headers[name]]] : [])));
-  const url = { hostname: backend.hostname, port: backend.port, path: req.url!.slice('/api'.length) };
+  const url = { hostname: backend.hostname, port: backend.port, path };
   const request = http.request({ ...url, agent, method: req.method, headers: passed }, (response) => {
     const { connection: _, 'keep-alive': __, ...answered } = response.headers;
     res.writeHead(response.statusCode!, answered);
+    // What breaks off has to break off for the visitor too, or half a package would look complete.
     pipeline(response, res, () => undefined);
   });
   request.on('error', (error) => {
@@ -35,9 +39,8 @@ function forward(backend: URL, agent: http.Agent, req: IncomingMessage, res: Ser
       res.destroy();
       return;
     }
-    console.error(`The backend at ${backend.origin} does not answer: ${error.message}`);
-    res.writeHead(502, { ...headers, "Content-Type": "application/json", "Connection": "close" })
-      .end('{"detail":"The explorer does not answer right now. Try again in a moment."}');
+    console.error(`The program at ${backend.origin} does not answer: ${error.message}`);
+    notRunning();
   });
   res.on('close', () => request.destroy());
   req.pipe(request);
@@ -49,8 +52,11 @@ export const embed = (page: Shown) => JSON.stringify(page).replace(/[<>&='\u2028
 
 const isAnyHash = /^[0-9a-fA-F]{64}$/;
 
-/** Answers every request: those for /api/ are forwarded, the others are pages and files. */
-export function createHandler(publicDir: string, backend: URL): RequestListener {
+/**
+ * Answers every request: those for the backend and the packager are forwarded, the others are pages and files. Without
+ * a packager the site is only an explorer.
+ */
+export function createHandler(publicDir: string, backend: URL, packager?: URL): RequestListener {
   const get = getFrom(backend.origin);
   const agent = new http.Agent({ keepAlive: true, maxFreeSockets: 32 });
   // The core removes characters from the address that the network's addresses have, such as the colon.
@@ -72,7 +78,7 @@ export function createHandler(publicDir: string, backend: URL): RequestListener 
         }
       }
 
-      const page = await loadPage(get, url);
+      const page = await loadPage(get, url, packager !== undefined);
       res.setHeader("Content-Security-Policy", headers["Content-Security-Policy"]);
       res.setHeader("Cache-Control", "no-store");
       if (page.problem) res.status(page.problem.status);
@@ -108,8 +114,15 @@ export function createHandler(publicDir: string, backend: URL): RequestListener 
 
   return (req, res) => {
     const path = req.url!.split('?')[0];
+    if (packager && packagerPaths.includes(path)) {
+      forward(packager, req.url!, agent, req, res, () => refuse(res, 502, 'The part of this site that makes packages is not running. Try again later.'));
+      return;
+    }
     if (path.startsWith('/api/')) {
-      forward(backend, agent, req, res);
+      forward(backend, req.url!.slice('/api'.length), agent, req, res, () => {
+        res.writeHead(502, { ...headers, "Content-Type": "application/json", "Connection": "close" })
+          .end('{"detail":"The explorer does not answer right now. Try again in a moment."}');
+      });
       return;
     }
     // The core parses every body, and stores the files in it, before it looks for a route. No page takes one.
@@ -124,6 +137,11 @@ export function createHandler(publicDir: string, backend: URL): RequestListener 
     if (!path.startsWith('/') || path.startsWith('//')) {
       refuse(res, 400, 'Bad address.');
       return;
+    }
+    if (path.endsWith('/styles.css')) {
+      // The core lets browsers keep it for hours. Unlike the scripts its name stays the same, so a new page would get the old one.
+      const setHeader = res.setHeader.bind(res);
+      res.setHeader = (name, value) => setHeader(name, name === 'Cache-Control' ? 'no-cache' : value);
     }
     urls.set(req, req.url!);
     for (const [name, value] of Object.entries(headers)) res.setHeader(name, value);

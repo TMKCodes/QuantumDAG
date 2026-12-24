@@ -1,13 +1,14 @@
 import { FormEvent } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate } from "react-router";
-import { useAnswers } from "../answers";
-import { Dag } from "../Dag";
-import { OpenFork } from "../OpenFork";
+import { useAnswers } from "./answers";
+import { Dag } from "./Dag";
+import { OpenFork } from "./OpenFork";
 
 const description = "Name your network, set its coin, and download everything needed to run it: node, wallet, miner and start scripts.";
 
-export const Home = () => {
+/** What a fork is and what the visitor gets, before the questions. */
+export const Start = () => {
   const { form, answer } = useAnswers();
   const navigate = useNavigate();
   const id = form.id || 'moonshot';
@@ -26,7 +27,7 @@ export const Home = () => {
         <meta property="og:title" content="Create a QuantumDAG fork" />
         <meta property="og:description" content={description} />
       </Helmet>
-      <header className="hero">
+      <section className="hero">
         <h1>Start your own network from QuantumDAG</h1>
         <p className="lead">Answer a few questions and download a ready-made package: node, wallet, miner and start scripts, all set up for your coin.</p>
         {/* Works without JavaScript as far as it can: it leads to the form, which says what it needs. */}
@@ -38,7 +39,7 @@ export const Home = () => {
           </div>
         </form>
         <OpenFork />
-      </header>
+      </section>
       <Dag name={form.name} done={0} />
       <main className="home">
         <section>

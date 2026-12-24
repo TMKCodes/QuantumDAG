@@ -1,11 +1,18 @@
 import { renderToString } from "react-dom/server";
 import { HelmetProvider } from "react-helmet-async";
-import { StaticRouter } from "react-router";
-import App from "../client/App";
-import { complete, definitionFrom, firstStepWithProblem, forkPath, steps, toRequest } from "../client/fork";
+import { StaticRouter, useLocation } from "react-router";
+import { AnswersProvider } from "../client/fork/answers";
+import { ForkPages } from "../client/fork/ForkPages";
+import { complete, definitionFrom, firstStepWithProblem, forkPath, isForkPage, steps, toRequest } from "../client/fork/fork";
 
+const Pages = () => <AnswersProvider><ForkPages location={useLocation()} /></AnswersProvider>;
 const page = (path: string) => renderToString(
-  <HelmetProvider context={{}}><StaticRouter location={path}><App /></StaticRouter></HelmetProvider>);
+  <HelmetProvider context={{}}><StaticRouter location={path}><Pages /></StaticRouter></HelmetProvider>);
+
+it('knows its pages', () => {
+  expect(['/create', '/create/', '/create/check', '/fork'].every(isForkPage)).toBe(true);
+  expect(['/', '/create/no', '/create/name/x', '/fork/x', '/blocks'].some(isForkPage)).toBe(false);
+});
 
 describe('the form', () => {
   it.each(steps)('has an input and a place for the problem of every field in $name', ({ name, fields }) => {

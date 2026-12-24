@@ -22,7 +22,7 @@ function Column({ blocks, parents, className }: { blocks: Point[]; parents: Poin
 export function Dag({ name, done }: { name: string; done: number }) {
   return (
     <div className="dag" aria-hidden="true">
-      <svg viewBox="0 0 1200 250" preserveAspectRatio="xMidYMid slice">
+      <svg viewBox="0 0 1204 250" preserveAspectRatio="xMidYMid slice">
         {main.map((blocks, index) => <Column key={index} blocks={blocks} parents={main[index - 1] ?? []} className="main" />)}
         {branch.map((blocks, index) => (
           <Column key={index} blocks={blocks} parents={branch[index - 1] ?? forksFrom} className={index < done ? "branch" : "branch waiting"} />

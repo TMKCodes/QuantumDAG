@@ -1,6 +1,6 @@
-// qdagfork makes the packages of the website that creates forks of QuantumDAG: visitors describe their network, and
-// get the programs, the network's definition and scripts to start it. The website itself is in the directory site,
-// and forwards what concerns forks to this server.
+// qdagfork makes the packages for forks of QuantumDAG: visitors describe their network, and get the programs, the
+// network's definition and scripts to start it. The pages for that are part of the explorer's website, in
+// cmd/qdagexplorer/site, which forwards what concerns forks to this server.
 package main
 
 import (

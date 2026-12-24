@@ -1,0 +1,103 @@
+/* The pages about forks. Everything is under .forking, because the explorer styles some of the same elements. */
+.forking { --fork: var(--red); --line: #a7a6d4; font: 1.0625rem/1.55 var(--text); }
+.forking [hidden] { display: none !important; }
+.forking h1, .forking h2, .forking h3 { color: var(--ink); font-family: var(--display); font-weight: 600; line-height: 1.1; text-wrap: balance; margin: 0; }
+.forking h1 { font-size: clamp(2.3rem, 6vw, 4.2rem); max-width: 15ch; }
+.forking h2 { font-size: 1.9rem; margin-bottom: 1rem; }
+.forking h1:focus { outline: none; }
+.forking h3 { font-size: 1.3rem; margin: 2.2rem 0 .5rem; }
+.forking p { margin: 0 0 1rem; max-width: 62ch; }
+.forking b { color: var(--ink); overflow-wrap: anywhere; }
+
+.forking .hero, .forking main { width: min(62rem, 100% - 2.5rem); margin-inline: auto; }
+.forking .hero { padding: clamp(2.5rem, 7vw, 5rem) 0 1rem; }
+.forking .lead { font-size: 1.25rem; margin: 1.2rem 0 1.8rem; max-width: 50ch; }
+.forking .start label { font-size: 1.0625rem; }
+.forking .start-row { display: flex; flex-wrap: wrap; gap: .7rem; max-width: 34rem; }
+.forking .start-row input { flex: 1 1 14rem; width: auto; font-size: 1.25rem; }
+.forking .open-fork { margin: 1.2rem 0 0; }
+
+/* No wider than its height lets it be, or its names are cut off */
+.forking .dag { max-width: 90rem; margin: 0 auto 1rem; overflow: hidden; }
+.forking .dag svg { display: block; width: 100%; height: clamp(9rem, 21vw, 18.9rem); }
+.forking .dag line { stroke: var(--main); stroke-width: 2; opacity: .45; }
+.forking .dag rect { fill: var(--main); }
+.forking .dag .branch line { stroke: var(--fork); opacity: .6; }
+.forking .dag .branch rect { fill: var(--fork); }
+.forking .dag .waiting line { opacity: .16; }
+.forking .dag .waiting rect { fill: none; stroke: var(--fork); stroke-width: 2; stroke-dasharray: 5 5; opacity: .55; }
+.forking .dag text { font: 600 24px var(--display); fill: var(--main); }
+.forking .dag text.fork-name { fill: var(--fork); }
+.forking .dag g.block { transition: opacity .35s; }
+
+.forking button { font: 600 1.0625rem/1.2 var(--text); cursor: pointer; border-radius: 6px; padding: .8rem 1.4rem; min-height: 2.9rem; }
+.forking .primary { background: var(--fork); color: #fff; border: 2px solid var(--fork); }
+.forking .primary:hover { background: #a00b4e; border-color: #a00b4e; }
+.forking .secondary { background: transparent; color: var(--ink); border: 2px solid var(--ink); }
+.forking .secondary:hover { background: var(--ink); color: #fff; }
+.forking .link { background: none; border: 0; min-height: 0; padding: .3rem 0; color: var(--ink); text-align: left; text-decoration: underline; text-underline-offset: .2em; }
+.forking .link:hover { text-decoration-thickness: 2px; }
+.forking button:disabled { opacity: .55; cursor: wait; }
+.forking .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .7rem 1.2rem; margin: 1.4rem 0 .4rem; }
+
+.forking main { padding-bottom: 4rem; }
+.forking .sheet { background: var(--sheet); padding: clamp(1.3rem, 4vw, 2.8rem); margin-bottom: 3rem; border-top: 6px solid var(--fork); }
+.forking .sheet h1 { font-size: 1.9rem; max-width: none; margin-bottom: 1rem; }
+.forking .sheet h2 { font-size: 1.3rem; margin: 2.2rem 0 .5rem; }
+.forking .message { padding-top: 2rem; }
+.forking .message h1 { font-size: 2.2rem; margin-bottom: 1rem; }
+.forking .steps { list-style: none; counter-reset: step; display: flex; flex-wrap: wrap; gap: .4rem 1.6rem; margin: 0 0 2rem; padding: 0; }
+.forking .steps li { counter-increment: step; color: #66628c; }
+.forking .steps li::before { content: counter(step) ". "; }
+.forking .steps li[aria-current] { color: var(--fork); font-weight: 700; }
+
+.forking .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); gap: 0 1.6rem; }
+.forking .field { margin: 0 0 1.3rem; padding: 0; border: 0; min-width: 0; }
+.forking label, .forking legend { display: block; color: var(--ink); font-weight: 600; margin-bottom: .35rem; padding: 0; }
+.forking input:not([type=radio]), .forking textarea { width: 100%; font: 1.0625rem/1.4 var(--text); color: var(--ink); background: #fff; border: 2px solid #7f7cae; border-radius: 4px; padding: .6rem .7rem; }
+.forking input#genesisTimestamp { max-width: 18rem; }
+.forking textarea { resize: vertical; }
+.forking input[aria-invalid=true], .forking textarea[aria-invalid=true] { border-color: #a3123a; }
+.forking .choice { font-weight: 400; display: flex; gap: .6rem; align-items: baseline; padding: .3rem 0; margin: 0; }
+.forking .choice input { accent-color: var(--fork); width: 1.1rem; height: 1.1rem; flex: none; transform: translateY(.15rem); }
+.forking .later { margin: .6rem 0 0 1.7rem; }
+.forking .hint { font-size: .95rem; margin: .35rem 0 0; }
+.forking .error { color: #a3123a; font-weight: 600; font-size: .95rem; margin: .35rem 0 0; }
+.forking .error:empty { display: none; }
+
+.forking details { border-top: 1px solid var(--line); padding: 1rem 0 0; margin: 1.6rem 0; }
+.forking summary { color: var(--ink); font-weight: 600; cursor: pointer; margin-bottom: 1rem; }
+
+.forking .supply { display: table; border-collapse: collapse; width: min(30rem, 100%); font-variant-numeric: tabular-nums; }
+.forking .supply caption { display: table-caption; text-align: left; color: var(--ink); background: none; font: inherit; font-weight: 600; padding: 0 0 .4rem; }
+.forking .supply tbody { display: table-row-group; }
+.forking .supply tbody tr { display: table-row; }
+.forking .supply th { text-align: left; font-weight: 400; }
+.forking .supply td { text-align: right; color: var(--ink); }
+.forking .supply tbody th, .forking .supply tbody td { padding: .4rem 0; border: 0 solid var(--line) !important; border-top-width: 1px !important; }
+.forking .supply tr:last-child > * { font-weight: 700; color: var(--ink); }
+
+.forking .summary { display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; margin: 1.4rem 0; }
+.forking .summary dt, .forking .summary dd { margin: 0; padding: .5rem 1rem .5rem 0; border-top: 1px solid var(--line); }
+.forking .summary dd { color: var(--ink); font-weight: 600; overflow-wrap: anywhere; white-space: pre-line; }
+
+.forking .home section { padding-top: 2.5rem; }
+.forking .home dl { margin: 0; }
+.forking .files { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr)); gap: 0 3rem; }
+.forking .files div { display: grid; grid-template-columns: minmax(9rem, 13rem) 1fr; gap: 0 1rem; padding: .55rem 0; border-top: 1px solid var(--line); }
+.forking .files dt { color: var(--fork); font-weight: 600; overflow-wrap: anywhere; }
+.forking .files dd { margin: 0; }
+.forking .plan { list-style: none; counter-reset: plan; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr)); gap: 1.5rem 3rem; margin: 0; padding: 0; }
+.forking .plan li { counter-increment: plan; }
+.forking .plan h3 { margin: 0 0 .3rem; }
+.forking .plan h3::before { content: counter(plan) ". "; color: var(--fork); }
+.forking .plan p { margin: 0; }
+.forking .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(24rem, 100%), 1fr)); gap: 1.5rem 3rem; }
+.forking .facts dt { font: 600 1.25rem/1.3 var(--display); color: var(--ink); }
+.forking .facts dd { margin: .2rem 0 0; }
+@media (max-width: 34rem) {
+  .forking .files div { grid-template-columns: 1fr; }
+  .forking .summary { grid-template-columns: 1fr; }
+  .forking .summary dt { padding-bottom: 0; }
+  .forking .summary dd { border-top: 0; padding-top: 0; }
+}

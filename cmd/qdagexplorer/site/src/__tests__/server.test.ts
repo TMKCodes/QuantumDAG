@@ -45,6 +45,7 @@ const answers: Record<string, string> = {
 };
 
 let site: URL;
+let explorerOnly: URL;
 let publicDir: string;
 const startDir = process.cwd();
 const now = Date.now;
@@ -73,7 +74,17 @@ beforeAll(async () => {
       res.writeHead(404).end('{"detail":"There is no such thing"}');
     }
   });
-  site = await listen(createHandler(publicDir, backend));
+  const packager = await listen((req, res) => {
+    if (req.url === '/download') {
+      res.writeHead(200, { 'content-type': 'application/zip', 'content-length': 100, 'content-disposition': 'attachment' });
+      res.write('half', () => res.destroy());
+      return;
+    }
+    let body = '';
+    req.on('data', (chunk) => { body += chunk; }).on('end', () => res.writeHead(418, { 'x-packager': 'yes' }).end(`${req.method} ${req.url} ${body}`));
+  });
+  site = await listen(createHandler(publicDir, backend, packager));
+  explorerOnly = await listen(createHandler(publicDir, backend));
 });
 
 afterAll(async () => {
@@ -92,6 +103,8 @@ it.each([
   ['/addresses', 200, 'Pool'], [`/addresses/${address}`, 200, 'mining reward'], ['/stats?days=14', 200, 'Transactions in an hour'],
   ['/stats?days=90', 200, 'Transactions in a day'], ['/search?q=zz', 200, 'Nothing found'], ['/no', 404, 'There is no page at this address.'],
   ['/blocks/xyz', 404, 'There is no such thing'],
+  ['/create', 200, 'Start your own network'], ['/create/coins', 200, 'How are coins created?'], ['/create/no', 404, 'There is no page at this address.'],
+  ['/fork', 200, 'Opening the fork'], ['/', 200, 'Create a fork'],
 ])('renders %s', async (url, status, text) => {
   const response = await fetch(new URL(url, site));
   expect(response.status).toBe(status);
@@ -107,11 +120,12 @@ it.each([
   // What the browser starts from is what the server rendered from
   const page = JSON.parse(html.match(/<script id="page-data"[^>]*>(.*?)<\/script>/s)![1]);
   expect(page.url).toBe(url);
+  expect(page.canFork).toBe(true);
   expect(page.overview.supply).toBe('1710000000000000001');
 });
 
 it('leaves nothing in the page\'s data that a browser or the core would act on', () => {
-  const page = { url: '/', time: 1, overview: null, data: note };
+  const page = { url: '/', time: 1, overview: null, data: note, canFork: true };
   expect(embed(page)).not.toMatch(/[<>='&]/);
   expect(JSON.parse(embed(page))).toEqual(page);
 });
@@ -132,6 +146,39 @@ it('forwards the API, also what never ends', async () => {
   const { value } = await live.body!.getReader().read();
   expect(new TextDecoder().decode(value)).toBe('event: block\n\n');
   stop.abort();
+});
+
+it('forwards what concerns forks to the packager, unchanged', async () => {
+  const response = await fetch(new URL('/api/fork', site), { method: 'POST', body: '{"name": "Möon"}' });
+  expect(response.status).toBe(418);
+  expect(response.headers.get('x-packager')).toBe('yes');
+  expect(await response.text()).toBe('POST /api/fork {"name": "Möon"}');
+  await expect(fetch(new URL('/download', site), { method: 'POST', body: 'a=b' }).then((package_) => package_.text())).rejects.toThrow();
+});
+
+it('lets no browser keep an old stylesheet', async () => {
+  const response = await fetch(new URL('/public/styles.css', site));
+  expect(await response.text()).toBe('p{}');
+  expect(response.headers.get('cache-control')).toBe('no-cache');
+});
+
+it('is only an explorer without a packager', async () => {
+  expect(await (await fetch(new URL('/', explorerOnly))).text()).not.toContain('Create a fork');
+  expect((await fetch(new URL('/create', explorerOnly))).status).toBe(404);
+  expect((await fetch(new URL('/api/fork', explorerOnly))).headers.get('x-packager')).toBeNull();
+});
+
+it('makes forks while the explorer is not running, and says so when the packager is not', async () => {
+  const nowhere = new URL('http://127.0.0.1:1');
+  const lonely = await listen(createHandler(publicDir, nowhere, nowhere));
+  const page = await fetch(new URL('/create', lonely));
+  expect(page.status).toBe(200);
+  expect(await page.text()).toContain('Start your own network');
+  const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+  const response = await fetch(new URL('/api/platforms', lonely));
+  log.mockRestore();
+  expect(response.status).toBe(502);
+  expect(await response.text()).toContain('not running');
 });
 
 it('says so when the explorer is not running', async () => {

@@ -1,10 +1,9 @@
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useNavigate, useParams } from "react-router";
-import { useAnswers } from "../answers";
-import { Dag } from "../Dag";
-import { checkFork, Field, finalSupply, firstStepWithProblem, Fork, forkPath, list, localTime, Problem, steps } from "../fork";
-import { NotFound } from "./NotFound";
+import { useAnswers } from "./answers";
+import { Dag } from "./Dag";
+import { checkFork, Field, finalSupply, firstStepWithProblem, Fork, forkPath, list, localTime, Problem, steps } from "./fork";
 
 /** An input with its label, hint and problem, all under the field's name. */
 type FieldRenderer = (field: Field, label: string, options?: {
@@ -135,7 +134,7 @@ export const Create = () => {
   const { step } = useParams();
   const index = steps.findIndex(({ name }) => name === step);
   // The key gives every step a fresh state.
-  return index === -1 ? <NotFound /> : <Step key={index} index={index} />;
+  return index === -1 ? null : <Step key={index} index={index} />;
 };
 
 function Step({ index }: { index: number }) {
@@ -259,7 +258,7 @@ function Step({ index }: { index: number }) {
           <p className="error" role="alert">{error}</p>
           <div className="actions">
             <button className="primary" disabled={busy || !ready}>{last ? 'Create the fork' : 'Continue'}</button>
-            <button type="button" className="link" onClick={() => navigate(index === 0 ? '/' : `/create/${steps[index - 1].name}`)}>Back</button>
+            <button type="button" className="link" onClick={() => navigate(index === 0 ? '/create' : `/create/${steps[index - 1].name}`)}>Back</button>
           </div>
         </form>
       </main>

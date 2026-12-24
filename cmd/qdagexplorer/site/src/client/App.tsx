@@ -2,13 +2,16 @@ import { FormEvent, useEffect, useRef, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link, NavLink, useLocation } from "react-router";
 import { Overview } from "./api";
+import { AnswersProvider } from "./fork/answers";
+import { isForkPage } from "./fork/fork";
+import { ForkPages } from "./fork/ForkPages";
 import { formatDay } from "./format";
 import { loadPage, Shown, viewOf } from "./pages";
 import { browserGet, SiteProvider, useNow } from "./site";
 
 const titles: Record<number, string> = { 400: 'That does not look right', 404: 'Not found', 503: 'The explorer is not ready' };
 
-function Header({ overview }: { overview: Overview | null }) {
+function Header({ overview, canFork }: { overview: Overview | null; canFork: boolean }) {
   const search = (event: FormEvent<HTMLFormElement>) => {
     if (!new FormData(event.currentTarget).get('q')?.toString().trim()) event.preventDefault();
   };
@@ -23,6 +26,7 @@ function Header({ overview }: { overview: Overview | null }) {
         <NavLink to="/transactions">Transactions</NavLink>
         <NavLink to="/addresses">Addresses</NavLink>
         <NavLink to="/stats">Statistics</NavLink>
+        {canFork && <NavLink to="/create">Create a fork</NavLink>}
       </nav>
       {/* A plain form: the server knows where to go, also for browsers without JavaScript. */}
       <form action="/search" role="search" onSubmit={search}>
@@ -55,13 +59,22 @@ export default function App({ first }: { first: Shown }) {
   const [attempt, setAttempt] = useState(0);
   const now = useNow(first.time);
   const lastUrl = useRef(url);
-  const isLoading = shown.url !== url;
+  const isFork = first.canFork && isForkPage(location.pathname);
+  const isLoading = !isFork && shown.url !== url;
+  // Stays in sight, with the fork in its hash, while the explorer's page after it loads
+  const forkLocation = useRef(location);
+  if (isFork) forkLocation.current = location;
 
   useEffect(() => {
     if (lastUrl.current === url && attempt === 0) return undefined;
     lastUrl.current = url;
+    if (isFork) {
+      setShown((before) => ({ url, time: before.time, overview: before.overview, canFork: true }));
+      window.scrollTo(0, 0);
+      return undefined;
+    }
     let isCurrent = true;
-    loadPage(browserGet, url).then((page) => {
+    loadPage(browserGet, url, first.canFork).then((page) => {
       if (!isCurrent) return;
       setShown(page);
       window.scrollTo(0, 0);
@@ -70,7 +83,8 @@ export default function App({ first }: { first: Shown }) {
   }, [url, attempt]);
 
   const view = viewOf(shown.url);
-  const isPreparing = !!shown.overview && !shown.overview.index.isReady && shown.problem?.status !== 404;
+  const isForkShown = isFork || (first.canFork && isForkPage(new URL(shown.url, 'http://site').pathname));
+  const isPreparing = !isForkShown && !!shown.overview && !shown.overview.index.isReady && shown.problem?.status !== 404;
   useEffect(() => {
     if (!isPreparing) return undefined;
     const timer = setInterval(() => setAttempt((count) => count + 1), 5000);
@@ -78,8 +92,8 @@ export default function App({ first }: { first: Shown }) {
   }, [isPreparing]);
   return (
     <div aria-busy={isLoading} className={isLoading ? 'loading' : undefined}>
-      <Header overview={shown.overview} />
-      {isPreparing ? (
+      <Header overview={shown.overview} canFork={first.canFork} />
+      {isForkShown ? <AnswersProvider><ForkPages location={forkLocation.current} /></AnswersProvider> : isPreparing ? (
         <main className="message">
           <Helmet><title>Not ready yet</title></Helmet>
           <h1>Not ready yet</h1>
