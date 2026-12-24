@@ -3,13 +3,12 @@
 A block explorer for QuantumDAG and every fork of it: a website with a live view of the DAG, and a REST API. The same
 website has the pages on which anyone can make a fork.
 
-It has these parts:
+It has two parts:
 
 | Part | What it does | Address |
 |---|---|---|
-| `qdagexplorer` | The backend, one Go program. Follows a node into its own index and serves the API. | `127.0.0.1:8093` |
-| [`site/`](site/) | The website: a server-rendered React app made with [Hoosat Create](https://create.hoosat.fi). Forwards `/api/` to the programs behind it. | `127.0.0.1:8092` |
-| [`qdagfork`](../qdagfork/README.md) | Makes the packages for **Create a fork**. The website works without it. | `127.0.0.1:8091` |
+| `qdagexplorer` | The backend, one Go program. Follows a node into its own index and serves the API, and makes the [packages for forks](forks/README.md). | `127.0.0.1:8093` |
+| [`site/`](site/) | The website: a server-rendered React app made with [Hoosat Create](https://create.hoosat.fi). Forwards `/api/` to the backend. | `127.0.0.1:8092` |
 
 The backend does the work of the three Python programs of the Hoosat explorer (`htn-db-filler`, `htn-rest-server` and
 `htn-socket-server`) and of their PostgreSQL database. There is no database server to set up.
@@ -26,8 +25,8 @@ npm ci
 npm run local
 ```
 
-Then open <http://127.0.0.1:8092>. Ctrl+C stops all parts. The first start takes some minutes, because it builds the
-programs that go in the packages for forks.
+Then open <http://127.0.0.1:8092>. Ctrl+C stops both parts. The programs that go in the packages for forks are built
+in the background, which takes some minutes the first time. Until then **Create a fork** has no downloads.
 
 For a test network or a fork, start the parts one by one, because the backend has to know the network:
 
@@ -40,8 +39,8 @@ go build -o qdagexplorer ./cmd/qdagexplorer      # in the root of this repositor
 npm run build && npm start                       # in cmd/qdagexplorer/site
 ```
 
-For **Create a fork**, start [`qdagfork`](../qdagfork/README.md) too. To have only an explorer, start the website with the
-environment variable `PACKAGER` set to nothing (`PACKAGER= npm start`), which leaves those pages out.
+Started like this it is only an explorer. For the pages of **Create a fork**, start the backend with
+`--fork-binaries=fork-binaries --build-forks=.` too, see [their guide](forks/README.md).
 
 A `qdag-network.json` next to `qdagexplorer` is used without a flag, like by all programs. The website takes the
 network's name, ticker and address prefix from the backend.
@@ -62,13 +61,15 @@ On a new network with one node, that node says it is not synced. Start the backe
 | `--reindex` | | Delete the index and make it again. Loses the history the node has pruned |
 | `--keep-signatures` | | Also store the signatures of ordinary payments, see [How it works](#how-it-works) |
 | `--allow-unsynced-node` | | Follow a node that says it is not synced |
+| `--fork-binaries` | none | Directory with the programs for the packages of forks. Without it the website makes no forks |
+| `--build-forks` | none | First build those programs from the source in this directory |
 
-The website's settings are environment variables: `PORT` (`8092`), `HOST` (`127.0.0.1`), `BACKEND`
-(`http://127.0.0.1:8093`) and `PACKAGER` (`http://127.0.0.1:8091`, or empty for a site that makes no forks).
+The website's settings are environment variables: `PORT` (`8092`), `HOST` (`127.0.0.1`) and `BACKEND`
+(`http://127.0.0.1:8093`).
 
 ## Put it online
 
-All parts speak plain HTTP and listen on the local machine only. Put a web server with HTTPS in front. With
+Both parts speak plain HTTP and listen on the local machine only. Put a web server with HTTPS in front. With
 [Caddy](https://caddyserver.com):
 
 ```
@@ -151,11 +152,11 @@ quick answers for busy addresses need the explorer. The coin's price is not some
 
 ## Work on it
 
-`npm run dev` in `site/` rebuilds the website when you save; `npm run backend -- --testnet` and
-`npm run packager` start the programs behind it from source. Tests:
+`npm run dev` in `site/` rebuilds the website when you save; `npm run backend -- --testnet` starts
+the backend from source. Tests:
 
 ```bash
-go test ./cmd/qdagexplorer/... ./cmd/qdagfork/...
+go test ./cmd/qdagexplorer/...
 go test ./testing/integration -run TestExplorer   # against real nodes, with a reorganization and pruning
 npm test && npm run typecheck                     # in cmd/qdagexplorer/site
 ```

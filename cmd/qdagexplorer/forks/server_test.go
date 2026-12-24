@@ -1,4 +1,4 @@
-package main
+package forks
 
 import (
 	"archive/zip"
@@ -41,7 +41,9 @@ func newTestServer(t *testing.T) *httptest.Server {
 	if err != nil {
 		t.Fatalf("newPackager: %+v", err)
 	}
-	server := httptest.NewServer(newHandler(packager))
+	handler := newHandler()
+	handler.packager.Store(packager)
+	server := httptest.NewServer(handler)
 	t.Cleanup(server.Close)
 	return server
 }
@@ -59,7 +61,7 @@ func createFork(t *testing.T, server *httptest.Server, request *forkRequest) *fo
 	if err != nil {
 		t.Fatalf("Marshal: %+v", err)
 	}
-	response, err := http.Post(server.URL+"/api/fork", "application/json", bytes.NewReader(body))
+	response, err := http.Post(server.URL+Path+"create", "application/json", bytes.NewReader(body))
 	if err != nil {
 		t.Fatalf("Post: %+v", err)
 	}
@@ -79,7 +81,7 @@ func TestPackage(t *testing.T) {
 	}
 
 	for _, platform := range platforms {
-		response, err := http.PostForm(server.URL+"/download", url.Values{"definition": {fork.Definition}, "platform": {platform.ID}})
+		response, err := http.PostForm(server.URL+Path+"download", url.Values{"definition": {fork.Definition}, "platform": {platform.ID}})
 		if err != nil {
 			t.Fatalf("PostForm: %+v", err)
 		}
@@ -149,7 +151,7 @@ func TestPackage(t *testing.T) {
 		}
 	}
 
-	response, err := http.Post(server.URL+"/api/open", "application/json", strings.NewReader(fork.Definition))
+	response, err := http.Post(server.URL+Path+"open", "application/json", strings.NewReader(fork.Definition))
 	if err != nil {
 		t.Fatalf("Post: %+v", err)
 	}
@@ -188,7 +190,7 @@ func TestForkProblems(t *testing.T) {
 		}
 	}
 
-	response, err := http.PostForm(server.URL+"/download", url.Values{
+	response, err := http.PostForm(server.URL+Path+"download", url.Values{
 		"definition": {strings.Replace(createFork(t, server, validRequest()).Definition, `"moonshot"`, `"a & calc"`, 1)},
 		"platform":   {"windows-amd64"},
 	})
@@ -204,7 +206,7 @@ func TestForkProblems(t *testing.T) {
 // TestSiteFields pins that the site's form knows every field the server checks. The site's own tests check that the
 // form shows them.
 func TestSiteFields(t *testing.T) {
-	form, err := os.ReadFile(filepath.Join("..", "qdagexplorer", "site", "src", "client", "fork", "fork.ts"))
+	form, err := os.ReadFile(filepath.Join("..", "site", "src", "client", "fork", "fork.ts"))
 	if err != nil {
 		t.Fatalf("ReadFile: %+v", err)
 	}
@@ -216,5 +218,22 @@ func TestSiteFields(t *testing.T) {
 		if field := match[1]; field != "formatVersion" && !strings.Contains(string(form), `"`+field+`"`) {
 			t.Errorf("the site does not show problems of %s", field)
 		}
+	}
+}
+
+func TestNotReady(t *testing.T) {
+	server := httptest.NewServer(newHandler())
+	defer server.Close()
+	fork := createFork(t, server, validRequest())
+	if len(fork.Problems) != 0 || fork.Definition == "" {
+		t.Fatalf("a fork cannot be described before the packages are ready: %+v", fork)
+	}
+	response, err := http.PostForm(server.URL+Path+"download", url.Values{"definition": {fork.Definition}, "platform": {"windows-amd64"}})
+	if err != nil {
+		t.Fatalf("PostForm: %+v", err)
+	}
+	response.Body.Close()
+	if response.StatusCode != http.StatusServiceUnavailable {
+		t.Errorf("a download got status %d", response.StatusCode)
 	}
 }

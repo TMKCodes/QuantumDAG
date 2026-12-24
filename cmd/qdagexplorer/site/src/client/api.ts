@@ -12,6 +12,8 @@ export interface Overview {
   nextReduction: { nextHalvingTimestamp: number; nextHalvingAmount: number } | null;
   price: number | null;
   index: { isReady: boolean; isAtTip: boolean; problem: string; historyStart: number };
+  /** Whether the backend makes packages for forks too. */
+  makesForks: boolean;
 }
 export interface BlockSummary {
   hash: string; parents: string[]; selectedParent: string; blueScore: number; daaScore: number; timestamp: number;

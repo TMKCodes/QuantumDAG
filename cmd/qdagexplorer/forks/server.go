@@ -1,10 +1,13 @@
-package main
+// Package forks makes the packages for forks of QuantumDAG: visitors describe their network, and get the programs, the
+// network's definition and scripts to start it. The pages for that are in cmd/qdagexplorer/site.
+package forks
 
 import (
 	"encoding/json"
 	"math/big"
 	"net/http"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
@@ -162,27 +165,72 @@ func describe(definition *dagconfig.NetworkDefinition) (*forkResponse, error) {
 }
 
 type handler struct {
-	packager  *packager
+	// packager is nil until the programs are built and compressed.
+	packager  atomic.Pointer[packager]
 	downloads chan struct{}
+	mux       *http.ServeMux
 }
 
-func newHandler(packager *packager) http.Handler {
-	h := &handler{packager: packager, downloads: make(chan struct{}, maxDownloads)}
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /api/platforms", func(w http.ResponseWriter, _ *http.Request) { writeJSON(w, packager.platforms) })
-	mux.HandleFunc("POST /api/fork", h.fork)
-	mux.HandleFunc("POST /api/open", h.open)
-	mux.HandleFunc("POST /download", h.download)
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		header := w.Header()
-		header.Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
-		header.Set("X-Content-Type-Options", "nosniff")
-		header.Set("Referrer-Policy", "no-referrer")
-		header.Set("Cache-Control", "no-cache")
-		r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
-		_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(requestTimeout))
-		mux.ServeHTTP(w, r)
+// Path is what the paths of all requests about forks start with.
+const Path = "/forks/"
+
+// NewHandler answers the requests below Path. It packages the programs in binariesDir, and builds them first when
+// source is the directory of the QuantumDAG source. That takes from seconds to minutes, so it goes on in the
+// background: until it is done only the downloads are refused.
+func NewHandler(binariesDir, source string) http.Handler {
+	h := newHandler()
+	spawn("forks-prepare", func() {
+		if source != "" {
+			if err := buildPrograms(source, binariesDir); err != nil {
+				log.Errorf("There are no packages for forks: %s", err)
+				return
+			}
+		}
+		packager, err := newPackager(binariesDir)
+		if err != nil {
+			log.Errorf("There are no packages for forks: %s", err)
+			return
+		}
+		h.packager.Store(packager)
+		log.Infof("The packages for forks are ready")
 	})
+	return h
+}
+
+func newHandler() *handler {
+	h := &handler{downloads: make(chan struct{}, maxDownloads), mux: http.NewServeMux()}
+	h.mux.HandleFunc("GET "+Path+"platforms", h.platforms)
+	h.mux.HandleFunc("POST "+Path+"create", h.create)
+	h.mux.HandleFunc("POST "+Path+"open", h.open)
+	h.mux.HandleFunc("POST "+Path+"download", h.download)
+	return h
+}
+
+func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	header := w.Header()
+	header.Set("Content-Security-Policy", "default-src 'none'; base-uri 'none'; frame-ancestors 'none'")
+	header.Set("X-Content-Type-Options", "nosniff")
+	header.Set("Referrer-Policy", "no-referrer")
+	header.Set("Cache-Control", "no-cache")
+	r.Body = http.MaxBytesReader(w, r.Body, maxRequestSize)
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(requestTimeout))
+	h.mux.ServeHTTP(w, r)
+}
+
+// ready returns the packager, or answers that there is none yet.
+func (h *handler) ready(w http.ResponseWriter) *packager {
+	packager := h.packager.Load()
+	if packager == nil {
+		w.Header().Set("Retry-After", "60")
+		http.Error(w, "The packages are not ready yet. Try again in a few minutes.", http.StatusServiceUnavailable)
+	}
+	return packager
+}
+
+func (h *handler) platforms(w http.ResponseWriter, _ *http.Request) {
+	if packager := h.ready(w); packager != nil {
+		writeJSON(w, packager.platforms)
+	}
 }
 
 func writeJSON(w http.ResponseWriter, value any) {
@@ -206,9 +254,9 @@ func (h *handler) respond(w http.ResponseWriter, definition *dagconfig.NetworkDe
 	writeJSON(w, response)
 }
 
-// fork checks the form, and returns the finished definition when nothing is wrong. Nothing is stored: the page
+// create checks the form, and returns the finished definition when nothing is wrong. Nothing is stored: the page
 // sends the definition back to download packages.
-func (h *handler) fork(w http.ResponseWriter, r *http.Request) {
+func (h *handler) create(w http.ResponseWriter, r *http.Request) {
 	request := &forkRequest{}
 	if err := json.NewDecoder(r.Body).Decode(request); err != nil {
 		http.Error(w, "The form could not be read.", http.StatusBadRequest)
@@ -218,7 +266,7 @@ func (h *handler) fork(w http.ResponseWriter, r *http.Request) {
 	h.respond(w, definition, found)
 }
 
-// open returns what fork did for a definition that was made earlier.
+// open returns what create did for a definition that was made earlier.
 func (h *handler) open(w http.ResponseWriter, r *http.Request) {
 	definition, err := dagconfig.ParseNetworkDefinition(r.Body)
 	if err != nil {
@@ -234,7 +282,11 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "The network definition is not valid. Go back and create the fork again.", http.StatusBadRequest)
 		return
 	}
-	platform := h.packager.platform(r.PostFormValue("platform"))
+	packager := h.ready(w)
+	if packager == nil {
+		return
+	}
+	platform := packager.platform(r.PostFormValue("platform"))
 	if platform == nil {
 		http.Error(w, "There is no package for this system.", http.StatusBadRequest)
 		return
@@ -252,7 +304,7 @@ func (h *handler) download(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/zip")
 	// Validate allows letters and digits only in the ID.
 	w.Header().Set("Content-Disposition", `attachment; filename="`+definition.ID+"-"+platform.ID+`.zip"`)
-	if err := h.packager.write(w, definition, platform); err != nil {
+	if err := packager.write(w, definition, platform); err != nil {
 		// Mostly visitors who cancel. The connection has to break, or half a package would look complete.
 		log.Infof("A download stopped: %s", errors.Cause(err))
 		panic(http.ErrAbortHandler)

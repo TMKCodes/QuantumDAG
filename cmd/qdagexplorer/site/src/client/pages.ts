@@ -50,25 +50,21 @@ export interface Shown {
   overview: Overview | null;
   data?: unknown;
   problem?: { status: number; message: string };
-  /** Whether this site makes forks too. */
-  canFork: boolean;
 }
 
-export async function loadPage(get: Get, url: string, canFork: boolean): Promise<Shown> {
-  if (canFork && isForkPage(new URL(url, 'http://site').pathname)) {
-    // Only the site's header and footer use the overview, and a fork can be made while the explorer is down
-    return { url, time: Date.now(), overview: await get<Overview>('/info/overview').catch(() => null), canFork };
-  }
+export async function loadPage(get: Get, url: string): Promise<Shown> {
   const failed = (error: unknown) => {
     if (!(error instanceof ApiError)) throw error;
     return { status: error.status, message: error.message };
   };
   let problem: Shown['problem'];
   const found = find(url);
-  if (!found) problem = { status: 404, message: 'There is no page at this address.' };
   const [overview, data] = await Promise.all([
     get<Overview>('/info/overview').catch((error) => { problem = failed(error); return null; }),
     found?.page.load(get, found.params, found.query).catch((error) => { problem ??= failed(error); return undefined; }),
   ]);
-  return { url, time: Date.now(), overview, data, problem, canFork };
+  // The pages about forks load nothing here, see ForkPages.tsx
+  const isKnown = found || (overview?.makesForks && isForkPage(new URL(url, 'http://site').pathname));
+  if (!isKnown) problem ??= { status: 404, message: 'There is no page at this address.' };
+  return { url, time: Date.now(), overview, data, problem };
 }

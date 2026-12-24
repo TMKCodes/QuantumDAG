@@ -3,7 +3,7 @@ import { Create } from "./Create";
 import { ForkPage } from "./ForkPage";
 import { Start } from "./Start";
 
-/** The pages that make a fork of QuantumDAG. They need the packager and not the explorer's backend. */
+/** The pages that make a fork of QuantumDAG. They need the backend, but not its node or index. */
 export const ForkPages = ({ location }: { location: Location }) => (
   <div className="forking">
     <Routes location={location}>

@@ -372,7 +372,7 @@ npm run local
 ```
 
 Then open <http://127.0.0.1:8092/create>. A fork has its own ledger and starts without coins. See the
-[fork guide](cmd/qdagfork/README.md) for how forks work.
+[fork guide](cmd/qdagexplorer/forks/README.md) for how forks work.
 
 ## Block explorer
 
@@ -433,7 +433,7 @@ flowchart LR
 | [`domain/miningmanager/`](domain/miningmanager/) | Mempool and block template builder |
 | [`domain/dagconfig/`](domain/dagconfig/) | Network parameters and genesis blocks |
 | [`infrastructure/`](infrastructure/) | Config, database backends, networking, logging and auto-update |
-| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), [`qdagseeder`](cmd/qdagseeder/README.md) (DNS and gRPC peer seeder), [`qdagfork`](cmd/qdagfork/README.md) (makes the packages for forks), [`qdagexplorer`](cmd/qdagexplorer/README.md) (block explorer), `genkeypair` and forensics tools |
+| [`cmd/`](cmd/) | `qdagctl`, `qdagwallet`, `qdagminer`, `qdagstratum` (stratum bridge), [`qdagseeder`](cmd/qdagseeder/README.md) (DNS and gRPC peer seeder), [`qdagexplorer`](cmd/qdagexplorer/README.md) (block explorer, and [packages for forks](cmd/qdagexplorer/forks/README.md)), `genkeypair` and forensics tools |
 | [`stability-tests/`](stability-tests/) | Long-running stability test binaries |
 
 ## 🤝 Contributing

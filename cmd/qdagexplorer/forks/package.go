@@ -1,4 +1,4 @@
-package main
+package forks
 
 import (
 	"archive/zip"
@@ -20,7 +20,7 @@ import (
 )
 
 // compressedFile is a file as a zip archive stores it. The programs are the same in every package, so they
-// are compressed once, when the server starts.
+// are compressed once, when the explorer starts.
 type compressedFile struct {
 	name     string
 	header   zip.FileHeader
@@ -55,7 +55,7 @@ type packager struct {
 func newPackager(binariesDir string) (*packager, error) {
 	license, err := os.ReadFile(filepath.Join(binariesDir, licenseFilename))
 	if err != nil {
-		return nil, errors.Wrapf(err, "%s holds no built programs: run once with --build", binariesDir)
+		return nil, errors.Wrapf(err, "%s holds no built programs: run once with --build-forks", binariesDir)
 	}
 	p := &packager{programs: make(map[string][]*compressedFile)}
 	if p.license, err = compress(licenseFilename, license); err != nil {
@@ -85,7 +85,7 @@ func newPackager(binariesDir string) (*packager, error) {
 		p.platforms = append(p.platforms, platform)
 	}
 	if len(p.platforms) == 0 {
-		return nil, errors.Errorf("%s holds the programs of no platform: run once with --build", binariesDir)
+		return nil, errors.Errorf("%s holds the programs of no platform: run once with --build-forks", binariesDir)
 	}
 	return p, nil
 }

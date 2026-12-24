@@ -1,5 +1,6 @@
 // qdagexplorer is the backend of a block explorer in one program: it follows a node into its own database and serves
-// a REST API, live events and Socket.IO from there. The website is in the directory site.
+// a REST API, live events and Socket.IO from there. It also makes the packages for forks. The website is in the
+// directory site.
 package main
 
 import (
@@ -11,6 +12,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagexplorer/explorer"
+	"github.com/QuantumDAG/QDAG/v2/cmd/qdagexplorer/forks"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
 	"github.com/QuantumDAG/QDAG/v2/util/panics"
@@ -60,19 +62,27 @@ func run() error {
 	e, err := explorer.New(&explorer.Config{
 		Params: cfg.NetParams(), DataDir: cfg.dataDir, CacheMB: cfg.CacheMB,
 		NodeAddress: cfg.nodeAddress, NodeConnections: cfg.NodeConnections, AllowUnsyncedNode: cfg.AllowUnsyncedNode,
-		KeepSignatures: cfg.KeepSignatures,
-		Tags:           cfg.tags, PriceURL: cfg.PriceURL, PriceField: cfg.PriceField,
+		KeepSignatures: cfg.KeepSignatures, MakesForks: cfg.ForkBinaries != "",
+		Tags: cfg.tags, PriceURL: cfg.PriceURL, PriceField: cfg.PriceField,
 	})
 	if err != nil {
 		return err
 	}
 	e.Start()
 
+	handler := e.Handler()
+	if cfg.ForkBinaries != "" {
+		mux := http.NewServeMux()
+		mux.Handle("/", handler)
+		mux.Handle(forks.Path, forks.NewHandler(cfg.ForkBinaries, cfg.BuildForks))
+		handler = mux
+	}
+
 	server := &http.Server{
-		Handler:           e.Handler(),
+		Handler:           handler,
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       20 * time.Second,
-		WriteTimeout:      2 * time.Minute, // the live events lift it
+		WriteTimeout:      2 * time.Minute, // the live events and the downloads for forks lift it
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    16 * 1024,
 	}

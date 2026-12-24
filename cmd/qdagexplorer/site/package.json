@@ -43,9 +43,8 @@
     "build": "cross-env NODE_ENV=production npm-run-all build:prepare build:client build:server compress:assets",
     "production:start": "node build/server.js",
     "start": "npm run production:start",
-    "backend": "cross-env CGO_ENABLED=0 go run ..",
-    "packager": "cross-env CGO_ENABLED=0 go run ../../qdagfork --build=../../.. --binaries=../../../fork-binaries",
-    "local": "npm-run-all build --parallel backend packager start"
+    "backend": "cross-env CGO_ENABLED=0 go run .. --fork-binaries=../../../fork-binaries --build-forks=../../..",
+    "local": "npm-run-all build --parallel backend start"
   },
   "dependencies": {
     "formidable": "^3.5.4",

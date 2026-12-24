@@ -30,6 +30,8 @@ type Config struct {
 	AllowUnsyncedNode bool
 	// KeepSignatures stores the signature scripts of ordinary payments too, which are most of the index then.
 	KeepSignatures bool
+	// MakesForks tells the website that package forks answers next to the API.
+	MakesForks bool
 	// Tags names addresses.
 	Tags map[string]string
 	// PriceURL answers with JSON that has the coin's price in dollars at PriceField, such as "data.usd".

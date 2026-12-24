@@ -1,8 +1,8 @@
-/** The answers of the form, and the calls to the packager. No React here, so that all of it can be tested alone. */
+/** The answers of the form, and the calls to the backend. No React here, so that all of it can be tested alone. */
 
 export type StepName = 'name' | 'coins' | 'network' | 'check';
 
-/** The fields of each step, by the names the packager uses in its problems. */
+/** The fields of each step, by the names the backend uses in its problems. */
 export const steps: { name: StepName; label: string; fields: Field[] }[] = [
   { name: 'name', label: 'Name', fields: ["name", "ticker", "addressPrefix", "id", "website", "genesisMessage"] },
   { name: 'coins', label: 'Coins', fields: ["blockReward", "yearlyReductionPermille", "launchBlocks", "launchBlockReward"] },
@@ -23,7 +23,7 @@ export type Answers = Partial<Form>;
 
 export interface Problem { field: string; message: string }
 
-/** The packager's description of a fork. Without problems, every field is there. */
+/** The backend's description of a fork. Without problems, every field is there. */
 export interface Fork {
   problems: Problem[];
   /** The network file. It must stay as it is: its amounts can be larger than JavaScript's numbers hold. */
@@ -68,7 +68,7 @@ export function complete(answers: Answers): Form {
 
 export const list = (text: string): string[] => text.split(/[\s,]+/).filter(Boolean);
 
-/** The packager's request. Amounts stay texts, because JavaScript's numbers do not hold every amount. */
+/** The backend's request. Amounts stay texts, because JavaScript's numbers do not hold every amount. */
 export function toRequest(form: Form) {
   const decimal = (text: string) => text.replace(',', '.');
   return {
@@ -86,7 +86,7 @@ export function toRequest(form: Form) {
     rpcPort: form.rpcPort,
     seedNodes: list(form.seedNodes),
     dnsSeeds: list(form.dnsSeeds),
-    // 0 means now. A missing time is sent as one that is long past, for the packager to refuse.
+    // 0 means now. A missing time is sent as one that is long past, for the backend to refuse.
     startTime: form.when === 'later' ? new Date(form.genesisTimestamp).getTime() || 1 : 0,
   };
 }
@@ -102,13 +102,17 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   } catch {
     throw new Error('No answer from the server. Check your connection and try again.');
   }
-  if (!response.ok) throw new Error(await response.text());
+  if (!response.ok) {
+    // What concerns forks is refused in plain text, but the site and the API do it in JSON
+    const isJSON = response.headers.get('content-type')?.startsWith('application/json');
+    throw new Error(isJSON ? (await response.json()).detail : await response.text());
+  }
   return response.json();
 }
 
-export const checkFork = (form: Form) => call<Fork>('/api/fork', { method: 'POST', body: JSON.stringify(toRequest(form)) });
-export const openFork = (definition: string) => call<Fork>('/api/open', { method: 'POST', body: definition });
-export const loadPlatforms = () => call<Platform[]>('/api/platforms');
+export const checkFork = (form: Form) => call<Fork>('/api/forks/create', { method: 'POST', body: JSON.stringify(toRequest(form)) });
+export const openFork = (definition: string) => call<Fork>('/api/forks/open', { method: 'POST', body: definition });
+export const loadPlatforms = () => call<Platform[]>('/api/forks/platforms');
 
 /** The index of the first step up to last with a problem, or -1. */
 export const firstStepWithProblem = (problems: Problem[], last: number): number =>

@@ -32,6 +32,8 @@ type configFlags struct {
 	TagsFile       string `long:"tags" description:"CSV file with names of addresses to show: address,name"`
 	PriceURL       string `long:"price-url" description:"URL that answers with JSON that has the coin's price in dollars. Empty shows no price"`
 	PriceField     string `long:"price-field" description:"Where the price is in that JSON, such as data.usd or 0.price" default:"price"`
+	ForkBinaries   string `long:"fork-binaries" description:"Directory with the built programs that go in the packages for forks. Empty leaves the pages that make forks out of the website"`
+	BuildForks     string `long:"build-forks" description:"First build the programs into --fork-binaries from the QuantumDAG source in this directory. Needs Go"`
 	Profile        string `long:"profile" description:"Enable HTTP profiling on the given port or host:port"`
 	config.NetworkFlags
 
@@ -68,6 +70,9 @@ func parseConfig() (*configFlags, error) {
 	}
 	if cfg.CacheMB < 8 {
 		return nil, errors.New("--cache has to be at least 8")
+	}
+	if cfg.BuildForks != "" && cfg.ForkBinaries == "" {
+		return nil, errors.New("--build-forks needs --fork-binaries")
 	}
 	if cfg.TagsFile != "" {
 		if cfg.tags, err = readTags(cfg.TagsFile, params.Prefix); err != nil {

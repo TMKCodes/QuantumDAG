@@ -433,6 +433,8 @@ type overviewJSON struct {
 	Price         *float64       `json:"price"`
 
 	Index *indexJSON `json:"index"`
+	// MakesForks is whether the website can offer to make a fork.
+	MakesForks bool `json:"makesForks"`
 }
 
 type indexJSON struct {
@@ -447,7 +449,7 @@ type indexJSON struct {
 
 func (e *Explorer) overview(ctx context.Context, view *View) (*overviewJSON, error) {
 	atTip, problem := e.indexer.status()
-	result := &overviewJSON{Network: e.network(), Index: &indexJSON{IsAtTip: atTip, Problem: problem, Gaps: []Gap{}, Bytes: e.store.SizeOnDisk()}}
+	result := &overviewJSON{Network: e.network(), MakesForks: e.config.MakesForks, Index: &indexJSON{IsAtTip: atTip, Problem: problem, Gaps: []Gap{}, Bytes: e.store.SizeOnDisk()}}
 	if price, ok := e.prices.current(); ok {
 		result.Price = &price
 	}

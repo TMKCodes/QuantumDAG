@@ -82,7 +82,7 @@ export const ForkPage = () => {
           <h1 tabIndex={-1} ref={heading}>{fork.name} is ready</h1>
           <p>Download the package for your system. Unpack it and open <b>START-HERE.txt</b>, which explains how to start or join the network.</p>
           {/* A plain form, so that the browser saves the package without holding it in memory. */}
-          <form className="actions" method="post" action="/download">
+          <form className="actions" method="post" action="/api/forks/download">
             <input type="hidden" name="definition" value={fork.definition} />
             {platforms.map(({ id, label }) => (
               <button key={id} name="platform" value={id} className={id === own ? 'primary' : 'secondary'}>Download for {label}</button>

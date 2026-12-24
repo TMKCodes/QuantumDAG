@@ -26,7 +26,7 @@ const transaction = {
 const answers: Record<string, string> = {
   '/info/overview': `{"network":{"name":"moonshot-1","title":"Moonshot","ticker":"MOON","website":"javascript:alert(1)","addressPrefix":"moon","blocksPerSecond":10,"maxSupply":1710000000000000001},
     "blueScore":7,"daaScore":7,"time":1000,"hashrate":1000,"supply":1710000000000000001,"blockReward":500000000,"blocks":7,"transactions":1,"addresses":1,"mempoolSize":0,
-    "nextReduction":null,"price":null,"index":{"isReady":true,"isAtTip":true,"problem":"","historyStart":86400000}}`,
+    "nextReduction":null,"price":null,"index":{"isReady":true,"isAtTip":true,"problem":"","historyStart":86400000},"makesForks":true}`,
   '/blocks/latest': JSON.stringify([summary]),
   '/transactions/latest': JSON.stringify({ transactions: [{ transaction_id: hash, time: 1000, amount: 150_000_000, fee: 5, inputs: 1, outputs: 1, confirmations: 3, is_coinbase: false },
     { transaction_id: "0".repeat(64), time: 1000, amount: 500_000_000, fee: 0, inputs: 0, outputs: 1, confirmations: 3, is_coinbase: true }], next: '' }),
@@ -68,23 +68,20 @@ beforeAll(async () => {
     } else if (url.pathname === '/echo') {
       let body = '';
       req.on('data', (chunk) => { body += chunk; }).on('end', () => res.writeHead(418).end(`${req.method} ${req.url} ${body}`));
+    } else if (url.pathname === '/forks/download') {
+      res.writeHead(200, { 'content-type': 'application/zip', 'content-length': 100, 'content-disposition': 'attachment' });
+      res.write('half', () => res.destroy());
     } else if (known) {
       res.setHeader('content-type', 'application/json').end(known);
     } else {
       res.writeHead(404).end('{"detail":"There is no such thing"}');
     }
   });
-  const packager = await listen((req, res) => {
-    if (req.url === '/download') {
-      res.writeHead(200, { 'content-type': 'application/zip', 'content-length': 100, 'content-disposition': 'attachment' });
-      res.write('half', () => res.destroy());
-      return;
-    }
-    let body = '';
-    req.on('data', (chunk) => { body += chunk; }).on('end', () => res.writeHead(418, { 'x-packager': 'yes' }).end(`${req.method} ${req.url} ${body}`));
-  });
-  site = await listen(createHandler(publicDir, backend, packager));
-  explorerOnly = await listen(createHandler(publicDir, backend));
+  site = await listen(createHandler(publicDir, backend));
+  explorerOnly = await listen(createHandler(publicDir, await listen((req, res) => {
+    const isOverview = req.url === '/info/overview';
+    res.writeHead(isOverview ? 200 : 404).end(isOverview ? answers['/info/overview'].replace('"makesForks":true', '"makesForks":false') : '{"detail":"no"}');
+  })));
 });
 
 afterAll(async () => {
@@ -120,12 +117,11 @@ it.each([
   // What the browser starts from is what the server rendered from
   const page = JSON.parse(html.match(/<script id="page-data"[^>]*>(.*?)<\/script>/s)![1]);
   expect(page.url).toBe(url);
-  expect(page.canFork).toBe(true);
   expect(page.overview.supply).toBe('1710000000000000001');
 });
 
 it('leaves nothing in the page\'s data that a browser or the core would act on', () => {
-  const page = { url: '/', time: 1, overview: null, data: note, canFork: true };
+  const page = { url: '/', time: 1, overview: null, data: note };
   expect(embed(page)).not.toMatch(/[<>='&]/);
   expect(JSON.parse(embed(page))).toEqual(page);
 });
@@ -148,12 +144,8 @@ it('forwards the API, also what never ends', async () => {
   stop.abort();
 });
 
-it('forwards what concerns forks to the packager, unchanged', async () => {
-  const response = await fetch(new URL('/api/fork', site), { method: 'POST', body: '{"name": "Möon"}' });
-  expect(response.status).toBe(418);
-  expect(response.headers.get('x-packager')).toBe('yes');
-  expect(await response.text()).toBe('POST /api/fork {"name": "Möon"}');
-  await expect(fetch(new URL('/download', site), { method: 'POST', body: 'a=b' }).then((package_) => package_.text())).rejects.toThrow();
+it('breaks a package off when the backend does, so that half of one does not look complete', async () => {
+  await expect(fetch(new URL('/api/forks/download', site), { method: 'POST', body: 'a=b' }).then((package_) => package_.text())).rejects.toThrow();
 });
 
 it('lets no browser keep an old stylesheet', async () => {
@@ -162,23 +154,9 @@ it('lets no browser keep an old stylesheet', async () => {
   expect(response.headers.get('cache-control')).toBe('no-cache');
 });
 
-it('is only an explorer without a packager', async () => {
+it('is only an explorer when the backend makes no forks', async () => {
   expect(await (await fetch(new URL('/', explorerOnly))).text()).not.toContain('Create a fork');
   expect((await fetch(new URL('/create', explorerOnly))).status).toBe(404);
-  expect((await fetch(new URL('/api/fork', explorerOnly))).headers.get('x-packager')).toBeNull();
-});
-
-it('makes forks while the explorer is not running, and says so when the packager is not', async () => {
-  const nowhere = new URL('http://127.0.0.1:1');
-  const lonely = await listen(createHandler(publicDir, nowhere, nowhere));
-  const page = await fetch(new URL('/create', lonely));
-  expect(page.status).toBe(200);
-  expect(await page.text()).toContain('Start your own network');
-  const log = jest.spyOn(console, 'error').mockImplementation(() => undefined);
-  const response = await fetch(new URL('/api/platforms', lonely));
-  log.mockRestore();
-  expect(response.status).toBe(502);
-  expect(await response.text()).toContain('not running');
 });
 
 it('says so when the explorer is not running', async () => {
