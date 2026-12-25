@@ -8,7 +8,7 @@ const names: Record<Script['role'], [name: string, what: string]> = {
   output: ['Output script', 'The condition the coins were sent with.'],
   redeem: ['Redeem script', 'The condition behind the hash in the output script. The spender shows it.'],
 };
-const results = { valid: 'The scripts allow this', invalid: 'The scripts do not allow this', unknown: 'No result' };
+const results = { valid: 'The scripts allow this', invalid: 'The scripts do not allow this', unknown: 'No result', output: 'This is an output script' };
 
 /** Bytes in hex. Long ones are cut, and open on a click. */
 function Bytes({ hex }: { hex: string }) {
@@ -103,10 +103,11 @@ export function ScriptAnalysis({ analysis: { scripts, steps, isShortened, result
       <p className={`result ${result.status}`}><strong>{results[result.status]}.</strong>{' '}
         {result.status === 'valid' ? 'They ran to the end and left one item, which is true.' : <>{sentence(result.message)}{result.code && <>: <code>{result.code}</code>.</>}</>}
       </p>
+      {result.status === 'output' && <p>To see a payment that spends coins like these, open its transaction and choose “Script” at one of its inputs. That runs both scripts.</p>}
       <p className="hint">Below, x is the item on top of the stack, and a and b are the two on top, b the upper one. The numbers on the left count bytes.</p>
       <div className="debugger">
         <div>
-          {scripts.map((script, index) => (
+          {scripts.map((script, index) => result.status === 'output' && script.role === 'signature' ? null : (
             <Listing key={script.role} script={script} current={step?.script === index ? step.instruction : undefined} onPick={setPosition}
               reached={new Map(steps.flatMap((ran, at) => (ran.script === index ? [[ran.instruction, at + 1]] : [])))}
               skipped={new Set(steps.filter((ran) => ran.script === index && ran.isSkipped).map((ran) => ran.instruction))} />

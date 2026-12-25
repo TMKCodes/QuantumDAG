@@ -32,6 +32,8 @@ const (
 	scriptInvalid = "invalid"
 	// scriptUnknown is for a run that something is missing for.
 	scriptUnknown = "unknown"
+	// scriptOutput is for an output script alone that needs what a spender shows. It is no mistake in the script.
+	scriptOutput = "output"
 )
 
 type scriptAnalysisJSON struct {
@@ -241,7 +243,25 @@ func (e *Explorer) analyzeScript(c *call) (*answer, error) {
 		SubnetworkID: subnetworks.SubnetworkIDNative,
 		Inputs:       []*externalapi.DomainTransactionInput{{SignatureScript: signature, UTXOEntry: utxo.NewUTXOEntry(0, output, false, 0)}},
 	}
-	return &answer{value: e.analyzeScripts(signature, output, transaction, 0, false)}, nil
+	analysis := e.analyzeScripts(signature, output, transaction, 0, false)
+	if len(signature) == 0 && needsSpender(analysis) {
+		analysis.Steps, analysis.IsShortened = []*scriptStepJSON{}, false
+		analysis.Result = scriptResultJSON{Status: scriptOutput, Message: "It says what is needed to spend the coins. " +
+			"To run it, the signature script is needed too, which is in the input that spends them."}
+	}
+	return &answer{value: analysis}, nil
+}
+
+// needsSpender is whether a run without a signature script ended because there was none: the output script wanted an item
+// from the empty stack, or it is an ordinary one with the public key in it, which comes to the signature check first.
+func needsSpender(analysis *scriptAnalysisJSON) bool {
+	switch analysis.Result.Status {
+	case scriptInvalid:
+		return analysis.Result.Code == txscript.ErrInvalidStackOperation.String()
+	case scriptUnknown:
+		return analysis.Scripts[1].Address != ""
+	}
+	return false
 }
 
 func parseScript(name, text string) ([]byte, error) {

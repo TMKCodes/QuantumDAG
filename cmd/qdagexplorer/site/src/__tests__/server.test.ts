@@ -81,7 +81,8 @@ beforeAll(async () => {
       let body = '';
       req.on('data', (chunk) => { body += chunk; }).on('end', () => {
         const isHex = /^[0-9a-f]*$/.test(JSON.parse(body).scriptPublicKey);
-        res.writeHead(isHex ? 200 : 400).end(isHex ? known : '{"detail":"scriptPublicKey has to be hex digits"}');
+        const isAlone = JSON.parse(body).signatureScript === '';
+        res.writeHead(isHex ? 200 : 400).end(isHex ? (isAlone ? JSON.stringify({ ...analysis, steps: [], result: { status: 'output', message: note } }) : known) : '{"detail":"scriptPublicKey has to be hex digits"}');
       });
     } else if (url.pathname === '/echo') {
       let body = '';
@@ -119,7 +120,7 @@ it.each([
   ['/stats?days=90', 200, 'Transactions in a day'], ['/search?q=zz', 200, 'Nothing found'], ['/no', 404, 'There is no page at this address.'],
   ['/blocks/xyz', 404, 'There is no such thing'],
   [`/transactions/${hash}`, 200, `/transactions/${hash}/inputs/0`], [`/transactions/${hash}/inputs/0`, 200, '1 declared, 0 counted'], [`/transactions/${hash}/inputs/0`, 200, 'OP_ADD'],
-  [`/transactions/${hash}/inputs/7`, 404, 'There is no such thing'], ['/scripts', 200, 'Two ways to spend'], ['/scripts?output=9387', 200, 'Step 3 of 3'], ['/scripts?output=', 200, 'Paste one'],
+  [`/transactions/${hash}/inputs/7`, 404, 'There is no such thing'], ['/scripts', 200, 'Two ways to spend'], ['/scripts?output=9387&signature=5253', 200, 'Step 3 of 3'], ['/scripts?output=9387', 200, 'This is an output script.'], ['/scripts?output=', 200, 'Paste one'],
   ['/create', 200, 'Start your own network'], ['/create/coins', 200, 'How are coins created?'], ['/create/no', 404, 'There is no page at this address.'],
   ['/fork', 200, 'Opening the fork'], ['/', 200, 'Create a fork'],
 ])('renders %s', async (url, status, text) => {

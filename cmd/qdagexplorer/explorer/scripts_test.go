@@ -101,7 +101,7 @@ func TestAnalyzeScript(t *testing.T) {
 	requireResult(t, analyze(t, e, []byte{txscript.Op1, txscript.Op1}, nil), scriptInvalid, "ErrCleanStack")
 	requireResult(t, analyze(t, e, []byte{txscript.OpReturn}, []byte{txscript.Op1}), scriptInvalid, "ErrEarlyReturn")
 	requireResult(t, analyze(t, e, []byte{txscript.OpTrue}, []byte{txscript.OpDup}), scriptInvalid, "ErrNotPushOnly")
-	requireResult(t, analyze(t, e, []byte{txscript.OpEqual}, nil), scriptInvalid, "ErrInvalidStackOperation")
+	requireResult(t, analyze(t, e, []byte{txscript.OpEqual}, []byte{txscript.Op1}), scriptInvalid, "ErrInvalidStackOperation")
 	analysis = analyze(t, e, []byte{txscript.OpDup, txscript.OpData3, 1}, nil)
 	requireResult(t, analysis, scriptInvalid, "ErrMalformedPush")
 	if script := analysis.Scripts[1]; len(script.Instructions) != 1 || script.Problem == "" {
@@ -116,6 +116,30 @@ func TestAnalyzeScript(t *testing.T) {
 		t.Errorf("a payment to a public key is told as %+v", analysis)
 	}
 	requireResult(t, analyze(t, e, []byte{txscript.Op0, txscript.OpIf, txscript.OpCheckSig, txscript.OpEndIf, txscript.Op1}, nil), scriptValid, "")
+}
+
+// An output script alone is a condition that nobody has met yet, not a mistake.
+func TestAnalyzeOutputAlone(t *testing.T) {
+	e := newTestExplorer(t)
+	key := strings.Repeat("07", 32)
+	for script, class := range map[string]string{
+		"76aa202ba045a3f636fd538b13896b2e3cfc638bd197f8f65f0fd342cbd1e880f7c3f088a6": "pubkeyhashmldsa44",
+		"20" + key + "ac":   "pubkey",
+		"aa20" + key + "87": "scripthash",
+		"935587":            "nonstandard",
+	} {
+		output, err := hex.DecodeString(script)
+		if err != nil {
+			t.Fatal(err)
+		}
+		analysis := analyze(t, e, output, nil)
+		requireResult(t, analysis, scriptOutput, "")
+		if analysis.Scripts[1].Type != class || len(analysis.Steps) != 0 || analysis.Result.Message == "" {
+			t.Errorf("%s alone is told as %+v with the output %+v", class, analysis, analysis.Scripts[1])
+		}
+	}
+	// One that needs nothing from a spender runs
+	requireResult(t, analyze(t, e, []byte{txscript.OpTrue}, nil), scriptValid, "")
 }
 
 func TestAnalyzeScriptHash(t *testing.T) {

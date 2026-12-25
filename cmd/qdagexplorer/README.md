@@ -102,7 +102,8 @@ Differences:
 what each instruction does to the stack. The first runs those of a payment, the second any that you send. The website
 shows both: **Script** at a transaction's inputs and outputs, and the page **Scripts**. For an ordinary payment the
 signature comes from the node, so without `--keep-signatures` it can be run for as long as the node keeps its block. A
-run is told up to 1000 steps or 256 KB of data; its result counts what comes after too.
+run is told up to 1000 steps or 256 KB of data; its result counts what comes after too. An output script alone that needs
+something from the spender has the status `output` and no steps: it is a condition that nobody has met yet, not a mistake.
 
 New blocks come over server-sent events at `/live`, or Socket.IO at `/ws/socket.io` with the rooms and events of
 `htn-socket-server`.

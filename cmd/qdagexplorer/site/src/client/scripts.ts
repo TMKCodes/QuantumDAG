@@ -11,7 +11,7 @@ export interface Step {
 }
 export interface Analysis {
   scripts: Script[]; steps: Step[]; isShortened: boolean;
-  result: { status: 'valid' | 'invalid' | 'unknown'; code?: string; message?: string };
+  result: { status: 'valid' | 'invalid' | 'unknown' | 'output'; code?: string; message?: string };
   input?: {
     transactionId: string; index: number; coin?: Output & { transaction_id: string }; sequence: string; lockTime: string;
     sigOpCount: number; countedSigOps?: number; isAccepted: boolean;
