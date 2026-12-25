@@ -186,6 +186,40 @@ main > .chart { margin-bottom: 1.5rem; }
 .scroll { max-height: 18rem; overflow-y: auto; }
 summary { cursor: pointer; color: var(--ink); }
 
+.scripts { margin-bottom: 1.5rem; }
+.scripts label { display: block; margin-bottom: .3rem; color: var(--ink); font-weight: 600; }
+.scripts p { max-width: none; }
+textarea { display: block; width: 100%; font: .95rem/1.5 var(--code); color: var(--ink); background: var(--field); border: 2px solid var(--field-edge); border-radius: 6px; padding: .5rem .7rem; resize: vertical; }
+h3 { color: var(--ink); font: 600 1.1rem/1.2 var(--display); margin: 1.2rem 0 .5rem; }
+code { font-family: var(--code); font-size: .92em; color: var(--ink); overflow-wrap: anywhere; }
+button:disabled { opacity: .45; cursor: default; }
+.examples { align-items: center; }
+.result { max-width: none; padding: 1rem 1.6rem; background: var(--sheet); border-radius: 8px; }
+.result strong { color: var(--ink); }
+.result.valid strong { color: var(--gain); }
+.result.invalid strong { color: var(--error); }
+.debugger { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 2.5rem; align-items: start; }
+.debugger > :only-child { grid-column: 1 / -1; }
+.debugger section > h2 { margin-top: 1.4rem; }
+.machine { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; }
+.controls { display: flex; flex-wrap: wrap; gap: .5rem; }
+.instructions, .stack { list-style: none; margin: 0 0 1rem; padding: 0; background: var(--sheet); border-radius: 8px; }
+.instructions { max-height: 36rem; overflow-y: auto; }
+.instructions li { display: flex; gap: 1rem; padding: .55rem 1rem; border-left: 4px solid transparent; }
+.instructions li > div { min-width: 0; }
+.instructions li + li, .stack li + li { border-top: 1px solid var(--line); }
+.instructions li[aria-current] { background: var(--head); border-left-color: var(--main); }
+.instructions small { display: block; }
+.instructions .skipped code, .instructions .skipped .opcode { opacity: .6; text-decoration: line-through; }
+.offset { flex: 0 0 2.6rem; text-align: right; font: .85rem/1.7 var(--code); }
+.opcode { padding: 0 .1rem; font: .92rem/1.6 var(--code); color: var(--ink); background: none; border: 0; text-decoration: underline var(--underline); text-underline-offset: .2em; }
+.opcode:hover { background: none; text-decoration-color: currentColor; }
+.stack li { padding: .55rem 1rem; border-left: 4px solid transparent; }
+.stack .fresh { border-left-color: var(--gold-edge); }
+.stack .mark { margin-left: .6rem; }
+.debugger details { display: inline; }
+.debugger summary { overflow-wrap: anywhere; }
+
 footer { width: var(--width); margin: 0 auto; padding: 1.5rem 0 2.5rem; border-top: 1px solid var(--line); font-size: .95rem; }
 footer p { margin: 0 0 .4rem; }
 footer a + a { margin-left: 1rem; }
@@ -209,5 +243,7 @@ footer a + a { margin-left: 1rem; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; padding: 1.1rem 1rem; }
   .facts dd { font-size: 1.1rem; }
   .supply-so-far { padding: 1.1rem 1rem; }
+  .debugger { grid-template-columns: minmax(0, 1fr); }
+  .debugger .machine { position: static; max-height: none; order: -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

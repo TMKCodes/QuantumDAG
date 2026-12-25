@@ -98,6 +98,12 @@ Differences:
   `--keep-signatures`. A transaction's `hash` and `mass` are those of the whole transaction all the same.
 - Blocks and transactions have more fields, such as the fee, the confirmations and what spent an output.
 
+`/transactions/{id}/inputs/{index}/script` and `/scripts/analyze` run scripts in the engine that the nodes use, and tell
+what each instruction does to the stack. The first runs those of a payment, the second any that you send. The website
+shows both: **Script** at a transaction's inputs and outputs, and the page **Scripts**. For an ordinary payment the
+signature comes from the node, so without `--keep-signatures` it can be run for as long as the node keeps its block. A
+run is told up to 1000 steps or 256 KB of data; its result counts what comes after too.
+
 New blocks come over server-sent events at `/live`, or Socket.IO at `/ws/socket.io` with the rooms and events of
 `htn-socket-server`.
 

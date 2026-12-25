@@ -283,6 +283,22 @@ func TestExplorer(t *testing.T) {
 	if waiting.ID != transactionID || waiting.IsAccepted || !waiting.IsInMempool {
 		t.Errorf("the waiting transaction is %+v", waiting)
 	}
+	// The index leaves the signature out once the transaction is accepted, and then the node still has it
+	requireValidScript := func() {
+		t.Helper()
+		var analysis struct {
+			Scripts []json.RawMessage `json:"scripts"`
+			Steps   []json.RawMessage `json:"steps"`
+			Result  struct {
+				Status, Message string
+			} `json:"result"`
+		}
+		h.get("/transactions/"+transactionID+"/inputs/0/script", &analysis)
+		if analysis.Result.Status != "valid" || len(analysis.Scripts) != 2 || len(analysis.Steps) != 3 {
+			t.Errorf("the input's scripts are told as %+v", analysis)
+		}
+	}
+	requireValidScript()
 	var pending []json.RawMessage
 	h.get("/addresses/"+miningAddress1+"/pending", &pending)
 	if len(pending) != 1 {
@@ -297,6 +313,7 @@ func TestExplorer(t *testing.T) {
 		len(accepted.Inputs) != 1 || accepted.Inputs[0].Address != miningAddress1 || accepted.Inputs[0].Amount != oldest.UTXOEntry.Amount {
 		t.Errorf("the accepted transaction is %+v", accepted)
 	}
+	requireValidScript()
 	type latestAnswer struct {
 		Transactions []struct {
 			ID         string `json:"transaction_id"`
@@ -336,7 +353,7 @@ func TestExplorer(t *testing.T) {
 	// Every endpoint without required parameters has to answer
 	var version struct{ Endpoints []string }
 	h.get("/info/version", &version)
-	replacer := strings.NewReplacer("{address}", miningAddress1, "{id}", transactionID, "{hash}", consensushashing.BlockHash(first).String())
+	replacer := strings.NewReplacer("{address}", miningAddress1, "{id}", transactionID, "{index}", "0", "{hash}", consensushashing.BlockHash(first).String())
 	for _, endpoint := range version.Endpoints {
 		method, path, _ := strings.Cut(endpoint, " ")
 		if method != http.MethodGet {

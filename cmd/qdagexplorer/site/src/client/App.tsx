@@ -37,6 +37,7 @@ function Header({ overview }: { overview: Overview | null }) {
         <NavLink to="/transactions">Transactions</NavLink>
         <NavLink to="/addresses">Addresses</NavLink>
         <NavLink to="/stats">Statistics</NavLink>
+        <NavLink to="/scripts">Scripts</NavLink>
         {overview?.makesForks && <NavLink to="/create">Create a fork</NavLink>}
       </nav>
       {/* A plain form: the server knows where to go, also for browsers without JavaScript. */}

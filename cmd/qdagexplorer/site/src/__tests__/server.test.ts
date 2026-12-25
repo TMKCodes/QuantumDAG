@@ -23,7 +23,19 @@ const transaction = {
   inputs: [{ index: 0, previous_outpoint_hash: hash, previous_outpoint_index: 1, previous_outpoint_address: address, previous_outpoint_amount: 150_000_005 }],
   outputs: [{ index: 0, amount: 150_000_000, script_public_key: '20', script_public_key_address: address }],
 };
+const analysis = {
+  scripts: [
+    { role: 'signature', version: 0, hex: '5253', instructions: [{ offset: 0, opcode: 'OP_2', meaning: 'Puts the number 2 on the stack' }, { offset: 1, opcode: 'OP_3', meaning: note }] },
+    { role: 'output', version: 0, type: 'nonstandard', hex: '9387', instructions: [{ offset: 0, opcode: 'OP_ADD', meaning: 'Adds' }, { offset: 1, opcode: 'OP_EQUAL', meaning: 'Compares' }] },
+  ],
+  steps: [{ script: 0, instruction: 0, kept: 0, pushed: ['02'], altKept: 0, altPushed: [] }, { script: 0, instruction: 1, kept: 1, pushed: ['03'], altKept: 0, altPushed: [] },
+    { script: 1, instruction: 0, kept: 0, pushed: ['05'], altKept: 0, altPushed: [] }],
+  isShortened: false, result: { status: 'invalid', code: 'ErrInvalidStackOperation', message: note },
+};
 const answers: Record<string, string> = {
+  '/scripts/analyze': JSON.stringify(analysis),
+  [`/transactions/${hash}/inputs/0/script`]: JSON.stringify({ ...analysis, input: { transactionId: hash, index: 0, sequence: '18446744073709551615', lockTime: '0', sigOpCount: 1, countedSigOps: 0,
+    isAccepted: true, coin: { index: 1, transaction_id: hash, amount: 150_000_005, script_public_key: '9387', script_public_key_address: '' } } }),
   '/info/overview': `{"network":{"name":"moonshot-1","title":"Moonshot","ticker":"MOON","website":"javascript:alert(1)","addressPrefix":"moon","blocksPerSecond":10,"maxSupply":1710000000000000001},
     "blueScore":7,"daaScore":7,"time":1000,"hashrate":1000,"supply":1710000000000000001,"blockReward":500000000,"blocks":7,"transactions":1,"addresses":1,"mempoolSize":0,
     "nextReduction":null,"price":null,"index":{"isReady":true,"isAtTip":true,"problem":"","historyStart":86400000},"makesForks":true}`,
@@ -65,6 +77,12 @@ beforeAll(async () => {
     } else if (url.pathname === '/search') {
       const found = { [hash]: { type: 'block', id: hash }, pool: { type: 'address', id: address } }[url.searchParams.get('q')!];
       res.end(JSON.stringify(found ?? { type: '', id: '' }));
+    } else if (url.pathname === '/scripts/analyze') {
+      let body = '';
+      req.on('data', (chunk) => { body += chunk; }).on('end', () => {
+        const isHex = /^[0-9a-f]*$/.test(JSON.parse(body).scriptPublicKey);
+        res.writeHead(isHex ? 200 : 400).end(isHex ? known : '{"detail":"scriptPublicKey has to be hex digits"}');
+      });
     } else if (url.pathname === '/echo') {
       let body = '';
       req.on('data', (chunk) => { body += chunk; }).on('end', () => res.writeHead(418).end(`${req.method} ${req.url} ${body}`));
@@ -100,6 +118,8 @@ it.each([
   ['/addresses', 200, 'Pool'], [`/addresses/${address}`, 200, 'mining reward'], ['/stats?days=14', 200, 'Transactions in an hour'],
   ['/stats?days=90', 200, 'Transactions in a day'], ['/search?q=zz', 200, 'Nothing found'], ['/no', 404, 'There is no page at this address.'],
   ['/blocks/xyz', 404, 'There is no such thing'],
+  [`/transactions/${hash}`, 200, `/transactions/${hash}/inputs/0`], [`/transactions/${hash}/inputs/0`, 200, '1 declared, 0 counted'], [`/transactions/${hash}/inputs/0`, 200, 'OP_ADD'],
+  [`/transactions/${hash}/inputs/7`, 404, 'There is no such thing'], ['/scripts', 200, 'Two ways to spend'], ['/scripts?output=9387', 200, 'Step 3 of 3'], ['/scripts?output=', 200, 'Paste one'],
   ['/create', 200, 'Start your own network'], ['/create/coins', 200, 'How are coins created?'], ['/create/no', 404, 'There is no page at this address.'],
   ['/fork', 200, 'Opening the fork'], ['/', 200, 'Create a fork'],
 ])('renders %s', async (url, status, text) => {
@@ -118,6 +138,16 @@ it.each([
   const page = JSON.parse(html.match(/<script id="page-data"[^>]*>(.*?)<\/script>/s)![1]);
   expect(page.url).toBe(url);
   expect(page.overview.supply).toBe('1710000000000000001');
+});
+
+it('shows a mistake in a script next to it', async () => {
+  const response = await fetch(new URL('/scripts?output=0x%2093%0A87', site));
+  expect(await response.text()).toContain('OP_EQUAL');
+  const wrong = await fetch(new URL('/scripts?output=xyz', site));
+  expect(wrong.status).toBe(200);
+  const html = await wrong.text();
+  expect(html).toContain('has to be hex digits');
+  expect(html).toContain('>xyz</textarea>');
 });
 
 it('leaves nothing in the page\'s data that a browser or the core would act on', () => {

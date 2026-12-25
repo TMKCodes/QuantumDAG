@@ -3,6 +3,7 @@ import { labelsFor, ticksFor } from "../client/Chart";
 import { formatAge, formatCoins, formatCompact, formatHashrate, formatShare, shorten } from "../client/format";
 import { DagPicture, stepFor } from "../client/LiveDag";
 import { everyDay } from "../client/routes/Address";
+import { cleanHex, numberOf, stacksOf } from "../client/scripts";
 
 it('keeps amounts exact that a number would round', () => {
   expect(parse('{"a": 1710000000000000001, "b": 12, "c": 0.12345678901234567, "d": ":1710000000000000001, \\"1710000000000000001"}'))
@@ -44,6 +45,18 @@ it('tells the numbers beside a chart apart', () => {
   expect(labelsFor([0, 50_000, 100_000], formatCompact)).toEqual(['0', '50K', '100K']);
   expect(labelsFor([112_500_000, 113_000_000, 113_500_000], formatCompact)).toEqual(['112.5M', '113M', '113.5M']);
   expect(labelsFor([2_500_000_000, 2_500_000_100], formatCompact)).toEqual(['2.5B', '2.5000001B']);
+});
+
+it('follows both stacks through a run', () => {
+  const step = { script: 0, instruction: 0, altKept: 0, altPushed: [] };
+  const stacks = stacksOf([{ ...step, kept: 0, pushed: ['01'] }, { ...step, kept: 1, pushed: ['02', '03'] }, { ...step, kept: 2, pushed: [], altPushed: ['03'] }, { ...step, kept: 1, pushed: ['05'], altKept: 1 }]);
+  expect(stacks.map(({ stack }) => stack)).toEqual([[], ['01'], ['01', '02', '03'], ['01', '02'], ['01', '05']]);
+  expect(stacks.map(({ alt }) => alt)).toEqual([[], [], [], ['03'], ['03']]);
+});
+
+it('reads items as the numbers the engine takes them for', () => {
+  expect(['', '05', '81', '80', 'ff00', '0080', 'ffffff7f', 'ffffffff', '0000000001'].map(numberOf)).toEqual([0, 5, -1, 0, 255, 0, 2_147_483_647, -2_147_483_647, undefined]);
+  expect(cleanHex(' 0x52 53\n54 ')).toBe('525354');
 });
 
 it('fills the days on which a balance did not change', () => {

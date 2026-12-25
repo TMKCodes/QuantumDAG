@@ -431,31 +431,35 @@ func (e *Explorer) renderTransaction(view *View, transaction *Transaction, tip u
 	return result, nil
 }
 
-// resolveInput fills in the coin an input spends. An accepted transaction's coins are in its own record, also those
-// from before the index's history.
-func (e *Explorer) resolveInput(view *View, rendered *inputJSON, input *externalapi.DomainTransactionInput, acceptance *Acceptance, index int, full bool) error {
-	previousID := txIDOf(&input.PreviousOutpoint.TransactionID)
-	var output *externalapi.DomainTransactionOutput
+// spentOutput returns the coin an input spends, nil for one the explorer does not know. An accepted transaction's coins
+// are in its own record, also those from before the index's history.
+func (e *Explorer) spentOutput(view *View, input *externalapi.DomainTransactionInput, acceptance *Acceptance, index int) (*externalapi.DomainTransactionOutput, error) {
 	if acceptance != nil && index < len(acceptance.Inputs) && acceptance.Inputs[index].Script != nil {
-		output = &externalapi.DomainTransactionOutput{
+		return &externalapi.DomainTransactionOutput{
 			Value: acceptance.Inputs[index].Amount, ScriptPublicKey: acceptance.Inputs[index].Script,
-		}
-	} else {
-		var err error
-		output, err = view.Output(previousID, input.PreviousOutpoint.Index)
-		if err != nil {
-			return err
-		}
-		if output == nil {
-			if unmerged := e.tips.transaction(previousID); unmerged != nil && int(input.PreviousOutpoint.Index) < len(unmerged.Body.Outputs) {
-				output = unmerged.Body.Outputs[input.PreviousOutpoint.Index]
-			}
-		}
+		}, nil
+	}
+	previousID := txIDOf(&input.PreviousOutpoint.TransactionID)
+	output, err := view.Output(previousID, input.PreviousOutpoint.Index)
+	if output != nil || err != nil {
+		return output, err
+	}
+	if unmerged := e.tips.transaction(previousID); unmerged != nil && int(input.PreviousOutpoint.Index) < len(unmerged.Body.Outputs) {
+		return unmerged.Body.Outputs[input.PreviousOutpoint.Index], nil
+	}
+	return nil, nil
+}
+
+// resolveInput fills in the coin an input spends.
+func (e *Explorer) resolveInput(view *View, rendered *inputJSON, input *externalapi.DomainTransactionInput, acceptance *Acceptance, index int, full bool) error {
+	output, err := e.spentOutput(view, input, acceptance, index)
+	if err != nil {
+		return err
 	}
 	if output == nil {
 		return nil
 	}
-	resolved := e.renderOutput(previousID, input.PreviousOutpoint.Index, output)
+	resolved := e.renderOutput(txIDOf(&input.PreviousOutpoint.TransactionID), input.PreviousOutpoint.Index, output)
 	rendered.PreviousOutpointAddress = resolved.ScriptPublicKeyAddress
 	rendered.PreviousOutpointAmount = &resolved.Amount
 	if full {

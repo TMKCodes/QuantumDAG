@@ -182,6 +182,10 @@ There is also a helper:
 
 - `txscript.DisasmString(version, scriptBytes)` which formats a script as a single-line disassembly (only for the currently supported script version).
 
+For programs that show scripts there are `txscript.Instructions(script)`, which takes a script apart, and
+`Engine.NextInstruction()`, which tells what the next `Step()` runs and whether it is in a branch that is not taken. The
+block explorer's script analyzer (`cmd/qdagexplorer/explorer/scripts.go`) uses them to show a run step by step.
+
 ### Tracing logs
 
 The `txscript` subsystem logger is registered as `SCRP`. The engine already emits trace logs when executing:

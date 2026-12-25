@@ -1,5 +1,6 @@
 import { ReactNode, useState } from "react";
 import { Helmet } from "react-helmet-async";
+import { Link } from "react-router";
 import { Get, Transaction as TransactionData } from "../api";
 import { formatNumber, plural, shorten } from "../format";
 import { AddressLink, BlockLink, Coins, Copy, Facts, PageHead, Time, total, TransactionLink, transactionState } from "../parts";
@@ -51,14 +52,14 @@ export function Transaction({ data: transaction }: { data: TransactionData }) {
             <>
               {input.previous_outpoint_address === undefined ? 'Unknown address' : <AddressLink address={input.previous_outpoint_address} />}
               {input.previous_outpoint_amount !== undefined && <Coins amount={input.previous_outpoint_amount} />}
-              <small>from <TransactionLink id={input.previous_outpoint_hash} />, output {input.previous_outpoint_index}</small>
+              <small>from <TransactionLink id={input.previous_outpoint_hash} />, output {input.previous_outpoint_index}. <Link to={`/transactions/${id}/inputs/${input.index}`}>Script</Link></small>
             </>
           ))} />
         <Side title={`To ${plural(outputs.length, 'output')}`} items={outputs.map((output) => (
           <>
             {output.script_public_key_address ? <AddressLink address={output.script_public_key_address} /> : <span className="id">Script {output.script_public_key}</span>}
             <Coins amount={output.amount} />
-            <small>{output.spent_by ? <>spent in <TransactionLink id={output.spent_by} /></> : transaction.is_accepted ? 'not spent' : 'not spendable yet'}</small>
+            <small>{output.spent_by ? <>spent in <TransactionLink id={output.spent_by} /></> : transaction.is_accepted ? 'not spent' : 'not spendable yet'}{output.script_public_key.length <= 4000 && <>. <Link to={`/scripts?output=${output.script_public_key}`}>Script</Link></>}</small>
           </>
         ))} />
       </div>

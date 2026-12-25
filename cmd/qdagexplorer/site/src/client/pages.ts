@@ -7,6 +7,8 @@ import { Addresses, loadAddresses } from "./routes/Addresses";
 import { Block, loadBlock } from "./routes/Block";
 import { Blocks, loadBlocks } from "./routes/Blocks";
 import { Home, loadHome } from "./routes/Home";
+import { InputScript, loadInputScript } from "./routes/InputScript";
+import { loadScripts, Scripts } from "./routes/Scripts";
 import { loadSearch, Search } from "./routes/Search";
 import { loadStats, Stats } from "./routes/Stats";
 import { loadTransaction, Transaction } from "./routes/Transaction";
@@ -23,6 +25,8 @@ const pages: Page[] = [
   { path: '/blocks/:hash', load: loadBlock, View: Block },
   { path: '/transactions', load: loadTransactions, View: Transactions },
   { path: '/transactions/:id', load: loadTransaction, View: Transaction },
+  { path: '/transactions/:id/inputs/:index', load: loadInputScript, View: InputScript },
+  { path: '/scripts', load: loadScripts, View: Scripts },
   { path: '/addresses', load: loadAddresses, View: Addresses },
   { path: '/addresses/:address', load: loadAddress, View: Address },
   { path: '/stats', load: loadStats, View: Stats },
