@@ -242,6 +242,7 @@ footer a + a { margin-left: 1rem; }
   main .number { text-align: left; }
   .facts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 1.2rem; padding: 1.1rem 1rem; }
   .facts dd { font-size: 1.1rem; }
+  .facts div:has(> dd > .coins) { grid-column: 1 / -1; } /* All its digits on one line */
   .supply-so-far { padding: 1.1rem 1rem; }
   .debugger { grid-template-columns: minmax(0, 1fr); }
   .debugger .machine { position: static; max-height: none; order: -1; }
