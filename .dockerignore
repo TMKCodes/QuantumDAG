@@ -8,6 +8,8 @@ vendor/
 Dockerfile*
 *.md
 LICENSE*
+# cmd/qdagexplorer/forks packages it into every fork download.
+!LICENSE
 
 # local node / wallet state (this is usually the 13GB)
 .qdag
