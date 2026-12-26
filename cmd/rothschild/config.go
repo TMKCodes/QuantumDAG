@@ -27,6 +27,12 @@ const (
 	// transaction at or above it is charged against a budget of 10 per address per minute, and every
 	// coin here belongs to one address, so a stress run would stall at 10 transactions a minute.
 	maxInputsPerTransaction = 20
+
+	// minDefaultUTXOLimit is the least --utxo-limit defaults to. A coin is spent about once per 110
+	// seconds at the default input age, so this many coins still sustain about 900 tx/s at --tps 0.
+	minDefaultUTXOLimit = 100_000
+	// maxUTXOLimit is the largest limit the node's UTXO requests accept.
+	maxUTXOLimit = 10_000_000
 )
 
 var (
@@ -67,12 +73,14 @@ type configFlags struct {
 	PendingTimeout  time.Duration `long:"pending-timeout" description:"Give a spent coin back if its transaction is not accepted within this time (the node's mempool expiry is 10m)" default:"11m"`
 	RefreshInterval time.Duration `long:"refresh-interval" description:"Reload the UTXO set this often to recover from missed notifications and reorgs (0 disables)" default:"2m"`
 	StatsInterval   time.Duration `long:"stats-interval" description:"Log statistics this often" default:"10s"`
-	UTXOLimit       uint32        `long:"utxo-limit" description:"Most coins to request from the node per refresh (0 is the node's limit)"`
+	UTXOLimit       *uint32       `long:"utxo-limit" description:"Most coins to hold in memory; the address's other coins stay on the node until there is room (0 loads them all) (default: twice --utxo-pool, at least 100000)"`
 
 	config.NetworkFlags
 
 	// targetTPS is TPS resolved: 0 means unlimited.
 	targetTPS float64
+	// utxoLimit is UTXOLimit resolved: 0 means unlimited.
+	utxoLimit uint32
 }
 
 func parseConfig() (*configFlags, error) {
@@ -167,8 +175,42 @@ func (cfg *configFlags) validate() error {
 		}
 	}
 
-	if cfg.UTXOPool == 0 {
+	return cfg.resolveUTXOPoolAndLimit()
+}
+
+// resolveUTXOPoolAndLimit fills in the pool target and the limit on coins held. The limit is never
+// below the target: the pool would then stay under its target forever, and every transaction would be
+// a split.
+func (cfg *configFlags) resolveUTXOPoolAndLimit() error {
+	poolRequested := cfg.UTXOPool != 0
+	if !poolRequested {
 		cfg.UTXOPool = cfg.defaultUTXOPool()
+	}
+
+	if cfg.UTXOLimit == nil {
+		if cfg.UTXOPool > maxUTXOLimit {
+			return errors.Errorf("a pool of %d coins is more than the %d --utxo-limit allows; set --utxo-pool "+
+				"lower, or --utxo-limit 0 to hold every coin", cfg.UTXOPool, maxUTXOLimit)
+		}
+		cfg.utxoLimit = uint32(min(max(2*cfg.UTXOPool, minDefaultUTXOLimit), maxUTXOLimit))
+		return nil
+	}
+
+	cfg.utxoLimit = *cfg.UTXOLimit
+	if cfg.utxoLimit == 0 {
+		return nil
+	}
+	if cfg.utxoLimit > maxUTXOLimit {
+		return errors.Errorf("--utxo-limit must be at most %d, or 0 for no limit", maxUTXOLimit)
+	}
+	if int(cfg.utxoLimit) < cfg.Inputs {
+		return errors.New("--utxo-limit must be at least --inputs")
+	}
+	if cfg.UTXOPool > uint64(cfg.utxoLimit) {
+		if poolRequested {
+			return errors.Errorf("--utxo-limit %d is below --utxo-pool %d", cfg.utxoLimit, cfg.UTXOPool)
+		}
+		cfg.UTXOPool = uint64(cfg.utxoLimit)
 	}
 	return nil
 }

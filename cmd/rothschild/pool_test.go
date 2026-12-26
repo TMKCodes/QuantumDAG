@@ -40,7 +40,7 @@ func rpcEntry(n int, amount, blockDAAScore uint64) *appmessage.UTXOsByAddressesE
 // maturity). A coin is handed out one unit after that, never before.
 func TestPoolHandsOutOnlyAgedCoins(t *testing.T) {
 	now := time.Now()
-	p := newCoinPool(1000, 100, 1)
+	p := newCoinPool(1000, 100, 1, 0)
 	p.setVirtualDAAScore(5000)
 	p.add(testOutpoint(1), testEntry(10_000, 5000, false), now)
 	p.add(testOutpoint(2), testEntry(10_000, 5000, true), now)
@@ -72,7 +72,7 @@ func TestPoolHandsOutOnlyAgedCoins(t *testing.T) {
 // Rothschild put a coin back after submitting the transaction that spent it, then spent it again.
 func TestPoolNeverHandsOutASpentCoin(t *testing.T) {
 	now := time.Now()
-	p := newCoinPool(0, 0, 1)
+	p := newCoinPool(0, 0, 1, 0)
 	p.setVirtualDAAScore(10)
 	p.add(testOutpoint(1), testEntry(10_000, 1, false), now)
 
@@ -99,7 +99,7 @@ func TestPoolNeverHandsOutASpentCoin(t *testing.T) {
 
 func TestPoolReleaseAndExpiry(t *testing.T) {
 	now := time.Now()
-	p := newCoinPool(0, 0, 1)
+	p := newCoinPool(0, 0, 1, 0)
 	p.setVirtualDAAScore(100)
 	p.add(testOutpoint(1), testEntry(10_000, 1, false), now)
 	p.add(testOutpoint(2), testEntry(10_000, 1, false), now)
@@ -129,7 +129,7 @@ func TestPoolReleaseAndExpiry(t *testing.T) {
 
 func TestPoolDropsDust(t *testing.T) {
 	now := time.Now()
-	p := newCoinPool(0, 0, 5_000)
+	p := newCoinPool(0, 0, 5_000, 0)
 	p.setVirtualDAAScore(10)
 	p.add(testOutpoint(1), testEntry(4_999, 1, false), now)
 	p.add(testOutpoint(2), testEntry(5_000, 1, false), now)
@@ -144,11 +144,11 @@ func TestPoolDropsDust(t *testing.T) {
 
 func TestPoolSnapshot(t *testing.T) {
 	start := time.Now()
-	p := newCoinPool(0, 0, 1)
+	p := newCoinPool(0, 0, 1, 0)
 	p.setVirtualDAAScore(100)
 	err := p.applySnapshot([]*appmessage.UTXOsByAddressesEntry{
 		rpcEntry(1, 10_000, 1), rpcEntry(2, 10_000, 1), rpcEntry(3, 10_000, 1),
-	}, start, start)
+	}, true, start, start)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestPoolSnapshot(t *testing.T) {
 	p.remove(testOutpoint(5), later.Add(time.Second))
 	err = p.applySnapshot([]*appmessage.UTXOsByAddressesEntry{
 		rpcEntry(3, 10_000, 1), rpcEntry(4, 10_000, 1), rpcEntry(5, 10_000, 1),
-	}, later, later.Add(2*time.Second))
+	}, true, later, later.Add(2*time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -182,7 +182,7 @@ func TestPoolSnapshot(t *testing.T) {
 
 func TestPoolNotification(t *testing.T) {
 	now := time.Now()
-	p := newCoinPool(10, 0, 1)
+	p := newCoinPool(10, 0, 1, 0)
 	p.setVirtualDAAScore(100)
 	err := p.applyNotification(&appmessage.UTXOsChangedNotificationMessage{
 		Added: []*appmessage.UTXOsByAddressesEntry{rpcEntry(1, 10_000, 95), rpcEntry(2, 10_000, 80)},

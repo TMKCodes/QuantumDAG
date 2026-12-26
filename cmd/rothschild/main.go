@@ -74,7 +74,8 @@ func run(cfg *configFlags, interrupt <-chan struct{}) error {
 	if err != nil {
 		return err
 	}
-	pool := newCoinPool(cfg.InputMinAgeDAA+cfg.AgeMarginDAA, params.BlockCoinbaseMaturity, builder.minUsable())
+	pool := newCoinPool(cfg.InputMinAgeDAA+cfg.AgeMarginDAA, params.BlockCoinbaseMaturity, builder.minUsable(),
+		int(cfg.utxoLimit))
 	pool.setVirtualDAAScore(dagInfo.VirtualDAAScore)
 	if params.Name == dagconfig.MainnetParams.Name {
 		log.Warnf("Running on mainnet: every transaction pays a real fee, and payments to --spend-address " +
@@ -100,13 +101,17 @@ func run(cfg *configFlags, interrupt <-chan struct{}) error {
 		return errors.Wrap(err, "registering for UTXO notifications (is the node running with --utxoindex?)")
 	}
 
-	err = refreshPool(control, pool, address, cfg.UTXOLimit)
+	err = refreshPool(control, pool, address, cfg.utxoLimit)
 	if err != nil {
 		return err
 	}
 	counts := pool.counts()
 	log.Infof("Spending from %s (%s) on %s: %d coins, %.8f QDAG, %d spendable now", address, keys.keyType,
 		params.Name, counts.total, float64(counts.value)/constants.SompiPerQuantumDAG, counts.ready)
+	if pool.full() {
+		log.Infof("Holding the most coins --utxo-limit allows (%d); any others stay on the node until there "+
+			"is room", cfg.utxoLimit)
+	}
 	log.Infof("Target %s tx/s with %d workers over %d node(s); pool target %d coins; coins are spent %d DAA "+
 		"units after acceptance", describeTPS(cfg.targetTPS), cfg.Workers, len(cfg.RPCServers), cfg.UTXOPool,
 		cfg.InputMinAgeDAA+cfg.AgeMarginDAA+1)
@@ -255,7 +260,7 @@ func maintain(cfg *configFlags, g *generator, control *rpcclient.RPCClient, addr
 			}
 			g.pool.setVirtualDAAScore(dagInfo.VirtualDAAScore)
 		case <-refresh:
-			err := refreshPool(control, g.pool, address, cfg.UTXOLimit)
+			err := refreshPool(control, g.pool, address, cfg.utxoLimit)
 			if err != nil {
 				log.Warnf("Reloading the UTXO set: %s", err)
 			}
@@ -263,13 +268,58 @@ func maintain(cfg *configFlags, g *generator, control *rpcclient.RPCClient, addr
 	}
 }
 
-func refreshPool(client *rpcclient.RPCClient, pool *coinPool, address string, limit uint32) error {
-	fetchStart := time.Now()
-	response, err := client.GetUTXOsByAddresses([]string{address}, limit)
-	if err != nil {
-		return errors.Wrap(err, "GetUTXOsByAddresses (is the node running with --utxoindex?)")
+// utxoSource is the part of the RPC client refreshPool uses.
+type utxoSource interface {
+	GetPaginatedUTXOsByAddresses(addresses []string, offset, limit uint32) (
+		*appmessage.GetPaginatedUTXOsByAddressesResponseMessage, error)
+}
+
+// maxRefreshPages bounds the work of one refresh. More than one page is needed only when a page is
+// mostly coins the pool does not keep, such as dust, or holds already.
+const maxRefreshPages = 10
+
+// refreshPool loads the address's coins from the node, at most limit (0 is the node's limit) per page,
+// until the pool is full or there are no more. A full pool is left alone: it needs no coins, and the
+// node refuses the spend of any it holds that are gone.
+func refreshPool(source utxoSource, pool *coinPool, address string, limit uint32) error {
+	fetch := func(offset, limit uint32) ([]*appmessage.UTXOsByAddressesEntry, error) {
+		response, err := source.GetPaginatedUTXOsByAddresses([]string{address}, offset, limit)
+		if err != nil {
+			return nil, errors.Wrap(err, "GetPaginatedUTXOsByAddresses (is the node running with --utxoindex?)")
+		}
+		return response.Entries, nil
 	}
-	return pool.applySnapshot(response.Entries, fetchStart, time.Now())
+
+	offset := uint32(0)
+	for page := 0; page < maxRefreshPages && !pool.full(); page++ {
+		fetchStart := time.Now()
+		entries, err := fetch(offset, limit)
+		if err != nil {
+			return err
+		}
+		if len(entries) == 0 && offset > 0 {
+			return nil
+		}
+
+		// Only a first page with nothing after it is the whole UTXO set. A page shorter than asked for
+		// does not prove that: the node may cap requests lower. Several pages do not add up to one
+		// either, because coins shift between pages as the set changes.
+		nextOffset := offset + uint32(len(entries))
+		complete := false
+		if offset == 0 && (limit == 0 || uint32(len(entries)) < limit) {
+			rest, err := fetch(nextOffset, 1)
+			if err != nil {
+				return err
+			}
+			complete = len(rest) == 0
+		}
+		err = pool.applySnapshot(entries, complete, fetchStart, time.Now())
+		if err != nil || complete || len(entries) == 0 {
+			return err
+		}
+		offset = nextOffset
+	}
+	return nil
 }
 
 func describeTPS(tps float64) string {

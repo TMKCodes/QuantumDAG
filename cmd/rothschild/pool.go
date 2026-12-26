@@ -69,6 +69,11 @@ type coinPool struct {
 	minAgeDAA        uint64
 	coinbaseMaturity uint64
 	minUsable        uint64
+	// maxCoins is the most coins the pool holds, in any state; 0 is no limit. A run that pays itself
+	// adds a coin to its address with every payment, so without a limit the pool grows for as long as
+	// the run lasts. Coins that do not fit stay on the node, and refreshPool loads them when there is
+	// room.
+	maxCoins int
 
 	accepted          uint64
 	acceptLatencySum  time.Duration
@@ -79,15 +84,16 @@ type coinPool struct {
 }
 
 // newCoinPool returns an empty pool. minAgeDAA is how far past its block's DAA score a coin must be
-// before it is spent (the node's minimum plus any margin); coins worth less than minUsable are never
-// handed out.
-func newCoinPool(minAgeDAA, coinbaseMaturity, minUsable uint64) *coinPool {
+// before it is spent (the node's minimum plus any margin); coins worth less than minUsable are not
+// kept; and the pool holds at most maxCoins coins (0 is no limit).
+func newCoinPool(minAgeDAA, coinbaseMaturity, minUsable uint64, maxCoins int) *coinPool {
 	return &coinPool{
 		coins:            make(map[externalapi.DomainOutpoint]*coin),
 		removed:          make(map[externalapi.DomainOutpoint]time.Time),
 		minAgeDAA:        minAgeDAA,
 		coinbaseMaturity: coinbaseMaturity,
 		minUsable:        minUsable,
+		maxCoins:         maxCoins,
 	}
 }
 
@@ -119,7 +125,8 @@ func (p *coinPool) promoteLocked() {
 }
 
 // add learns of a coin. A coin the pool already holds, or that the node recently reported spent, is
-// ignored. A coin not yet accepted by a block has no age and is never added.
+// ignored. A coin not yet accepted by a block has no age and is never added. Neither is a coin too
+// small to pay for anything, nor any coin while the pool is full.
 func (p *coinPool) add(outpoint externalapi.DomainOutpoint, entry externalapi.UTXOEntry, now time.Time) {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -134,6 +141,13 @@ func (p *coinPool) addLocked(outpoint externalapi.DomainOutpoint, entry external
 		return
 	}
 	if _, ok := p.removed[outpoint]; ok {
+		return
+	}
+	if entry.Amount() < p.minUsable {
+		p.dustDropped++
+		return
+	}
+	if p.fullLocked() {
 		return
 	}
 	c := &coin{
@@ -175,8 +189,7 @@ func (p *coinPool) deleteLocked(c *coin) {
 	c.heapIndex = -1
 }
 
-// take hands out up to n ready coins, marking them pending. Coins too small to pay for anything are
-// dropped on the way.
+// take hands out up to n ready coins, marking them pending.
 func (p *coinPool) take(n int, now time.Time) []*coin {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -186,11 +199,6 @@ func (p *coinPool) take(n int, now time.Time) []*coin {
 		p.ready[0] = nil
 		p.ready = p.ready[1:]
 		if p.coins[c.outpoint] != c || c.state != coinReady {
-			continue
-		}
-		if c.entry.Amount() < p.minUsable {
-			p.dustDropped++
-			p.deleteLocked(c)
 			continue
 		}
 		c.state = coinPending
@@ -245,8 +253,8 @@ func (p *coinPool) drop(coins []*coin) {
 }
 
 // expirePending gives back coins whose transaction was not accepted within timeout: the mempool
-// expired it, or it never got there. The node still holds the coin, or a snapshot would have removed
-// it, so spending it again is safe.
+// expired it, or it never got there. Spending it again is safe: if the node no longer holds the coin,
+// it refuses the transaction and the coin is dropped.
 func (p *coinPool) expirePending(now time.Time, timeout time.Duration) int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
@@ -270,10 +278,12 @@ func (p *coinPool) expirePending(now time.Time, timeout time.Duration) int {
 	return expired
 }
 
-// applySnapshot reconciles the pool with a full UTXO set fetched starting at fetchStart. Coins it does
-// not hold are added. Coins the pool learned of before fetchStart and the node no longer holds are
-// gone: spent by an accepted transaction if pending, otherwise reorged away.
-func (p *coinPool) applySnapshot(entries []*appmessage.UTXOsByAddressesEntry, fetchStart, now time.Time) error {
+// applySnapshot reconciles the pool with coins fetched starting at fetchStart. Coins it does not hold
+// are added while there is room. When complete is set, entries are all the coins the node holds, and
+// coins the pool learned of before fetchStart that are not among them are gone: spent by an accepted
+// transaction if pending, otherwise reorged away. A partial snapshot says nothing about the coins it
+// leaves out.
+func (p *coinPool) applySnapshot(entries []*appmessage.UTXOsByAddressesEntry, complete bool, fetchStart, now time.Time) error {
 	inSnapshot := make(map[externalapi.DomainOutpoint]struct{}, len(entries))
 	type parsed struct {
 		outpoint externalapi.DomainOutpoint
@@ -292,6 +302,9 @@ func (p *coinPool) applySnapshot(entries []*appmessage.UTXOsByAddressesEntry, fe
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	for _, c := range p.coins {
+		if !complete {
+			break
+		}
 		if _, ok := inSnapshot[c.outpoint]; ok || !c.seenAt.Before(fetchStart) {
 			continue
 		}
@@ -378,6 +391,17 @@ func (p *coinPool) size() int {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 	return len(p.coins)
+}
+
+// full reports whether the pool holds as many coins as it may.
+func (p *coinPool) full() bool {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return p.fullLocked()
+}
+
+func (p *coinPool) fullLocked() bool {
+	return p.maxCoins > 0 && len(p.coins) >= p.maxCoins
 }
 
 func parseRPCOutpoint(rpcOutpoint *appmessage.RPCOutpoint) (externalapi.DomainOutpoint, error) {

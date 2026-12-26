@@ -76,6 +76,11 @@ network that is about 14,000 coins, so fund the key with at least `--utxo-pool Ã
 sompi (280 QDAG for that example), plus fees. A lower rate needs proportionally less: about
 2.8 QDAG per tx/s.
 
+The tool keeps at most `--utxo-limit` coins in memory (by default twice the pool target, and at least
+100,000). A run that pays its own address adds a coin to it with every payment, so after a few days the
+address can hold millions. The coins over the limit stay on the node, and a refresh loads some of them
+when the pool has room. The coin count and value in the statistics cover only the coins held.
+
 Fees are exact: the tool computes the transaction's mass before signing, then charges
 `--fee-rate` sompi per gram. The node's relay minimum is 1 sompi per gram. At the minimum, a
 1-input payment with change costs about 2,040 sompi with Schnorr or ECDSA, and 5,780 with ML-DSA-44.
@@ -90,11 +95,12 @@ Fees are exact: the tool computes the transaction's mass before signing, then ch
 | `--inputs` | 1 | Inputs per transaction: at most 20 (10 for ML-DSA-44). From 21 inputs on, or above half the standard mass, the mempool treats a transaction as compound and allows only 10 per address per minute. |
 | `--single-output` | off | Send 1-input, 1-output payments with no change. |
 | `--split-outputs`, `--utxo-pool`, `--min-split-value` | 3, auto, 0.02 QDAG | Control how the pool grows. |
+| `--utxo-limit` | twice `--utxo-pool`, at least 100,000 | Most coins held in memory. It also bounds the rate, to about limit / coin lifetime. A limit below the default pool target lowers the target. `0` loads every coin. |
 | `--fee-rate` | 1 | Sompi per gram of mass. Raise it to test fee-rate ordering. |
 | `--duration`, `--max-txs` | none | Stop after this long, or after this many transactions. |
 | `--input-min-age-daa`, `--age-margin-daa` | 1000, 20 | Match the first to the nodes' `--input-min-age-daa`. Raise the margin when submitting to nodes whose virtual lags the first one. |
 | `--pending-timeout` | 11m | Spend a coin again if its transaction is not accepted within this time. The node's mempool expiry is 10 minutes. |
-| `--refresh-interval` | 2m | How often to reload the UTXO set, to recover from missed notifications and reorgs. |
+| `--refresh-interval` | 2m | How often to reload the UTXO set, to recover from missed notifications and reorgs. Skipped while the pool holds `--utxo-limit` coins. |
 
 Every `--stats-interval` (10s) the tool logs two lines:
 - the submitted and accepted rates, the submit and acceptance latency, refusals by kind, and the
