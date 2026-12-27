@@ -203,7 +203,10 @@ type Params struct {
 	// block cannot stop every node of a network people rely on.
 	HaltOnUTXOCommitmentMismatch bool
 
-	// MaxBlockLevel is the maximum possible block level.
+	// MaxBlockLevel is the maximum possible block level. A block's level is MaxBlockLevel minus the bit length
+	// of its proof of work value, and at least 0, so it must be at least the bit length of the genesis target
+	// (TestMaxBlockLevelCoversGenesisDifficulty). With a lower one nearly every block is level 0 until the
+	// difficulty has grown, and pruning proofs have no higher levels to be short with.
 	MaxBlockLevel int
 
 	// MergeDepth is the maximum depth, in blue score, below a block's selected parent at which the block
@@ -261,6 +264,11 @@ const (
 	tenBPSBlockCoinbaseMaturity          = 200
 	tenBPSMaxBlockMass                   = 700_000
 )
+
+// startDifficultyMaxBlockLevel is the MaxBlockLevel of mainnet, testnet and custom networks: the bit length of
+// the easiest target one of them starts at (testnet's and customGenesisBits). About half of the blocks mined at
+// that difficulty are above level 0.
+const startDifficultyMaxBlockLevel = 242
 
 // MainnetParams defines the network parameters for the main QuantumDAG network.
 var MainnetParams = Params{
@@ -341,9 +349,7 @@ var MainnetParams = Params{
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
-	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
-	// This means that any block that has a level lower or equal to genesis will be level 0.
-	MaxBlockLevel: 225,
+	MaxBlockLevel: startDifficultyMaxBlockLevel,
 	MergeDepth:    tenBPSMergeDepth,
 }
 
@@ -416,9 +422,7 @@ var TestnetParams = Params{
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
-	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
-	// This means that any block that has a level lower or equal to genesis will be level 0.
-	MaxBlockLevel: 225,
+	MaxBlockLevel: startDifficultyMaxBlockLevel,
 	MergeDepth:    tenBPSMergeDepth,
 
 	HaltOnUTXOCommitmentMismatch: true,
@@ -491,7 +495,7 @@ var TestnetParamsB5 = Params{
 	PruningProofM:                           defaultPruningProofM,
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 
-	MaxBlockLevel: 225,
+	MaxBlockLevel: startDifficultyMaxBlockLevel,
 	MergeDepth:    3600,
 
 	HaltOnUTXOCommitmentMismatch: true,
@@ -700,9 +704,7 @@ var DevnetParams = Params{
 	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
 	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
-	// This is technically 255, but we clamped it at 256 - block level of mainnet genesis
-	// This means that any block that has a level lower or equal to genesis will be level 0.
-	MaxBlockLevel: 225,
+	MaxBlockLevel: 247, // the bit length of the devnet genesis target
 	MergeDepth:    tenBPSMergeDepth,
 
 	HaltOnUTXOCommitmentMismatch: true,

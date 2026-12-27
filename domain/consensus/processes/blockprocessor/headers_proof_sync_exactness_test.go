@@ -363,3 +363,39 @@ func TestPruningPointAnticoneIsServedInTopologicalOrder(t *testing.T) {
 		}
 	})
 }
+
+// TestSyncedNodeServesTheProofItSyncedFrom pins that a node which holds only the headers of a pruning proof below
+// its pruning point can build a proof from them that other nodes accept. The levels of a proof reach back to
+// blocks of the level above, so the headers a node got have to be enough to link them again.
+func TestSyncedNodeServesTheProofItSyncedFrom(t *testing.T) {
+	cfg := &consensus.Config{Params: dagconfig.MainnetParams}
+	cfg.SkipProofOfWork = true
+	headersProofTestConfig(cfg)
+	cfg.PruningProofM = 10
+	cfg.MaxBlockLevel = 255 // test blocks have random proof of work values, which spread over the levels here
+	factory := consensus.NewFactory()
+	syncer, teardownSyncer, err := factory.NewTestConsensus(cfg, "ServesProofSyncer")
+	if err != nil {
+		t.Fatalf("NewTestConsensus: %+v", err)
+	}
+	defer teardownSyncer(false)
+	buildWideDAG(t, syncer, cfg.GenesisHash, 2, 3)
+	syncee, teardownSyncee := syncThroughHeadersProof(t, factory, cfg, syncer, "ServesProofSyncee")
+	defer teardownSyncee(false)
+	fresh, teardownFresh, err := factory.NewTestConsensus(cfg, "ServesProofFresh")
+	if err != nil {
+		t.Fatalf("NewTestConsensus: %+v", err)
+	}
+	defer teardownFresh(false)
+
+	proof, err := syncee.BuildPruningPointProof()
+	if err != nil {
+		t.Fatalf("BuildPruningPointProof: %+v", err)
+	}
+	if len(proof.Headers) == 0 || len(proof.Headers[0]) == 0 {
+		t.Fatalf("the synced node built an empty proof")
+	}
+	if err := fresh.ValidatePruningPointProof(proof); err != nil {
+		t.Errorf("a fresh node refused the proof of a synced node: %+v", err)
+	}
+}

@@ -456,9 +456,11 @@ the window's blocks over its time span.
 ### 6.4 Block levels
 
 A block's **level** is derived from how far its proof-of-work value falls below the
-maximum (225 minus the bit length of the value). Higher-level blocks are rarer, and the
-pruning proof (section 10) uses them to prove accumulated work with a small number of
-headers.
+maximum: 242 minus the bit length of the value, and at least 0. Each level holds about half
+of the blocks of the level below it, and the pruning proof (section 10) uses the higher ones
+to prove accumulated work with a small number of headers. 242 is the bit length of the
+target testnet and custom networks start at, so blocks spread over the levels from the start.
+A header commits to its parents on every level, so this number is a consensus rule.
 
 ## 7. Post-quantum signatures: ML-DSA
 
@@ -717,7 +719,10 @@ commits to must be in the list. A node checks its own stored list the same way a
 Every header of the proof must meet the target of its own difficulty bits, and a proof that
 shares no block with the node's DAG is accepted only if one of its levels holds 2*m* blue
 blocks. A node builds its proofs a merge-set limit deeper than that, because the blue blocks
-parallel to a proof's first block are not part of the proof.
+parallel to a proof's first block are not part of the proof. Every level must also hold the
+block at depth *m* of the level above it. The levels thus reach back into each other, up to
+those that start at genesis, and a proof shares blocks with the DAG of a node that was
+offline for longer than the pruning depth, which can then compare the two and catch up.
 No checkpoint is pinned in the binary: genesis is the anchor. The new state is built in a separate staging consensus and
 swapped in atomically when complete, so an interrupted download does not corrupt the
 node's existing state.
@@ -919,7 +924,7 @@ checked against the code by `TestWhitepaperParameters`.
 | `MassPerSigOp` | 1000 | Grams per signature operation |
 | `MaxCoinbasePayloadLength` | 204 | Maximum coinbase payload bytes |
 | `PruningProofM` | 1000 | The *m* constant of the pruning proof |
-| `MaxBlockLevel` | 225 | Maximum block level |
+| `MaxBlockLevel` | 242 | Maximum block level |
 | `SubsidyGenesisReward` | 100000000 | Genesis subsidy in sompi (1 coin) |
 | `PreDeflationaryPhaseBaseSubsidy` | 27840000000000 | Launch-phase subsidy per block in sompi (278,400 coins) |
 | `DeflationaryPhaseDaaScore` | 360 | DAA score at which the deflationary phase starts |
@@ -962,3 +967,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-24 | 2.19.3 | A nearly synced node that downloads missing blocks resolves virtual once per batch for every block, not only for those on a branch beside virtual's selected parent. Not consensus: no rule changes (section 10). |
 | 2026-12-24 | 2.19.3 | The tournament over more than 24 tips groups them by hash prefix and remembers the choice in unchanged groups, so tips that are never merged no longer slow down every block. Node policy, not a consensus rule change (section 5.4). |
 | 2026-12-27 | 2.19.3 | **Consensus change.** ML-DSA-65 and ML-DSA-87 signatures are valid beside ML-DSA-44, with opcodes `0xa7` and `0xb2`, address versions `0x05` and `0x06`, and signature hash domains of their own. A signature script can have 80,000 bytes instead of 10,000, so an ML-DSA multisig can require all of its up to 11 keys instead of 2. There is no activation height: every node has to run this version before the first such spend, which older nodes refuse (sections 4, 7, 8 and 11). |
+| 2026-12-27 | 2.19.3 | **Consensus change.** The maximum block level is 242 instead of 225 on mainnet, testnet and testnet-b5, and 247 on devnet. At 225 nearly every block was level 0 at the starting difficulty, so a pruning proof covered only the last minutes of the chain, and a node that was offline for longer than the pruning depth refused every proof. Each level of a proof again reaches back to the block at depth *m* of the level above, and a proof without that link is refused. Headers commit to their parents on every level, so a chain made under the old value is not valid under the new one. Network definitions have format version 2, and files of version 1 are refused, because their networks follow the old value (sections 6.4 and 10). |

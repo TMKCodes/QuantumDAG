@@ -22,8 +22,8 @@ type blockHeader struct {
 	blueWork             *big.Int
 	pruningPoint         *externalapi.DomainHash
 
-	// cachedBlockLevel holds the block level plus one, or zero when it is not
-	// cached yet. BlockLevel fills it lazily on a header that is otherwise
+	// cachedBlockLevel holds the block level and the maximum it was computed for
+	// (packBlockLevel), or zero when it is not cached yet. BlockLevel fills it lazily on a header that is otherwise
 	// read-only, and such headers are shared between goroutines: the
 	// dagconfig genesis header is validated by every consensus instance
 	// built from the same params, so the cache has to be atomic.
@@ -211,9 +211,16 @@ func (bh *blockHeader) ToMutable() externalapi.MutableBlockHeader {
 	return bh.clone()
 }
 
+// packBlockLevel returns the value of cachedBlockLevel for a level. It is never zero.
+func packBlockLevel(blockLevel, maxBlockLevel int) int64 {
+	return (int64(maxBlockLevel)+1)<<32 | int64(blockLevel)
+}
+
 func (bh *blockHeader) BlockLevel(maxBlockLevel int) int {
-	if cached := bh.cachedBlockLevel.Load(); cached != 0 {
-		return int(cached - 1)
+	// The maximum is part of the key: networks with different ones can share a header in one process, as
+	// tests share the genesis block.
+	if cached := bh.cachedBlockLevel.Load(); cached>>32 == int64(maxBlockLevel)+1 {
+		return int(uint32(cached))
 	}
 
 	var blockLevel int
@@ -229,7 +236,7 @@ func (bh *blockHeader) BlockLevel(maxBlockLevel int) int {
 	}
 	// Concurrent callers may both compute the level; they get the same value,
 	// so the last store winning is harmless.
-	bh.cachedBlockLevel.Store(int64(blockLevel) + 1)
+	bh.cachedBlockLevel.Store(packBlockLevel(blockLevel, maxBlockLevel))
 
 	return blockLevel
 }

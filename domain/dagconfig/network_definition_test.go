@@ -31,7 +31,7 @@ func TestNetworkDefinitionParams(t *testing.T) {
 		t.Fatalf("Params: %+v", err)
 	}
 	// A changed derivation would split every network made before the change.
-	const expectedName = "moonshot-75b16181"
+	const expectedName = "moonshot-fc466084"
 	if params.Name != expectedName || definition.NetworkName() != expectedName {
 		t.Errorf("the network is called %s, want %s", params.Name, expectedName)
 	}
@@ -100,7 +100,7 @@ func TestNetworkDefinitionValidate(t *testing.T) {
 		field  string
 		change func(*NetworkDefinition)
 	}{
-		"other format":       {"formatVersion", func(d *NetworkDefinition) { d.FormatVersion = 2 }},
+		"other format":       {"formatVersion", func(d *NetworkDefinition) { d.FormatVersion = 1 }},
 		"no name":            {"name", func(d *NetworkDefinition) { d.Name = "" }},
 		"line break":         {"name", func(d *NetworkDefinition) { d.Name = "a\nb" }},
 		"QuantumDAG":         {"name", func(d *NetworkDefinition) { d.Name = "Quantum DAG 2" }},

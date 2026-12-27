@@ -18,7 +18,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/reachabilitymanager"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
@@ -268,106 +267,32 @@ func (ppm *pruningProofManager) buildPruningPointProof(stagingArea *model.Stagin
 
 		selectedTipByLevel[blockLevel] = selectedTip
 
-		// ====================== IMPROVED ROOT SELECTION ======================
-		// Use the correct GHOSTDAG data store based on the selected tip's level
-		ghostdagStoreForSelectedTip := ppm.ghostdagDataStores[blockLevel]
-		if selectedTip.Equal(pruningPoint) && blockLevel != pruningPointLevel {
-			ghostdagStoreForSelectedTip = ppm.ghostdagDataStores[pruningPointLevel]
-		}
-		blockAtDepth2M, err := ppm.blockAtDepth(stagingArea, ghostdagStoreForSelectedTip, selectedTip, ppm.proofRootDepth())
+		blockAtDepth2M, err := ppm.blockAtDepth(stagingArea, ppm.ghostdagDataStores[blockLevel], selectedTip, ppm.proofRootDepth())
 		if err != nil {
 			return nil, err
 		}
 
 		root := blockAtDepth2M
-
 		var blockAtDepthMAtNextLevel *externalapi.DomainHash
-		if blockLevel != maxLevel {
-			// Use the correct store for the next level's selected tip
-			ghostdagStoreForNextLevel := ppm.ghostdagDataStores[blockLevel+1]
-			if selectedTipByLevel[blockLevel+1].Equal(pruningPoint) && (blockLevel+1) != pruningPointLevel {
-				ghostdagStoreForNextLevel = ppm.ghostdagDataStores[pruningPointLevel]
-			}
-			blockAtDepthMAtNextLevel, err = ppm.blockAtDepth(stagingArea, ghostdagStoreForNextLevel, selectedTipByLevel[blockLevel+1], ppm.pruningProofM)
+		if blockLevel != maxLevel && !selectedTipByLevel[blockLevel+1].Equal(model.VirtualGenesisBlockHash) {
+			blockAtDepthMAtNextLevel, err = ppm.blockAtDepth(stagingArea, ppm.ghostdagDataStores[blockLevel+1],
+				selectedTipByLevel[blockLevel+1], ppm.pruningProofM)
 			if err != nil {
 				return nil, err
 			}
-
-			isNextOlder, err := ppm.dagTopologyManagers[blockLevel].IsAncestorOf(stagingArea, blockAtDepthMAtNextLevel, blockAtDepth2M)
+			root, err = ppm.linkedProofRoot(stagingArea, blockLevel, blockAtDepth2M, blockAtDepthMAtNextLevel)
 			if err != nil {
 				return nil, err
-			}
-			if isNextOlder {
-				log.Debugf("Level %d: next-level M block is older → keeping local 2M root", blockLevel)
-			} else {
-				log.Debugf("Level %d: next-level M block is not older than 2M", blockLevel)
 			}
 		}
 
-		log.Debugf("Level %d root decision → selectedTip=%s | blockAtDepth2M=%s | finalRoot=%s",
-			blockLevel, selectedTip, blockAtDepth2M, root)
-		// ===================================================================
+		log.Debugf("Level %d root decision: selectedTip=%s blockAtDepth2M=%s blockAtDepthMAtNextLevel=%s root=%s",
+			blockLevel, selectedTip, blockAtDepth2M, blockAtDepthMAtNextLevel, root)
 
-		// ... rest of the function (headers collection) stays the same ...
-		headers := make([]externalapi.BlockHeader, 0, 2*ppm.pruningProofM)
-		visited := hashset.New()
-		queue := ppm.dagTraversalManagers[blockLevel].NewUpHeap(stagingArea)
-
-		err = queue.Push(root)
+		headers, err := ppm.proofLevelHeaders(stagingArea, blockLevel, root, selectedTip, blockAtDepthMAtNextLevel)
 		if err != nil {
 			return nil, err
 		}
-
-		for queue.Len() > 0 {
-			current := queue.Pop()
-			if visited.Contains(current) {
-				continue
-			}
-			visited.Add(current)
-
-			// Skip VirtualGenesisBlockHash as it's not a real block
-			if current.Equal(model.VirtualGenesisBlockHash) {
-				continue
-			}
-
-			isRelevantForProof, err := ppm.dagTopologyManagers[blockLevel].IsAncestorOf(stagingArea, current, selectedTip)
-			if err != nil {
-				return nil, err
-			}
-
-			if !isRelevantForProof && blockAtDepthMAtNextLevel != nil {
-				isRelevantForProof, err = ppm.dagTopologyManagers[blockLevel].IsAncestorOf(stagingArea, current, blockAtDepthMAtNextLevel)
-				if err != nil {
-					return nil, err
-				}
-			}
-
-			if !isRelevantForProof {
-				continue
-			}
-
-			currentHeader, err := ppm.blockHeaderStore.BlockHeader(ppm.databaseContext, stagingArea, current)
-			if err != nil {
-				return nil, err
-			}
-			headers = append(headers, currentHeader)
-
-			children, err := ppm.dagTopologyManagers[blockLevel].Children(stagingArea, current)
-			if err != nil {
-				return nil, err
-			}
-
-			for _, child := range children {
-				if child.Equal(model.VirtualBlockHash) {
-					continue
-				}
-				err = queue.Push(child)
-				if err != nil {
-					return nil, err
-				}
-			}
-		}
-
 		headersByLevel[blockLevel] = headers
 	}
 
@@ -377,6 +302,123 @@ func (ppm *pruningProofManager) buildPruningPointProof(stagingArea *model.Stagin
 	}
 
 	return proof, nil
+}
+
+// linkedProofRoot returns the block a proof level starts at: the block at depth 2m, or a deeper one, so that the
+// level holds the block at depth m of the level above it.
+//
+// That link is what lets a node compare the proof with its own DAG. A level alone covers only the last 2m blocks
+// of its kind, minutes of the chain at level 0, and shares nothing with the DAG of a node that was offline for
+// longer. With every level reaching into the one above, up to the levels that start at genesis, the proof meets
+// that DAG on some level that is long enough to compare.
+func (ppm *pruningProofManager) linkedProofRoot(stagingArea *model.StagingArea, blockLevel int,
+	blockAtDepth2M, blockAtDepthMAtNextLevel *externalapi.DomainHash,
+) (*externalapi.DomainHash, error) {
+	dagTopologyManager := ppm.dagTopologyManagers[blockLevel]
+	isLinked, err := dagTopologyManager.IsAncestorOf(stagingArea, blockAtDepth2M, blockAtDepthMAtNextLevel)
+	if err != nil {
+		return nil, err
+	}
+	if isLinked {
+		return blockAtDepth2M, nil
+	}
+
+	// Walk down from the block of the level above to the first chain block that has both in its future.
+	current := blockAtDepthMAtNextLevel
+	for {
+		isAncestor, err := dagTopologyManager.IsAncestorOf(stagingArea, current, blockAtDepth2M)
+		if err != nil {
+			return nil, err
+		}
+		if isAncestor {
+			return current, nil
+		}
+
+		ghostdagData, err := ppm.ghostdagDataStores[blockLevel].Get(ppm.databaseContext, stagingArea, current, false)
+		if err != nil {
+			return nil, err
+		}
+		current = ghostdagData.SelectedParent()
+		if current == nil || current.Equal(model.VirtualGenesisBlockHash) {
+			return nil, errors.Errorf("no common ancestor between %s and %s at level %d",
+				blockAtDepth2M, blockAtDepthMAtNextLevel, blockLevel)
+		}
+	}
+}
+
+// proofLevelHeaders returns the headers of a proof level: the blocks from root up to selectedTip, and up to
+// blockAtDepthMAtNextLevel when it is not nil. Parents come before their children, as the validator needs them;
+// blue work alone does not order them that way (see ghostdagManager.Less).
+func (ppm *pruningProofManager) proofLevelHeaders(stagingArea *model.StagingArea, blockLevel int,
+	root, selectedTip, blockAtDepthMAtNextLevel *externalapi.DomainHash,
+) ([]externalapi.BlockHeader, error) {
+	// The virtual genesis is not a block: nothing is known at this level.
+	if root.Equal(model.VirtualGenesisBlockHash) {
+		return []externalapi.BlockHeader{}, nil
+	}
+
+	dagTopologyManager := ppm.dagTopologyManagers[blockLevel]
+	isInProof := func(blockHash *externalapi.DomainHash) (bool, error) {
+		isInProof, err := dagTopologyManager.IsAncestorOf(stagingArea, blockHash, selectedTip)
+		if err != nil || isInProof || blockAtDepthMAtNextLevel == nil {
+			return isInProof, err
+		}
+		return dagTopologyManager.IsAncestorOf(stagingArea, blockHash, blockAtDepthMAtNextLevel)
+	}
+
+	childrenInProof := map[externalapi.DomainHash][]*externalapi.DomainHash{*root: nil}
+	pendingParents := make(map[externalapi.DomainHash]int)
+	stack := []*externalapi.DomainHash{root}
+	for len(stack) > 0 {
+		current := stack[len(stack)-1]
+		stack = stack[:len(stack)-1]
+		children, err := dagTopologyManager.Children(stagingArea, current)
+		if err != nil {
+			return nil, err
+		}
+		for _, child := range children {
+			if child.Equal(model.VirtualBlockHash) {
+				continue
+			}
+			if _, ok := childrenInProof[*child]; !ok {
+				isChildInProof, err := isInProof(child)
+				if err != nil {
+					return nil, err
+				}
+				if !isChildInProof {
+					continue
+				}
+				childrenInProof[*child] = nil
+				stack = append(stack, child)
+			}
+			childrenInProof[*current] = append(childrenInProof[*current], child)
+			pendingParents[*child]++
+		}
+	}
+
+	headers := make([]externalapi.BlockHeader, 0, len(childrenInProof))
+	ready := ppm.dagTraversalManagers[blockLevel].NewUpHeap(stagingArea)
+	if err := ready.Push(root); err != nil {
+		return nil, err
+	}
+	for ready.Len() > 0 {
+		current := ready.Pop()
+		header, err := ppm.blockHeaderStore.BlockHeader(ppm.databaseContext, stagingArea, current)
+		if err != nil {
+			return nil, err
+		}
+		headers = append(headers, header)
+		for _, child := range childrenInProof[*current] {
+			pendingParents[*child]--
+			if pendingParents[*child] > 0 {
+				continue
+			}
+			if err := ready.Push(child); err != nil {
+				return nil, err
+			}
+		}
+	}
+	return headers, nil
 }
 
 func (ppm *pruningProofManager) blockAtDepth(stagingArea *model.StagingArea, ghostdagDataStore model.GHOSTDAGDataStore, highHash *externalapi.DomainHash, depth uint64) (*externalapi.DomainHash, error) {
@@ -649,7 +691,7 @@ func (ppm *pruningProofManager) ValidatePruningPointProof(pruningPointProof *ext
 					return err
 				}
 
-				hasBlockAtDepthMAtNextLevel, err := blockRelationStores[blockLevel+1].Has(ppm.databaseContext, stagingArea, blockAtDepthMAtNextLevel)
+				hasBlockAtDepthMAtNextLevel, err := blockRelationStores[blockLevel].Has(ppm.databaseContext, stagingArea, blockAtDepthMAtNextLevel)
 				if err != nil {
 					return err
 				}

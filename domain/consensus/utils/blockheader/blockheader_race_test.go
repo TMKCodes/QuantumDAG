@@ -48,4 +48,8 @@ func TestBlockLevelConcurrentCalls(t *testing.T) {
 	if level := header.BlockLevel(maxBlockLevel); level != maxBlockLevel {
 		t.Fatalf("cached block level is %d, want %d", level, maxBlockLevel)
 	}
+	// The cached level is only for the maximum it was computed with.
+	if level := header.BlockLevel(maxBlockLevel + 17); level != maxBlockLevel+17 {
+		t.Fatalf("block level for another maximum is %d, want %d", level, maxBlockLevel+17)
+	}
 }

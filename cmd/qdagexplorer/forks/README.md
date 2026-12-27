@@ -51,3 +51,5 @@ network instead of QuantumDAG; `--network-file=<path>` does the same for a file 
   a common start.
 - **No updates from QuantumDAG:** `--autoupdate` and `--autoreport-issues` are refused on a fork. To update one, make
   a new package from the same `qdag-network.json` on a site with newer programs.
+  Programs refuse a file whose `formatVersion` is not theirs: mainnet's rules changed in between, and the fork's
+  chain follows the old ones. Such a fork stays on its programs, or starts again from a new definition.

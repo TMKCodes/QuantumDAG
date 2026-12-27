@@ -34,7 +34,10 @@ const (
 	// NetworkDefinitionFilename is the file next to an executable that makes it run that network.
 	NetworkDefinitionFilename = "qdag-network.json"
 
-	networkDefinitionFormatVersion = 1
+	// networkDefinitionFormatVersion is part of the consensus commitment. Raise it when a rule that custom
+	// networks take from mainnet changes: a network made before then keeps its old programs instead of being
+	// split by new ones. Version 2 has MaxBlockLevel 242 instead of 225.
+	networkDefinitionFormatVersion = 2
 	maxNetworkDefinitionSize       = 64 * 1024
 
 	// customGenesisBits is the difficulty a custom network starts at, until its difficulty window has
