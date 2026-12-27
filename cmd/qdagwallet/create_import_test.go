@@ -96,7 +96,7 @@ func TestLegacyMnemonicReimportRequiresSpacingChoice(t *testing.T) {
 	_, stderr, err := runWalletCLI(t, legacy+"\n", args...)
 	if err == nil || !strings.Contains(stderr, "--raw-mnemonic") ||
 		!strings.Contains(stderr, "--normalize-mnemonic") ||
-		!strings.Contains(stderr, "secp256k1 and ML-DSA-44 keys") {
+		!strings.Contains(stderr, "secp256k1 and ML-DSA keys") {
 		t.Errorf("reimport returned %v, stderr %q, want an explicit choice with both key families named", err, stderr)
 	}
 	if strings.Contains(stderr, legacy) {

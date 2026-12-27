@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 
 	"github.com/pkg/errors"
 )
@@ -59,26 +60,36 @@ func dumpUnencryptedData(conf *dumpUnencryptedDataConfig) error {
 	}
 
 	fmt.Printf("Minimum number of signatures: %d\n", keysFile.MinimumSignatures)
-	fmt.Print(mldsa44BackupNotice(keysFile, conf.NetParams().Name))
+	fmt.Print(mldsaBackupNotice(keysFile, conf.NetParams().Name))
 	return nil
 }
 
-// mldsa44BackupNotice describes the extra data needed to restore an ML-DSA-44 multisig wallet.
-func mldsa44BackupNotice(keysFile *keys.File, network string) string {
-	if len(keysFile.ExtendedPublicKeys) < 2 || len(keysFile.MLDSA44Cosigners) == 0 {
+// mldsaBackupNotice describes the extra data needed to restore an ML-DSA multisig wallet.
+func mldsaBackupNotice(keysFile *keys.File, network string) string {
+	if len(keysFile.ExtendedPublicKeys) < 2 {
 		return ""
 	}
 	signingMode := "Schnorr"
 	if keysFile.ECDSA {
 		signingMode = "ECDSA"
 	}
-	return fmt.Sprintf("\nUse the same network (%s) and secp256k1 signing mode (%s) when restoring this wallet.\n"+
-		"Restoring ML-DSA-44 multisig addresses requires public key hashes from every cosigner. "+
-		"Keep a trusted export covering every cosigner and every used index on both key chains.\n"+
-		"Create it with \"qdagwallet %s --output <file>\". Refresh the export after growing or importing pools.\n"+
-		"Restore the saved hashes with \"qdagwallet %s --input <file>\". "+
-		"An available mnemonic can regenerate its own cosigner's pool with \"qdagwallet %s --count <n>\".\n",
-		network, signingMode, exportMLDSA44KeysSubCmd, importMLDSA44KeysSubCmd, generateMLDSA44KeysSubCmd)
+	notice := ""
+	for _, level := range mldsa.Levels {
+		if len(keysFile.MLDSACosigners(level)) == 0 {
+			continue
+		}
+		if notice == "" {
+			notice = fmt.Sprintf("\nUse the same network (%s) and secp256k1 signing mode (%s) when restoring this wallet.\n",
+				network, signingMode)
+		}
+		notice += fmt.Sprintf("Restoring %s multisig addresses requires public key hashes from every cosigner. "+
+			"Keep a trusted export covering every cosigner and every used index on both key chains.\n"+
+			"Create it with \"qdagwallet %s --output <file>\". Refresh the export after growing or importing pools.\n"+
+			"Restore the saved hashes with \"qdagwallet %s --input <file>\". "+
+			"An available mnemonic can regenerate its own cosigner's pool with \"qdagwallet %s --count <n>\".\n",
+			level, exportMLDSAKeysSubCmd(level), importMLDSAKeysSubCmd(level), generateMLDSAKeysSubCmd(level))
+	}
+	return notice
 }
 
 func dumpImportedWallet(keysFile *keys.File, password string) error {

@@ -594,7 +594,7 @@ type countAndSompiJSON struct {
 // addressTypes are the names of the script classes in the types summary.
 var addressTypes = map[string]string{
 	"pubkey": "schnorr", "pubkeyecdsa": "ecdsa", "pubkeyhash": "schnorr_hash", "pubkeyhashecdsa": "ecdsa_hash",
-	"pubkeyhashmldsa44": "mldsa44", "scripthash": "p2sh", "multisig": "multisig", "multisigecdsa": "multisig",
+	"pubkeyhashmldsa44": "mldsa44", "pubkeyhashmldsa65": "mldsa65", "pubkeyhashmldsa87": "mldsa87", "scripthash": "p2sh", "multisig": "multisig", "multisigecdsa": "multisig",
 	"multisigpkh": "multisig_hash", "multisigpkhecdsa": "multisig_hash",
 }
 

@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/pkg/errors"
@@ -53,30 +54,36 @@ type keysFileJSON struct {
 	ECDSA                 bool                       `json:"ecdsa"`
 	// Imported is left out of a qdagwallet wallet's file, so such a file is written exactly as before
 	// imported wallets existed. Older qdagwallet versions reject an imported wallet's file.
-	Imported         *importJSON          `json:"imported,omitempty"`
-	MLDSA44          *mldsa44KeyPoolJSON  `json:"mldsa44,omitempty"`
-	MLDSA44Cosigners mldsa44CosignersJSON `json:"mldsa44Cosigners,omitempty"`
+	Imported         *importJSON        `json:"imported,omitempty"`
+	MLDSA44          *mldsaKeyPoolJSON  `json:"mldsa44,omitempty"`
+	MLDSA44Cosigners mldsaCosignersJSON `json:"mldsa44Cosigners,omitempty"`
+	// A wallet without keys of the stronger levels writes the file as before they existed. Older
+	// qdagwallet versions reject a file that has them.
+	MLDSA65          *mldsaKeyPoolJSON  `json:"mldsa65,omitempty"`
+	MLDSA65Cosigners mldsaCosignersJSON `json:"mldsa65Cosigners,omitempty"`
+	MLDSA87          *mldsaKeyPoolJSON  `json:"mldsa87,omitempty"`
+	MLDSA87Cosigners mldsaCosignersJSON `json:"mldsa87Cosigners,omitempty"`
 }
 
-// mldsa44CosignersJSON maps a cosigner's master extended public key to its ML-DSA-44 key pool.
-type mldsa44CosignersJSON map[string]*mldsa44KeyPoolJSON
+// mldsaCosignersJSON maps a cosigner's master extended public key to its key pool of one ML-DSA level.
+type mldsaCosignersJSON map[string]*mldsaKeyPoolJSON
 
-type mldsa44KeyPoolJSON struct {
+type mldsaKeyPoolJSON struct {
 	ExternalPublicKeyHashes []string `json:"externalPublicKeyHashes"`
 	InternalPublicKeyHashes []string `json:"internalPublicKeyHashes"`
 }
 
-// MLDSA44KeyPool holds the hashes of a single-sig wallet's ML-DSA-44 public keys, indexed by
-// address index, one list per key chain. See libqdagwallet.MLDSA44PublicKeyHashes for why the wallet
+// MLDSAKeyPool holds the hashes of one mnemonic's public keys of one ML-DSA level, indexed by
+// address index, one list per key chain. See libqdagwallet.MLDSAPublicKeyHashes for why the wallet
 // stores these rather than deriving them.
-type MLDSA44KeyPool struct {
+type MLDSAKeyPool struct {
 	ExternalPublicKeyHashes [][]byte
 	InternalPublicKeyHashes [][]byte
 }
 
-// PublicKeyHash returns the ML-DSA-44 public key hash at index of keychain, and false when the pool
+// PublicKeyHash returns the public key hash at index of keychain, and false when the pool
 // does not reach that far.
-func (p *MLDSA44KeyPool) PublicKeyHash(keychain uint8, index uint32) ([]byte, bool) {
+func (p *MLDSAKeyPool) PublicKeyHash(keychain uint8, index uint32) ([]byte, bool) {
 	if p == nil {
 		return nil, false
 	}
@@ -91,8 +98,8 @@ func (p *MLDSA44KeyPool) PublicKeyHash(keychain uint8, index uint32) ([]byte, bo
 }
 
 // OwnsAddressAt reports whether a single-sig wallet with this file's keys derives address at path, as the daemon
-// labels its coins ("m/<keychain>/<index>", keychain 0 or 1): in one of the three secp256k1 forms, or as an ML-DSA-44 address of
-// the key pool. It reads public data only and checks one path, so it also works for an index the keys file does
+// labels its coins ("m/<keychain>/<index>", keychain 0 or 1): in one of the three secp256k1 forms, or as an ML-DSA address of
+// a key pool. It reads public data only and checks one path, so it also works for an index the keys file does
 // not record as used, such as receive index 0 or a change index after a restore.
 func (d *File) OwnsAddressAt(params *dagconfig.Params, path, address string) (bool, error) {
 	var keychain uint8
@@ -106,9 +113,15 @@ func (d *File) OwnsAddressAt(params *dagconfig.Params, path, address string) (bo
 	if err != nil {
 		return false, err
 	}
-	if hash, ok := d.MLDSA44.PublicKeyHash(keychain, index); ok {
-		for _, form := range []func(*dagconfig.Params, []byte) (util.Address, error){libqdagwallet.MLDSA44Address, libqdagwallet.MLDSA44ScriptHashAddress} {
-			candidate, err := form(params, hash)
+	for _, level := range mldsa.Levels {
+		hash, ok := d.MLDSAKeyPool(level).PublicKeyHash(keychain, index)
+		if !ok {
+			continue
+		}
+		for _, form := range []func(mldsa.Level, *dagconfig.Params, []byte) (util.Address, error){
+			libqdagwallet.MLDSAAddress, libqdagwallet.MLDSAScriptHashAddress,
+		} {
+			candidate, err := form(level, params, hash)
 			if err != nil {
 				return false, err
 			}
@@ -124,56 +137,56 @@ func (d *File) OwnsAddressAt(params *dagconfig.Params, path, address string) (bo
 }
 
 // Size returns the number of indexes the pool covers on both key chains.
-func (p *MLDSA44KeyPool) Size() uint32 {
+func (p *MLDSAKeyPool) Size() uint32 {
 	if p == nil {
 		return 0
 	}
 	return uint32(min(len(p.ExternalPublicKeyHashes), len(p.InternalPublicKeyHashes)))
 }
 
-// MLDSA44AddressIndexLimit is the exclusive upper bound on the wallet's address indexes.
+// MLDSAAddressIndexLimit is the exclusive upper bound on the wallet's address indexes.
 // The wallet's public address derivation and scans stop before the BIP32 hardened range.
-const MLDSA44AddressIndexLimit = 1 << 31
+const MLDSAAddressIndexLimit = 1 << 31
 
-// DefaultMLDSA44KeyCount returns the exclusive end of a default pool. A wallet with recorded
-// use gets up to DefaultMLDSA44KeyPoolSize future indexes. Without recorded use it gets the
+// DefaultMLDSAKeyCount returns the exclusive end of a default pool. A wallet with recorded
+// use gets up to DefaultMLDSAKeyPoolSize future indexes. Without recorded use it gets the
 // same pool size as a new wallet. limited reports whether the address index limit cuts into
 // the future indexes.
-func (d *File) DefaultMLDSA44KeyCount() (count uint32, limited bool) {
+func (d *File) DefaultMLDSAKeyCount() (count uint32, limited bool) {
 	highestUsedIndex := uint32(0)
 	for _, lastUsedIndex := range []uint32{d.lastUsedExternalIndex, d.lastUsedInternalIndex} {
-		if lastUsedIndex < MLDSA44AddressIndexLimit {
+		if lastUsedIndex < MLDSAAddressIndexLimit {
 			highestUsedIndex = max(highestUsedIndex, lastUsedIndex)
 		}
 	}
 	if highestUsedIndex == 0 {
-		return libqdagwallet.DefaultMLDSA44KeyPoolSize, false
+		return libqdagwallet.DefaultMLDSAKeyPoolSize, false
 	}
-	end := highestUsedIndex + 1 + libqdagwallet.DefaultMLDSA44KeyPoolSize
-	return min(end, MLDSA44AddressIndexLimit), end > MLDSA44AddressIndexLimit
+	end := highestUsedIndex + 1 + libqdagwallet.DefaultMLDSAKeyPoolSize
+	return min(end, MLDSAAddressIndexLimit), end > MLDSAAddressIndexLimit
 }
 
-// NewMLDSA44KeyPool computes the ML-DSA-44 key pool for indexes [0, size) of both key chains.
+// NewMLDSAKeyPool computes the key pool of level for indexes [0, size) of both key chains.
 // multisig selects the mnemonic's multisig cosigner keys.
-func NewMLDSA44KeyPool(mnemonic string, size uint32, multisig bool) (*MLDSA44KeyPool, error) {
-	return (&MLDSA44KeyPool{}).Extend(mnemonic, size, multisig)
+func NewMLDSAKeyPool(level mldsa.Level, mnemonic string, size uint32, multisig bool) (*MLDSAKeyPool, error) {
+	return (&MLDSAKeyPool{}).Extend(level, mnemonic, size, multisig)
 }
 
 // Extend returns a pool with at least size hashes on each chain, deriving only missing
 // suffixes. It preserves hashes already held, including on a longer chain.
-func (p *MLDSA44KeyPool) Extend(mnemonic string, size uint32, multisig bool) (*MLDSA44KeyPool, error) {
-	if size > MLDSA44AddressIndexLimit || uint64(size) > uint64(math.MaxInt) {
-		return nil, errors.Errorf("ML-DSA-44 key count %d exceeds the supported address range", size)
+func (p *MLDSAKeyPool) Extend(level mldsa.Level, mnemonic string, size uint32, multisig bool) (*MLDSAKeyPool, error) {
+	if size > MLDSAAddressIndexLimit || uint64(size) > uint64(math.MaxInt) {
+		return nil, errors.Errorf("%s key count %d exceeds the supported address range", level, size)
 	}
 	if p == nil {
-		p = &MLDSA44KeyPool{}
+		p = &MLDSAKeyPool{}
 	}
 	extend := func(existing [][]byte, chain uint8) ([][]byte, error) {
 		if len(existing) >= int(size) {
 			return existing, nil
 		}
 		start := uint32(len(existing))
-		suffix, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, chain, start, size-start, multisig)
+		suffix, err := libqdagwallet.MLDSAPublicKeyHashes(level, mnemonic, chain, start, size-start, multisig)
 		if err != nil || start == 0 {
 			return suffix, err
 		}
@@ -187,24 +200,24 @@ func (p *MLDSA44KeyPool) Extend(mnemonic string, size uint32, multisig bool) (*M
 	if err != nil {
 		return nil, err
 	}
-	return &MLDSA44KeyPool{ExternalPublicKeyHashes: external, InternalPublicKeyHashes: internal}, nil
+	return &MLDSAKeyPool{ExternalPublicKeyHashes: external, InternalPublicKeyHashes: internal}, nil
 }
 
 // Rebuild derives both chains of a local pool from the mnemonic, covering
 // size indexes or the stored range of a chain if that is longer.
 // matches reports whether the stored hashes equal the derived ones.
 // multisig selects the mnemonic's multisig cosigner keys.
-func (p *MLDSA44KeyPool) Rebuild(mnemonic string, size uint32, multisig bool) (rebuilt *MLDSA44KeyPool, matches bool, err error) {
+func (p *MLDSAKeyPool) Rebuild(level mldsa.Level, mnemonic string, size uint32, multisig bool) (rebuilt *MLDSAKeyPool, matches bool, err error) {
 	if p == nil {
-		rebuilt, err = NewMLDSA44KeyPool(mnemonic, size, multisig)
+		rebuilt, err = NewMLDSAKeyPool(level, mnemonic, size, multisig)
 		return rebuilt, err == nil, err
 	}
 	derive := func(chain uint8, existing [][]byte) ([][]byte, error) {
 		count := max(uint64(size), uint64(len(existing)))
-		if count > MLDSA44AddressIndexLimit || count > uint64(math.MaxInt) {
-			return nil, errors.Errorf("ML-DSA-44 key count %d exceeds the supported address range", count)
+		if count > MLDSAAddressIndexLimit || count > uint64(math.MaxInt) {
+			return nil, errors.Errorf("%s key count %d exceeds the supported address range", level, count)
 		}
-		return libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, chain, 0, uint32(count), multisig)
+		return libqdagwallet.MLDSAPublicKeyHashes(level, mnemonic, chain, 0, uint32(count), multisig)
 	}
 	receive, err := derive(libqdagwallet.ExternalKeychain, p.ExternalPublicKeyHashes)
 	if err != nil {
@@ -214,60 +227,61 @@ func (p *MLDSA44KeyPool) Rebuild(mnemonic string, size uint32, multisig bool) (r
 	if err != nil {
 		return nil, false, err
 	}
-	rebuilt = &MLDSA44KeyPool{ExternalPublicKeyHashes: receive, InternalPublicKeyHashes: change}
+	rebuilt = &MLDSAKeyPool{ExternalPublicKeyHashes: receive, InternalPublicKeyHashes: change}
 	return rebuilt, p.agreesWith(rebuilt), nil
 }
 
-// MLDSA44MultiSigPublicKeyHashes returns every cosigner's ML-DSA-44 public key hash at index of
-// keychain, keyed by the cosigner's extended public key, or an error naming the first cosigner whose
-// keys have not been imported or do not reach that far.
-func (d *File) MLDSA44MultiSigPublicKeyHashes(keychain uint8, index uint32) (map[string][]byte, error) {
+// MLDSAMultiSigPublicKeyHashes returns every cosigner's public key hash of level at index of keychain,
+// keyed by the cosigner's extended public key, or an error naming the first cosigner whose keys have
+// not been imported or do not reach that far.
+func (d *File) MLDSAMultiSigPublicKeyHashes(level mldsa.Level, keychain uint8, index uint32) (map[string][]byte, error) {
+	cosigners := d.MLDSACosigners(level)
 	hashes := make(map[string][]byte, len(d.ExtendedPublicKeys))
 	for _, extendedPublicKey := range d.ExtendedPublicKeys {
-		pool, ok := d.MLDSA44Cosigners[extendedPublicKey]
+		pool, ok := cosigners[extendedPublicKey]
 		if !ok {
-			return nil, errors.Errorf("the ML-DSA-44 keys of cosigner %s have not been imported", extendedPublicKey)
+			return nil, errors.Errorf("the %s keys of cosigner %s have not been imported", level, extendedPublicKey)
 		}
 		hash, ok := pool.PublicKeyHash(keychain, index)
 		if !ok {
-			return nil, errors.Errorf("the ML-DSA-44 keys of cosigner %s cover indexes below %d only, and index %d was requested",
-				extendedPublicKey, pool.Size(), index)
+			return nil, errors.Errorf("the %s keys of cosigner %s cover indexes below %d only, and index %d was requested",
+				level, extendedPublicKey, pool.Size(), index)
 		}
 		hashes[extendedPublicKey] = hash
 	}
 	return hashes, nil
 }
 
-func mldsa44CosignersToJSON(cosigners map[string]*MLDSA44KeyPool) mldsa44CosignersJSON {
+func mldsaCosignersToJSON(cosigners map[string]*MLDSAKeyPool) mldsaCosignersJSON {
 	if len(cosigners) == 0 {
 		return nil
 	}
-	cosignersJSON := make(mldsa44CosignersJSON, len(cosigners))
+	cosignersJSON := make(mldsaCosignersJSON, len(cosigners))
 	for extendedPublicKey, pool := range cosigners {
 		cosignersJSON[extendedPublicKey] = pool.toJSON()
 	}
 	return cosignersJSON
 }
 
-func mldsa44CosignersFromJSON(cosignersJSON mldsa44CosignersJSON) (map[string]*MLDSA44KeyPool, error) {
+func mldsaCosignersFromJSON(cosignersJSON mldsaCosignersJSON) (map[string]*MLDSAKeyPool, error) {
 	if len(cosignersJSON) == 0 {
 		return nil, nil
 	}
-	cosigners := make(map[string]*MLDSA44KeyPool, len(cosignersJSON))
+	cosigners := make(map[string]*MLDSAKeyPool, len(cosignersJSON))
 	for extendedPublicKey, poolJSON := range cosignersJSON {
-		pool, err := mldsa44KeyPoolFromJSON(poolJSON)
+		pool, err := mldsaKeyPoolFromJSON(poolJSON)
 		if err != nil {
-			return nil, errors.Wrap(err, "invalid ML-DSA-44 cosigner key pool")
+			return nil, errors.Wrap(err, "invalid ML-DSA cosigner key pool")
 		}
 		if pool == nil {
-			return nil, errors.New("empty ML-DSA-44 cosigner key pool")
+			return nil, errors.New("empty ML-DSA cosigner key pool")
 		}
 		cosigners[extendedPublicKey] = pool
 	}
 	return cosigners, nil
 }
 
-func (p *MLDSA44KeyPool) toJSON() *mldsa44KeyPoolJSON {
+func (p *MLDSAKeyPool) toJSON() *mldsaKeyPoolJSON {
 	if p == nil {
 		return nil
 	}
@@ -278,13 +292,13 @@ func (p *MLDSA44KeyPool) toJSON() *mldsa44KeyPoolJSON {
 		}
 		return encoded
 	}
-	return &mldsa44KeyPoolJSON{
+	return &mldsaKeyPoolJSON{
 		ExternalPublicKeyHashes: encode(p.ExternalPublicKeyHashes),
 		InternalPublicKeyHashes: encode(p.InternalPublicKeyHashes),
 	}
 }
 
-func mldsa44KeyPoolFromJSON(poolJSON *mldsa44KeyPoolJSON) (*MLDSA44KeyPool, error) {
+func mldsaKeyPoolFromJSON(poolJSON *mldsaKeyPoolJSON) (*MLDSAKeyPool, error) {
 	if poolJSON == nil {
 		return nil, nil
 	}
@@ -296,7 +310,7 @@ func mldsa44KeyPoolFromJSON(poolJSON *mldsa44KeyPoolJSON) (*MLDSA44KeyPool, erro
 				return nil, err
 			}
 			if len(hash) != 32 {
-				return nil, errors.Errorf("ML-DSA-44 public key hash #%d is %d bytes, expected 32", i, len(hash))
+				return nil, errors.Errorf("ML-DSA public key hash #%d is %d bytes, expected 32", i, len(hash))
 			}
 			hashes[i] = hash
 		}
@@ -310,7 +324,7 @@ func mldsa44KeyPoolFromJSON(poolJSON *mldsa44KeyPoolJSON) (*MLDSA44KeyPool, erro
 	if err != nil {
 		return nil, err
 	}
-	return &MLDSA44KeyPool{ExternalPublicKeyHashes: external, InternalPublicKeyHashes: internal}, nil
+	return &MLDSAKeyPool{ExternalPublicKeyHashes: external, InternalPublicKeyHashes: internal}, nil
 }
 
 // EncryptedMnemonic represents an encrypted mnemonic
@@ -333,13 +347,67 @@ type File struct {
 	Imported              *Import // Set for an imported wallet, which then has no mnemonics or extended public keys
 	// MLDSA44 is nil for multisig wallets and for wallets created before ML-DSA-44 support; see
 	// the generate-mldsa44-keys command.
-	MLDSA44 *MLDSA44KeyPool
+	MLDSA44 *MLDSAKeyPool
 	// MLDSA44Cosigners holds a multisig wallet's ML-DSA-44 key pools, one per cosigner, keyed by the
 	// cosigner's entry in ExtendedPublicKeys. The wallet's own are generated from its mnemonics; the
 	// others are imported from the cosigners (export-mldsa44-keys / import-mldsa44-keys), because
 	// ML-DSA-44 keys cannot be derived from an extended public key.
-	MLDSA44Cosigners map[string]*MLDSA44KeyPool
-	path             string
+	MLDSA44Cosigners map[string]*MLDSAKeyPool
+	// The same for the stronger ML-DSA levels, generated by their own commands in an older wallet. See MLDSAKeyPool and MLDSACosigners for access by level.
+	MLDSA65, MLDSA87                   *MLDSAKeyPool
+	MLDSA65Cosigners, MLDSA87Cosigners map[string]*MLDSAKeyPool
+
+	path string
+}
+
+func (d *File) mldsaFields(level mldsa.Level) (pool **MLDSAKeyPool, cosigners *map[string]*MLDSAKeyPool) {
+	switch level {
+	case mldsa.Level65:
+		return &d.MLDSA65, &d.MLDSA65Cosigners
+	case mldsa.Level87:
+		return &d.MLDSA87, &d.MLDSA87Cosigners
+	default:
+		return &d.MLDSA44, &d.MLDSA44Cosigners
+	}
+}
+
+// MLDSAKeyPool returns a single-sig wallet's key pool of level, or nil if it has none.
+func (d *File) MLDSAKeyPool(level mldsa.Level) *MLDSAKeyPool {
+	pool, _ := d.mldsaFields(level)
+	return *pool
+}
+
+// SetMLDSAKeyPool replaces a single-sig wallet's key pool of level.
+func (d *File) SetMLDSAKeyPool(level mldsa.Level, newPool *MLDSAKeyPool) {
+	pool, _ := d.mldsaFields(level)
+	*pool = newPool
+}
+
+// MLDSACosigners returns a multisig wallet's key pools of level by extended public key, or nil if it
+// has none.
+func (d *File) MLDSACosigners(level mldsa.Level) map[string]*MLDSAKeyPool {
+	_, cosigners := d.mldsaFields(level)
+	return *cosigners
+}
+
+// SetMLDSACosigners replaces a multisig wallet's key pools of level.
+func (d *File) SetMLDSACosigners(level mldsa.Level, newCosigners map[string]*MLDSAKeyPool) {
+	_, cosigners := d.mldsaFields(level)
+	*cosigners = newCosigners
+}
+
+// SetMLDSAKeys stores the pools CreateMnemonics or ImportMnemonics returned in a new wallet's file: as
+// the cosigner pools of a multisig wallet, or as the pools of a single-sig wallet's only key.
+func (d *File) SetMLDSAKeys(pools MLDSAKeyPools, isMultisig bool) {
+	for level, levelPools := range pools {
+		if isMultisig {
+			d.SetMLDSACosigners(level, levelPools)
+			continue
+		}
+		for _, pool := range levelPools {
+			d.SetMLDSAKeyPool(level, pool)
+		}
+	}
 }
 
 // KnownLocalCosignerKeys returns the mnemonic-backed extended public keys when
@@ -380,26 +448,30 @@ func (d *File) toJSON() *keysFileJSON {
 		LastUsedInternalIndex: d.lastUsedInternalIndex,
 		Imported:              importToJSON(d.Imported),
 		MLDSA44:               d.MLDSA44.toJSON(),
-		MLDSA44Cosigners:      mldsa44CosignersToJSON(d.MLDSA44Cosigners),
+		MLDSA44Cosigners:      mldsaCosignersToJSON(d.MLDSA44Cosigners),
+		MLDSA65:               d.MLDSA65.toJSON(),
+		MLDSA65Cosigners:      mldsaCosignersToJSON(d.MLDSA65Cosigners),
+		MLDSA87:               d.MLDSA87.toJSON(),
+		MLDSA87Cosigners:      mldsaCosignersToJSON(d.MLDSA87Cosigners),
 	}
 }
 
 // NewFileFromMnemonic generates a new File from the given mnemonic string
 func NewFileFromMnemonic(params *dagconfig.Params, mnemonic string, password string) (*File, error) {
-	encryptedMnemonics, extendedPublicKeys, mldsa44KeyPools, err := encryptedMnemonicExtendedPublicKeyPairs(params, []string{mnemonic}, password, false)
+	encryptedMnemonics, extendedPublicKeys, mldsaKeyPools, err := encryptedMnemonicExtendedPublicKeyPairs(params, []string{mnemonic}, password, false)
 	if err != nil {
 		return nil, err
 	}
-	mldsa44KeyPool := mldsa44KeyPools[extendedPublicKeys[0]]
-	return &File{
+	file := &File{
 		Version:            LastVersion,
 		NumThreads:         defaultNumThreads,
 		EncryptedMnemonics: encryptedMnemonics,
 		ExtendedPublicKeys: extendedPublicKeys,
 		MinimumSignatures:  1,
 		ECDSA:              false,
-		MLDSA44:            mldsa44KeyPool,
-	}, nil
+	}
+	file.SetMLDSAKeys(mldsaKeyPools, false)
+	return file, nil
 }
 
 func (d *File) fromJSON(fileJSON *keysFileJSON) error {
@@ -421,17 +493,27 @@ func (d *File) fromJSON(fileJSON *keysFileJSON) error {
 			"a keys file holds one wallet")
 	}
 	d.Imported = imported
-	mldsa44KeyPool, err := mldsa44KeyPoolFromJSON(fileJSON.MLDSA44)
-	if err != nil {
-		return err
-	}
-	d.MLDSA44 = mldsa44KeyPool
+	for _, stored := range []struct {
+		level     mldsa.Level
+		pool      *mldsaKeyPoolJSON
+		cosigners mldsaCosignersJSON
+	}{
+		{mldsa.Level44, fileJSON.MLDSA44, fileJSON.MLDSA44Cosigners},
+		{mldsa.Level65, fileJSON.MLDSA65, fileJSON.MLDSA65Cosigners},
+		{mldsa.Level87, fileJSON.MLDSA87, fileJSON.MLDSA87Cosigners},
+	} {
+		pool, err := mldsaKeyPoolFromJSON(stored.pool)
+		if err != nil {
+			return errors.Wrapf(err, "%s key pool", stored.level)
+		}
+		d.SetMLDSAKeyPool(stored.level, pool)
 
-	mldsa44Cosigners, err := mldsa44CosignersFromJSON(fileJSON.MLDSA44Cosigners)
-	if err != nil {
-		return err
+		cosigners, err := mldsaCosignersFromJSON(stored.cosigners)
+		if err != nil {
+			return errors.Wrapf(err, "%s cosigners", stored.level)
+		}
+		d.SetMLDSACosigners(stored.level, cosigners)
 	}
-	d.MLDSA44Cosigners = mldsa44Cosigners
 
 	d.EncryptedMnemonics = make([]*EncryptedMnemonic, len(fileJSON.EncryptedPrivateKeys))
 	for i, encryptedPrivateKeyJSON := range fileJSON.EncryptedPrivateKeys {

@@ -47,6 +47,10 @@ func testCoins(t *testing.T) (ordinary, others []Coin) {
 	ordinary = append(ordinary, Coin{Amount: 5, Script: scriptFor(t, publicKey, err)})
 	mldsa, err := util.NewAddressPublicKeyHashMLDSA44FromHash(hash, prefix)
 	ordinary = append(ordinary, Coin{Amount: 5, Script: scriptFor(t, mldsa, err)})
+	mldsa65, err := util.NewAddressPublicKeyHashMLDSA65FromHash(hash, prefix)
+	ordinary = append(ordinary, Coin{Amount: 5, Script: scriptFor(t, mldsa65, err)})
+	mldsa87, err := util.NewAddressPublicKeyHashMLDSA87FromHash(hash, prefix)
+	ordinary = append(ordinary, Coin{Amount: 5, Script: scriptFor(t, mldsa87, err)})
 	scriptHash, err := util.NewAddressScriptHashFromHash(hash, prefix)
 	others = append(others, Coin{Amount: 5, Script: scriptFor(t, scriptHash, err)})
 	return ordinary, append(others,

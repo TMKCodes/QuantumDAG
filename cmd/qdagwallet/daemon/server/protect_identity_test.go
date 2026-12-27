@@ -17,7 +17,7 @@ func TestProtectIdentityFromCoinPaths(t *testing.T) {
 	for name, found := range map[string]*walletAddress{
 		"restored receive index 0": {index: 0, keyChain: libqdagwallet.ExternalKeychain},
 		"change only":              {index: 2, keyChain: libqdagwallet.InternalKeychain},
-		"ML-DSA-44 change coin":    {index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa44: true},
+		"ML-DSA-44 change coin":    {index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa: true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			w := newMLWallet(t, 1, 1) // mainnet

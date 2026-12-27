@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -21,6 +22,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/util"
@@ -106,9 +108,13 @@ func protectCheckKeys(keysFile *keys.File) error {
 // run expects a keys file that passed protectCheckKeys; protect checks it before connecting.
 func (r *protectRun) run() error {
 	r.protectedP2SH = make(map[string]bool)
-	for _, hashes := range [][][]byte{r.keysFile.MLDSA44.ExternalPublicKeyHashes, r.keysFile.MLDSA44.InternalPublicKeyHashes} {
-		for _, hash := range hashes {
-			address, err := libqdagwallet.MLDSA44ScriptHashAddress(r.conf.NetParams(), hash)
+	for _, level := range mldsa.Levels {
+		pool := r.keysFile.MLDSAKeyPool(level)
+		if pool == nil {
+			continue
+		}
+		for _, hash := range slices.Concat(pool.ExternalPublicKeyHashes, pool.InternalPublicKeyHashes) {
+			address, err := libqdagwallet.MLDSAScriptHashAddress(level, r.conf.NetParams(), hash)
 			if err != nil {
 				return protectRefusal(err)
 			}
@@ -199,8 +205,8 @@ func (t protectTransaction) amount() uint64 {
 // keys file's public keys: the address of the first Schnorr or ECDSA coin the daemon lists, at the path the daemon
 // gives for it, or, for a wallet without such coins, its first receive address. A coin's path works for every index,
 // including ones the keys file does not record as used (receive index 0 or change after a restore). A wallet whose
-// coins are all on ML-DSA-44 addresses is checked by its first coin: that proves the mnemonic, but not the
-// signature type, since a Schnorr and an ECDSA wallet of one mnemonic share their ML-DSA-44 addresses; run checks
+// coins are all on ML-DSA addresses is checked by its first coin: that proves the mnemonic, but not the
+// signature type, since a Schnorr and an ECDSA wallet of one mnemonic share their ML-DSA addresses; run checks
 // the receive address too if it finds Schnorr or ECDSA QDAG after all. Addresses do not tell networks with one
 // address prefix apart, and the daemon reports no network. The ownership check of the target still follows before
 // signing. The listing is returned for the plan, with whether a secp256k1 address was checked.
@@ -233,14 +239,14 @@ func (r *protectRun) checkDaemonWallet() (*pb.GetUTXOsResponse, bool, error) {
 	return coins, secp256k1, nil
 }
 
-// protectedAddress reports whether address is an ML-DSA-44 address of this wallet's kind: native, or one of this
-// keys file's ML-DSA-44 P2SH addresses.
+// protectedAddress reports whether address is an ML-DSA address of this wallet's kind, of any level: native, or one of
+// this keys file's ML-DSA P2SH addresses.
 func (r *protectRun) protectedAddress(address string) bool {
 	decoded, err := util.DecodeAddress(address, r.conf.NetParams().Prefix)
 	if err != nil {
 		return false
 	}
-	_, native := decoded.(*util.AddressPublicKeyHashMLDSA44)
+	_, native := libqdagwallet.MLDSAAddressLevel(decoded)
 	return native || r.protectedP2SH[decoded.String()]
 }
 
@@ -259,7 +265,7 @@ func (r *protectRun) checkReceiveAddress() error {
 	}
 	switch {
 	case len(shown.Address) == 0:
-		// A restored wallet's receive counter can be unset, and the node can cap the listing to ML-DSA-44 coins. A
+		// A restored wallet's receive counter can be unset, and the node can cap the listing to ML-DSA coins. A
 		// new receive address is then the one secp256k1 address protect can compare without a coin's path.
 		return errors.Errorf("Could not verify the selected wallet: the wallet daemon at %s listed no Schnorr or ECDSA coin "+
 			"(the node may cap the listing) and has no receive address yet, so protect cannot check that it runs on this "+
@@ -290,7 +296,7 @@ func (r *protectRun) checkOwnership(target string, mnemonics []string) (uint32, 
 			if len(mnemonics) != 1 {
 				return 0, errors.New("expected one signing mnemonic")
 			}
-			return index, libqdagwallet.MLDSA44CheckOwnership(mnemonics[0], libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, index), hash)
+			return index, libqdagwallet.MLDSACheckOwnership(mldsa.Level44, mnemonics[0], libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, index), hash)
 		}
 	}
 }
@@ -308,7 +314,7 @@ func (r *protectRun) classify(balance *pb.GetBalanceResponse) (*protectBalance, 
 		if err != nil {
 			return nil, err
 		}
-		_, native := address.(*util.AddressPublicKeyHashMLDSA44)
+		_, native := libqdagwallet.MLDSAAddressLevel(address)
 		if native || r.protectedP2SH[address.String()] {
 			result.protected += entry.Available + entry.Pending
 			continue
@@ -348,7 +354,7 @@ func (r *protectRun) printPlan(plan *protectBalance, coins *pb.GetUTXOsResponse)
 	}
 	var value uint64
 	var count int
-	fmt.Fprintln(r.output, "Not protected by ML-DSA-44 (Schnorr or ECDSA addresses):")
+	fmt.Fprintln(r.output, "Not protected by ML-DSA (Schnorr or ECDSA addresses):")
 	for _, entry := range plan.addresses {
 		fmt.Fprintf(r.output, "  %s  %s available  %s pending\n", entry.Address, protectAmount(entry.Available), protectAmount(entry.Pending))
 		value += listed[entry.Address]
@@ -358,7 +364,7 @@ func (r *protectRun) printPlan(plan *protectBalance, coins *pb.GetUTXOsResponse)
 	if len(plan.from) == 1 {
 		addressWord = "address"
 	}
-	fmt.Fprintf(r.output, "Not protected, total: %s QDAG available, %s QDAG pending, on %d %s, %d coins listed\nProtected by ML-DSA-44: %s QDAG (never moved by this command)\n\n",
+	fmt.Fprintf(r.output, "Not protected, total: %s QDAG available, %s QDAG pending, on %d %s, %d coins listed\nProtected by ML-DSA: %s QDAG (never moved by this command)\n\n",
 		protectAmount(plan.available), protectAmount(plan.pending), len(plan.from), addressWord, count, protectAmount(plan.protected))
 	if value < plan.available+plan.pending {
 		fmt.Fprintf(r.output, "The node listed only part of these coins (%d of them). protect moves what it can see; run it again afterwards.\n", count)
@@ -543,8 +549,8 @@ func (r *protectRun) checkTransaction(unsigned []byte, target string, sources ma
 	}
 	var inputValue, outputValue uint64
 	for i, input := range transaction.PartiallySignedInputs {
-		if libqdagwallet.IsMLDSA44Input(input) {
-			return 0, 0, 0, errors.New("protect refused an ML-DSA-44 input")
+		if libqdagwallet.IsMLDSAInput(input) {
+			return 0, 0, 0, errors.New("protect refused an ML-DSA input")
 		}
 		// A local signature commits to the input's previous script and value, so the source and fee checks below
 		// hold for what is signed here. A signature the daemon supplied commits to nothing protect checked.
@@ -731,7 +737,7 @@ func (r *protectRun) readout(target string, sent []protectTransaction, lastErr e
 	if final == nil {
 		fmt.Fprintf(r.output, "Result:\n  Balances unavailable; the daemon acknowledged %s QDAG broadcast to %s.\n", protectAmount(moved), target)
 	} else {
-		fmt.Fprintf(r.output, "Result:\n  Protected by ML-DSA-44: %s QDAG\n  Not protected: %s QDAG available, %s QDAG pending\n",
+		fmt.Fprintf(r.output, "Result:\n  Protected by ML-DSA: %s QDAG\n  Not protected: %s QDAG available, %s QDAG pending\n",
 			protectAmount(final.protected), protectAmount(final.available), protectAmount(final.pending))
 		if (final.available > 0 || final.pending > 0) && received >= moved && !r.miningRewards {
 			fmt.Fprintf(r.output, "QDAG remains on Schnorr or ECDSA addresses. If payouts or payments still go there, point them at %s.\n", target)

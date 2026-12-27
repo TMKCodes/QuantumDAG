@@ -11,8 +11,8 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 )
 
 // ScriptFlags is a bitmask defining additional operations or tests that will be
@@ -31,20 +31,41 @@ const (
 	ScriptEnableDisabledOpcodes ScriptFlags = 1 << 0
 
 	// ScriptEnableMLDSA44 activates OP_CHECKSIGMLDSA44 and lets its public key and
-	// signature pushes exceed MaxScriptElementSize (see isMLDSA44ElementSize).
+	// signature pushes exceed MaxScriptElementSize (see isMLDSAElementSize).
 	// Without it, opcode 0xa6 fails as an unknown opcode exactly as it always has.
 	//
 	// Consensus sets it for every transaction; see transactionValidator.scriptFlagsForDAAScore.
 	ScriptEnableMLDSA44 ScriptFlags = 1 << 1
+
+	// ScriptEnableMLDSA65 is ScriptEnableMLDSA44 for OP_CHECKSIGMLDSA65 (0xa7).
+	ScriptEnableMLDSA65 ScriptFlags = 1 << 2
+
+	// ScriptEnableMLDSA87 is ScriptEnableMLDSA44 for OP_CHECKSIGMLDSA87 (0xb2).
+	ScriptEnableMLDSA87 ScriptFlags = 1 << 3
+
+	// ScriptEnableMLDSA enables every ML-DSA opcode. These are the flags of consensus.
+	ScriptEnableMLDSA = ScriptEnableMLDSA44 | ScriptEnableMLDSA65 | ScriptEnableMLDSA87
 )
+
+// mldsaFlag returns the flag that enables the opcode of level.
+func mldsaFlag(level mldsa.Level) ScriptFlags {
+	return ScriptEnableMLDSA44 << level
+}
 
 const (
 	// MaxStackSize is the maximum combined height of stack and alt stack
 	// during execution.
 	MaxStackSize = 244
 
-	// MaxScriptSize is the maximum allowed length of a raw script.
+	// MaxScriptSize is the maximum allowed length of a raw script. Signature scripts have a limit of
+	// their own under the ML-DSA flags, MaxSignatureScriptSize.
 	MaxScriptSize = 10000
+
+	// MaxSignatureScriptSize is the maximum allowed length of a signature script when any ML-DSA flag
+	// is set. It holds a multisig spend with every signature of MaxMLDSAMultiSigKeys keys at the
+	// largest level, ML-DSA-87 (79,985 bytes). Public key scripts keep MaxScriptSize, so the UTXO set
+	// admits nothing larger than before; what a signature script costs is bounded by its mass.
+	MaxSignatureScriptSize = 80000
 )
 
 // Engine is the virtual machine that executes scripts.
@@ -62,7 +83,7 @@ type Engine struct {
 	flags               ScriptFlags
 	sigCache            *SigCache
 	sigCacheECDSA       *SigCacheECDSA
-	mldsa44Cache        *MLDSA44Cache
+	mldsaCache          *MLDSACache
 	sigHashReusedValues *consensushashing.SighashReusedValues
 	isP2SH              bool     // treat execution as pay-to-script-hash
 	savedFirstStack     [][]byte // stack from first script for p2sh scripts
@@ -86,7 +107,7 @@ func (vm *Engine) Reset() {
 	vm.txIdx = 0
 	vm.sigCache = nil
 	vm.sigCacheECDSA = nil
-	vm.mldsa44Cache = nil
+	vm.mldsaCache = nil
 	vm.sigHashReusedValues = nil
 	clear(vm.savedFirstStack)
 	vm.savedFirstStack = vm.savedFirstStack[:0]
@@ -109,7 +130,6 @@ func (vm *Engine) isBranchExecuting() bool {
 // tested in this case.
 func (vm *Engine) executeOpcode(pop *parsedOpcode) error {
 	allowDisabled := vm.flags&ScriptEnableDisabledOpcodes != 0
-	allowMLDSA44 := vm.flags&ScriptEnableMLDSA44 != 0
 
 	// Disabled opcodes fail on program counter unless explicitly enabled.
 	if pop.isDisabled() && !allowDisabled {
@@ -134,7 +154,7 @@ func (vm *Engine) executeOpcode(pop *parsedOpcode) error {
 			return scriptError(ErrTooManyOperations, str)
 		}
 	} else if len(pop.data) > MaxScriptElementSize &&
-		!(allowMLDSA44 && isMLDSA44ElementSize(len(pop.data))) {
+		!isMLDSAElementSize(len(pop.data), vm.flags) {
 		str := fmt.Sprintf("element size %d exceeds max allowed size %d",
 			len(pop.data), MaxScriptElementSize)
 		return scriptError(ErrElementTooBig, str)
@@ -426,31 +446,20 @@ func (vm *Engine) checkSignatureLengthECDSA(sig []byte) error {
 	return nil
 }
 
-func (vm *Engine) checkPubKeyEncodingMLDSA44(pubKey []byte) error {
-	if len(pubKey) == mldsa44.PublicKeySize {
-		return nil
-	}
-
-	return scriptError(ErrPubKeyFormat, "unsupported public key type")
-}
-
-func (vm *Engine) checkSignatureLengthMLDSA44(sig []byte) error {
-	if len(sig) != mldsa44.SignatureSize {
-		message := fmt.Sprintf("invalid signature length %d", len(sig))
-		return scriptError(ErrSigLength, message)
-	}
-	return nil
-}
-
-// isMLDSA44ElementSize reports whether a push of size bytes is one of the two
-// ML-DSA-44 elements that ScriptEnableMLDSA44 exempts from MaxScriptElementSize:
-// a public key, or a signature with its trailing sighash type byte.
+// isMLDSAElementSize reports whether a push of size bytes is one of the elements that flags exempt
+// from MaxScriptElementSize: a public key of an enabled ML-DSA level, or a signature of one with its
+// trailing sighash type byte.
 //
-// The exemption is by exact size rather than a raised limit so that the fork
+// The exemption is by exact size rather than a raised limit so that enabling a level
 // admits these two elements and nothing else: every other push stays capped
 // at MaxScriptElementSize.
-func isMLDSA44ElementSize(size int) bool {
-	return size == mldsa44.PublicKeySize || size == mldsa44.SignatureSize+1
+func isMLDSAElementSize(size int, flags ScriptFlags) bool {
+	for _, level := range mldsa.Levels {
+		if flags&mldsaFlag(level) != 0 && (size == level.PublicKeySize() || size == level.SignatureSize()+1) {
+			return true
+		}
+	}
+	return false
 }
 
 // getStack returns the contents of stack as a byte array bottom up
@@ -512,11 +521,11 @@ func (vm *Engine) SetAltStack(data [][]byte) {
 // transaction, and input index. The flags modify the behavior of the script
 // engine according to the description provided by each flag.
 func NewEngine(scriptPubKey *externalapi.ScriptPublicKey, tx *externalapi.DomainTransaction, txIdx int, flags ScriptFlags,
-	sigCache *SigCache, sigCacheECDSA *SigCacheECDSA, mldsa44Cache *MLDSA44Cache,
+	sigCache *SigCache, sigCacheECDSA *SigCacheECDSA, mldsaCache *MLDSACache,
 	sighashReusedValues *consensushashing.SighashReusedValues,
 ) (*Engine, error) {
 	vm := &Engine{}
-	err := vm.Init(scriptPubKey, tx, txIdx, flags, sigCache, sigCacheECDSA, mldsa44Cache, sighashReusedValues)
+	err := vm.Init(scriptPubKey, tx, txIdx, flags, sigCache, sigCacheECDSA, mldsaCache, sighashReusedValues)
 	if err != nil {
 		return nil, err
 	}
@@ -525,7 +534,7 @@ func NewEngine(scriptPubKey *externalapi.ScriptPublicKey, tx *externalapi.Domain
 
 // Init initializes the Engine with the provided parameters.
 func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalapi.DomainTransaction, txIdx int, flags ScriptFlags,
-	sigCache *SigCache, sigCacheECDSA *SigCacheECDSA, mldsa44Cache *MLDSA44Cache,
+	sigCache *SigCache, sigCacheECDSA *SigCacheECDSA, mldsaCache *MLDSACache,
 	sighashReusedValues *consensushashing.SighashReusedValues,
 ) error {
 	// The provided transaction input index must refer to a valid input.
@@ -548,14 +557,18 @@ func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalap
 	vm.flags = flags
 	vm.sigCache = sigCache
 	vm.sigCacheECDSA = sigCacheECDSA
-	vm.mldsa44Cache = mldsa44Cache
+	vm.mldsaCache = mldsaCache
 
 	if vm.scriptVersion > constants.MaxScriptPublicKeyVersion {
 		str := fmt.Sprintf("unsupported script public key version %d (max: %d)",
 			vm.scriptVersion, constants.MaxScriptPublicKeyVersion)
 		return scriptError(ErrUnsupportedScriptVersion, str)
 	}
-	parsedScriptSig, err := parseScriptAndVerifySize(scriptSig)
+	maxSignatureScriptSize := MaxScriptSize
+	if flags&ScriptEnableMLDSA != 0 {
+		maxSignatureScriptSize = MaxSignatureScriptSize
+	}
+	parsedScriptSig, err := parseScriptAndVerifySize(scriptSig, maxSignatureScriptSize)
 	if err != nil {
 		return err
 	}
@@ -565,7 +578,7 @@ func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalap
 			"signature script is not push only")
 	}
 
-	parsedScriptPubKey, err := parseScriptAndVerifySize(scriptPubKey.Script)
+	parsedScriptPubKey, err := parseScriptAndVerifySize(scriptPubKey.Script, MaxScriptSize)
 	if err != nil {
 		return err
 	}
@@ -602,10 +615,10 @@ func (vm *Engine) Init(scriptPubKey *externalapi.ScriptPublicKey, tx *externalap
 	return nil
 }
 
-func parseScriptAndVerifySize(script []byte) ([]parsedOpcode, error) {
-	if len(script) > MaxScriptSize {
+func parseScriptAndVerifySize(script []byte, maxSize int) ([]parsedOpcode, error) {
+	if len(script) > maxSize {
 		str := fmt.Sprintf("script size %d is larger than max "+
-			"allowed size %d", len(script), MaxScriptSize)
+			"allowed size %d", len(script), maxSize)
 		return nil, scriptError(ErrScriptTooBig, str)
 	}
 	return ParseScript(script)

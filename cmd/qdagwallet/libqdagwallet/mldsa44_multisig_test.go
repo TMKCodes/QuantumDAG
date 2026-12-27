@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
@@ -18,13 +19,13 @@ import (
 // TestMLDSA44MultiSigKeysAreSeparateFromSingleSig pins that a mnemonic's multisig cosigner keys are
 // not its single-sig keys, so using one mnemonic both ways never reuses an ML-DSA-44 key.
 func TestMLDSA44MultiSigKeysAreSeparateFromSingleSig(t *testing.T) {
-	singleSig, err := libqdagwallet.MLDSA44PublicKeyHashes(mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 1, false)
+	singleSig, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 1, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
-	multiSig, err := libqdagwallet.MLDSA44PublicKeyHashes(mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 1, true)
+	multiSig, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 1, true)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
 	if bytes.Equal(singleSig[0], multiSig[0]) {
 		t.Fatalf("the multisig and single-sig ML-DSA-44 keys at m/0/0 are the same key")
@@ -71,26 +72,26 @@ func TestMLDSA44MultiSigWalletSpendEndToEnd(t *testing.T) {
 
 		const minimumSignatures = 2
 		cosigners := newMLDSA44Cosigners(t, params, 3)
-		path := libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 1)
+		path := libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 1)
 
 		// What each daemon builds from its own and its imported key pools.
 		cosignerPublicKeyHashes := make(map[string][]byte, len(cosigners))
 		extendedPublicKeys := make([]string, len(cosigners))
 		for i, cosigner := range cosigners {
-			hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(cosigner.mnemonic, libqdagwallet.ExternalKeychain, 1, 1, true)
+			hashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, cosigner.mnemonic, libqdagwallet.ExternalKeychain, 1, 1, true)
 			if err != nil {
-				t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+				t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 			}
 			cosignerPublicKeyHashes[cosigner.extendedPublicKey] = hashes[0]
 			extendedPublicKeys[i] = cosigner.extendedPublicKey
 		}
-		redeemScript, err := libqdagwallet.MLDSA44MultiSigRedeemScript(cosignerPublicKeyHashes, minimumSignatures)
+		redeemScript, err := libqdagwallet.MLDSAMultiSigRedeemScript(mldsa.Level44, cosignerPublicKeyHashes, minimumSignatures)
 		if err != nil {
-			t.Fatalf("MLDSA44MultiSigRedeemScript: %+v", err)
+			t.Fatalf("MLDSAMultiSigRedeemScript: %+v", err)
 		}
-		address, err := libqdagwallet.MLDSA44MultiSigAddress(params, redeemScript)
+		address, err := libqdagwallet.MLDSAMultiSigAddress(params, redeemScript)
 		if err != nil {
-			t.Fatalf("MLDSA44MultiSigAddress: %+v", err)
+			t.Fatalf("MLDSAMultiSigAddress: %+v", err)
 		}
 		script, err := txscript.PayToAddrScript(address)
 		if err != nil {
@@ -170,20 +171,20 @@ func TestMLDSA44MultiSigWalletSpendEndToEnd(t *testing.T) {
 func TestMLDSA44MultiSigSignRefusesSwappedRedeemScript(t *testing.T) {
 	params := &dagconfig.MainnetParams
 	cosigners := newMLDSA44Cosigners(t, params, 2)
-	path := libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 1)
+	path := libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 1)
 
 	redeemScriptFor := func(m uint32) []byte {
 		hashes := make(map[string][]byte, len(cosigners))
 		for _, cosigner := range cosigners {
-			cosignerHashes, err := libqdagwallet.MLDSA44PublicKeyHashes(cosigner.mnemonic, libqdagwallet.ExternalKeychain, 1, 1, true)
+			cosignerHashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, cosigner.mnemonic, libqdagwallet.ExternalKeychain, 1, 1, true)
 			if err != nil {
-				t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+				t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 			}
 			hashes[cosigner.extendedPublicKey] = cosignerHashes[0]
 		}
-		redeemScript, err := libqdagwallet.MLDSA44MultiSigRedeemScript(hashes, m)
+		redeemScript, err := libqdagwallet.MLDSAMultiSigRedeemScript(mldsa.Level44, hashes, m)
 		if err != nil {
-			t.Fatalf("MLDSA44MultiSigRedeemScript: %+v", err)
+			t.Fatalf("MLDSAMultiSigRedeemScript: %+v", err)
 		}
 		return redeemScript
 	}
@@ -213,9 +214,9 @@ func TestMLDSA44MultiSigSignRefusesSwappedRedeemScript(t *testing.T) {
 
 func mustMLDSA44MultiSigAddress(t *testing.T, params *dagconfig.Params, redeemScript []byte) util.Address {
 	t.Helper()
-	address, err := libqdagwallet.MLDSA44MultiSigAddress(params, redeemScript)
+	address, err := libqdagwallet.MLDSAMultiSigAddress(params, redeemScript)
 	if err != nil {
-		t.Fatalf("MLDSA44MultiSigAddress: %+v", err)
+		t.Fatalf("MLDSAMultiSigAddress: %+v", err)
 	}
 	return address
 }

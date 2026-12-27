@@ -8,6 +8,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 )
 
 // mldsa44CacheTestSignature signs a fixed message with the key derived from seedByte.
@@ -26,7 +27,7 @@ func mldsa44CacheTestSignature(t *testing.T, seedByte, messageByte byte) (*exter
 	return message, publicKey.Bytes(), signature
 }
 
-func (c *MLDSA44Cache) sizes() (validSigs, publicKeys int) {
+func (c *MLDSACache) sizes() (validSigs, publicKeys int) {
 	c.lock.RLock()
 	defer c.lock.RUnlock()
 	return len(c.validSigs), len(c.publicKeys)
@@ -53,11 +54,11 @@ func TestMLDSA44CacheVerdictsMatchUncached(t *testing.T) {
 		{"other public key", message, otherPublicKey, signature, false},
 	}
 
-	cache := NewMLDSA44Cache(100, 10)
+	cache := NewMLDSACache(100, 10)
 	for round := 0; round < 2; round++ {
 		for _, test := range tests {
-			uncachedValid, uncachedParsed := (*MLDSA44Cache)(nil).verify(test.message, test.publicKey, test.signature)
-			cachedValid, cachedParsed := cache.verify(test.message, test.publicKey, test.signature)
+			uncachedValid, uncachedParsed := (*MLDSACache)(nil).verify(mldsa.Level44, test.message, test.publicKey, test.signature)
+			cachedValid, cachedParsed := cache.verify(mldsa.Level44, test.message, test.publicKey, test.signature)
 			if uncachedValid != test.wantValid || cachedValid != test.wantValid || !uncachedParsed || !cachedParsed {
 				t.Fatalf("round %d, %s: uncached (valid %t, parsed %t), cached (valid %t, parsed %t), want valid %t",
 					round, test.name, uncachedValid, uncachedParsed, cachedValid, cachedParsed, test.wantValid)
@@ -74,8 +75,8 @@ func TestMLDSA44CacheRecordsOnlyVerifiedSignatures(t *testing.T) {
 	tampered := append([]byte(nil), signature...)
 	tampered[10] ^= 0x01
 
-	cache := NewMLDSA44Cache(100, 10)
-	if valid, _ := cache.verify(message, publicKey, tampered); valid {
+	cache := NewMLDSACache(100, 10)
+	if valid, _ := cache.verify(mldsa.Level44, message, publicKey, tampered); valid {
 		t.Fatalf("a tampered signature verified")
 	}
 	if validSigs, publicKeys := cache.sizes(); validSigs != 0 || publicKeys != 0 {
@@ -83,7 +84,7 @@ func TestMLDSA44CacheRecordsOnlyVerifiedSignatures(t *testing.T) {
 			validSigs, publicKeys)
 	}
 
-	if valid, _ := cache.verify(message, publicKey, signature); !valid {
+	if valid, _ := cache.verify(mldsa.Level44, message, publicKey, signature); !valid {
 		t.Fatalf("a valid signature did not verify")
 	}
 	if validSigs, publicKeys := cache.sizes(); validSigs != 1 || publicKeys != 1 {
@@ -92,16 +93,16 @@ func TestMLDSA44CacheRecordsOnlyVerifiedSignatures(t *testing.T) {
 	}
 
 	// The cached key must still reject a bad signature: a key hit is not a signature hit.
-	if valid, _ := cache.verify(message, publicKey, tampered); valid {
+	if valid, _ := cache.verify(mldsa.Level44, message, publicKey, tampered); valid {
 		t.Fatalf("a tampered signature verified once its public key was cached")
 	}
 }
 
 func TestMLDSA44CacheBoundsBothSides(t *testing.T) {
-	cache := NewMLDSA44Cache(2, 1)
+	cache := NewMLDSACache(2, 1)
 	for seed := byte(1); seed <= 4; seed++ {
 		message, publicKey, signature := mldsa44CacheTestSignature(t, seed, seed)
-		if valid, _ := cache.verify(message, publicKey, signature); !valid {
+		if valid, _ := cache.verify(mldsa.Level44, message, publicKey, signature); !valid {
 			t.Fatalf("signature %d did not verify", seed)
 		}
 		if validSigs, publicKeys := cache.sizes(); validSigs > 2 || publicKeys > 1 {
@@ -110,9 +111,9 @@ func TestMLDSA44CacheBoundsBothSides(t *testing.T) {
 		}
 	}
 
-	disabled := NewMLDSA44Cache(0, 0)
+	disabled := NewMLDSACache(0, 0)
 	message, publicKey, signature := mldsa44CacheTestSignature(t, 1, 1)
-	if valid, _ := disabled.verify(message, publicKey, signature); !valid {
+	if valid, _ := disabled.verify(mldsa.Level44, message, publicKey, signature); !valid {
 		t.Fatalf("a zero-sized cache rejected a valid signature")
 	}
 	if validSigs, publicKeys := disabled.sizes(); validSigs != 0 || publicKeys != 0 {
@@ -122,8 +123,8 @@ func TestMLDSA44CacheBoundsBothSides(t *testing.T) {
 
 func TestMLDSA44CacheReportsUnparseablePublicKey(t *testing.T) {
 	message, publicKey, signature := mldsa44CacheTestSignature(t, 1, 0xaa)
-	for _, cache := range []*MLDSA44Cache{nil, NewMLDSA44Cache(10, 10)} {
-		if valid, parsed := cache.verify(message, publicKey[:len(publicKey)-1], signature); valid || parsed {
+	for _, cache := range []*MLDSACache{nil, NewMLDSACache(10, 10)} {
+		if valid, parsed := cache.verify(mldsa.Level44, message, publicKey[:len(publicKey)-1], signature); valid || parsed {
 			t.Fatalf("a truncated public key gave valid %t, parsed %t, want neither", valid, parsed)
 		}
 	}
@@ -136,7 +137,7 @@ func TestMLDSA44CacheConcurrentUse(t *testing.T) {
 	tampered := append([]byte(nil), signature...)
 	tampered[10] ^= 0x01
 
-	cache := NewMLDSA44Cache(100, 10)
+	cache := NewMLDSACache(100, 10)
 	var wg sync.WaitGroup
 	errs := make(chan string, 64)
 	for i := 0; i < 32; i++ {
@@ -144,12 +145,12 @@ func TestMLDSA44CacheConcurrentUse(t *testing.T) {
 		go func(i int) {
 			defer wg.Done()
 			if i%2 == 0 {
-				if valid, _ := cache.verify(message, publicKey, signature); !valid {
+				if valid, _ := cache.verify(mldsa.Level44, message, publicKey, signature); !valid {
 					errs <- "a valid signature did not verify"
 				}
 				return
 			}
-			if valid, _ := cache.verify(message, publicKey, tampered); valid {
+			if valid, _ := cache.verify(mldsa.Level44, message, publicKey, tampered); valid {
 				errs <- "a tampered signature verified"
 			}
 		}(i)
@@ -167,14 +168,14 @@ func TestMLDSA44CacheConcurrentUse(t *testing.T) {
 func TestMLDSA44SpendWithSharedCache(t *testing.T) {
 	publicKey, privateKey := mldsa44TestKey(t, 1)
 	tx, scriptPubKey := newMLDSA44SpendTx(t, publicKey)
-	sigScript, err := SignatureScriptMLDSA44(tx, 0, consensushashing.SigHashAll, privateKey,
+	sigScript, err := SignatureScriptMLDSA(tx, 0, consensushashing.SigHashAll, privateKey,
 		&consensushashing.SighashReusedValues{})
 	if err != nil {
-		t.Fatalf("SignatureScriptMLDSA44: %v", err)
+		t.Fatalf("SignatureScriptMLDSA: %v", err)
 	}
 	tx.Inputs[0].SignatureScript = sigScript
 
-	cache := NewMLDSA44Cache(100, 10)
+	cache := NewMLDSACache(100, 10)
 	execute := func(tx *externalapi.DomainTransaction) error {
 		vm, err := NewEngine(scriptPubKey, tx, 0, ScriptEnableMLDSA44, nil, nil, cache,
 			&consensushashing.SighashReusedValues{})

@@ -25,15 +25,15 @@ QuantumDAG (QDAG) is a research network that studies what a proof-of-work curren
 to stay secure after large-scale quantum computers exist, and tests the answers on a
 running full node and a public testnet. Its full node, QDAG, combines:
 
-- **ML-DSA-44** (FIPS 204) post-quantum signatures in the transaction script engine,
-  valid from genesis, with pay-to-public-key-hash, pay-to-script-hash and multisig forms;
+- **ML-DSA** (FIPS 204) post-quantum signatures in the transaction script engine, at the
+  levels ML-DSA-44, ML-DSA-65 and ML-DSA-87, valid from genesis, with pay-to-public-key-hash, pay-to-script-hash and multisig forms;
 - **HoohashV2**, a floating-point matrix proof of work defined to give the same result on
   every platform;
 - **DAGKnight** consensus over a BlockDAG at **10 blocks per second**: DAGKnight, the
   successor to GHOSTDAG, chooses every block's chain parent without assuming a delay
   bound, and colors blocks with the k-cluster rule it builds on from GHOSTDAG;
 - classical and post-quantum signatures side by side, with no enforced migration: Schnorr
-  and ECDSA as fast lanes, ML-DSA-44 for safekeeping, and wallet tooling to **move** coins
+  and ECDSA as fast lanes, ML-DSA for safekeeping, and wallet tooling to **move** coins
   between them.
 
 This paper describes the design as implemented, the reasons behind its choices, and the
@@ -47,7 +47,7 @@ questions it leaves open.
 4. [Ledger model](#4-ledger-model)
 5. [Consensus: DAGKnight](#5-consensus-dagknight)
 6. [Proof of work: HoohashV2](#6-proof-of-work-hoohashv2)
-7. [Post-quantum signatures: ML-DSA-44](#7-post-quantum-signatures-ml-dsa-44)
+7. [Post-quantum signatures: ML-DSA](#7-post-quantum-signatures-ml-dsa)
 8. [Migration from classical keys](#8-migration-from-classical-keys)
 9. [Monetary policy](#9-monetary-policy)
 10. [Synchronization, pruning and recovery](#10-synchronization-pruning-and-recovery)
@@ -140,7 +140,7 @@ QDAG is a single Go binary with these parts:
 | UTXO index | Optional address-to-UTXO index used by wallets | [`domain/utxoindex/`](../domain/utxoindex/) |
 | Storage | Pebble key-value store (LevelDB optional) | [`infrastructure/db/`](../infrastructure/db/) |
 
-The repository also ships a wallet with ML-DSA-44 support (`qdagwallet`), a CPU miner
+The repository also ships a wallet with ML-DSA support (`qdagwallet`), a CPU miner
 (`qdagminer`), an RPC client (`qdagctl`) and offline forensics tools.
 
 Inside consensus, all writes for a block go through a staging area and are committed in
@@ -207,6 +207,8 @@ Addresses are bech32 strings with a network prefix (`quantumdag:` on mainnet,
 | `0x02` | Schnorr pay-to-public-key-hash | When the coins are spent |
 | `0x03` | ECDSA pay-to-public-key-hash | When the coins are spent |
 | `0x04` | **ML-DSA-44 pay-to-public-key-hash** | When the coins are spent (post-quantum) |
+| `0x05` | **ML-DSA-65 pay-to-public-key-hash** | When the coins are spent (post-quantum) |
+| `0x06` | **ML-DSA-87 pay-to-public-key-hash** | When the coins are spent (post-quantum) |
 | `0x08` | Pay-to-script-hash | When the coins are spent |
 | `0x09` | Bare multisig (the whole script, keys included, is the output) | From the moment coins arrive |
 
@@ -458,83 +460,112 @@ maximum (225 minus the bit length of the value). Higher-level blocks are rarer, 
 pruning proof (section 10) uses them to prove accumulated work with a small number of
 headers.
 
-## 7. Post-quantum signatures: ML-DSA-44
+## 7. Post-quantum signatures: ML-DSA
 
 ### 7.1 Choice of scheme
 
 ML-DSA (Module-Lattice Digital Signature Algorithm) is standardized by NIST as FIPS 204.
 Its security rests on lattice problems (Module-LWE and Module-SIS) for which no efficient
-quantum algorithm is known. ML-DSA-44 is the smallest parameter set, at NIST security
-category 2.
+quantum algorithm is known. QDAG verifies all three of its parameter sets. ML-DSA-44 is
+the smallest and the wallet's default. ML-DSA-65 and ML-DSA-87 keep a larger margin
+against better attacks on lattices, and cost more space for it.
 
-| | Schnorr (secp256k1) | ML-DSA-44 |
-|---|---|---|
-| Public key | 32 bytes | 1,312 bytes |
-| Signature (+ 1-byte sighash type) | 64 (+1) bytes | 2,420 (+1) bytes |
-| Secure against Shor's algorithm | No | Yes (as far as known) |
+| | Schnorr (secp256k1) | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
+|---|---|---|---|---|
+| NIST security category | – | 2 | 3 | 5 |
+| Public key | 32 bytes | 1,312 bytes | 1,952 bytes | 2,592 bytes |
+| Signature (+ 1-byte sighash type) | 64 (+1) bytes | 2,420 (+1) bytes | 3,309 (+1) bytes | 4,627 (+1) bytes |
+| Verification on a desktop amd64 | | about 50 µs | about 90 µs | about 140 µs |
+| Secure against Shor's algorithm | No | Yes (as far as known) | Yes (as far as known) | Yes (as far as known) |
 
-QDAG verifies ML-DSA-44 with Cloudflare's CIRCL library. A test pins that CIRCL agrees
-with Go's standard `crypto/mldsa`. Verification takes about 20 µs on amd64, less than a
-Schnorr verification.
+QDAG verifies ML-DSA with Cloudflare's CIRCL library. A test pins that CIRCL agrees with
+Go's standard `crypto/mldsa` at every level.
+
+*Source:* [`domain/consensus/utils/mldsa/mldsa.go`](../domain/consensus/utils/mldsa/mldsa.go).
 
 ### 7.2 In the script engine
 
-The script engine adds one opcode, `OP_CHECKSIGMLDSA44` (`0xa6`). It pops a public key and
-a signature, checks their exact sizes (1,312 and 2,420 bytes plus the sighash byte),
-computes the signature hash and verifies it with an empty ML-DSA context string. It
-counts as one signature operation.
+The script engine adds one opcode for each level: `OP_CHECKSIGMLDSA44` (`0xa6`),
+`OP_CHECKSIGMLDSA65` (`0xa7`) and `OP_CHECKSIGMLDSA87` (`0xb2`). Each pops a public key and
+a signature, checks that they have the exact sizes of its level, computes the signature
+hash and verifies it with an empty ML-DSA context string. It counts as one signature
+operation.
 
-The signature hash is computed by its own domain-separated hasher
-(`TransactionSigningHashMLDSA44`), so a signature made for one scheme can never be
-replayed as a signature for another.
+The signature hash is computed by a domain-separated hasher of the level's own
+(`TransactionSigningHashMLDSA44`, `…65`, `…87`), so a signature made for one scheme can
+never be replayed as a signature for another.
 
-The script element limit is 520 bytes, as in Bitcoin. Exactly two sizes are exempt: a
-1,312-byte push (an ML-DSA-44 public key) and a 2,421-byte push (a signature with its
-sighash type). Every other size keeps the limit.
+The script element limit is 520 bytes, as in Bitcoin. Exactly six sizes are exempt: the
+public key of each level, and its signature with the sighash type. Every other size keeps
+the limit.
 
-The opcode is active from genesis.
+An output script can have 10,000 bytes. A signature script can have 80,000, which is room
+for the largest multisig spend of the largest level (section 7.3). Output scripts stay in
+the UTXO set until they are spent, so their limit is the smaller one. A signature script
+is paid for by its mass like all other bytes.
+
+The opcodes are active from genesis.
 
 *Source:* [`domain/consensus/utils/txscript/opcode.go`](../domain/consensus/utils/txscript/opcode.go),
+[`domain/consensus/utils/txscript/engine.go`](../domain/consensus/utils/txscript/engine.go),
 [`docs/script-engine.md`](script-engine.md).
 
 ### 7.3 Script forms
 
-**Pay-to-public-key-hash** (address version `0x04`):
+**Pay-to-public-key-hash** (address versions `0x04`, `0x05` and `0x06`):
 
 ```
-ScriptPublicKey:  OP_DUP OP_BLAKE2B <32-byte key hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44
-SignatureScript:  <2,421-byte signature‖sighash type> <1,312-byte public key>
+ScriptPublicKey:  OP_DUP OP_BLAKE2B <32-byte key hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA<level>
+SignatureScript:  <signature‖sighash type> <public key>
 ```
 
-The output is the same size as any other P2PKH output; only the spend is large (a
-3,739-byte signature script). Because the output holds only a hash, the public key is
-not visible until the coins are spent.
+The output is the same size as any other P2PKH output; only the spend is large: a
+signature script of 3,739 bytes at ML-DSA-44, 5,268 at ML-DSA-65 and 7,226 at ML-DSA-87.
+Because the output holds only a hash, the public key is not visible until the coins are
+spent.
 
 **Pay-to-script-hash** wraps the same P2PKH script as a redeem script, as the wallet does
 for its Schnorr and ECDSA single-signature P2SH addresses.
 
-**Multisig** needs no extra consensus rule. The redeem script checks each key in turn
-with `OP_IF … OP_CHECKSIGMLDSA44 … OP_ENDIF`, sums the results and compares the sum with
+**Multisig** needs no opcode of its own. The redeem script checks each key in turn with
+`OP_IF … OP_CHECKSIGMLDSA<level> … OP_ENDIF`, sums the results and compares the sum with
 the threshold *m*. Signers supply a signature and their public key; non-signers supply
-`OP_0`, so only signers' keys appear on chain. Script size limits set the bounds: at most
-11 keys and at most 2 signatures. The largest form, 2-of-11, spends with a 7,977-byte
-signature script, which is also the mempool's limit for a standard signature script.
+`OP_0`, so only signers' keys appear on chain. All keys of one multisig are of the same
+level.
 
-*Source:* [`domain/consensus/utils/txscript/mldsa44_multisig.go`](../domain/consensus/utils/txscript/mldsa44_multisig.go),
+The redeem script is a script element, so it has at most 520 bytes, which is room for 11
+key hashes. All of them can sign: any *m*-of-*n* up to 11-of-11 works at every level. Each
+signer adds 3,740, 5,269 or 7,227 bytes:
+
+| Signature script | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
+|---|---|---|---|
+| 11-of-11 | 41,628 bytes | 58,447 bytes | 79,985 bytes |
+
+The last one is the mempool's limit for a standard signature script. A transaction that
+spends one such coin weighs about 91,000 grams, within the standard mass of 100,000.
+Transactions above half of the standard mass fall under the compound rate limit (section
+11).
+
+*Source:* [`domain/consensus/utils/txscript/mldsa_multisig.go`](../domain/consensus/utils/txscript/mldsa_multisig.go),
 [`domain/miningmanager/mempool/check_transaction_standard.go`](../domain/miningmanager/mempool/check_transaction_standard.go).
 
 ### 7.4 Cost
 
-With the mass formula of section 4.2, one ML-DSA-44 P2PKH input weighs about 4,800 grams,
-compared with about 1,100 for a Schnorr input: roughly 4.3 times as much. A
-700,000-gram block therefore holds on the order of 140 post-quantum inputs. Mass
-per byte, per script byte and per signature operation are the same for every scheme;
-ML-DSA-44 pays more only because it is larger. Whether this is the right price is an open
+With the mass formula of section 4.2, one P2PKH input weighs:
+
+| | Schnorr | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
+|---|---|---|---|---|
+| Mass, about | 1,100 grams | 4,800 grams | 6,300 grams | 8,300 grams |
+| Compared with Schnorr | 1 | 4.3 | 5.7 | 7.5 |
+| Inputs in a 700,000-gram block, about | 620 | 140 | 110 | 80 |
+
+Mass per byte, per script byte and per signature operation are the same for every scheme;
+ML-DSA pays more only because it is larger. Whether this is the right price is an open
 question (section 13).
 
 ### 7.5 Key derivation in the wallet
 
-`qdagwallet` derives ML-DSA-44 keys from the same BIP39 mnemonic as its classical keys,
+`qdagwallet` derives ML-DSA keys from the same BIP39 mnemonic as its classical keys,
 but **never through secp256k1**. Deriving an ML-DSA seed from a BIP32 private key would
 be simpler, but anyone who can break secp256k1 on a published public key (an extended
 public key, or any pay-to-public-key address) could recover that private key and with it
@@ -545,34 +576,41 @@ BLAKE2b-256( key = BIP39 seed,
              data = "QuantumDAGMLDSA44KeySeed" ‖ 0x00 ‖ derivation path )
 ```
 
-(with `"QuantumDAGMLDSA44MultiSigKeySeed"` for multisig cosigner keys). The BIP39 seed is
-a PBKDF2 output of the mnemonic and is not recoverable from any public key, so the
-derivation is hash-only from end to end.
+(with `"QuantumDAGMLDSA44MultiSigKeySeed"` for multisig cosigner keys). The other levels
+have `65` or `87` in place of `44`, so the keys of one level say nothing about those of
+another. The BIP39 seed is a PBKDF2 output of the mnemonic and is not recoverable from any
+public key, so the derivation is hash-only from end to end.
 
-*Source:* [`cmd/qdagwallet/libqdagwallet/mldsa44.go`](../cmd/qdagwallet/libqdagwallet/mldsa44.go).
+A send that spends ML-DSA coins pays its change to the highest level among them, and a
+compound leaves out coins that its destination would protect less, unless the user names
+their addresses.
+
+*Source:* [`cmd/qdagwallet/libqdagwallet/mldsa.go`](../cmd/qdagwallet/libqdagwallet/mldsa.go),
+[`cmd/qdagwallet/daemon/server/create_unsigned_transaction.go`](../cmd/qdagwallet/daemon/server/create_unsigned_transaction.go).
 
 ## 8. Migration from classical keys
 
 QuantumDAG does not force coins off classical keys. Schnorr and ECDSA remain valid, and
-ML-DSA-44 is added alongside them, not in place of them. The two serve different
+ML-DSA is added alongside them, not in place of them. The two serve different
 purposes:
 
 - **Schnorr and ECDSA are insecure fast lanes.** Their small keys and signatures keep
   transaction mass low (about 1,100 grams per Schnorr input, section 7.4), so a block
   carries many more of these transactions. They offer no protection against a quantum
   attacker.
-- **ML-DSA-44 is for secure safekeeping.** An input weighs about 4,800 grams, but the
+- **ML-DSA is for secure safekeeping.** An input weighs about 4,800 to 8,300 grams, but the
   coins behind it stay secure as far as lattice assumptions hold.
 
 Each input of a transaction is checked by its own script, so one transaction can spend
-coins locked by any mix of the three schemes and pay to any of them. Coins move between
+coins locked by any mix of the schemes and pay to any of them. Coins move between
 the fast lanes and safekeeping whenever their owner chooses. Because of this, the chain
 can carry both kinds of key indefinitely and needs no deadline by which Schnorr and
-ECDSA coins must migrate. An owner who wants a coin protected moves it to an ML-DSA-44
+ECDSA coins must migrate. An owner who wants a coin protected moves it to an ML-DSA
 address before a quantum attacker exists.
 
 `qdagwallet protect` does this for one wallet. It moves every Schnorr and ECDSA coin of
-the wallet to one ML-DSA-44 address of the same wallet. Because a mistake here would send
+the wallet to one ML-DSA-44 address of the same wallet, and leaves coins on ML-DSA addresses of any
+level where they are. Because a mistake here would send
 coins somewhere their owner cannot reach, it is deliberately strict:
 
 - It proves the target address belongs to the wallet's mnemonic, by signing and verifying
@@ -707,8 +745,8 @@ diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
 Each transaction is stored once, in the body of the block that carries it. For every chain
 block the node also stores acceptance data: which transactions of each merged block it
 accepted, their fees and the coins they spent. That refers to the merged blocks' bodies
-instead of repeating their transactions, which matters most for ML-DSA-44 spends of about
-3.7 KB per input.
+instead of repeating their transactions, which matters most for ML-DSA spends of
+3.7 to 7.2 KB per input.
 
 **UTXO commitment mismatch.** A block whose UTXO set, as this node computes it, does not
 hash to the commitment in its header is either wrong or proof that this node's UTXO history
@@ -743,7 +781,7 @@ what is valid in a block, so nodes with different settings still agree on consen
 | Extra outputs | Up to 2 more outputs than inputs at the mass fee; beyond that, 1 QDAG per output past the input count (not required when an input is a coinbase output) | Keeps the UTXO set from growing cheaply. Block templates include every transaction the mempool accepted under this rule. |
 | Compound-transaction rate limit | 10 per sender address per minute, for transactions with 21+ inputs or unusually high mass | Keeps a single wallet consolidating many coins from crowding out others |
 | Transaction expiry | 600 seconds | Long enough for chained compounding transactions |
-| Standard signature script size | 7,977 bytes | The largest ML-DSA-44 multisig spend |
+| Standard signature script size | 79,985 bytes | The largest ML-DSA multisig spend, 11-of-11 ML-DSA-87 |
 | Frozen addresses | Empty | An operator may configure addresses whose transactions their own node will not accept or relay |
 
 Address freezing is a per-node setting with an empty default. It does not make any
@@ -764,7 +802,7 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
 
 | Asset | Threat | Status |
 |---|---|---|
-| Coins on ML-DSA-44 addresses | Shor | Protected, as far as lattice assumptions hold |
+| Coins on ML-DSA addresses | Shor | Protected, as far as lattice assumptions hold |
 | Coins on Schnorr/ECDSA pay-to-public-key and bare multisig addresses | Shor | Exposed from the moment they are received. Move them with `protect`. |
 | Coins on classical pay-to-public-key-hash addresses never spent from | Shor | Hidden behind a 256-bit hash until spent; exposed in the window between broadcast and confirmation, and permanently if the address is reused |
 | Mining | Grover | Quadratic speedup on nonce search. The cost of running HoohashV2's thousands of FP64 operations per hash coherently on a quantum computer is a research question, not a proven defense. |
@@ -776,7 +814,7 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
 - Classical signatures remain valid indefinitely, by design: they are the fast lane
   (section 8). Coins left on them are exposed to a quantum attacker, and the network has
   no mechanism to protect coins whose keys are already exposed.
-- ML-DSA-44 spends are roughly four times as heavy as Schnorr spends, which lowers
+- ML-DSA spends are roughly four to eight times as heavy as Schnorr spends, which lowers
   transaction throughput as users move coins into safekeeping.
 - DAGKnight ranks conflicts only within a 100-block window (section 5.3). Deeper
   conflicts fall back to the most blue work, as do pruning-proof comparisons and the
@@ -795,7 +833,7 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
 
 ## 13. Open research questions
 
-1. **Fees and mass for post-quantum data.** Should the larger size of ML-DSA-44
+1. **Fees and mass for post-quantum data.** Should the larger size of ML-DSA
    signatures be priced as ordinary bytes, as now, or discounted to encourage migration?
 2. **Exposed keys.** What should happen to coins whose classical public keys are already
    on chain, once a quantum attacker is close? Options range from doing nothing, to a
@@ -923,3 +961,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-23 | 2.19.3 | Networks can be defined in a file, with their own genesis and emission. Genesis is exempt from the check against a timestamp in the future, so that such a network can have a launch time. The built-in networks are unchanged (sections 2, 5.6 and 9.2). |
 | 2026-12-24 | 2.19.3 | A nearly synced node that downloads missing blocks resolves virtual once per batch for every block, not only for those on a branch beside virtual's selected parent. Not consensus: no rule changes (section 10). |
 | 2026-12-24 | 2.19.3 | The tournament over more than 24 tips groups them by hash prefix and remembers the choice in unchanged groups, so tips that are never merged no longer slow down every block. Node policy, not a consensus rule change (section 5.4). |
+| 2026-12-27 | 2.19.3 | **Consensus change.** ML-DSA-65 and ML-DSA-87 signatures are valid beside ML-DSA-44, with opcodes `0xa7` and `0xb2`, address versions `0x05` and `0x06`, and signature hash domains of their own. A signature script can have 80,000 bytes instead of 10,000, so an ML-DSA multisig can require all of its up to 11 keys instead of 2. There is no activation height: every node has to run this version before the first such spend, which older nodes refuse (sections 4, 7, 8 and 11). |

@@ -25,7 +25,7 @@ credit you in the advisory unless you would rather stay anonymous.
 Reports are especially welcome for:
 
 - consensus bugs that could split the network or allow invalid blocks or transactions
-- flaws in the ML-DSA-44 script opcodes or the wallet's key handling
+- flaws in the ML-DSA script opcodes or the wallet's key handling
 - remote crashes or resource exhaustion over P2P
 
 The RPC interface has no authentication and is meant to stay on localhost. Exposing it

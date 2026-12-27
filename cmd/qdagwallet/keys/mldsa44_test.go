@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
@@ -14,7 +15,7 @@ import (
 // other imports it, and imports that would put wrong keys into a wallet are refused.
 func TestMLDSA44CosignerKeyExchange(t *testing.T) {
 	params := &dagconfig.MainnetParams
-	newCosigner := func() (string, *MLDSA44KeyPool) {
+	newCosigner := func() (string, *MLDSAKeyPool) {
 		mnemonic, err := libqdagwallet.CreateMnemonic()
 		if err != nil {
 			t.Fatalf("CreateMnemonic: %+v", err)
@@ -23,9 +24,9 @@ func TestMLDSA44CosignerKeyExchange(t *testing.T) {
 		if err != nil {
 			t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 		}
-		pool, err := NewMLDSA44KeyPool(mnemonic, 4, true)
+		pool, err := NewMLDSAKeyPool(mldsa.Level44, mnemonic, 4, true)
 		if err != nil {
-			t.Fatalf("NewMLDSA44KeyPool: %+v", err)
+			t.Fatalf("NewMLDSAKeyPool: %+v", err)
 		}
 		return extendedPublicKey, pool
 	}
@@ -36,10 +37,10 @@ func TestMLDSA44CosignerKeyExchange(t *testing.T) {
 	dir := t.TempDir()
 	alice := newTestFile(t, filepath.Join(dir, "alice.json"), 2)
 	alice.ExtendedPublicKeys = extendedPublicKeys
-	alice.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{aliceKey: alicePool}
+	alice.MLDSA44Cosigners = map[string]*MLDSAKeyPool{aliceKey: alicePool}
 	bob := newTestFile(t, filepath.Join(dir, "bob.json"), 2)
 	bob.ExtendedPublicKeys = extendedPublicKeys
-	bob.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{bobKey: bobPool}
+	bob.MLDSA44Cosigners = map[string]*MLDSAKeyPool{bobKey: bobPool}
 	// Each test file has one mnemonic; CosignerIndex says which key it backs.
 	for _, w := range []struct {
 		file *File
@@ -52,32 +53,32 @@ func TestMLDSA44CosignerKeyExchange(t *testing.T) {
 		w.file.CosignerIndex = index
 	}
 
-	if _, err := alice.MLDSA44MultiSigPublicKeyHashes(libqdagwallet.ExternalKeychain, 1); err == nil {
+	if _, err := alice.MLDSAMultiSigPublicKeyHashes(mldsa.Level44, libqdagwallet.ExternalKeychain, 1); err == nil {
 		t.Fatalf("resolved a multisig address before the other cosigner's keys were imported")
 	}
 
 	aliceExport := filepath.Join(dir, "alice-mldsa44.json")
-	if _, err := alice.ExportMLDSA44Cosigners(params, aliceExport); err != nil {
-		t.Fatalf("ExportMLDSA44Cosigners: %+v", err)
+	if _, err := alice.ExportMLDSACosigners(mldsa.Level44, params, aliceExport); err != nil {
+		t.Fatalf("ExportMLDSACosigners: %+v", err)
 	}
 	bobExport := filepath.Join(dir, "bob-mldsa44.json")
-	if _, err := bob.ExportMLDSA44Cosigners(params, bobExport); err != nil {
-		t.Fatalf("ExportMLDSA44Cosigners: %+v", err)
+	if _, err := bob.ExportMLDSACosigners(mldsa.Level44, params, bobExport); err != nil {
+		t.Fatalf("ExportMLDSACosigners: %+v", err)
 	}
-	if _, err := alice.ImportMLDSA44Cosigners(params, bobExport); err != nil {
-		t.Fatalf("ImportMLDSA44Cosigners: %+v", err)
+	if _, err := alice.ImportMLDSACosigners(mldsa.Level44, params, bobExport); err != nil {
+		t.Fatalf("ImportMLDSACosigners: %+v", err)
 	}
-	if _, err := bob.ImportMLDSA44Cosigners(params, aliceExport); err != nil {
-		t.Fatalf("ImportMLDSA44Cosigners: %+v", err)
+	if _, err := bob.ImportMLDSACosigners(mldsa.Level44, params, aliceExport); err != nil {
+		t.Fatalf("ImportMLDSACosigners: %+v", err)
 	}
 
-	aliceHashes, err := alice.MLDSA44MultiSigPublicKeyHashes(libqdagwallet.ExternalKeychain, 1)
+	aliceHashes, err := alice.MLDSAMultiSigPublicKeyHashes(mldsa.Level44, libqdagwallet.ExternalKeychain, 1)
 	if err != nil {
-		t.Fatalf("MLDSA44MultiSigPublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAMultiSigPublicKeyHashes: %+v", err)
 	}
-	bobHashes, err := bob.MLDSA44MultiSigPublicKeyHashes(libqdagwallet.ExternalKeychain, 1)
+	bobHashes, err := bob.MLDSAMultiSigPublicKeyHashes(mldsa.Level44, libqdagwallet.ExternalKeychain, 1)
 	if err != nil {
-		t.Fatalf("MLDSA44MultiSigPublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAMultiSigPublicKeyHashes: %+v", err)
 	}
 	for _, extendedPublicKey := range extendedPublicKeys {
 		if !bytes.Equal(aliceHashes[extendedPublicKey], bobHashes[extendedPublicKey]) {
@@ -87,25 +88,25 @@ func TestMLDSA44CosignerKeyExchange(t *testing.T) {
 
 	// A file for another network, a key that is not a cosigner, and different keys for a known
 	// cosigner are all refused.
-	if _, err := alice.ImportMLDSA44Cosigners(&dagconfig.TestnetParams, bobExport); err == nil {
+	if _, err := alice.ImportMLDSACosigners(mldsa.Level44, &dagconfig.TestnetParams, bobExport); err == nil {
 		t.Fatalf("imported a mainnet key file into a testnet wallet")
 	}
 	strangerKey, strangerPool := newCosigner()
 	stranger := newTestFile(t, filepath.Join(dir, "stranger.json"), 2)
 	stranger.ExtendedPublicKeys = []string{strangerKey, bobKey}
-	stranger.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{strangerKey: strangerPool}
+	stranger.MLDSA44Cosigners = map[string]*MLDSAKeyPool{strangerKey: strangerPool}
 	strangerExport := filepath.Join(dir, "stranger-mldsa44.json")
-	if _, err := stranger.ExportMLDSA44Cosigners(params, strangerExport); err != nil {
-		t.Fatalf("ExportMLDSA44Cosigners: %+v", err)
+	if _, err := stranger.ExportMLDSACosigners(mldsa.Level44, params, strangerExport); err != nil {
+		t.Fatalf("ExportMLDSACosigners: %+v", err)
 	}
-	if _, err := alice.ImportMLDSA44Cosigners(params, strangerExport); err == nil {
+	if _, err := alice.ImportMLDSACosigners(mldsa.Level44, params, strangerExport); err == nil {
 		t.Fatalf("imported the keys of a key that is not a cosigner")
 	}
-	stranger.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{bobKey: strangerPool}
-	if _, err := stranger.ExportMLDSA44Cosigners(params, strangerExport); err != nil {
-		t.Fatalf("ExportMLDSA44Cosigners: %+v", err)
+	stranger.MLDSA44Cosigners = map[string]*MLDSAKeyPool{bobKey: strangerPool}
+	if _, err := stranger.ExportMLDSACosigners(mldsa.Level44, params, strangerExport); err != nil {
+		t.Fatalf("ExportMLDSACosigners: %+v", err)
 	}
-	if _, err := alice.ImportMLDSA44Cosigners(params, strangerExport); err == nil {
+	if _, err := alice.ImportMLDSACosigners(mldsa.Level44, params, strangerExport); err == nil {
 		t.Fatalf("replaced a cosigner's keys with different ones")
 	}
 }
@@ -117,9 +118,9 @@ func TestMLDSA44KeyPoolRoundTrips(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CreateMnemonic: %+v", err)
 	}
-	pool, err := NewMLDSA44KeyPool(mnemonic, 3, false)
+	pool, err := NewMLDSAKeyPool(mldsa.Level44, mnemonic, 3, false)
 	if err != nil {
-		t.Fatalf("NewMLDSA44KeyPool: %+v", err)
+		t.Fatalf("NewMLDSAKeyPool: %+v", err)
 	}
 
 	path := filepath.Join(t.TempDir(), "keys.json")
@@ -172,11 +173,11 @@ func TestOwnsAddressAtPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	external, err := libqdagwallet.MLDSA44Address(params, file.MLDSA44.ExternalPublicKeyHashes[5])
+	external, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, file.MLDSA44.ExternalPublicKeyHashes[5])
 	if err != nil {
 		t.Fatal(err)
 	}
-	internal, err := libqdagwallet.MLDSA44ScriptHashAddress(params, file.MLDSA44.InternalPublicKeyHashes[1])
+	internal, err := libqdagwallet.MLDSAScriptHashAddress(mldsa.Level44, params, file.MLDSA44.InternalPublicKeyHashes[1])
 	if err != nil {
 		t.Fatal(err)
 	}

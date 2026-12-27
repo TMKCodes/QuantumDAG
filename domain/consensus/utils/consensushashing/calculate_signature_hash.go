@@ -3,6 +3,7 @@ package consensushashing
 import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/pkg/errors"
@@ -145,12 +146,12 @@ func CalculateSignatureHashECDSA(tx *externalapi.DomainTransaction, inputIndex i
 	return hashWriter.Finalize(), nil
 }
 
-// CalculateSignatureHashMLDSA44 will, given a script and hash type calculate the signature hash
-// to be used for signing and verification for ML-DSA-44. It is the Schnorr sighash under its own
-// domain, exactly as CalculateSignatureHashECDSA is, so that a signature made for one scheme can
+// CalculateSignatureHashMLDSA will, given a script and hash type calculate the signature hash
+// to be used for signing and verification with the ML-DSA opcode of level. It is the Schnorr sighash under
+// the domain of that level, exactly as CalculateSignatureHashECDSA is, so that a signature made for one scheme can
 // never be replayed as a message of another.
 // This returns error only if one of the provided parameters are consensus-invalid.
-func CalculateSignatureHashMLDSA44(tx *externalapi.DomainTransaction, inputIndex int, hashType SigHashType,
+func CalculateSignatureHashMLDSA(level mldsa.Level, tx *externalapi.DomainTransaction, inputIndex int, hashType SigHashType,
 	reusedValues *SighashReusedValues,
 ) (*externalapi.DomainHash, error) {
 	hash, err := CalculateSignatureHashSchnorr(tx, inputIndex, hashType, reusedValues)
@@ -158,7 +159,17 @@ func CalculateSignatureHashMLDSA44(tx *externalapi.DomainTransaction, inputIndex
 		return nil, err
 	}
 
-	hashWriter := hashes.NewTransactionSigningHashMLDSA44Writer()
+	var hashWriter hashes.HashWriter
+	switch level {
+	case mldsa.Level44:
+		hashWriter = hashes.NewTransactionSigningHashMLDSA44Writer()
+	case mldsa.Level65:
+		hashWriter = hashes.NewTransactionSigningHashMLDSA65Writer()
+	case mldsa.Level87:
+		hashWriter = hashes.NewTransactionSigningHashMLDSA87Writer()
+	default:
+		return nil, errors.Errorf("unknown ML-DSA level %s", level)
+	}
 	hashWriter.InfallibleWrite(hash.ByteSlice())
 
 	return hashWriter.Finalize(), nil

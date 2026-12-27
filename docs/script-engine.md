@@ -94,8 +94,9 @@ This matches the classic “scriptSig pushes redeemScript” model.
 
 The engine enforces limits typical of Bitcoin-style script VMs (with QDAG-specific values):
 
-- `MaxScriptSize = 10,000` bytes (raw script length).
-- `MaxScriptElementSize = 520` bytes (max push size). Under `ScriptEnableMLDSA44` pushes of exactly 1312 bytes (ML-DSA-44 public key) and 2421 bytes (ML-DSA-44 signature + sighash type) are exempt; every other size keeps the limit.
+- `MaxScriptSize = 10,000` bytes (raw script length of an output script, and of a signature script without any ML-DSA flag).
+- `MaxSignatureScriptSize = 80,000` bytes (raw length of a signature script under an ML-DSA flag, which consensus always sets). It fits an 11-of-11 ML-DSA-87 multisig spend, 79,985 bytes.
+- `MaxScriptElementSize = 520` bytes (max push size). Under the flag of an ML-DSA level (`ScriptEnableMLDSA44`, `ScriptEnableMLDSA65`, `ScriptEnableMLDSA87`; `ScriptEnableMLDSA` is all three) pushes of exactly the level's public key size and its signature size plus the sighash type are exempt: 1312 and 2421, 1952 and 3310, 2592 and 4628 bytes. Every other size keeps the limit.
 - `MaxStackSize = 244` combined elements across data stack + alt stack.
 - `MaxOpsPerScript = 201` non-push operations.
 
@@ -125,7 +126,7 @@ This means outputs created with higher script versions are **invalid under curre
 
 ## Signature verification capabilities
 
-QDAG supports two public key + signature verification paths, plus a third that is implemented but dormant until its hard fork:
+QDAG supports three kinds of public key + signature verification:
 
 1. **Schnorr**
    - Public key encoding: 32 bytes (checked by `checkPubKeyEncoding`)
@@ -137,19 +138,26 @@ QDAG supports two public key + signature verification paths, plus a third that i
    - Signature length: 64 bytes (checked by `checkSignatureLengthECDSA`)
    - Uses `consensushashing.CalculateSignatureHashECDSA`
 
-3. **ML-DSA-44** (FIPS 204, post-quantum; `OP_CHECKSIGMLDSA44`, opcode `0xa6`)
-   - Public key encoding: 1312 bytes (checked by `checkPubKeyEncodingMLDSA44`)
-   - Signature length: 2420 bytes (checked by `checkSignatureLengthMLDSA44`)
-   - Uses `consensushashing.CalculateSignatureHashMLDSA44` as the message, with an empty ML-DSA context string
-   - Verified with Cloudflare CIRCL (`github.com/cloudflare/circl/sign/mldsa/mldsa44`); a test pins that it agrees with Go's `crypto/mldsa`
+3. **ML-DSA** (FIPS 204, post-quantum), one opcode for each parameter set:
+
+   | | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
+   |---|---|---|---|
+   | Opcode | `OP_CHECKSIGMLDSA44` (`0xa6`) | `OP_CHECKSIGMLDSA65` (`0xa7`) | `OP_CHECKSIGMLDSA87` (`0xb2`) |
+   | Public key | 1312 bytes | 1952 bytes | 2592 bytes |
+   | Signature, without sighash type | 2420 bytes | 3309 bytes | 4627 bytes |
+   | P2PKH script class | `pubkeyhashmldsa44` | `pubkeyhashmldsa65` | `pubkeyhashmldsa87` |
+   | P2PKH address version byte | `0x04` | `0x05` | `0x06` |
+   | P2PKH signature script | 3739 bytes | 5268 bytes | 7226 bytes |
+
+   - Uses `consensushashing.CalculateSignatureHashMLDSA` as the message, with a hash domain per level and an empty ML-DSA context string
+   - Verified with Cloudflare CIRCL through `domain/consensus/utils/mldsa`; a test pins that it agrees with Go's `crypto/mldsa`
    - Two single-sig forms, both standard:
-     - P2PKH `OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44` (script class `pubkeyhashmldsa44`, address version byte `0x04`), spent with `<sig||hashtype> <pubkey>`. The output is the size of any other P2PKH.
-     - P2SH of the P2PKH script, as the wallet's Schnorr and ECDSA single-sig P2SH addresses wrap theirs, spent with `<sig||hashtype> <pubkey> <redeem script>`. No new script class; the redeem script counts 1 sigop under the flag.
-   - Gated by `ScriptEnableMLDSA44`, which consensus sets only for blocks at or above `dagconfig.Params.MLDSA44SignaturesBlockVersion` (block version 11 on every network; testnet's `POWScores` reach it at DAA score 450), deriving the version from the block's DAA score. Without the flag `0xa6` fails as an unknown opcode and counts as 0 sigops, exactly as before; with it the opcode counts as 1 sigop.
+     - P2PKH `OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA<level>`, spent with `<sig||hashtype> <pubkey>`. The output is the size of any other P2PKH.
+     - P2SH of the P2PKH script, as the wallet's Schnorr and ECDSA single-sig P2SH addresses wrap theirs, spent with `<sig||hashtype> <pubkey> <redeem script>`. No new script class; the redeem script counts 1 sigop.
+   - Consensus and the mempool always set `ScriptEnableMLDSA`; there is no activation height. A caller that leaves a level's flag out gets the opcode as an unknown one, which fails and counts as 0 sigops.
+   - **Multisig** has no opcode of its own: `txscript.MultiSigMLDSARedeemScript` builds a P2SH redeem script from the level's opcode and existing ones. For each key it runs `OP_IF OP_DUP OP_BLAKE2B <key hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA<level> OP_ELSE OP_0 OP_ENDIF OP_TOALTSTACK`, then it sums the results and compares them with `<m> OP_GREATERTHANOREQUAL`. A signer supplies `<sig> <pubkey> OP_1`, a non-signer `OP_0`, so only the signers' keys appear on chain. The redeem script must fit `MaxScriptElementSize` (44n+1 bytes, so at most 11 keys). Each signer adds 3,740, 5,269 or 7,227 bytes to the signature script, and `MaxSignatureScriptSize` lets all 11 sign at every level. The largest, 11-of-11 ML-DSA-87, spends with 79,985 bytes, which is the mempool's standard limit.
 
-   - **Multisig** needs no further consensus rule: `txscript.MultiSigMLDSA44RedeemScript` builds a P2SH redeem script from `OP_CHECKSIGMLDSA44` and existing opcodes. For each key it runs `OP_IF OP_DUP OP_BLAKE2B <key hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44 OP_ELSE OP_0 OP_ENDIF OP_TOALTSTACK`, then it sums the results and compares them with `<m> OP_GREATERTHANOREQUAL`. A signer supplies `<sig> <pubkey> OP_1`, a non-signer `OP_0`, so only the signers' keys appear on chain. Consensus sizes set the limits. The redeem script must fit `MaxScriptElementSize` (44n+1 bytes, so at most 11 keys). The signature script must fit `MaxScriptSize`, and each signer adds 3,740 bytes, so at most 2 signatures. The largest, 2-of-11, spends with a 7,977-byte signature script, which is the mempool's standard limit.
-
-The Schnorr and ECDSA paths optionally use signature caches (`SigCache` / `SigCacheECDSA`) to avoid repeated expensive verification. ML-DSA-44 has no cache: CIRCL verifies one in about 20 µs on amd64, less than a Schnorr verification.
+Each path optionally uses a signature cache (`SigCache`, `SigCacheECDSA`, `MLDSACache`) to avoid repeated expensive verification. `MLDSACache` also keeps decoded public keys.
 
 See the opcode implementations in `domain/consensus/utils/txscript/opcode.go`.
 
@@ -204,13 +212,13 @@ The package provides standard primitives to build and interpret common scripts:
 - `PayToAddrScript(addr)` returns a `ScriptPublicKey` for:
   - pay-to-pubkey (Schnorr)
   - pay-to-pubkey (ECDSA)
-  - pay-to-pubkey-hash (Schnorr, ECDSA, ML-DSA-44)
+  - pay-to-pubkey-hash (Schnorr, ECDSA, ML-DSA of each level)
   - pay-to-script-hash (P2SH)
 - `ExtractScriptPubKeyAddress(scriptPubKey, params)` classifies standard scripts and extracts an address.
 - `PayToScriptHashScript(redeemScript)` returns the P2SH locking script.
 - `PayToScriptHashSignatureScript(redeemScript, signature)` creates a P2SH spend signature script that pushes `signature` then pushes the `redeemScript`.
 - `SignTxOutput(...)` can generate signature scripts for standard scripts using `KeyDB` and `ScriptDB`.
-- `SignatureScriptMLDSA44(...)` / `RawTxInSignatureMLDSA44(...)` sign an ML-DSA-44 P2PKH input (hedged signing, so repeated calls give different valid signatures).
+- `SignatureScriptMLDSA(...)` / `RawTxInSignatureMLDSA(...)` sign an ML-DSA P2PKH input at the level of the key they are given (hedged signing, so repeated calls give different valid signatures).
 
 Implementation: `domain/consensus/utils/txscript/standard.go` and `domain/consensus/utils/txscript/sign.go`.
 

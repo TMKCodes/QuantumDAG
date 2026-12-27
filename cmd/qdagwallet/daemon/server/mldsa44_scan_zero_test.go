@@ -6,6 +6,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 )
 
 func TestMLDSA44ScanGapReportsDiscoveredChangeIndexZero(t *testing.T) {
@@ -15,8 +16,8 @@ func TestMLDSA44ScanGapReportsDiscoveredChangeIndexZero(t *testing.T) {
 	address := w.address(t, found)
 	// Local tracking occurs before a change output is confirmed.
 	w.s.trackAddress(address.String(), found)
-	w.s.warnOfMLDSA44ScanGap()
-	if w.s.warnedOfMLDSA44ScanGap {
+	w.s.warnOfMLDSAScanGap()
+	if w.s.warnedOfMLDSAScanGap[mldsa.Level44] {
 		t.Fatal("a tracked change address without a discovered coin triggered a notice")
 	}
 	if err := w.s.updateAddressesAndLastUsedIndexes(walletAddressSet{address.String(): found},
@@ -26,8 +27,8 @@ func TestMLDSA44ScanGapReportsDiscoveredChangeIndexZero(t *testing.T) {
 	if got := w.s.keysFile.LastUsedInternalIndex(); got != 0 {
 		t.Fatalf("discovery changed the used index to %d", got)
 	}
-	gap, partial := w.s.mldsa44ScanGap()
-	if !w.s.warnedOfMLDSA44ScanGap || partial || !strings.Contains(gap, "change ML-DSA-44 addresses from index 0") {
+	gap, partial := w.s.mldsaScanGap(mldsa.Level44)
+	if !w.s.warnedOfMLDSAScanGap[mldsa.Level44] || partial || !strings.Contains(gap, "change ML-DSA-44 addresses from index 0") {
 		t.Fatalf("want a coverage notice for discovered change index zero, got partial=%t, gap=%q", partial, gap)
 	}
 }

@@ -19,6 +19,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
 	"github.com/QuantumDAG/QDAG/v2/util/panics"
@@ -77,8 +78,8 @@ type server struct {
 	usedOutpoints                   map[externalapi.DomainOutpoint]time.Time
 	pendingBroadcasts               map[externalapi.DomainTransactionID]*pendingBroadcast
 	firstSyncDone                   atomic.Bool
-	warnedOfMLDSA44ScanGap          bool // See warnOfMLDSA44ScanGap
-	mldsa44ActiveAtStartup          bool
+	warnedOfMLDSAScanGap            [len(mldsa.Levels)]bool // By level; see warnOfMLDSAScanGap
+	mldsaActiveAtStartup            bool
 
 	observedReceiveZero, observedChangeZero bool
 
@@ -155,7 +156,7 @@ func Start(params *dagconfig.Params, listen, rpcServer string, keysFilePath stri
 		addressSet:                  make(walletAddressSet),
 		txMassCalculator:            txmass.NewCalculator(params.MassPerTxByte, params.MassPerScriptPubKeyByte, params.MassPerSigOp),
 		usedOutpoints:               map[externalapi.DomainOutpoint]time.Time{},
-		mldsa44ActiveAtStartup:      libqdagwallet.MLDSA44Active(params, dagInfo.VirtualDAAScore),
+		mldsaActiveAtStartup:        libqdagwallet.MLDSAActive(params, dagInfo.VirtualDAAScore),
 		isLogFinalProgressLineShown: false,
 		maxUsedAddressesForLog:      0,
 		maxProcessedAddressesForLog: 0,

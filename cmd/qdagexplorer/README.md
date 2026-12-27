@@ -122,7 +122,7 @@ again and the history has a gap, which `/info/overview` names. To have the whole
 explorer in the first hours.
 
 The signatures of payments from ordinary addresses are not stored. The node has checked them, the transaction ID does not
-cover them, and an ML-DSA-44 signature with its public key is 3.7 KB, ten times the rest of a transaction. The signature
+cover them, and an ML-DSA signature with its public key is 3.7 to 7.2 KB, ten to twenty times the rest of a transaction. The signature
 scripts that say more are always stored: those that spend from a script hash, a multisig hash or a script of no known
 kind. So are those of transactions that no chain block has accepted; one that was accepted and lost that in a
 reorganization stays without. `--keep-signatures` stores all of them, from then on: what an index left out before does
@@ -130,7 +130,7 @@ not come back.
 
 Expect about 1.2 KB of disk for each block with its payments: 370,000 blocks with 250,000 payments took 440 MB. That is
 1 GB a day at 10 blocks per second. With `--keep-signatures` add up to 3.8 KB for each input that is signed with
-ML-DSA-44.
+ML-DSA-44, 5.3 KB with ML-DSA-65 and 7.3 KB with ML-DSA-87.
 
 An index made before signatures were left out is converted when the new program first opens it, which takes some seconds
 for each GB. **This deletes the ordinary signatures it has**, unless the program runs with `--keep-signatures`. The

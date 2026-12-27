@@ -39,7 +39,7 @@ func TestMissingInputPathUsesActivatedScriptFlags(t *testing.T) {
 		},
 		Outputs: []*externalapi.DomainTransactionOutput{{Value: 500, ScriptPublicKey: spk}},
 	}
-	sig, err := txscript.SignatureScriptMLDSA44(tx, 0, consensushashing.SigHashAll, priv, &consensushashing.SighashReusedValues{})
+	sig, err := txscript.SignatureScriptMLDSA(tx, 0, consensushashing.SigHashAll, priv, &consensushashing.SighashReusedValues{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,12 +47,12 @@ func TestMissingInputPathUsesActivatedScriptFlags(t *testing.T) {
 
 	params := dagconfig.MainnetParams
 	v := transactionValidator{dagParams: &params,
-		sigCache:                  txscript.NewSigCache(sigCacheSize),
-		sigCacheECDSA:             txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:              txscript.NewMLDSA44Cache(10, 10),
-		scriptCache:               NewScriptCache(sigCacheSize),
-		enginePool:                &sync.Pool{New: func() any { return &txscript.Engine{} }},
-		blockCoinbaseMaturity:     1000,
+		sigCache:              txscript.NewSigCache(sigCacheSize),
+		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
+		mldsaCache:            txscript.NewMLDSACache(10, 10),
+		scriptCache:           NewScriptCache(sigCacheSize),
+		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
+		blockCoinbaseMaturity: 1000,
 	}
 
 	for _, daaScore := range []uint64{0, 1000} {

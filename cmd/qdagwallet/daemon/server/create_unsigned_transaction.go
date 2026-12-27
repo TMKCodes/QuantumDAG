@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
 	"github.com/QuantumDAG/QDAG/v2/util"
@@ -57,7 +58,7 @@ func (s *server) CreateUnsignedTransactions(_ context.Context, request *pb.Creat
 		exactFromAddresses(request.ExactFromAddresses, request.From))
 	switch err.(type) {
 	case changeKeyUnavailableError:
-		return nil, utils.MLDSA44ChangeKeyRPCError(err)
+		return nil, utils.MLDSAChangeKeyRPCError(err)
 	case standardMassError:
 		return nil, utils.StandardMassRPCError(err)
 	}
@@ -137,7 +138,7 @@ func (s *server) createUnsignedCompoundTransaction(ctx context.Context, address 
 		selectedUTXOs, skipped, err = s.selectUTXOsForCompounding(ctx, fromAddresses, toAddress, exact)
 	}
 	if err != nil {
-		return nil, compoundErrorWithSkips(err, toAddress, skipped)
+		return nil, s.compoundErrorWithSkips(err, toAddress, skipped)
 	}
 
 	return s.finishCompound(ctx, selectedUTXOs, toAddress, skipped)
@@ -146,10 +147,10 @@ func (s *server) createUnsignedCompoundTransaction(ctx context.Context, address 
 func (s *server) finishCompound(ctx context.Context, selectedUTXOs []*libqdagwallet.UTXO, toAddress util.Address, skipped int) ([][]byte, error) {
 	unsignedTransaction, spentUTXOs, err := s.buildCompoundTransactionWithinStandardMass(selectedUTXOs, toAddress)
 	if err != nil {
-		return nil, compoundErrorWithSkips(err, toAddress, skipped)
+		return nil, s.compoundErrorWithSkips(err, toAddress, skipped)
 	}
 	if _, err := s.requireStandardMass(unsignedTransaction); err != nil {
-		return nil, compoundErrorWithSkips(err, toAddress, skipped)
+		return nil, s.compoundErrorWithSkips(err, toAddress, skipped)
 	}
 
 	// A canceled caller cannot receive the transaction, so record neither its destination nor its inputs.
@@ -157,7 +158,7 @@ func (s *server) finishCompound(ctx context.Context, selectedUTXOs []*libqdagwal
 		return nil, status.FromContextError(err).Err()
 	}
 	if err := s.trackCompoundDestination(toAddress); err != nil {
-		return nil, compoundErrorWithSkips(err, toAddress, skipped)
+		return nil, s.compoundErrorWithSkips(err, toAddress, skipped)
 	}
 
 	// Reserve only the inputs that survived the mass and dust checks.
@@ -166,7 +167,7 @@ func (s *server) finishCompound(ctx context.Context, selectedUTXOs []*libqdagwal
 	}
 
 	if skipped > 0 {
-		notice := compoundSkipNotice(toAddress, skipped)
+		notice := s.compoundSkipNotice(toAddress, skipped)
 		log.Info(notice)
 		// Older clients ignore this optional trailer.
 		_ = grpc.SetTrailer(ctx, metadata.Pairs(utils.CompoundSkipTrailer, notice))
@@ -174,20 +175,22 @@ func (s *server) finishCompound(ctx context.Context, selectedUTXOs []*libqdagwal
 	return [][]byte{unsignedTransaction}, nil
 }
 
-func compoundErrorWithSkips(err error, destination util.Address, skipped int) error {
+func (s *server) compoundErrorWithSkips(err error, destination util.Address, skipped int) error {
 	if skipped == 0 {
 		return err
 	}
-	return errors.Wrap(err, compoundSkipNotice(destination, skipped))
+	return errors.Wrap(err, s.compoundSkipNotice(destination, skipped))
 }
 
-func compoundSkipNotice(destination util.Address, skipped int) string {
+func (s *server) compoundSkipNotice(destination util.Address, skipped int) string {
 	reason := fmt.Sprintf("%s is a classical address", destination)
-	if _, ok := destination.(*util.AddressScriptHash); ok {
-		reason = fmt.Sprintf("the P2SH destination %s could not be verified as an ML-DSA-44 address", destination)
+	if level, isMLDSA := s.compoundDestinationLevel(destination); isMLDSA {
+		reason = fmt.Sprintf("%s is an %s address, weaker than theirs", destination, level)
+	} else if _, ok := destination.(*util.AddressScriptHash); ok {
+		reason = fmt.Sprintf("the P2SH destination %s could not be verified as an ML-DSA address", destination)
 	}
-	return fmt.Sprintf("%d ML-DSA-44 coins were left out because %s; "+
-		"compound to an ML-DSA-44 address, or name the addresses to compound from, to include them", skipped, reason)
+	return fmt.Sprintf("%d ML-DSA coins were left out because %s; "+
+		"compound to an ML-DSA address of the same or a higher level, or name the addresses to compound from, to include them", skipped, reason)
 }
 
 // compoundUTXOSetMaxAge is how long a compound reuses the wallet's UTXO set before fetching it again.
@@ -366,17 +369,19 @@ func (s *server) selectUTXOsForCompounding(ctx context.Context, fromAddresses []
 // pools once, before starting sync or serving requests. The pools do not change while it runs.
 func (s *server) indexCompoundP2SHAddresses() {
 	s.compoundP2SHAddresses = make(map[[32]byte]walletAddress)
-	for _, keychain := range keyChains {
-		candidate := walletAddress{keyChain: keychain, mldsa44: true}
-		if !s.isMultisig() {
-			candidate.mldsa44Form = libqdagwallet.MLDSA44AddressFormP2SH
-		}
-		for candidate.index = 0; candidate.index < scanIndexLimit; candidate.index++ {
-			derived, err := s.mldsa44Address(&candidate)
-			if err != nil {
-				break // The shortest key pool determines the covered range.
+	for _, level := range mldsa.Levels {
+		for _, keychain := range keyChains {
+			candidate := walletAddress{keyChain: keychain, mldsa: true, mldsaLevel: level}
+			if !s.isMultisig() {
+				candidate.mldsaForm = libqdagwallet.MLDSAAddressFormP2SH
 			}
-			s.compoundP2SHAddresses[[32]byte(derived.ScriptAddress())] = candidate
+			for candidate.index = 0; candidate.index < scanIndexLimit; candidate.index++ {
+				derived, err := s.mldsaAddress(&candidate)
+				if err != nil {
+					break // The shortest key pool determines the covered range.
+				}
+				s.compoundP2SHAddresses[[32]byte(derived.ScriptAddress())] = candidate
+			}
 		}
 	}
 }
@@ -387,6 +392,16 @@ func (s *server) ownedCompoundP2SH(address util.Address) (walletAddress, bool) {
 		return path, owned
 	}
 	return walletAddress{}, false
+}
+
+// compoundDestinationLevel returns the ML-DSA level that protects coins sent to address, and false when
+// it is classical or a P2SH this wallet cannot verify.
+func (s *server) compoundDestinationLevel(address util.Address) (level mldsa.Level, isMLDSA bool) {
+	if level, isMLDSA = libqdagwallet.MLDSAAddressLevel(address); isMLDSA {
+		return level, true
+	}
+	path, owned := s.ownedCompoundP2SH(address)
+	return path.mldsaLevel, owned
 }
 
 func (s *server) trackCompoundDestination(address util.Address) error {
@@ -413,8 +428,8 @@ func (s *server) trackCompoundDestination(address util.Address) error {
 	return nil
 }
 
-// selectUTXOsForCompoundingAt includes ML-DSA-44 inputs when the destination is verified or the
-// caller explicitly named source addresses. It reports the number excluded by that policy alone.
+// selectUTXOsForCompoundingAt includes ML-DSA inputs when the destination is verified to be ML-DSA of
+// at least their level, or the caller explicitly named source addresses. It reports the number excluded by that policy alone.
 // A non-nil exact limits the coins to those addresses (see exactFromAddresses).
 func (s *server) selectUTXOsForCompoundingAt(virtualDAAScore uint64, fromAddresses []*walletAddress,
 	toAddress util.Address, exact map[string]bool,
@@ -432,20 +447,15 @@ func (s *server) selectUTXOsForCompoundingAt(virtualDAAScore uint64, fromAddress
 		}
 		return true
 	}
+	destinationLevel, destinationIsMLDSA := s.compoundDestinationLevel(toAddress)
+	wouldWeaken := func(coin *walletUTXO) bool {
+		return len(fromAddresses) == 0 && coin.address.mldsa &&
+			(!destinationIsMLDSA || coin.address.mldsaLevel > destinationLevel)
+	}
 	var skipped int
-	_, nativeMLDSA44 := toAddress.(*util.AddressPublicKeyHashMLDSA44)
-	spendMLDSA44 := len(fromAddresses) != 0 || nativeMLDSA44
-	if !spendMLDSA44 {
-		for _, coin := range s.utxosSortedByAmount {
-			if coin.address.mldsa44 && eligible(coin) {
-				skipped++
-			}
-		}
-		if skipped != 0 {
-			_, spendMLDSA44 = s.ownedCompoundP2SH(toAddress)
-			if spendMLDSA44 {
-				skipped = 0
-			}
+	for _, coin := range s.utxosSortedByAmount {
+		if wouldWeaken(coin) && eligible(coin) {
+			skipped++
 		}
 	}
 
@@ -453,7 +463,7 @@ func (s *server) selectUTXOsForCompoundingAt(virtualDAAScore uint64, fromAddress
 	var totalValue uint64
 	s.sortUTXOsByAmountDescending()
 	for _, coin := range s.utxosSortedByAmount {
-		if (!spendMLDSA44 && coin.address.mldsa44) || !eligible(coin) {
+		if wouldWeaken(coin) || !eligible(coin) {
 			continue
 		}
 		selectedUTXO, err := s.libqdagwalletUTXO(coin.Outpoint, coin.UTXOEntry, coin.address)
@@ -470,7 +480,7 @@ func (s *server) selectUTXOsForCompoundingAt(virtualDAAScore uint64, fromAddress
 		if len(selectedUTXOs) >= targetCompoundInputs {
 			break
 		}
-		if (!spendMLDSA44 && coin.address.mldsa44) || !eligible(coin) || selectedUTXOsContain(selectedUTXOs, coin) {
+		if wouldWeaken(coin) || !eligible(coin) || selectedUTXOsContain(selectedUTXOs, coin) {
 			continue
 		}
 		selectedUTXO, err := s.libqdagwalletUTXO(coin.Outpoint, coin.UTXOEntry, coin.address)
@@ -533,16 +543,16 @@ func (s *server) createUnsignedTransactions(address string, amount uint64, isSen
 //
 // It walks the spendable coins largest first, and for each prefix of them works out the fee that
 // prefix needs: feePerInput per input, or the relay minimum for the transaction's signed mass if that
-// is more (see minimumRelayFee) - ML-DSA-44 multisig inputs weigh several times a Schnorr one. It
+// is more (see minimumRelayFee) - ML-DSA multisig inputs weigh several times a Schnorr one. It
 // stops at the first prefix that pays the amount and that fee. Change goes to the change address
 // unless it would be dust; then the transaction has no change output, and what is left over (less than
 // a dust output plus the fee the change output would have cost) goes to the fee. The requested amount
 // is never reduced, and no output is dust. If a non-dust change would push the transaction over the
 // standard mass, the send is refused rather than paying that remainder as fee.
 //
-// The change address is an ML-DSA-44 one as soon as any coin of the prefix is ML-DSA-44. The change
-// of such a send carries ML-DSA-44 value, and a secp256k1 change address would move it out of
-// post-quantum protection without the user having asked for that. The only exception is a change
+// The change address is an ML-DSA one as soon as any coin of the prefix is ML-DSA, of the highest level
+// among them. The change of such a send carries ML-DSA value, and a secp256k1 change address would move
+// it out of post-quantum protection, as a lower level would weaken it, without the user having asked for that. The only exception is a change
 // address the user named: with useExistingChangeAddress, the first eligible address in from.
 func (s *server) buildSendTransaction(toAddress util.Address, amount uint64, isSendAll bool,
 	from []string, useExistingChangeAddress bool, payload []byte, virtualDAAScore uint64, exact map[string]bool,
@@ -602,10 +612,10 @@ func (s *server) buildSendTransaction(toAddress util.Address, amount uint64, isS
 		return transactions, err
 	}
 
-	// A lighter, entirely classical payment may fit without needing an ML-DSA-44 change key.
+	// A lighter, entirely classical payment may fit without needing an ML-DSA change key.
 	var classical []*walletUTXO
 	for _, coin := range coins {
-		if !coin.address.mldsa44 {
+		if !coin.address.mldsa {
 			classical = append(classical, coin)
 		}
 	}
@@ -695,7 +705,8 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 		}
 
 		fee := feeFor(massWithoutChange)
-		automaticMLDSA44 := namedChange == nil && anyInputIsMLDSA44(selectedUTXOs)
+		changeLevel, automaticMLDSA := highestMLDSALevel(selectedUTXOs)
+		automaticMLDSA = automaticMLDSA && namedChange == nil
 		if isSendAll {
 			if totalValue <= fee {
 				return nil, errors.Errorf("Insufficient funds for send all: %f available, while the fee is %f",
@@ -710,7 +721,7 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 					"below the relay dust threshold", totalValue-fee, fee)
 			}
 			transaction.Tx.Outputs[0].Value = totalValue - fee
-			return s.finalizePaymentOnly(transaction, namedChange, namedChangePath, useExistingChangeAddress, automaticMLDSA44)
+			return s.finalizePaymentOnly(transaction, namedChange, namedChangePath, useExistingChangeAddress, automaticMLDSA, changeLevel)
 		}
 
 		required = amount + fee
@@ -718,20 +729,20 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 			continue
 		}
 		if totalValue == required {
-			return s.finalizePaymentOnly(transaction, namedChange, namedChangePath, useExistingChangeAddress, automaticMLDSA44)
+			return s.finalizePaymentOnly(transaction, namedChange, namedChangePath, useExistingChangeAddress, automaticMLDSA, changeLevel)
 		}
 
 		changeAddress, changeWalletAddress := namedChange, namedChangePath
-		if automaticMLDSA44 {
+		if automaticMLDSA {
 			// Measure the script type before deriving the real address from the public key pool.
 			var zeroHash [32]byte
 			if s.isMultisig() {
 				changeAddress, err = util.NewAddressScriptHashFromHash(zeroHash[:], s.params.Prefix)
 			} else {
-				changeAddress, err = libqdagwallet.MLDSA44Address(s.params, zeroHash[:])
+				changeAddress, err = libqdagwallet.MLDSAAddress(changeLevel, s.params, zeroHash[:])
 			}
 		} else if namedChange == nil {
-			changeAddress, changeWalletAddress, err = s.deriveChangeAddress(useExistingChangeAddress, false)
+			changeAddress, changeWalletAddress, err = s.deriveChangeAddress(useExistingChangeAddress, false, 0)
 		}
 		if err != nil {
 			return nil, err
@@ -750,7 +761,7 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 		feeWithChange := feeFor(massWithChange)
 		if totalValue < amount+feeWithChange {
 			transaction.Tx.Outputs = transaction.Tx.Outputs[:1]
-			return s.finalizePaymentOnly(transaction, changeAddress, changeWalletAddress, useExistingChangeAddress, automaticMLDSA44)
+			return s.finalizePaymentOnly(transaction, changeAddress, changeWalletAddress, useExistingChangeAddress, automaticMLDSA, changeLevel)
 		}
 		change := totalValue - amount - feeWithChange
 		dust, err := s.isDust(changeAddress, change)
@@ -759,7 +770,7 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 		}
 		if dust {
 			transaction.Tx.Outputs = transaction.Tx.Outputs[:1]
-			return s.finalizePaymentOnly(transaction, changeAddress, changeWalletAddress, useExistingChangeAddress, automaticMLDSA44)
+			return s.finalizePaymentOnly(transaction, changeAddress, changeWalletAddress, useExistingChangeAddress, automaticMLDSA, changeLevel)
 		}
 		if massWithChange > mempool.MaximumStandardTransactionMass {
 			// Never pay a spendable remainder as fee because its change output does not fit.
@@ -768,11 +779,11 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 				"first (for example with auto-compound)",
 				change, massWithChange, uint64(mempool.MaximumStandardTransactionMass))}
 		}
-		if automaticMLDSA44 {
-			changeAddress, changeWalletAddress, err = s.deriveChangeAddress(useExistingChangeAddress, true)
+		if automaticMLDSA {
+			changeAddress, changeWalletAddress, err = s.deriveChangeAddress(useExistingChangeAddress, true, changeLevel)
 			if err != nil {
 				return nil, changeKeyUnavailableError{
-					error: errors.Wrap(err, utils.MLDSA44ChangeKeyUnavailable), inputCount: len(selectedUTXOs),
+					error: errors.Wrapf(err, "cannot derive the %s change address", changeLevel), inputCount: len(selectedUTXOs),
 				}
 			}
 			// The derived script has the same size as the script just measured.
@@ -794,11 +805,11 @@ func (s *server) buildSendWithCoins(toAddress util.Address, amount uint64, isSen
 // A recipient-only payment can still pay the candidate's script. Resolve it if
 // available, without requiring a change key for an exact or dust-remainder payment.
 func (s *server) finalizePaymentOnly(transaction *serialization.PartiallySignedTransaction,
-	address util.Address, walletAddr *walletAddress, useExisting, mldsa44 bool,
+	address util.Address, walletAddr *walletAddress, useExisting, isMLDSA bool, level mldsa.Level,
 ) (*preparedSend, error) {
 	if walletAddr == nil {
 		var err error
-		address, walletAddr, err = s.deriveChangeAddress(useExisting, mldsa44)
+		address, walletAddr, err = s.deriveChangeAddress(useExisting, isMLDSA, level)
 		if err != nil {
 			return finalizeSend(transaction, nil)
 		}
@@ -884,7 +895,7 @@ func (s *server) spendableUTXOsLargestFirst(fromAddresses []*walletAddress, virt
 }
 
 // libqdagwalletUTXO returns the libqdagwallet.UTXO for a coin held at address: its derivation path, the
-// imported key that spends it for an imported wallet's coin, and for ML-DSA-44 multisig its redeem
+// imported key that spends it for an imported wallet's coin, and for ML-DSA multisig its redeem
 // script, which the signers cannot rebuild themselves.
 func (s *server) libqdagwalletUTXO(outpoint *externalapi.DomainOutpoint, utxoEntry externalapi.UTXOEntry,
 	address *walletAddress,
@@ -909,16 +920,17 @@ func (s *server) libqdagwalletUTXO(outpoint *externalapi.DomainOutpoint, utxoEnt
 	}, nil
 }
 
-// anyInputIsMLDSA44 reports whether any selected coin is held by an ML-DSA-44 address, in which case
-// the change goes to one too.
-func anyInputIsMLDSA44(selectedUTXOs []*libqdagwallet.UTXO) bool {
+// highestMLDSALevel returns the highest ML-DSA level among the selected coins, which is the level their
+// change goes to, and false when none of them is held by an ML-DSA address.
+func highestMLDSALevel(selectedUTXOs []*libqdagwallet.UTXO) (highest mldsa.Level, anyMLDSA bool) {
 	for _, selectedUTXO := range selectedUTXOs {
 		// A P2SH output does not say what is behind it; the carried redeem script does.
-		if libqdagwallet.IsMLDSA44Coin(selectedUTXO.UTXOEntry.ScriptPublicKey().Script, selectedUTXO.RedeemScript) {
-			return true
+		level, isMLDSA := libqdagwallet.MLDSACoinLevel(selectedUTXO.UTXOEntry.ScriptPublicKey().Script, selectedUTXO.RedeemScript)
+		if isMLDSA {
+			highest, anyMLDSA = max(highest, level), true
 		}
 	}
-	return false
+	return highest, anyMLDSA
 }
 
 // checkExactFromAddresses refuses exactFromAddresses without from addresses: an empty list would otherwise mean

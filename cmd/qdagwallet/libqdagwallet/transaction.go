@@ -10,7 +10,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"github.com/pkg/errors"
 )
 
@@ -40,7 +39,7 @@ type UTXO struct {
 	// DerivationPath.
 	ImportedExtendedPublicKey string
 	// RedeemScript is set for coins whose redeem script cannot be rebuilt from extended public keys:
-	// ML-DSA-44 P2SH, single-sig or multisig. It is carried into the unsigned transaction for the
+	// ML-DSA P2SH, single-sig or multisig. It is carried into the unsigned transaction for the
 	// signers and extractor.
 	RedeemScript []byte
 }
@@ -248,24 +247,24 @@ func ExtractTransactionDeserialized(partiallySignedTransaction *serialization.Pa
 	*externalapi.DomainTransaction, error,
 ) {
 	for i, input := range partiallySignedTransaction.PartiallySignedInputs {
-		if input.RedeemScript != nil && txscript.IsMultiSigMLDSA44RedeemScript(input.RedeemScript) {
-			sigScript, err := mldsa44MultiSigSignatureScript(input)
+		if input.RedeemScript != nil && txscript.IsMultiSigMLDSARedeemScript(input.RedeemScript) {
+			sigScript, err := mldsaMultiSigSignatureScript(input)
 			if err != nil {
 				return nil, errors.Wrapf(err, "input %d", i)
 			}
 			partiallySignedTransaction.Tx.Inputs[i].SignatureScript = sigScript
 			continue
 		}
-		if input.RedeemScript != nil && isMLDSA44SingleSigRedeemScript(input.RedeemScript) {
-			signature, publicKey, err := mldsa44SingleSigSignatureAndPublicKey(input)
+		if IsMLDSAInput(input) {
+			signature, publicKey, err := mldsaSingleSigSignatureAndPublicKey(input)
 			if err != nil {
 				return nil, errors.Wrapf(err, "input %d", i)
 			}
-			sigScript, err := txscript.NewScriptBuilder().
-				AddFullData(signature).
-				AddFullData(publicKey).
-				AddData(input.RedeemScript).
-				Script()
+			scriptBuilder := txscript.NewSignatureScriptBuilder().AddFullData(signature).AddFullData(publicKey)
+			if input.RedeemScript != nil {
+				scriptBuilder.AddData(input.RedeemScript)
+			}
+			sigScript, err := scriptBuilder.Script()
 			if err != nil {
 				return nil, err
 			}
@@ -375,19 +374,6 @@ func ExtractTransactionDeserialized(partiallySignedTransaction *serialization.Pa
 					return nil, err
 				}
 				partiallySignedTransaction.Tx.Inputs[i].SignatureScript = sigScript
-			case txscript.PubKeyHashMLDSA44Ty:
-				signature, publicKey, err := mldsa44SingleSigSignatureAndPublicKey(input)
-				if err != nil {
-					return nil, errors.Wrapf(err, "input %d", i)
-				}
-				sigScript, err := txscript.NewScriptBuilder().
-					AddFullData(signature).
-					AddFullData(publicKey).
-					Script()
-				if err != nil {
-					return nil, err
-				}
-				partiallySignedTransaction.Tx.Inputs[i].SignatureScript = sigScript
 			case txscript.ScriptHashTy:
 				derivedPublicKey, err := bip32.DeserializeExtendedKey(input.PubKeySignaturePairs[0].ExtendedPublicKey)
 				if err != nil {
@@ -460,26 +446,32 @@ func ExtractTransactionDeserialized(partiallySignedTransaction *serialization.Pa
 	return partiallySignedTransaction.Tx, nil
 }
 
-// mldsa44SingleSigSignatureAndPublicKey splits what the signer of a single-sig ML-DSA-44 input stored,
-// <sig||hashtype><pubkey> (see MLDSA44SignatureWithPublicKeySize).
-func mldsa44SingleSigSignatureAndPublicKey(input *serialization.PartiallySignedInput) (signature, publicKey []byte, err error) {
-	if len(input.PubKeySignaturePairs) != 1 {
-		return nil, nil, errors.Errorf("single-sig ML-DSA-44 input has %d signers", len(input.PubKeySignaturePairs))
+// splitMLDSASignature splits what the signer of an ML-DSA input stored, <sig||hashtype><pubkey> (see
+// MLDSASignatureWithPublicKeySize).
+func splitMLDSASignature(input *serialization.PartiallySignedInput, signatureWithPublicKey []byte) (signature, publicKey []byte, err error) {
+	level, isMLDSA := mldsaInputLevel(input)
+	if !isMLDSA {
+		return nil, nil, errors.New("the input does not spend an ML-DSA output")
 	}
-	signatureWithPublicKey := input.PubKeySignaturePairs[0].Signature
-	if len(signatureWithPublicKey) != MLDSA44SignatureWithPublicKeySize {
-		return nil, nil, errors.Errorf("ML-DSA-44 signature and public key are %d bytes, expected %d",
-			len(signatureWithPublicKey), MLDSA44SignatureWithPublicKeySize)
+	if len(signatureWithPublicKey) != MLDSASignatureWithPublicKeySize(level) {
+		return nil, nil, errors.Errorf("%s signature and public key are %d bytes, expected %d",
+			level, len(signatureWithPublicKey), MLDSASignatureWithPublicKeySize(level))
 	}
-	signatureLength := len(signatureWithPublicKey) - mldsa44.PublicKeySize
+	signatureLength := len(signatureWithPublicKey) - level.PublicKeySize()
 	return signatureWithPublicKey[:signatureLength], signatureWithPublicKey[signatureLength:], nil
 }
 
-// mldsa44MultiSigSignatureScript builds the signature script of an ML-DSA-44 multisig input from the
-// signatures its cosigners stored (each <sig||hashtype><pubkey>, see MLDSA44SignatureWithPublicKeySize).
-// It uses the first MinimumSignatures of them: more would only add 3.7 KB each and can push the
-// script past MaxScriptSize.
-func mldsa44MultiSigSignatureScript(input *serialization.PartiallySignedInput) ([]byte, error) {
+func mldsaSingleSigSignatureAndPublicKey(input *serialization.PartiallySignedInput) (signature, publicKey []byte, err error) {
+	if len(input.PubKeySignaturePairs) != 1 {
+		return nil, nil, errors.Errorf("single-sig ML-DSA input has %d signers", len(input.PubKeySignaturePairs))
+	}
+	return splitMLDSASignature(input, input.PubKeySignaturePairs[0].Signature)
+}
+
+// mldsaMultiSigSignatureScript builds the signature script of an ML-DSA multisig input from the
+// signatures its cosigners stored (see splitMLDSASignature). It uses the first MinimumSignatures of
+// them: more would only add 3.7 to 7.2 KB each, and the script verifies no others.
+func mldsaMultiSigSignatureScript(input *serialization.PartiallySignedInput) ([]byte, error) {
 	signatures := make([][]byte, len(input.PubKeySignaturePairs))
 	publicKeys := make([][]byte, len(input.PubKeySignaturePairs))
 	used := uint32(0)
@@ -487,16 +479,14 @@ func mldsa44MultiSigSignatureScript(input *serialization.PartiallySignedInput) (
 		if pair.Signature == nil || used == input.MinimumSignatures {
 			continue
 		}
-		if len(pair.Signature) != MLDSA44SignatureWithPublicKeySize {
-			return nil, errors.Errorf("ML-DSA-44 signature and public key are %d bytes, expected %d",
-				len(pair.Signature), MLDSA44SignatureWithPublicKeySize)
+		var err error
+		signatures[slot], publicKeys[slot], err = splitMLDSASignature(input, pair.Signature)
+		if err != nil {
+			return nil, err
 		}
-		signatureLength := len(pair.Signature) - mldsa44.PublicKeySize
-		signatures[slot] = pair.Signature[:signatureLength]
-		publicKeys[slot] = pair.Signature[signatureLength:]
 		used++
 	}
-	return txscript.MultiSigMLDSA44SignatureScript(input.RedeemScript, signatures, publicKeys)
+	return txscript.MultiSigMLDSASignatureScript(input.RedeemScript, signatures, publicKeys)
 }
 
 func partiallySignedInputMultisigRedeemScript(input *serialization.PartiallySignedInput, ecdsa bool) ([]byte, error) {

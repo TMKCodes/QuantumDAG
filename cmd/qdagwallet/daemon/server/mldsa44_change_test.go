@@ -13,6 +13,8 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/util"
+
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 )
 
 // sentTransaction is what a send built: how many of its inputs are ML-DSA-44, and its outputs.
@@ -35,7 +37,7 @@ func parseSent(t *testing.T, w *feeWallet, transactions [][]byte, err error) sen
 	}
 	var sent sentTransaction
 	for _, input := range partiallySigned.PartiallySignedInputs {
-		if libqdagwallet.IsMLDSA44Input(input) {
+		if libqdagwallet.IsMLDSAInput(input) {
 			sent.mldsa44Inputs++
 		} else {
 			sent.otherInputs++
@@ -64,7 +66,7 @@ func parseSent(t *testing.T, w *feeWallet, transactions [][]byte, err error) sen
 // without any message.
 func TestMixedSendPaysMLDSA44Change(t *testing.T) {
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
-	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 
 	for name, coins := range map[string][]coinSpec{
 		"the ML-DSA-44 coin is the larger": {{ml, 500_000_000}, {schnorr, 300_000_000}},
@@ -79,12 +81,12 @@ func TestMixedSendPaysMLDSA44Change(t *testing.T) {
 			if sent.mldsa44Inputs != 1 || sent.otherInputs != 1 || len(sent.outputs) != 2 {
 				t.Fatalf("got %+v, want one input of each kind, a payment and change", sent)
 			}
-			wantChange := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa44: true})
+			wantChange := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa: true})
 			if sent.outputs[1] != wantChange.String() {
 				t.Fatalf("the change of a send spending an ML-DSA-44 coin goes to %s, want the ML-DSA-44 change "+
 					"address %s", sent.outputs[1], wantChange)
 			}
-			if tracked, ok := w.s.addressSet[wantChange.String()]; !ok || !tracked.mldsa44 {
+			if tracked, ok := w.s.addressSet[wantChange.String()]; !ok || !tracked.mldsa {
 				t.Fatalf("the ML-DSA-44 change address is not tracked")
 			}
 			if got := w.s.keysFile.LastUsedInternalIndex(); got != 1 {
@@ -124,8 +126,8 @@ func TestMixedSendPaysMLDSA44Change(t *testing.T) {
 		w.fund(t, coinSpec{ml, 500_000_000}, coinSpec{schnorr, 300_000_000})
 		destination := w.address(t, &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain})
 		_, err := w.send(destination, 600_000_000, false, nil, false, nil)
-		if err == nil || !strings.Contains(err.Error(), generateMLDSA44KeysSubCmdName) {
-			t.Fatalf("got %v, want a refusal naming %s", err, generateMLDSA44KeysSubCmdName)
+		if err == nil || !strings.Contains(err.Error(), generateKeysSubCmdName(mldsa.Level44)) {
+			t.Fatalf("got %v, want a refusal naming %s", err, generateKeysSubCmdName(mldsa.Level44))
 		}
 		if got := w.s.keysFile.LastUsedInternalIndex(); got != 2 {
 			t.Fatalf("the refused send moved the internal index to %d", got)
@@ -138,7 +140,7 @@ func TestMixedSendPaysMLDSA44Change(t *testing.T) {
 func TestMixedSendSwitchesToMLDSA44Change(t *testing.T) {
 	w := newMLWallet(t, 11, 2)
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w.fund(t, coinSpec{schnorr, 1_000_000}, coinSpec{ml, 500_000})
 	var destination util.Address = w.address(t, ml)
 
@@ -149,7 +151,7 @@ func TestMixedSendSwitchesToMLDSA44Change(t *testing.T) {
 	if sent.mldsa44Inputs != 1 || sent.otherInputs != 1 || len(sent.outputs) != 2 {
 		t.Fatalf("got %+v, want one input of each kind, a payment and change", sent)
 	}
-	wantChange := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa44: true})
+	wantChange := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa: true})
 	if sent.outputs[1] != wantChange.String() {
 		t.Fatalf("the change goes to %s, want the ML-DSA-44 change address at internal index 1, %s", sent.outputs[1], wantChange)
 	}
@@ -173,7 +175,7 @@ func TestExhaustedMLDSA44ChangePoolAllowsNoChange(t *testing.T) {
 			if err := w.s.keysFile.SetLastUsedInternalIndex(2); err != nil {
 				t.Fatal(err)
 			}
-			ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+			ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 			schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 			w.fund(t, coinSpec{ml, 500_000_000}, coinSpec{schnorr, 300_000_000})
 			destination := w.address(t, schnorr)
@@ -182,7 +184,7 @@ func TestExhaustedMLDSA44ChangePoolAllowsNoChange(t *testing.T) {
 			trackedBefore := len(w.s.addressSet)
 			txs, err := w.send(destination, amount, false, nil, false, nil)
 			if tt.wantError {
-				if err == nil || !strings.Contains(err.Error(), generateMLDSA44KeysSubCmdName) || len(txs) != 0 {
+				if err == nil || !strings.Contains(err.Error(), generateKeysSubCmdName(mldsa.Level44)) || len(txs) != 0 {
 					t.Fatalf("got %d transactions and %v, want the missing-change-key error", len(txs), err)
 				}
 			} else {
@@ -204,7 +206,7 @@ func TestExhaustedMLDSA44ChangePoolCanUseClassicalCoins(t *testing.T) {
 	if err := w.s.keysFile.SetLastUsedInternalIndex(2); err != nil {
 		t.Fatal(err)
 	}
-	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 	w.fund(t, coinSpec{ml, 500_000_000}, coinSpec{schnorr, 310_000_000}, coinSpec{schnorr, 300_000_000})
 	txs, err := w.send(w.address(t, schnorr), 600_000_000, false, nil, false, nil)
@@ -224,13 +226,13 @@ func TestRefusedMixedSendDoesNotReserveChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w.fund(t, coinSpec{schnorr, 1_000_000}, coinSpec{ml, 500_000})
 	attachSendTestNode(t, w)
 	trackedBefore := len(w.s.addressSet)
 	for i := 0; i < 3; i++ {
 		txs, err := w.send(w.address(t, ml), 989_000, false, nil, false, nil)
-		if err == nil || !strings.Contains(err.Error(), generateMLDSA44KeysSubCmdName) || len(txs) != 0 {
+		if err == nil || !strings.Contains(err.Error(), generateKeysSubCmdName(mldsa.Level44)) || len(txs) != 0 {
 			t.Fatalf("attempt %d returned %d transactions and %v, want the missing-change-key error", i, len(txs), err)
 		}
 	}
@@ -257,7 +259,7 @@ func TestNamedChangePreservesSchnorrAddressForm(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			w := newMLWallet(t, 1, 1)
 			schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
-			ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+			ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 			w.fund(t, coinSpec{schnorr, 300_000_000}, coinSpec{ml, 500_000_000})
 			named, err := libqdagwallet.AddressWithSingleSigAddressType(w.params,
 				w.s.keysFile.ExtendedPublicKeys, 1, w.s.walletAddressPath(schnorr), false, tt.form)
@@ -294,9 +296,9 @@ func TestNamedChangePreservesSchnorrAddressForm(t *testing.T) {
 
 func TestMixedSendAtMassLimitCanUseClassicalCoins(t *testing.T) {
 	w := newMLWallet(t, 1, 1)
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
-	mlP2SH := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true,
-		mldsa44Form: libqdagwallet.MLDSA44AddressFormP2SH}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
+	mlP2SH := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true,
+		mldsaForm: libqdagwallet.MLDSAAddressFormP2SH}
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 	coins := []coinSpec{{mlP2SH, 1_000_000_000}}
 	coins = append(coins, same(ml, repeat(1_000_000_000, 15)...)...)
@@ -331,7 +333,7 @@ func TestExhaustedFallbackSurfacesSaveError(t *testing.T) {
 	if err := os.Mkdir(path, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 	w.fund(t, coinSpec{ml, 500_000_000}, coinSpec{schnorr, 310_000_000}, coinSpec{schnorr, 300_000_000})
 	attachSendTestNode(t, w)
@@ -355,7 +357,7 @@ func TestExhaustedPoolExactMixedSubset(t *testing.T) {
 	if err := w.s.keysFile.SetLastUsedInternalIndex(2); err != nil {
 		t.Fatal(err)
 	}
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	four := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 	three := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain}
 	w.fund(t, coinSpec{ml, 500_000_000}, coinSpec{four, 400_000_000}, coinSpec{three, 300_000_000})

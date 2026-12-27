@@ -4,64 +4,65 @@ import (
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"golang.org/x/crypto/blake2b"
 )
 
-// MLDSA44Cache is SigCache for OP_CHECKSIGMLDSA44, plus a cache of parsed public keys.
+// MLDSACache is SigCache for the ML-DSA opcodes, plus a cache of parsed public keys.
 //
 // A transaction's signatures are verified more than once: at mempool admission, when its block is
 // validated against its own past UTXO set, and again when a chain block merges it. SigCache makes
-// the repeats free for Schnorr and ECDSA; without this, every repeat of an ML-DSA-44 check paid for
+// the repeats free for Schnorr and ECDSA; without this, every repeat of an ML-DSA check paid for
 // the whole verification. Parsing a public key is most of that cost - it expands the key's matrix
-// from its seed and allocates about 20 KB - so keys are cached too, which makes the first check of
+// from its seed and allocates about 20 KB for ML-DSA-44 and three times that for ML-DSA-87 - so keys are cached too, which makes the first check of
 // a signature cheaper whenever its key has been seen before.
 //
 // Neither cache can change a verdict. A signature entry is keyed by a hash committing to the exact
-// signature hash, public key and signature that verified, and only verified triples are recorded,
+// signature hash, level, public key and signature that verified, and only verified triples are recorded,
 // so a hit is a fact this node already established. A parsed key is keyed by a hash of its full
 // encoding, and is only stored once a signature under it has verified, so keys that never sign
 // anything valid cannot push out the ones that do. Eviction is random, as in SigCache.
-type MLDSA44Cache struct {
+type MLDSACache struct {
 	lock          sync.RWMutex
 	validSigs     map[[blake2b.Size256]byte]struct{}
 	maxValidSigs  uint
-	publicKeys    map[[blake2b.Size256]byte]*mldsa44.PublicKey
+	publicKeys    map[[blake2b.Size256]byte]mldsa.PublicKey
 	maxPublicKeys uint
 }
 
-// NewMLDSA44Cache creates an MLDSA44Cache holding at most maxValidSigs verified signatures and
-// maxPublicKeys parsed public keys. A parsed key takes about 20 KB, so maxPublicKeys should stay
+// NewMLDSACache creates an MLDSACache holding at most maxValidSigs verified signatures and
+// maxPublicKeys parsed public keys. A parsed key takes 20 to 60 KB, so maxPublicKeys should stay
 // small; a verified signature takes well under 100 bytes.
-func NewMLDSA44Cache(maxValidSigs, maxPublicKeys uint) *MLDSA44Cache {
-	return &MLDSA44Cache{
+func NewMLDSACache(maxValidSigs, maxPublicKeys uint) *MLDSACache {
+	return &MLDSACache{
 		// Both maps grow on demand, as in SigCache.
 		validSigs:     make(map[[blake2b.Size256]byte]struct{}),
 		maxValidSigs:  maxValidSigs,
-		publicKeys:    make(map[[blake2b.Size256]byte]*mldsa44.PublicKey),
+		publicKeys:    make(map[[blake2b.Size256]byte]mldsa.PublicKey),
 		maxPublicKeys: maxPublicKeys,
 	}
 }
 
-// verify reports whether sigBytes is a valid ML-DSA-44 signature by pkBytes over sigHash, with an
+// verify reports whether sigBytes is a valid signature of the given level by pkBytes over sigHash, with an
 // empty context string. parsed is false when pkBytes is not a valid public key encoding, which the
 // opcode treats differently from a signature that does not verify.
 //
-// The caller has already checked that pkBytes is mldsa44.PublicKeySize long and sigBytes is
-// mldsa44.SignatureSize long, so the three fields hashed for the signature key have fixed lengths
+// The caller has already checked that pkBytes and sigBytes have the sizes
+// of level, so the three fields hashed for the signature key have fixed lengths
 // and their concatenation is unambiguous.
 //
 // It is safe for concurrent use, and a nil cache verifies without caching.
-func (c *MLDSA44Cache) verify(sigHash *externalapi.DomainHash, pkBytes, sigBytes []byte) (valid, parsed bool) {
+func (c *MLDSACache) verify(level mldsa.Level, sigHash *externalapi.DomainHash, pkBytes, sigBytes []byte) (valid, parsed bool) {
 	if c == nil {
-		var publicKey mldsa44.PublicKey
-		if err := publicKey.UnmarshalBinary(pkBytes); err != nil {
+		publicKey, err := mldsa.ParsePublicKey(level, pkBytes)
+		if err != nil {
 			return false, false
 		}
-		return mldsa44.Verify(&publicKey, sigHash.ByteSlice(), nil, sigBytes), true
+		return mldsa.Verify(publicKey, sigHash.ByteSlice(), sigBytes), true
 	}
 
-	sigKey := mldsa44SigCacheKey(sigHash, pkBytes, sigBytes)
+	sigKey := mldsaSigCacheKey(level, sigHash, pkBytes, sigBytes)
+	// The levels have different key sizes, so keys of two levels never share an encoding.
 	publicKeyKey := blake2b.Sum256(pkBytes)
 
 	c.lock.RLock()
@@ -74,14 +75,15 @@ func (c *MLDSA44Cache) verify(sigHash *externalapi.DomainHash, pkBytes, sigBytes
 
 	publicKeyIsCached := publicKey != nil
 	if !publicKeyIsCached {
-		publicKey = new(mldsa44.PublicKey)
-		if err := publicKey.UnmarshalBinary(pkBytes); err != nil {
+		var err error
+		publicKey, err = mldsa.ParsePublicKey(level, pkBytes)
+		if err != nil {
 			return false, false
 		}
 	}
 
 	// Verify only reads the key, so a cached key is shared between concurrent verifications.
-	if !mldsa44.Verify(publicKey, sigHash.ByteSlice(), nil, sigBytes) {
+	if !mldsa.Verify(publicKey, sigHash.ByteSlice(), sigBytes) {
 		return false, true
 	}
 
@@ -94,14 +96,15 @@ func (c *MLDSA44Cache) verify(sigHash *externalapi.DomainHash, pkBytes, sigBytes
 	return true, true
 }
 
-// mldsa44SigCacheKey commits to everything an ML-DSA-44 verification depends on: the message (the
+// mldsaSigCacheKey commits to everything a verification depends on: the level, the message (the
 // signature hash), the public key and the signature. The context string is always empty.
-func mldsa44SigCacheKey(sigHash *externalapi.DomainHash, pkBytes, sigBytes []byte) [blake2b.Size256]byte {
+func mldsaSigCacheKey(level mldsa.Level, sigHash *externalapi.DomainHash, pkBytes, sigBytes []byte) [blake2b.Size256]byte {
 	hasher, err := blake2b.New256(nil)
 	if err != nil {
 		// Only a key longer than 64 bytes fails, and this hasher has no key.
 		panic(err)
 	}
+	hasher.Write([]byte{byte(level)})
 	hasher.Write(sigHash.ByteSlice())
 	hasher.Write(pkBytes)
 	hasher.Write(sigBytes)

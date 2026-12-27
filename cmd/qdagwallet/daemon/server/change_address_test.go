@@ -11,6 +11,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
@@ -35,7 +36,7 @@ func TestChangeAddressIsTrackedBeforeItHoldsACoin(t *testing.T) {
 	}
 	s := &server{params: params, keysFile: keysFile, addressSet: make(walletAddressSet)}
 
-	address, walletAddr, err := s.deriveChangeAddress(false, false)
+	address, walletAddr, err := s.deriveChangeAddress(false, false, mldsa.Level44)
 	if err != nil {
 		t.Fatalf("changeAddress: %+v", err)
 	}
@@ -81,9 +82,9 @@ func TestMLDSA44ChangeAddressWithExhaustedKeyPool(t *testing.T) {
 		t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 	}
 	const poolSize = 3
-	pool, err := keys.NewMLDSA44KeyPool(mnemonic, poolSize, false)
+	pool, err := keys.NewMLDSAKeyPool(mldsa.Level44, mnemonic, poolSize, false)
 	if err != nil {
-		t.Fatalf("NewMLDSA44KeyPool: %+v", err)
+		t.Fatalf("NewMLDSAKeyPool: %+v", err)
 	}
 	keysFile := &keys.File{ExtendedPublicKeys: []string{extendedPublicKey}, MinimumSignatures: 1, MLDSA44: pool}
 	err = keysFile.SetPath(params, filepath.Join(t.TempDir(), "keys.json"), true)
@@ -96,15 +97,15 @@ func TestMLDSA44ChangeAddressWithExhaustedKeyPool(t *testing.T) {
 	}
 	s := &server{params: params, keysFile: keysFile}
 
-	_, walletAddr, err := s.deriveChangeAddress(true, true)
+	_, walletAddr, err := s.deriveChangeAddress(true, true, mldsa.Level44)
 	if err != nil {
 		t.Fatalf("an existing ML-DSA-44 change address was refused: %+v", err)
 	}
-	if walletAddr.index != 0 || walletAddr.keyChain != libqdagwallet.InternalKeychain || !walletAddr.mldsa44 {
+	if walletAddr.index != 0 || walletAddr.keyChain != libqdagwallet.InternalKeychain || !walletAddr.mldsa {
 		t.Fatalf("an existing ML-DSA-44 change address is %+v, want internal index 0", walletAddr)
 	}
 
-	_, _, err = s.deriveChangeAddress(false, true)
+	_, _, err = s.deriveChangeAddress(false, true, mldsa.Level44)
 	if err == nil {
 		t.Fatalf("a fresh ML-DSA-44 change address past the key pool was handed out")
 	}
@@ -115,7 +116,7 @@ func TestMLDSA44ChangeAddressWithExhaustedKeyPool(t *testing.T) {
 
 // issueTestChangeAddress derives and commits change as the send handler does.
 func issueTestChangeAddress(s *server, mldsa44 bool) (util.Address, *walletAddress, error) {
-	address, walletAddr, err := s.deriveChangeAddress(false, mldsa44)
+	address, walletAddr, err := s.deriveChangeAddress(false, mldsa44, mldsa.Level44)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -236,7 +237,7 @@ func TestMLDSA44AddressesWithImpossibleLastUsedIndex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("changeAddress: %+v", err)
 	}
-	if !walletAddr.mldsa44 || walletAddr.index != 1 || s.keysFile.LastUsedInternalIndex() != 1 {
+	if !walletAddr.mldsa || walletAddr.index != 1 || s.keysFile.LastUsedInternalIndex() != 1 {
 		t.Fatalf("got change address %+v and recorded internal index %d, want ML-DSA-44 index 1",
 			walletAddr, s.keysFile.LastUsedInternalIndex())
 	}
@@ -251,8 +252,8 @@ func TestMLDSA44AddressesWithImpossibleLastUsedIndex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("NewAddress: %+v", err)
 	}
-	want, err := s.mldsa44Address(&walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true,
-		mldsa44Form: libqdagwallet.MLDSA44AddressFormP2PKH})
+	want, err := s.mldsaAddress(&walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true,
+		mldsaForm: libqdagwallet.MLDSAAddressFormP2PKH})
 	if err != nil {
 		t.Fatalf("mldsa44Address: %+v", err)
 	}

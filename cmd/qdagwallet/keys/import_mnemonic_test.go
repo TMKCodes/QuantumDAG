@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
@@ -26,9 +27,9 @@ func TestImportedMnemonicSpacing(t *testing.T) {
 		if err != nil {
 			t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 		}
-		hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.ExternalKeychain, 0, 1, false)
+		hashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.ExternalKeychain, 0, 1, false)
 		if err != nil {
-			t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+			t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 		}
 		return extendedPublicKey + " " + string(hashes[0])
 	}

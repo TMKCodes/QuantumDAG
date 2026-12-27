@@ -22,7 +22,7 @@ type PartiallySignedTransaction struct {
 // only by some of the relevant parties.
 type PartiallySignedInput struct {
 	// RedeemScript is set for inputs whose redeem script cannot be rebuilt from the extended public
-	// keys alone - today, ML-DSA-44 multisig, whose script commits to every cosigner's ML-DSA-44 key
+	// keys alone - today, ML-DSA multisig, whose script commits to every cosigner's ML-DSA key
 	// hash while each signer only holds its own.
 	RedeemScript         []byte
 	PrevOutput           *externalapi.DomainTransactionOutput

@@ -11,6 +11,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/gofrs/flock"
@@ -46,7 +47,7 @@ func TestGenerateMLDSA44KeysReachesTheIndexesInUse(t *testing.T) {
 
 	generate := func(count uint32) *keys.File {
 		t.Helper()
-		err := generateMLDSA44Keys(&generateMLDSA44KeysConfig{
+		err := generateMLDSAKeys(&generateMLDSAKeysConfig{
 			KeysFile:     keysFilePath,
 			Password:     password,
 			Count:        count,
@@ -62,7 +63,7 @@ func TestGenerateMLDSA44KeysReachesTheIndexesInUse(t *testing.T) {
 		return read
 	}
 
-	const wantSize = 700 + 1 + libqdagwallet.DefaultMLDSA44KeyPoolSize
+	const wantSize = 700 + 1 + libqdagwallet.DefaultMLDSAKeyPoolSize
 	generated := generate(0)
 	if size := generated.MLDSA44.Size(); size != wantSize {
 		t.Fatalf("the wallet at index 700 got ML-DSA-44 keys for %d indexes, want %d", size, wantSize)
@@ -76,7 +77,7 @@ func TestGenerateMLDSA44KeysReachesTheIndexesInUse(t *testing.T) {
 		}
 	}
 	// The keys at the indexes it had before are the same keys.
-	for index := uint32(0); index < libqdagwallet.DefaultMLDSA44KeyPoolSize; index += 99 {
+	for index := uint32(0); index < libqdagwallet.DefaultMLDSAKeyPoolSize; index += 99 {
 		before, _ := keysFile.MLDSA44.PublicKeyHash(libqdagwallet.ExternalKeychain, index)
 		after, _ := generated.MLDSA44.PublicKeyHash(libqdagwallet.ExternalKeychain, index)
 		if string(before) != string(after) {
@@ -118,7 +119,7 @@ func TestDefaultMLDSA44KeyCount(t *testing.T) {
 		if err := keysFile.SetLastUsedInternalIndex(test.internal); err != nil {
 			t.Fatalf("SetLastUsedInternalIndex: %+v", err)
 		}
-		if got, limited := keysFile.DefaultMLDSA44KeyCount(); got != test.want || limited != test.limited {
+		if got, limited := keysFile.DefaultMLDSAKeyCount(); got != test.want || limited != test.limited {
 			t.Errorf("last used indexes %d and %d: got count %d, limited %t, want %d, limited %t",
 				test.external, test.internal, got, limited, test.want, test.limited)
 		}
@@ -148,13 +149,13 @@ func generationTestWallet(t *testing.T) (*keys.File, string) {
 func runGenerateMLDSA44CLI(t *testing.T, path string, args ...string) error {
 	t.Helper()
 	oldArgs := os.Args
-	os.Args = append([]string{oldArgs[0], generateMLDSA44KeysSubCmd, "--keys-file", path, "--password", "password"}, args...)
+	os.Args = append([]string{oldArgs[0], generateMLDSAKeysSubCmd(mldsa.Level44), "--keys-file", path, "--password", "password"}, args...)
 	defer func() { os.Args = oldArgs }()
 	command, conf := parseCommandLine()
-	if command != generateMLDSA44KeysSubCmd {
+	if command != generateMLDSAKeysSubCmd(mldsa.Level44) {
 		t.Fatalf("parsed command %q", command)
 	}
-	return generateMLDSA44Keys(conf.(*generateMLDSA44KeysConfig))
+	return generateMLDSAKeys(conf.(*generateMLDSAKeysConfig))
 }
 
 func TestGenerateMLDSA44CountFlag(t *testing.T) {
@@ -195,7 +196,7 @@ func TestGenerateMLDSA44CountFlag(t *testing.T) {
 func TestGenerateMLDSA44KeepsLongerChain(t *testing.T) {
 	file, mnemonic := generationTestWallet(t)
 	file.MLDSA44.InternalPublicKeyHashes = file.MLDSA44.InternalPublicKeyHashes[:3]
-	extension, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.ExternalKeychain, 500, 20, false)
+	extension, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.ExternalKeychain, 500, 20, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +223,7 @@ func TestGenerateMLDSA44KeepsLongerChain(t *testing.T) {
 			t.Fatalf("lost or changed existing change hash at index %d", i)
 		}
 	}
-	wantSuffix, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.InternalKeychain, 503, 1, false)
+	wantSuffix, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.InternalKeychain, 503, 1, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,7 +268,7 @@ func TestGenerateMLDSA44ImplicitFileGrowthNeedsExplicitCount(t *testing.T) {
 
 func TestGenerateMLDSA44SingleSigGrowthRepairsStoredHashes(t *testing.T) {
 	file, mnemonic := generationTestWallet(t)
-	want, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.ExternalKeychain, 4, 1, false)
+	want, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.ExternalKeychain, 4, 1, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -399,14 +400,14 @@ func TestImportMLDSA44KeysReadsUnderLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	oldArgs := os.Args
-	os.Args = []string{oldArgs[0], importMLDSA44KeysSubCmd, "--keys-file", file.Path(), "--input", filepath.Join(t.TempDir(), "peer.json")}
+	os.Args = []string{oldArgs[0], importMLDSAKeysSubCmd(mldsa.Level44), "--keys-file", file.Path(), "--input", filepath.Join(t.TempDir(), "peer.json")}
 	defer func() { os.Args = oldArgs }()
 	command, conf := parseCommandLine()
-	if command != importMLDSA44KeysSubCmd {
+	if command != importMLDSAKeysSubCmd(mldsa.Level44) {
 		t.Fatalf("parsed command %q", command)
 	}
 	// An unlocked read would decode the other writer's snapshot and fail before reporting contention.
-	err := importMLDSA44Keys(conf.(*importMLDSA44KeysConfig))
+	err := importMLDSAKeys(conf.(*importMLDSAKeysConfig))
 	if err == nil || !strings.Contains(err.Error(), "locked") || !strings.Contains(err.Error(), "stop the wallet daemon") {
 		t.Fatalf("want lock contention before reading, got %v", err)
 	}
@@ -419,7 +420,7 @@ func TestGenerateMLDSA44MultisigKeepsPeerRangeUntilExchange(t *testing.T) {
 		t.Fatal(err)
 	}
 	localKey := localKeys[0]
-	localPool := localPools[localKey]
+	localPool := localPools[mldsa.Level44][localKey]
 	localPool.InternalPublicKeyHashes = localPool.InternalPublicKeyHashes[:2]
 	peerMnemonic, err := libqdagwallet.CreateMnemonic()
 	if err != nil {
@@ -432,7 +433,7 @@ func TestGenerateMLDSA44MultisigKeepsPeerRangeUntilExchange(t *testing.T) {
 	file := &keys.File{
 		Version: keys.LastVersion, EncryptedMnemonics: localMnemonics,
 		ExtendedPublicKeys: []string{localKey, peerKey}, MinimumSignatures: 2,
-		MLDSA44Cosigners: localPools,
+		MLDSA44Cosigners: localPools[mldsa.Level44],
 	}
 	file.CosignerIndex, err = libqdagwallet.MinimumCosignerIndex(localKeys, file.ExtendedPublicKeys)
 	if err != nil {
@@ -448,20 +449,20 @@ func TestGenerateMLDSA44MultisigKeepsPeerRangeUntilExchange(t *testing.T) {
 	exchange := filepath.Join(dir, "peer.json")
 	importPeer := func(count uint32) {
 		t.Helper()
-		pool, err := keys.NewMLDSA44KeyPool(peerMnemonic, count, true)
+		pool, err := keys.NewMLDSAKeyPool(mldsa.Level44, peerMnemonic, count, true)
 		if err != nil {
 			t.Fatal(err)
 		}
 		peer := &keys.File{ExtendedPublicKeys: file.ExtendedPublicKeys,
-			MLDSA44Cosigners: map[string]*keys.MLDSA44KeyPool{peerKey: pool}}
-		if _, err := peer.ExportMLDSA44Cosigners(params, exchange); err != nil {
+			MLDSA44Cosigners: map[string]*keys.MLDSAKeyPool{peerKey: pool}}
+		if _, err := peer.ExportMLDSACosigners(mldsa.Level44, params, exchange); err != nil {
 			t.Fatal(err)
 		}
 		loaded, err := keys.ReadKeysFile(params, file.Path())
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := loaded.ImportMLDSA44Cosigners(params, exchange); err != nil {
+		if _, err := loaded.ImportMLDSACosigners(mldsa.Level44, params, exchange); err != nil {
 			t.Fatal(err)
 		}
 		if err := loaded.Save(); err != nil {
@@ -478,10 +479,10 @@ func TestGenerateMLDSA44MultisigKeepsPeerRangeUntilExchange(t *testing.T) {
 			t.Fatalf("local receive coverage shrank to %d", got)
 		}
 		for _, chain := range []uint8{libqdagwallet.ExternalKeychain, libqdagwallet.InternalKeychain} {
-			if _, err := loaded.MLDSA44MultiSigPublicKeyHashes(chain, covered-1); err != nil {
+			if _, err := loaded.MLDSAMultiSigPublicKeyHashes(mldsa.Level44, chain, covered-1); err != nil {
 				t.Fatalf("chain %d is missing the final covered index: %v", chain, err)
 			}
-			if _, err := loaded.MLDSA44MultiSigPublicKeyHashes(chain, covered); err == nil {
+			if _, err := loaded.MLDSAMultiSigPublicKeyHashes(mldsa.Level44, chain, covered); err == nil {
 				t.Fatalf("chain %d covers the first index past the limiting peer pool", chain)
 			}
 		}

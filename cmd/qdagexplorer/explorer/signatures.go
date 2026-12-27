@@ -22,8 +22,8 @@ import (
 const omittedMarker = 0
 
 // signedTransaction is a transaction that may lack signature scripts. Those that spend from an ordinary address hold a
-// signature and at most the public key: nothing but proof of what the node has checked. An ML-DSA-44 one is
-// 3.7 KB, ten times the rest of the transaction. The transaction's ID does not cover them, but its hash and mass do.
+// signature and at most the public key: nothing but proof of what the node has checked. An ML-DSA one is
+// 3.7 to 7.2 KB, ten to twenty times the rest of the transaction. The transaction's ID does not cover them, but its hash and mass do.
 type signedTransaction struct {
 	*externalapi.DomainTransaction
 	// hash is only set when a script is missing.
@@ -60,7 +60,8 @@ func signsOnly(coin *Coin) bool {
 		return false
 	}
 	switch txscript.GetScriptClass(coin.Script.Script) {
-	case txscript.PubKeyTy, txscript.PubKeyECDSATy, txscript.PubKeyHashTy, txscript.PubKeyHashECDSATy, txscript.PubKeyHashMLDSA44Ty:
+	case txscript.PubKeyTy, txscript.PubKeyECDSATy, txscript.PubKeyHashTy, txscript.PubKeyHashECDSATy,
+		txscript.PubKeyHashMLDSA44Ty, txscript.PubKeyHashMLDSA65Ty, txscript.PubKeyHashMLDSA87Ty:
 		return true
 	}
 	return false

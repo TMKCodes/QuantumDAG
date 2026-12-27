@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -124,17 +125,17 @@ func sign(params *dagconfig.Params, mnemonic string, partiallySignedTransaction 
 
 	sighashReusedValues := &consensushashing.SighashReusedValues{}
 	signed := false
-	var mldsa44BIP39SeedCache []byte
+	var mldsaBIP39SeedCache []byte
 	for i, partiallySignedInput := range partiallySignedTransaction.PartiallySignedInputs {
-		if IsMLDSA44Input(partiallySignedInput) {
-			if mldsa44BIP39SeedCache == nil {
-				mldsa44BIP39SeedCache = mldsa44BIP39Seed(mnemonic)
+		if level, isMLDSA := mldsaInputLevel(partiallySignedInput); isMLDSA {
+			if mldsaBIP39SeedCache == nil {
+				mldsaBIP39SeedCache = mldsaBIP39Seed(mnemonic)
 			}
-			signMLDSA44 := signMLDSA44Input
-			if partiallySignedInput.RedeemScript != nil && txscript.IsMultiSigMLDSA44RedeemScript(partiallySignedInput.RedeemScript) {
-				signMLDSA44 = signMLDSA44MultiSigInput
+			signMLDSA := signMLDSAInput
+			if partiallySignedInput.RedeemScript != nil && txscript.IsMultiSigMLDSARedeemScript(partiallySignedInput.RedeemScript) {
+				signMLDSA = signMLDSAMultiSigInput
 			}
-			inputSigned, err := signMLDSA44(params, mldsa44BIP39SeedCache, partiallySignedTransaction, i, sighashReusedValues)
+			inputSigned, err := signMLDSA(params, level, mldsaBIP39SeedCache, partiallySignedTransaction, i, sighashReusedValues)
 			if err != nil {
 				return false, err
 			}
@@ -174,26 +175,26 @@ func sign(params *dagconfig.Params, mnemonic string, partiallySignedTransaction 
 	return signed, nil
 }
 
-// signMLDSA44Input signs input idx, which spends a single-sig ML-DSA-44 output - P2PKH, or P2SH of the
+// signMLDSAInput signs input idx, which spends a single-sig ML-DSA output - P2PKH, or P2SH of the
 // P2PKH script - if this mnemonic owns it. It reports false, without error, when the key at the
 // input's derivation path is not the one the output is locked to - the input belongs to another
 // mnemonic.
-func signMLDSA44Input(params *dagconfig.Params, bip39Seed []byte, partiallySignedTransaction *serialization.PartiallySignedTransaction, idx int,
+func signMLDSAInput(params *dagconfig.Params, level mldsa.Level, bip39Seed []byte, partiallySignedTransaction *serialization.PartiallySignedTransaction, idx int,
 	sighashReusedValues *consensushashing.SighashReusedValues,
 ) (bool, error) {
 	partiallySignedInput := partiallySignedTransaction.PartiallySignedInputs[idx]
 	if len(partiallySignedInput.PubKeySignaturePairs) != 1 {
-		return false, errors.Errorf("ML-DSA-44 input %d has %d signers; only single-sig is supported",
-			idx, len(partiallySignedInput.PubKeySignaturePairs))
+		return false, errors.Errorf("%s input %d has %d signers; only single-sig is supported",
+			level, idx, len(partiallySignedInput.PubKeySignaturePairs))
 	}
 
-	publicKey, privateKey, err := mldsa44KeyFromBIP39Seed(bip39Seed, partiallySignedInput.DerivationPath, false)
+	publicKey, privateKey, err := mldsaKeyFromBIP39Seed(level, bip39Seed, partiallySignedInput.DerivationPath, false)
 	if err != nil {
 		return false, err
 	}
 	publicKeyBytes := publicKey.Bytes()
 
-	owned, err := mldsa44SingleSigInputIsLockedTo(params, partiallySignedInput, publicKeyBytes)
+	owned, err := mldsaSingleSigInputIsLockedTo(params, level, partiallySignedInput, publicKeyBytes)
 	if err != nil {
 		return false, errors.Wrapf(err, "input %d", idx)
 	}
@@ -201,7 +202,7 @@ func signMLDSA44Input(params *dagconfig.Params, bip39Seed []byte, partiallySigne
 		return false, nil
 	}
 
-	signature, err := txscript.RawTxInSignatureMLDSA44(partiallySignedTransaction.Tx, idx, consensushashing.SigHashAll,
+	signature, err := txscript.RawTxInSignatureMLDSA(partiallySignedTransaction.Tx, idx, consensushashing.SigHashAll,
 		privateKey, sighashReusedValues)
 	if err != nil {
 		return false, err
@@ -210,9 +211,9 @@ func signMLDSA44Input(params *dagconfig.Params, bip39Seed []byte, partiallySigne
 	return true, nil
 }
 
-// mldsa44SingleSigInputIsLockedTo reports whether input's output is locked to publicKey, in whichever
-// single-sig ML-DSA-44 form it takes.
-func mldsa44SingleSigInputIsLockedTo(params *dagconfig.Params, input *serialization.PartiallySignedInput, publicKey []byte) (bool, error) {
+// mldsaSingleSigInputIsLockedTo reports whether input's output is locked to publicKey, in whichever
+// single-sig ML-DSA form it takes.
+func mldsaSingleSigInputIsLockedTo(params *dagconfig.Params, level mldsa.Level, input *serialization.PartiallySignedInput, publicKey []byte) (bool, error) {
 	lockingScript := input.PrevOutput.ScriptPublicKey
 	if input.RedeemScript != nil {
 		// The redeem script travels with the unsigned transaction, so check it is the one the output
@@ -227,36 +228,43 @@ func mldsa44SingleSigInputIsLockedTo(params *dagconfig.Params, input *serializat
 		lockingScript = &externalapi.ScriptPublicKey{Script: input.RedeemScript, Version: lockingScript.Version}
 	}
 
-	_, address, err := txscript.ExtractScriptPubKeyAddress(lockingScript, params)
+	scriptClass, address, err := txscript.ExtractScriptPubKeyAddress(lockingScript, params)
 	if err != nil {
 		return false, err
 	}
-	mldsa44Address, ok := address.(*util.AddressPublicKeyHashMLDSA44)
-	if !ok {
-		return false, errors.Errorf("expected an ML-DSA-44 address, got %T", address)
+	if lockedLevel, ok := scriptClass.MLDSALevel(); !ok || lockedLevel != level {
+		return false, errors.Errorf("expected an %s address, got %T", level, address)
 	}
-	return bytes.Equal(mldsa44Address.ScriptAddress(), util.HashBlake2b(publicKey)), nil
+	return bytes.Equal(address.ScriptAddress(), util.HashBlake2b(publicKey)), nil
 }
 
-// IsMLDSA44Input reports whether input spends an ML-DSA-44 output: a single-sig ML-DSA-44 P2PKH, or a
+func mldsaInputLevel(input *serialization.PartiallySignedInput) (level mldsa.Level, isMLDSA bool) {
+	return MLDSACoinLevel(input.PrevOutput.ScriptPublicKey.Script, input.RedeemScript)
+}
+
+// IsMLDSAInput reports whether input spends an ML-DSA output of any level: a single-sig P2PKH, or a
 // P2SH - single-sig or multisig - which the input marks by carrying its redeem script.
-func IsMLDSA44Input(input *serialization.PartiallySignedInput) bool {
-	return IsMLDSA44Coin(input.PrevOutput.ScriptPublicKey.Script, input.RedeemScript)
+func IsMLDSAInput(input *serialization.PartiallySignedInput) bool {
+	_, isMLDSA := mldsaInputLevel(input)
+	return isMLDSA
 }
 
-// IsMLDSA44Coin reports whether a coin locked by scriptPublicKey, spent with redeemScript (nil unless
-// it is ML-DSA-44 P2SH), is an ML-DSA-44 coin in any form.
-func IsMLDSA44Coin(scriptPublicKey []byte, redeemScript []byte) bool {
-	if redeemScript != nil {
-		return txscript.IsMultiSigMLDSA44RedeemScript(redeemScript) || isMLDSA44SingleSigRedeemScript(redeemScript)
+// MLDSACoinLevel returns the ML-DSA level of a coin locked by scriptPublicKey and spent with
+// redeemScript (nil unless it is ML-DSA P2SH), in any form, and false for a coin that is not ML-DSA.
+func MLDSACoinLevel(scriptPublicKey []byte, redeemScript []byte) (level mldsa.Level, isMLDSA bool) {
+	if redeemScript == nil {
+		return txscript.GetScriptClass(scriptPublicKey).MLDSALevel()
 	}
-	return txscript.GetScriptClass(scriptPublicKey) == txscript.PubKeyHashMLDSA44Ty
+	if level, _, _, err := txscript.ExtractMultiSigMLDSARedeemScript(redeemScript); err == nil {
+		return level, true
+	}
+	return txscript.GetScriptClass(redeemScript).MLDSALevel()
 }
 
-// signMLDSA44MultiSigInput signs input idx, which spends an ML-DSA-44 multisig P2SH output, in the slot
+// signMLDSAMultiSigInput signs input idx, which spends an ML-DSA multisig P2SH output, in the slot
 // of this mnemonic's key. It reports false, without error, when none of the redeem script's key
 // hashes is this mnemonic's key at the input's derivation path.
-func signMLDSA44MultiSigInput(_ *dagconfig.Params, bip39Seed []byte, partiallySignedTransaction *serialization.PartiallySignedTransaction,
+func signMLDSAMultiSigInput(_ *dagconfig.Params, level mldsa.Level, bip39Seed []byte, partiallySignedTransaction *serialization.PartiallySignedTransaction,
 	idx int, sighashReusedValues *consensushashing.SighashReusedValues,
 ) (bool, error) {
 	partiallySignedInput := partiallySignedTransaction.PartiallySignedInputs[idx]
@@ -270,7 +278,7 @@ func signMLDSA44MultiSigInput(_ *dagconfig.Params, bip39Seed []byte, partiallySi
 	if !bytes.Equal(p2sh, partiallySignedInput.PrevOutput.ScriptPublicKey.Script) {
 		return false, errors.Errorf("input %d: the redeem script does not match the output it spends", idx)
 	}
-	_, publicKeyHashes, err := txscript.ExtractMultiSigMLDSA44RedeemScript(partiallySignedInput.RedeemScript)
+	_, _, publicKeyHashes, err := txscript.ExtractMultiSigMLDSARedeemScript(partiallySignedInput.RedeemScript)
 	if err != nil {
 		return false, err
 	}
@@ -279,7 +287,7 @@ func signMLDSA44MultiSigInput(_ *dagconfig.Params, bip39Seed []byte, partiallySi
 			idx, len(publicKeyHashes), len(partiallySignedInput.PubKeySignaturePairs))
 	}
 
-	publicKey, privateKey, err := mldsa44KeyFromBIP39Seed(bip39Seed, partiallySignedInput.DerivationPath, true)
+	publicKey, privateKey, err := mldsaKeyFromBIP39Seed(level, bip39Seed, partiallySignedInput.DerivationPath, true)
 	if err != nil {
 		return false, err
 	}
@@ -290,7 +298,7 @@ func signMLDSA44MultiSigInput(_ *dagconfig.Params, bip39Seed []byte, partiallySi
 		if !bytes.Equal(slotPublicKeyHash, publicKeyHash) {
 			continue
 		}
-		signature, err := txscript.RawTxInSignatureMLDSA44(partiallySignedTransaction.Tx, idx, consensushashing.SigHashAll,
+		signature, err := txscript.RawTxInSignatureMLDSA(partiallySignedTransaction.Tx, idx, consensushashing.SigHashAll,
 			privateKey, sighashReusedValues)
 		if err != nil {
 			return false, err

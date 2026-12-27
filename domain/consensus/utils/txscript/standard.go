@@ -10,6 +10,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -32,17 +33,19 @@ const (
 	MultiSigPKHTy                          // Pay to P2PKH-style multisig (hash of multisig script).
 	MultiSigPKHECDSATy                     // Pay to P2PKH-style multisig ECDSA.
 	PubKeyHashMLDSA44Ty                    // Pay to pubkey hash ML-DSA-44.
+	PubKeyHashMLDSA65Ty                    // Pay to pubkey hash ML-DSA-65.
+	PubKeyHashMLDSA87Ty                    // Pay to pubkey hash ML-DSA-87.
 )
 
 // Script public key versions for address types.
 const (
-	addressPublicKeyScriptPublicKeyVersion            = 0
-	addressPublicKeyECDSAScriptPublicKeyVersion       = 0
-	addressPublicKeyHashScriptPublicKeyVersion        = 0
-	addressPublicKeyHashECDSAScriptPublicKeyVersion   = 0
-	addressPublicKeyHashMLDSA44ScriptPublicKeyVersion = 0
-	addressScriptHashScriptPublicKeyVersion           = 0
-	addressMultiSigScriptPublicKeyVersion             = 0
+	addressPublicKeyScriptPublicKeyVersion          = 0
+	addressPublicKeyECDSAScriptPublicKeyVersion     = 0
+	addressPublicKeyHashScriptPublicKeyVersion      = 0
+	addressPublicKeyHashECDSAScriptPublicKeyVersion = 0
+	addressPublicKeyHashMLDSAScriptPublicKeyVersion = 0
+	addressScriptHashScriptPublicKeyVersion         = 0
+	addressMultiSigScriptPublicKeyVersion           = 0
 )
 
 // scriptClassToName houses the human-readable strings which describe each
@@ -59,6 +62,8 @@ var scriptClassToName = []string{
 	MultiSigPKHTy:       "multisigpkh",
 	MultiSigPKHECDSATy:  "multisigpkhecdsa",
 	PubKeyHashMLDSA44Ty: "pubkeyhashmldsa44",
+	PubKeyHashMLDSA65Ty: "pubkeyhashmldsa65",
+	PubKeyHashMLDSA87Ty: "pubkeyhashmldsa87",
 }
 
 // String implements the Stringer interface by returning the name of
@@ -115,18 +120,55 @@ func isPayToPubkeyHashECDSA(pops []parsedOpcode) bool {
 		pops[4].opcode.value == OpCheckSigECDSA
 }
 
-// isPayToPubkeyHashMLDSA44 returns true if the script passed is an ML-DSA-44
-// pay-to-pubkey-hash transaction, false otherwise.
+// mldsaOpcode returns the opcode that checks a signature of level.
+func mldsaOpcode(level mldsa.Level) byte {
+	switch level {
+	case mldsa.Level65:
+		return OpCheckSigMLDSA65
+	case mldsa.Level87:
+		return OpCheckSigMLDSA87
+	default:
+		return OpCheckSigMLDSA44
+	}
+}
+
+// mldsaLevelOfOpcode is the inverse of mldsaOpcode, and false for any other opcode.
+func mldsaLevelOfOpcode(opcode byte) (mldsa.Level, bool) {
+	for _, level := range mldsa.Levels {
+		if mldsaOpcode(level) == opcode {
+			return level, true
+		}
+	}
+	return 0, false
+}
+
+// MLDSALevel returns the ML-DSA level of a pay-to-pubkey-hash script class, and false for a class of
+// another signature scheme.
+func (t ScriptClass) MLDSALevel() (mldsa.Level, bool) {
+	switch t {
+	case PubKeyHashMLDSA44Ty:
+		return mldsa.Level44, true
+	case PubKeyHashMLDSA65Ty:
+		return mldsa.Level65, true
+	case PubKeyHashMLDSA87Ty:
+		return mldsa.Level87, true
+	default:
+		return 0, false
+	}
+}
+
+// isPayToPubkeyHashMLDSA returns true if the script passed is a
+// pay-to-pubkey-hash transaction of the given ML-DSA level, false otherwise.
 //
-// QuantumDAG P2PKH (ML-DSA-44) template:
+// QuantumDAG P2PKH (ML-DSA) template, with the opcode of the level:
 // OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44
-func isPayToPubkeyHashMLDSA44(pops []parsedOpcode) bool {
+func isPayToPubkeyHashMLDSA(pops []parsedOpcode, level mldsa.Level) bool {
 	return len(pops) == 5 &&
 		pops[0].opcode.value == OpDup &&
 		pops[1].opcode.value == OpBlake2b &&
 		pops[2].opcode.value == OpData32 &&
 		pops[3].opcode.value == OpEqualVerify &&
-		pops[4].opcode.value == OpCheckSigMLDSA44
+		pops[4].opcode.value == mldsaOpcode(level)
 }
 
 // isMultiSig returns true if the script passed is a direct multisig transaction,
@@ -301,8 +343,12 @@ func typeOfScript(pops []parsedOpcode) ScriptClass {
 		return PubKeyHashTy
 	case isPayToPubkeyHashECDSA(pops):
 		return PubKeyHashECDSATy
-	case isPayToPubkeyHashMLDSA44(pops):
+	case isPayToPubkeyHashMLDSA(pops, mldsa.Level44):
 		return PubKeyHashMLDSA44Ty
+	case isPayToPubkeyHashMLDSA(pops, mldsa.Level65):
+		return PubKeyHashMLDSA65Ty
+	case isPayToPubkeyHashMLDSA(pops, mldsa.Level87):
+		return PubKeyHashMLDSA87Ty
 	case isScriptHash(pops):
 		return ScriptHashTy
 	case isMultiSig(pops):
@@ -351,7 +397,7 @@ func expectedInputs(pops []parsedOpcode, class ScriptClass) int {
 		// P2PKH requires <sig> <pubkey> on the stack.
 		return 2
 
-	case PubKeyHashMLDSA44Ty:
+	case PubKeyHashMLDSA44Ty, PubKeyHashMLDSA65Ty, PubKeyHashMLDSA87Ty:
 		// P2PKH requires <sig> <pubkey> on the stack.
 		return 2
 
@@ -506,15 +552,15 @@ func payToPubKeyHashScriptECDSA(pubKeyHash []byte) ([]byte, error) {
 		Script()
 }
 
-// payToPubKeyHashScriptMLDSA44 creates a new script to pay a transaction output to a
-// 32-byte pubkey hash, spending via ML-DSA-44.
-func payToPubKeyHashScriptMLDSA44(pubKeyHash []byte) ([]byte, error) {
+// payToPubKeyHashScriptMLDSA creates a new script to pay a transaction output to a
+// 32-byte pubkey hash, spending via ML-DSA of the given level.
+func payToPubKeyHashScriptMLDSA(level mldsa.Level, pubKeyHash []byte) ([]byte, error) {
 	return NewScriptBuilder().
 		AddOp(OpDup).
 		AddOp(OpBlake2b).
 		AddData(pubKeyHash).
 		AddOp(OpEqualVerify).
-		AddOp(OpCheckSigMLDSA44).
+		AddOp(mldsaOpcode(level)).
 		Script()
 }
 
@@ -581,11 +627,33 @@ func PayToAddrScript(addr util.Address) (*externalapi.ScriptPublicKey, error) {
 			return nil, scriptError(ErrUnsupportedAddress,
 				nilAddrErrStr)
 		}
-		script, err := payToPubKeyHashScriptMLDSA44(addr.ScriptAddress())
+		script, err := payToPubKeyHashScriptMLDSA(mldsa.Level44, addr.ScriptAddress())
 		if err != nil {
 			return nil, err
 		}
-		return &externalapi.ScriptPublicKey{Script: script, Version: addressPublicKeyHashMLDSA44ScriptPublicKeyVersion}, err
+		return &externalapi.ScriptPublicKey{Script: script, Version: addressPublicKeyHashMLDSAScriptPublicKeyVersion}, err
+
+	case *util.AddressPublicKeyHashMLDSA65:
+		if addr == nil {
+			return nil, scriptError(ErrUnsupportedAddress,
+				nilAddrErrStr)
+		}
+		script, err := payToPubKeyHashScriptMLDSA(mldsa.Level65, addr.ScriptAddress())
+		if err != nil {
+			return nil, err
+		}
+		return &externalapi.ScriptPublicKey{Script: script, Version: addressPublicKeyHashMLDSAScriptPublicKeyVersion}, err
+
+	case *util.AddressPublicKeyHashMLDSA87:
+		if addr == nil {
+			return nil, scriptError(ErrUnsupportedAddress,
+				nilAddrErrStr)
+		}
+		script, err := payToPubKeyHashScriptMLDSA(mldsa.Level87, addr.ScriptAddress())
+		if err != nil {
+			return nil, err
+		}
+		return &externalapi.ScriptPublicKey{Script: script, Version: addressPublicKeyHashMLDSAScriptPublicKeyVersion}, err
 
 	case *util.AddressScriptHash:
 		if addr == nil {
@@ -837,6 +905,26 @@ func ExtractScriptPubKeyAddress(scriptPubKey *externalapi.ScriptPublicKey, dagPa
 		// OP_DUP OP_BLAKE2B <pubkeyhash> OP_EQUALVERIFY OP_CHECKSIGMLDSA44
 		// Therefore the pubkey hash is the 3rd item.
 		addr, err := util.NewAddressPublicKeyHashMLDSA44FromHash(pops[2].data, dagParams.Prefix)
+		if err != nil {
+			return scriptClass, nil, nil
+		}
+		return scriptClass, addr, nil
+
+	case PubKeyHashMLDSA65Ty:
+		// A pay-to-pubkey-hash ML-DSA-65 script is of the form:
+		// OP_DUP OP_BLAKE2B <pubkeyhash> OP_EQUALVERIFY OP_CHECKSIGMLDSA65
+		// Therefore the pubkey hash is the 3rd item.
+		addr, err := util.NewAddressPublicKeyHashMLDSA65FromHash(pops[2].data, dagParams.Prefix)
+		if err != nil {
+			return scriptClass, nil, nil
+		}
+		return scriptClass, addr, nil
+
+	case PubKeyHashMLDSA87Ty:
+		// A pay-to-pubkey-hash ML-DSA-87 script is of the form:
+		// OP_DUP OP_BLAKE2B <pubkeyhash> OP_EQUALVERIFY OP_CHECKSIGMLDSA87
+		// Therefore the pubkey hash is the 3rd item.
+		addr, err := util.NewAddressPublicKeyHashMLDSA87FromHash(pops[2].data, dagParams.Prefix)
 		if err != nil {
 			return scriptClass, nil, nil
 		}

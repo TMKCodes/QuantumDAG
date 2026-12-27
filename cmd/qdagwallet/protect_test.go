@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -224,11 +225,11 @@ func newProtectFixture(t *testing.T) *protectFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	target, err := libqdagwallet.MLDSA44Address(params, file.MLDSA44.ExternalPublicKeyHashes[7])
+	target, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, file.MLDSA44.ExternalPublicKeyHashes[7])
 	if err != nil {
 		t.Fatal(err)
 	}
-	internal, err := libqdagwallet.MLDSA44ScriptHashAddress(params, file.MLDSA44.InternalPublicKeyHashes[1])
+	internal, err := libqdagwallet.MLDSAScriptHashAddress(mldsa.Level44, params, file.MLDSA44.InternalPublicKeyHashes[1])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +245,7 @@ func newProtectFixture(t *testing.T) *protectFixture {
 		initial.AddressBalances = append(initial.AddressBalances, &pb.AddressBalances{Address: address.String(), Available: 200_000, Pending: 100})
 		coins.Utxos = append(coins.Utxos, &pb.WalletUtxo{Address: address.String(), DerivationPath: "m/0/1", UtxoEntry: &pb.UtxoEntry{Amount: 200_100}})
 	}
-	native, err := libqdagwallet.MLDSA44Address(params, file.MLDSA44.ExternalPublicKeyHashes[2])
+	native, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, file.MLDSA44.ExternalPublicKeyHashes[2])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -411,7 +412,7 @@ func TestProtectOwnershipRefusesBeforeCreate(t *testing.T) {
 		t.Run(kind, func(t *testing.T) {
 			f := newProtectFixture(t)
 			hash := bytes.Repeat([]byte{0x42}, 32)
-			address, err := libqdagwallet.MLDSA44Address(f.r.conf.NetParams(), hash)
+			address, err := libqdagwallet.MLDSAAddress(mldsa.Level44, f.r.conf.NetParams(), hash)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -522,17 +523,17 @@ func TestProtectNeverSignsMLDSA44Inputs(t *testing.T) {
 		t.Run(fmt.Sprintf("P2SH_%t", p2sh), func(t *testing.T) {
 			f := newProtectFixture(t)
 			hash := f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[1]
-			source, err := libqdagwallet.MLDSA44Address(f.r.conf.NetParams(), hash)
+			source, err := libqdagwallet.MLDSAAddress(mldsa.Level44, f.r.conf.NetParams(), hash)
 			if err != nil {
 				t.Fatal(err)
 			}
 			var redeem []byte
 			if p2sh {
-				source, err = libqdagwallet.MLDSA44ScriptHashAddress(f.r.conf.NetParams(), hash)
+				source, err = libqdagwallet.MLDSAScriptHashAddress(mldsa.Level44, f.r.conf.NetParams(), hash)
 				if err != nil {
 					t.Fatal(err)
 				}
-				redeem, err = libqdagwallet.MLDSA44SingleSigRedeemScript(hash)
+				redeem, err = libqdagwallet.MLDSASingleSigRedeemScript(mldsa.Level44, hash)
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -541,7 +542,7 @@ func TestProtectNeverSignsMLDSA44Inputs(t *testing.T) {
 			f.r.daemon = f.d
 			signs := 0
 			_, err, stopped := f.r.move(f.classical, f.d.target, func([]byte) ([]byte, error) { signs++; return nil, errors.New("unexpected signing") })
-			if err == nil || !strings.Contains(err.Error(), "ML-DSA-44 input") || !stopped || signs != 0 || f.d.broadcasts != 0 || f.d.creates != 1 {
+			if err == nil || !strings.Contains(err.Error(), "ML-DSA input") || !stopped || signs != 0 || f.d.broadcasts != 0 || f.d.creates != 1 {
 				t.Fatalf("protected input reached signing: %v, signs %d, broadcasts %d", err, signs, f.d.broadcasts)
 			}
 		})
@@ -647,7 +648,7 @@ func TestProtectReadoutReportsObservationsOnly(t *testing.T) {
 					t.Fatalf("readout claims %q: %s", claim, out)
 				}
 			}
-			if !strings.Contains(out, "Protected by ML-DSA-44: 0.00000000 QDAG\n") || !strings.Contains(out, listed) {
+			if !strings.Contains(out, "Protected by ML-DSA: 0.00000000 QDAG\n") || !strings.Contains(out, listed) {
 				t.Fatal(out)
 			}
 		})
@@ -978,7 +979,7 @@ func TestProtectVerifiesDaemonWallet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	otherProtected, err := libqdagwallet.MLDSA44Address(params, other.MLDSA44.ExternalPublicKeyHashes[1])
+	otherProtected, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, other.MLDSA44.ExternalPublicKeyHashes[1])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1013,7 +1014,7 @@ func TestProtectVerifiesDaemonWallet(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				protected, err := libqdagwallet.MLDSA44Address(params, f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[2])
+				protected, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[2])
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1520,7 +1521,7 @@ func TestProtectReadoutKeepsTheFinalObservation(t *testing.T) {
 func TestProtectMLDSA44OnlyWallet(t *testing.T) {
 	f := newProtectFixture(t)
 	f.d.shown = nil
-	protected, err := libqdagwallet.MLDSA44Address(f.r.conf.NetParams(), f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[2])
+	protected, err := libqdagwallet.MLDSAAddress(mldsa.Level44, f.r.conf.NetParams(), f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[2])
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1576,7 +1577,7 @@ func TestProtectCappedRestoredWallet(t *testing.T) {
 	f.r.conf.Yes = false
 	f.r.conf.DaemonAddress = "localhost:8082"
 	f.d.shown = nil
-	protected, err := libqdagwallet.MLDSA44Address(f.r.conf.NetParams(), f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[2])
+	protected, err := libqdagwallet.MLDSAAddress(mldsa.Level44, f.r.conf.NetParams(), f.r.keysFile.MLDSA44.ExternalPublicKeyHashes[2])
 	if err != nil {
 		t.Fatal(err)
 	}

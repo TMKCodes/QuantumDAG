@@ -16,6 +16,8 @@ const (
 	transcationSigningDomain        = "TransactionSigningHash"
 	transcationSigningECDSADomain   = "TransactionSigningHashECDSA"
 	transcationSigningMLDSA44Domain = "TransactionSigningHashMLDSA44"
+	transcationSigningMLDSA65Domain = "TransactionSigningHashMLDSA65"
+	transcationSigningMLDSA87Domain = "TransactionSigningHashMLDSA87"
 	blockDomain                     = "BlockHash"
 	heavyHashDomain                 = "HeavyHash"
 	merkleBranchDomain              = "MerkleBranchHash"
@@ -27,9 +29,13 @@ const (
 // sha256 doesn't support variable size domain separation.
 var transactionSigningECDSADomainHash = sha256.Sum256([]byte(transcationSigningECDSADomain))
 
-// transactionSigningMLDSA44DomainHash is the fixed-size form of transcationSigningMLDSA44Domain, for
-// the same reason as transactionSigningECDSADomainHash.
-var transactionSigningMLDSA44DomainHash = sha256.Sum256([]byte(transcationSigningMLDSA44Domain))
+// These are the fixed-size forms of the ML-DSA domains, for the same reason as
+// transactionSigningECDSADomainHash.
+var (
+	transactionSigningMLDSA44DomainHash = sha256.Sum256([]byte(transcationSigningMLDSA44Domain))
+	transactionSigningMLDSA65DomainHash = sha256.Sum256([]byte(transcationSigningMLDSA65Domain))
+	transactionSigningMLDSA87DomainHash = sha256.Sum256([]byte(transcationSigningMLDSA87Domain))
+)
 
 // NewTransactionHashWriter Returns a new HashWriter used for transaction hashes
 func NewTransactionHashWriter() HashWriter {
@@ -90,6 +96,20 @@ func NewTransactionSigningHashECDSAWriter() HashWriter {
 func NewTransactionSigningHashMLDSA44Writer() HashWriter {
 	hashWriter := HashWriter{sha256.New()}
 	hashWriter.InfallibleWrite(transactionSigningMLDSA44DomainHash[:])
+	return hashWriter
+}
+
+// NewTransactionSigningHashMLDSA65Writer Returns a new HashWriter used for signing on a transaction with ML-DSA-65
+func NewTransactionSigningHashMLDSA65Writer() HashWriter {
+	hashWriter := HashWriter{sha256.New()}
+	hashWriter.InfallibleWrite(transactionSigningMLDSA65DomainHash[:])
+	return hashWriter
+}
+
+// NewTransactionSigningHashMLDSA87Writer Returns a new HashWriter used for signing on a transaction with ML-DSA-87
+func NewTransactionSigningHashMLDSA87Writer() HashWriter {
+	hashWriter := HashWriter{sha256.New()}
+	hashWriter.InfallibleWrite(transactionSigningMLDSA87DomainHash[:])
 	return hashWriter
 }
 

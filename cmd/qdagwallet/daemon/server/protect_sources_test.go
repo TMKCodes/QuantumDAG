@@ -18,9 +18,9 @@ import (
 func TestProtectSourcesExcludeMLDSA44(t *testing.T) {
 	w := newMLWallet(t, 1, 1)
 	classical := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
-	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
-	mlSameIndex := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
-	mlP2SH := &walletAddress{index: 2, keyChain: libqdagwallet.InternalKeychain, mldsa44: true, mldsa44Form: libqdagwallet.MLDSA44AddressFormP2SH}
+	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
+	mlSameIndex := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
+	mlP2SH := &walletAddress{index: 2, keyChain: libqdagwallet.InternalKeychain, mldsa: true, mldsaForm: libqdagwallet.MLDSAAddressFormP2SH}
 	w.fund(t, coinSpec{classical, 200_000}, coinSpec{classical, 300_000},
 		coinSpec{ml, 1_000_000}, coinSpec{mlSameIndex, 500_000}, coinSpec{mlP2SH, 400_000})
 	source := w.address(t, classical).String()
@@ -38,7 +38,7 @@ func TestProtectSourcesExcludeMLDSA44(t *testing.T) {
 			t.Fatalf("selected %d inputs, want 2", len(selected))
 		}
 		for _, coin := range selected {
-			if libqdagwallet.IsMLDSA44Coin(coin.UTXOEntry.ScriptPublicKey().Script, coin.RedeemScript) {
+			if _, isMLDSA := libqdagwallet.MLDSACoinLevel(coin.UTXOEntry.ScriptPublicKey().Script, coin.RedeemScript); isMLDSA {
 				t.Fatal("compound selected a protected coin")
 			}
 		}
@@ -56,7 +56,7 @@ func TestProtectSourcesExcludeMLDSA44(t *testing.T) {
 			t.Fatalf("selected %d inputs, want 2", len(tx.PartiallySignedInputs))
 		}
 		for _, input := range tx.PartiallySignedInputs {
-			if libqdagwallet.IsMLDSA44Input(input) {
+			if libqdagwallet.IsMLDSAInput(input) {
 				t.Fatal("send-all selected a protected coin")
 			}
 		}
@@ -101,7 +101,7 @@ func TestProtectSourcesExactAddress(t *testing.T) {
 		address:   classical,
 	})
 	w.s.addressSet[source] = classical
-	target := w.address(t, &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true})
+	target := w.address(t, &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true})
 
 	for _, exact := range []map[string]bool{exactFromAddresses(true, []string{source}), exactFromAddresses(false, []string{source})} {
 		want := uint64(500_000)
@@ -141,7 +141,7 @@ func TestExactFromAddressesNeedsSources(t *testing.T) {
 	w := newMLWallet(t, 1, 1)
 	classical := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 	w.fund(t, coinSpec{classical, 200_000}, coinSpec{classical, 300_000})
-	target := w.address(t, &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}).String()
+	target := w.address(t, &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}).String()
 	_, sendErr := w.s.CreateUnsignedTransactions(t.Context(), &pb.CreateUnsignedTransactionsRequest{
 		Address: target, IsSendAll: true, ExactFromAddresses: true})
 	_, compoundErr := w.s.CreateUnsignedCompoundTransaction(t.Context(), &pb.CreateUnsignedCompoundTransactionRequest{
@@ -161,7 +161,7 @@ func TestExactFromAddressesNeedsSources(t *testing.T) {
 func TestCompoundDropsTheSmallestUnfundedCoin(t *testing.T) {
 	w := newMLWallet(t, 1, 1)
 	classical := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
-	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w.fund(t, coinSpec{classical, 13_000}, coinSpec{classical, 13_000}, coinSpec{classical, 1_000})
 	target := w.address(t, ml)
 

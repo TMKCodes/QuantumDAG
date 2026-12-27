@@ -36,9 +36,9 @@ func TestMLDSA44PayToScriptHashSingleSig(t *testing.T) {
 		tx := newMinimalTestTxWith(nil, 0, 0)
 		tx.Inputs[0].UTXOEntry = utxo.NewUTXOEntry(500, scriptPubKey, false, 100)
 		tx.Outputs[0].ScriptPublicKey = scriptPubKey
-		signature, err := RawTxInSignatureMLDSA44(tx, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
+		signature, err := RawTxInSignatureMLDSA(tx, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
 		if err != nil {
-			t.Fatalf("RawTxInSignatureMLDSA44: %v", err)
+			t.Fatalf("RawTxInSignatureMLDSA: %v", err)
 		}
 		sigScript, err := NewScriptBuilder().
 			AddFullData(signature).

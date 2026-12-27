@@ -35,7 +35,7 @@ func testWallet(t *testing.T, params *dagconfig.Params, ecdsa bool) *keys.File {
 	return file
 }
 
-var allKeyTypes = []keyType{keyTypeSchnorr, keyTypeECDSA, keyTypeMLDSA44}
+var allKeyTypes = []keyType{keyTypeSchnorr, keyTypeECDSA, keyTypeMLDSA44, keyTypeMLDSA65, keyTypeMLDSA87}
 
 // testKeys returns the run's keys for kind from a fresh wallet, paying extraSpendAddresses addresses of
 // other wallets, or itself when there are none.
@@ -66,7 +66,10 @@ func testKeys(t *testing.T, params *dagconfig.Params, kind keyType, extraSpendAd
 // forAllKeyTypes runs test once per signature scheme.
 func forAllKeyTypes(t *testing.T, test func(t *testing.T, kind keyType)) {
 	for _, kind := range allKeyTypes {
-		t.Run(string(kind), func(t *testing.T) { test(t, kind) })
+		t.Run(string(kind), func(t *testing.T) {
+			t.Parallel()
+			test(t, kind)
+		})
 	}
 }
 
@@ -112,15 +115,15 @@ func checkTransaction(t *testing.T, b *txBuilder, tx *externalapi.DomainTransact
 	inputTotal := uint64(0)
 	for i, input := range tx.Inputs {
 		inputTotal += input.UTXOEntry.Amount()
-		// Consensus validates every input with ScriptEnableMLDSA44, and requires the declared
+		// Consensus validates every input with ScriptEnableMLDSA, and requires the declared
 		// SigOpCount to be the precise count under those flags.
-		flags := txscript.ScriptEnableMLDSA44
+		flags := txscript.ScriptEnableMLDSA
 		sigOps := txscript.GetPreciseSigOpCountWithFlags(input.SignatureScript, input.UTXOEntry.ScriptPublicKey(), flags)
 		if sigOps != int(input.SigOpCount) {
 			t.Fatalf("input %d declares %d sig ops, consensus counts %d", i, input.SigOpCount, sigOps)
 		}
 		vm, err := txscript.NewEngine(input.UTXOEntry.ScriptPublicKey(), tx, i, flags,
-			txscript.NewSigCache(10), txscript.NewSigCacheECDSA(10), txscript.NewMLDSA44Cache(10, 10), reused)
+			txscript.NewSigCache(10), txscript.NewSigCacheECDSA(10), txscript.NewMLDSACache(10, 10), reused)
 		if err != nil {
 			t.Fatalf("input %d: NewEngine: %s", i, err)
 		}
@@ -196,7 +199,7 @@ func TestBuildPayment(t *testing.T) {
 }
 
 // maxPaymentInputs is the most inputs a payment of these keys can have and stay clear of the compound
-// rule: 20 for secp256k1, fewer for ML-DSA-44, whose signature scripts are about 3.7KB.
+// rule: 20 for secp256k1, fewer for ML-DSA, whose signature scripts are 3.7 to 7.2 KB.
 func maxPaymentInputs(t *testing.T, k *runKeys) int {
 	t.Helper()
 	cfg := testConfig()
@@ -215,9 +218,11 @@ func TestInputsCappedByCompoundMass(t *testing.T) {
 		k := testKeys(t, &dagconfig.MainnetParams, kind, 0)
 		maxInputs := maxPaymentInputs(t, k)
 		switch kind {
-		case keyTypeMLDSA44:
-			if maxInputs >= maxInputsPerTransaction {
-				t.Fatalf("ML-DSA-44 allowed %d inputs; its mass must cap them below %d", maxInputs, maxInputsPerTransaction)
+		case keyTypeMLDSA44, keyTypeMLDSA65, keyTypeMLDSA87:
+			// README.md gives these numbers.
+			want := map[keyType]int{keyTypeMLDSA44: 10, keyTypeMLDSA65: 7, keyTypeMLDSA87: 5}[kind]
+			if maxInputs != want {
+				t.Fatalf("%s allowed %d inputs, want %d", kind, maxInputs, want)
 			}
 			cfg := testConfig()
 			cfg.Inputs = maxInputs + 1

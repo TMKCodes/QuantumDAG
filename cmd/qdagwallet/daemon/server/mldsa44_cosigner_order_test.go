@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 )
 
 func TestMLDSA44ScanGapKeepsCosignerIdentityAfterAddressIssuance(t *testing.T) {
@@ -38,9 +39,9 @@ func TestMLDSA44ScanGapKeepsCosignerIdentityAfterAddressIssuance(t *testing.T) {
 		t.Run(scenario.name, func(t *testing.T) {
 			createdOrder := []string{local, peer, xpubs[1]}
 			file.ExtendedPublicKeys = slices.Clone(createdOrder)
-			file.MLDSA44Cosigners = map[string]*keys.MLDSA44KeyPool{scenario.poolKey: allPools[scenario.poolKey]}
+			file.MLDSA44Cosigners = map[string]*keys.MLDSAKeyPool{scenario.poolKey: allPools[scenario.poolKey]}
 			w.s.keysFile = file
-			if gap, partial := w.s.mldsa44ScanGap(); gap == "" || partial != scenario.partial {
+			if gap, partial := w.s.mldsaScanGap(mldsa.Level44); gap == "" || partial != scenario.partial {
 				t.Errorf("before address issuance: partial=%t, gap=%q", partial, gap)
 			}
 			for range 2 {
@@ -65,7 +66,7 @@ func TestMLDSA44ScanGapKeepsCosignerIdentityAfterAddressIssuance(t *testing.T) {
 			// Older daemons could already have persisted the sorted order.
 			reloaded.ExtendedPublicKeys = slices.Clone(xpubs)
 			w.s.keysFile = reloaded
-			if gap, partial := w.s.mldsa44ScanGap(); gap == "" || partial != scenario.partial {
+			if gap, partial := w.s.mldsaScanGap(mldsa.Level44); gap == "" || partial != scenario.partial {
 				t.Errorf("on a previously reordered wallet: partial=%t, gap=%q", partial, gap)
 			}
 		})
@@ -79,8 +80,8 @@ func TestMLDSA44ScanGapUsesNeutralNoticeForAmbiguousLocalCosigners(t *testing.T)
 	slices.Sort(file.ExtendedPublicKeys)
 	// In a reordered wallet, index 0 is local and either remaining key could be the second local key.
 	possibleLocal := file.ExtendedPublicKeys[2]
-	file.MLDSA44Cosigners = map[string]*keys.MLDSA44KeyPool{possibleLocal: file.MLDSA44Cosigners[possibleLocal]}
-	gap, partial := w.s.mldsa44ScanGap()
+	file.MLDSA44Cosigners = map[string]*keys.MLDSAKeyPool{possibleLocal: file.MLDSA44Cosigners[possibleLocal]}
+	gap, partial := w.s.mldsaScanGap(mldsa.Level44)
 	if partial || !strings.Contains(gap, "2 of the wallet's 3 cosigners are missing") ||
 		!strings.Contains(gap, "If a local pool is missing") {
 		t.Fatalf("want neutral coverage and conditional local recovery advice, got partial=%t, gap=%q", partial, gap)

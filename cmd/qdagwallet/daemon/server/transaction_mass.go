@@ -132,12 +132,12 @@ func estimateMassAfterSignatures(calculator *txmass.Calculator, ecdsa bool, mini
 	}
 
 	for i, input := range transaction.PartiallySignedInputs {
-		if libqdagwallet.IsMLDSA44Input(input) {
+		if level, isMLDSA := libqdagwallet.MLDSACoinLevel(input.PrevOutput.ScriptPublicKey.Script, input.RedeemScript); isMLDSA {
 			// The signer stores the signature and the public key together; see
-			// libqdagwallet.MLDSA44SignatureWithPublicKeySize. A single-sig input has one pair; a
+			// libqdagwallet.MLDSASignatureWithPublicKeySize. A single-sig input has one pair; a
 			// multisig one is extracted with its first MinimumSignatures signatures.
 			for j := 0; j < len(input.PubKeySignaturePairs) && uint64(j) < uint64(max(input.MinimumSignatures, 1)); j++ {
-				input.PubKeySignaturePairs[j].Signature = make([]byte, libqdagwallet.MLDSA44SignatureWithPublicKeySize)
+				input.PubKeySignaturePairs[j].Signature = make([]byte, libqdagwallet.MLDSASignatureWithPublicKeySize(level))
 			}
 			transaction.Tx.Inputs[i].SigOpCount = byte(len(input.PubKeySignaturePairs))
 			continue

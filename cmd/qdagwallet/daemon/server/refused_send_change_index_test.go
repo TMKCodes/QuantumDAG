@@ -19,9 +19,9 @@ import (
 
 func TestRefusedSendLeavesChangeUnissued(t *testing.T) {
 	w := newMLWallet(t, 1, 1) // ML-DSA-44 keys for indexes 0-2
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	destination := w.address(t, ml)
-	change := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa44: true})
+	change := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa: true})
 	if err := w.s.keysFile.Save(); err != nil {
 		t.Fatal(err)
 	}
@@ -236,9 +236,9 @@ func TestSendDirectoryOpenFailureDoesNotConsumeChange(t *testing.T) {
 		t.Skip("directory permissions require Unix")
 	}
 	w := newMLWallet(t, 1, 1) // ML-DSA-44 keys for indexes 0-2
-	receive := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	receive := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	destination := w.address(t, receive)
-	change := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa44: true})
+	change := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa: true})
 	w.fund(t, same(receive, 1_000_000)...)
 	if err := w.s.keysFile.Save(); err != nil {
 		t.Fatal(err)

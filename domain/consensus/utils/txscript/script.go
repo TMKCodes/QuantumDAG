@@ -309,7 +309,8 @@ func asSmallInt(op *opcode) int {
 // requested then we attempt to count the number of operations for a multisig
 // op. Otherwise we use the maximum.
 //
-// OP_CHECKSIGMLDSA44 counts only under ScriptEnableMLDSA44. Before that it is
+// OP_CHECKSIGMLDSA44 counts only under ScriptEnableMLDSA44, and the 65 and 87
+// opcodes under their own flags. Without its flag each is
 // an unknown opcode, which has always counted as 0, and a transaction's
 // declared SigOpCount is checked for equality against this function - so
 // counting it unconditionally would retroactively invalidate any historical
@@ -322,6 +323,14 @@ func getSigOpCount(pops []parsedOpcode, precise bool, flags ScriptFlags) int {
 			nSigs++
 		case OpCheckSigMLDSA44:
 			if flags&ScriptEnableMLDSA44 != 0 {
+				nSigs++
+			}
+		case OpCheckSigMLDSA65:
+			if flags&ScriptEnableMLDSA65 != 0 {
+				nSigs++
+			}
+		case OpCheckSigMLDSA87:
+			if flags&ScriptEnableMLDSA87 != 0 {
 				nSigs++
 			}
 		case OpCheckMultiSig, OpCheckMultiSigVerify, OpCheckMultiSigECDSA:
@@ -368,7 +377,7 @@ func GetPreciseSigOpCount(scriptSig []byte, scriptPubKey *externalapi.ScriptPubl
 }
 
 // GetPreciseSigOpCountWithFlags is GetPreciseSigOpCount under the given script
-// flags, which decide whether OP_CHECKSIGMLDSA44 is a signature operation.
+// flags, which decide whether the ML-DSA opcodes are signature operations.
 func GetPreciseSigOpCountWithFlags(scriptSig []byte, scriptPubKey *externalapi.ScriptPublicKey, flags ScriptFlags) int {
 	// Don't check error since parseScript returns the parsed-up-to-error
 	// list of pops.
@@ -381,7 +390,7 @@ func GetPreciseSigOpCountFromParsedScript(scriptSig []byte, pops []parsedOpcode)
 }
 
 // GetPreciseSigOpCountFromParsedScriptWithFlags is GetPreciseSigOpCountFromParsedScript under the
-// given script flags, which decide whether OP_CHECKSIGMLDSA44 is a signature operation.
+// given script flags, which decide whether the ML-DSA opcodes are signature operations.
 func GetPreciseSigOpCountFromParsedScriptWithFlags(scriptSig []byte, pops []parsedOpcode, flags ScriptFlags) int {
 	return getPreciseSigOpCountFromParsedScript(scriptSig, pops, flags)
 }

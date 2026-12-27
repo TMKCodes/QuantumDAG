@@ -25,12 +25,12 @@ import (
 // per transaction validator even on an idle node, and twice that while a staging consensus exists.
 const sigCacheSize = 500_000
 
-// mldsa44SigCacheSize and mldsa44PublicKeyCacheSize size the ML-DSA-44 cache. A verified signature
+// mldsaSigCacheSize and mldsaPublicKeyCacheSize size the ML-DSA cache. A verified signature
 // costs under 100 bytes, so the signature side is sized like sigCacheSize; a parsed public key costs
-// about 20 KB, so 2,000 of them is about 40 MB.
+// about 20 KB for ML-DSA-44 and 60 KB for ML-DSA-87, so 2,000 of them is 40 to 120 MB.
 const (
-	mldsa44SigCacheSize       = 500_000
-	mldsa44PublicKeyCacheSize = 2_000
+	mldsaSigCacheSize       = 500_000
+	mldsaPublicKeyCacheSize = 2_000
 )
 
 // transactionValidator exposes a set of validation classes, after which
@@ -47,7 +47,7 @@ type transactionValidator struct {
 	coinbasePayloadScriptPublicKeyMaxLength uint8
 	sigCache                                *txscript.SigCache
 	sigCacheECDSA                           *txscript.SigCacheECDSA
-	mldsa44Cache                            *txscript.MLDSA44Cache
+	mldsaCache                              *txscript.MLDSACache
 	scriptCache                             *scriptCache
 	txMassCalculator                        *txmass.Calculator
 	enginePool                              *sync.Pool
@@ -81,7 +81,7 @@ func New(blockCoinbaseMaturity uint64,
 		daaBlocksStore:                          daaBlocksStore,
 		sigCache:                                txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:                           txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:                            txscript.NewMLDSA44Cache(mldsa44SigCacheSize, mldsa44PublicKeyCacheSize),
+		mldsaCache:                              txscript.NewMLDSACache(mldsaSigCacheSize, mldsaPublicKeyCacheSize),
 		scriptCache:                             NewScriptCache(scriptCacheSize),
 		txMassCalculator:                        txMassCalculator,
 		dagParams:                               dagParams,

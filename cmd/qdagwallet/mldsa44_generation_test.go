@@ -9,6 +9,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
@@ -48,7 +49,7 @@ func localCosignerWallet(t *testing.T) (file *keys.File, localKey, mnemonic stri
 
 func TestGenerateMLDSA44RebuildsDifferingLocalPool(t *testing.T) {
 	file, localKey, mnemonic := localCosignerWallet(t)
-	valid, err := keys.NewMLDSA44KeyPool(mnemonic, 8, true)
+	valid, err := keys.NewMLDSAKeyPool(mldsa.Level44, mnemonic, 8, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +57,7 @@ func TestGenerateMLDSA44RebuildsDifferingLocalPool(t *testing.T) {
 	// that is already longer than the requested count.
 	badReceive := append([][]byte(nil), valid.ExternalPublicKeyHashes...)
 	badReceive[6] = bytes.Repeat([]byte{0x42}, 32)
-	file.MLDSA44Cosigners = map[string]*keys.MLDSA44KeyPool{localKey: {
+	file.MLDSA44Cosigners = map[string]*keys.MLDSAKeyPool{localKey: {
 		ExternalPublicKeyHashes: badReceive,
 		InternalPublicKeyHashes: valid.InternalPublicKeyHashes[:2],
 	}}
@@ -113,7 +114,7 @@ func TestGenerateMLDSA44ImplicitBudgetIncludesLocalPrefix(t *testing.T) {
 	for i := range receive {
 		receive[i] = make([]byte, 32)
 	}
-	file.MLDSA44Cosigners = map[string]*keys.MLDSA44KeyPool{localKey: {
+	file.MLDSA44Cosigners = map[string]*keys.MLDSAKeyPool{localKey: {
 		ExternalPublicKeyHashes: receive,
 		InternalPublicKeyHashes: receive[:2],
 	}}

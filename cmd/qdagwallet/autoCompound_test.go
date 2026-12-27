@@ -78,7 +78,7 @@ func TestAutoCompoundSurfacesSuccessfulSkip(t *testing.T) {
 		t.Fatal(err)
 	}
 	conf := &autoCompoundConfig{ToAddress: address.String(), NetworkFlags: config.NetworkFlags{ActiveNetParams: params}}
-	notice := "2 ML-DSA-44 coins were left out because " + address.String() + " is a classical address"
+	notice := "2 ML-DSA coins were left out because " + address.String() + " is a classical address"
 	client := &autoCompoundTestClient{t: t, transaction: unsigned, trailers: metadata.Pairs("qdagwallet-compound-skip", notice)}
 
 	reader, writer, err := os.Pipe()

@@ -93,7 +93,7 @@ func TestShowAddressesAndMLDSA44(t *testing.T) {
 
 	virtualDAAScores := []uint64{0, 300_000_000}
 	for _, virtualDAAScore := range virtualDAAScores {
-		if !libqdagwallet.MLDSA44Active(w.params, virtualDAAScore) {
+		if !libqdagwallet.MLDSAActive(w.params, virtualDAAScore) {
 			t.Fatalf("ML-DSA-44 is not active at DAA score %d on %s", virtualDAAScore, w.params.Name)
 		}
 	}
@@ -110,12 +110,12 @@ func TestShowAddressesAndMLDSA44(t *testing.T) {
 	mldsa44Addresses := make(map[pb.AddressType][]string)
 	isMLDSA44 := make(map[string]bool)
 	for index := uint32(1); index <= usedIndexes; index++ {
-		for addressType, form := range map[pb.AddressType]libqdagwallet.MLDSA44AddressForm{
-			pb.AddressType_ADDRESS_TYPE_MLDSA44:      libqdagwallet.MLDSA44AddressFormP2PKH,
-			pb.AddressType_ADDRESS_TYPE_MLDSA44_P2SH: libqdagwallet.MLDSA44AddressFormP2SH,
+		for addressType, form := range map[pb.AddressType]libqdagwallet.MLDSAAddressForm{
+			pb.AddressType_ADDRESS_TYPE_MLDSA44:      libqdagwallet.MLDSAAddressFormP2PKH,
+			pb.AddressType_ADDRESS_TYPE_MLDSA44_P2SH: libqdagwallet.MLDSAAddressFormP2SH,
 		} {
 			address := w.address(t, &walletAddress{
-				index: index, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true, mldsa44Form: form,
+				index: index, keyChain: libqdagwallet.ExternalKeychain, mldsa: true, mldsaForm: form,
 			}).String()
 			mldsa44Addresses[addressType] = append(mldsa44Addresses[addressType], address)
 			isMLDSA44[address] = true
@@ -364,7 +364,7 @@ func TestShowAddressesMultisigActivation(t *testing.T) {
 	if err != nil || len(legacy.GetAddress()) != 1 || node.dagInfoRequests.Load() != 0 {
 		t.Fatalf("legacy multisig listing: %v, %v, node queries %d", legacy, err, node.dagInfoRequests.Load())
 	}
-	want := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}).String()
+	want := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}).String()
 	for _, typ := range []pb.AddressType{pb.AddressType_ADDRESS_TYPE_MLDSA44, pb.AddressType_ADDRESS_TYPE_MLDSA44_P2SH} {
 		request := &pb.ShowAddressesRequest{IncludeAll: true, AddressType: typ}
 		result, err := s.ShowAddresses(t.Context(), request)

@@ -13,6 +13,9 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 )
 
 func TestMultisigRestoreExplainsMLDSA44RecoveryRange(t *testing.T) {
@@ -22,7 +25,7 @@ func TestMultisigRestoreExplainsMLDSA44RecoveryRange(t *testing.T) {
 	}
 	for _, want := range []string{
 		"initially cover address indexes below 500",
-		"ML-DSA-44-only history",
+		"ML-DSA-only history",
 		"generate-mldsa44-keys --count <n>",
 		"longer pools from backup",
 		"export-mldsa44-keys",
@@ -35,7 +38,7 @@ func TestMultisigRestoreExplainsMLDSA44RecoveryRange(t *testing.T) {
 }
 
 func TestUnsupportedMultisigRestoreOmitsMLDSA44RecoveryAdvice(t *testing.T) {
-	output := runMultisigRestore(t, 3)
+	output := runMultisigRestore(t, txscript.MaxMLDSAMultiSigKeys+1)
 	if output == "" {
 		return // The child ran create.
 	}
@@ -43,12 +46,12 @@ func TestUnsupportedMultisigRestoreOmitsMLDSA44RecoveryAdvice(t *testing.T) {
 		t.Fatal("restore did not write keys")
 	}
 	t.Run("restore guidance", func(t *testing.T) {
-		if strings.Contains(output, generateMLDSA44KeysSubCmd) {
+		if strings.Contains(output, generateMLDSAKeysSubCmd(mldsa.Level44)) {
 			t.Error("unsupported multisig restore advertised key generation")
 		}
 	})
 	t.Run("exchange guidance", func(t *testing.T) {
-		if strings.Contains(output, exportMLDSA44KeysSubCmd) || strings.Contains(output, importMLDSA44KeysSubCmd) {
+		if strings.Contains(output, exportMLDSAKeysSubCmd(mldsa.Level44)) || strings.Contains(output, importMLDSAKeysSubCmd(mldsa.Level44)) {
 			t.Error("unsupported multisig restore advertised key exchange")
 		}
 	})

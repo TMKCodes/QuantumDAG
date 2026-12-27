@@ -9,8 +9,9 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-// MLDSA44ChangeKeyUnavailable is the message prefix used by daemons that return an untyped error.
-const MLDSA44ChangeKeyUnavailable = "cannot derive the ML-DSA-44 change address"
+// MLDSAChangeKeyUnavailable is the message prefix used by older daemons that return an untyped error. They
+// know ML-DSA-44 only.
+const MLDSAChangeKeyUnavailable = "cannot derive the ML-DSA-44 change address"
 
 // legacyStandardMassRefusal matches the two over-mass refusals of daemons that send them without a reason.
 var legacyStandardMassRefusal = regexp.MustCompile(`^the (transaction spends \d+ inputs and would have|change of \d+ sompi would take the transaction to) a mass of \d+, over the standard limit of \d+\.`)
@@ -21,8 +22,8 @@ const (
 	standardMassErrorReason = "STANDARD_MASS_EXCEEDED"
 )
 
-// MLDSA44ChangeKeyRPCError attaches the reason send and vote use to stop retrying.
-func MLDSA44ChangeKeyRPCError(err error) error {
+// MLDSAChangeKeyRPCError attaches the reason send and vote use to stop retrying.
+func MLDSAChangeKeyRPCError(err error) error {
 	return rpcErrorWithReason(err, changeKeyErrorReason)
 }
 
@@ -42,8 +43,8 @@ func rpcErrorWithReason(err error, reason string) error {
 	return withReason.Err()
 }
 
-// IsMLDSA44ChangeKeyUnavailable identifies the daemon's change-key failure over gRPC.
-func IsMLDSA44ChangeKeyUnavailable(err error) bool {
+// IsMLDSAChangeKeyUnavailable identifies the daemon's change-key failure over gRPC.
+func IsMLDSAChangeKeyUnavailable(err error) bool {
 	rpcStatus, ok := status.FromError(err)
 	if !ok {
 		return false
@@ -51,7 +52,7 @@ func IsMLDSA44ChangeKeyUnavailable(err error) bool {
 	switch rpcStatus.Code() {
 	case codes.Unknown:
 		// Older daemons return this diagnostic without status details.
-		return strings.HasPrefix(rpcStatus.Message(), MLDSA44ChangeKeyUnavailable+":")
+		return strings.HasPrefix(rpcStatus.Message(), MLDSAChangeKeyUnavailable+":")
 	case codes.FailedPrecondition:
 		return hasReason(rpcStatus, changeKeyErrorReason)
 	default:

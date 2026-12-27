@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
@@ -120,7 +121,7 @@ func TestChooseMLDSA44Address(t *testing.T) {
 	if !ok {
 		t.Fatal("no ML-DSA-44 key pool")
 	}
-	address, err := libqdagwallet.MLDSA44Address(params, hash)
+	address, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, hash)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +151,7 @@ func TestChooseMLDSA44AddressByDefault(t *testing.T) {
 		if !ok {
 			t.Fatal("no ML-DSA-44 key pool")
 		}
-		address, err := libqdagwallet.MLDSA44Address(params, hash)
+		address, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, hash)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -186,8 +187,8 @@ func TestChooseMLDSA44AddressByDefault(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if k.keyType != keyTypeSchnorr || chosen.location != (keyLocation{index: 1}) || len(chosen.searched) != 2 {
-		t.Fatalf("want the Schnorr receive address 1 after searching both schemes, got %s %+v", k.keyType, chosen)
+	if k.keyType != keyTypeSchnorr || chosen.location != (keyLocation{index: 1}) || len(chosen.searched) != 4 {
+		t.Fatalf("want the Schnorr receive address 1 after searching its scheme and every ML-DSA level, got %s %+v", k.keyType, chosen)
 	}
 }
 
@@ -245,8 +246,8 @@ func TestChooseScansPastLastUsedIndex(t *testing.T) {
 		}
 		total += size
 	}
-	// Three secp256k1 forms and two ML-DSA-44 forms per index.
-	if want := 5 * ((400 + scanGap + 1) + (scanGap + 1)); total != want {
+	// Three secp256k1 forms and two forms of each ML-DSA level per index.
+	if want := 9 * ((400 + scanGap + 1) + (scanGap + 1)); total != want {
 		t.Fatalf("want %d addresses queried, got %d", want, total)
 	}
 }

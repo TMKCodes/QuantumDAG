@@ -9,11 +9,11 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/bip32"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"github.com/pkg/errors"
 )
 
@@ -27,7 +27,27 @@ const (
 	keyTypeECDSA keyType = "ecdsa"
 	// keyTypeMLDSA44 spends an ML-DSA-44 pay-to-pubkey-hash address: the wallet's mldsa44 address.
 	keyTypeMLDSA44 keyType = "mldsa44"
+	// keyTypeMLDSA65 and keyTypeMLDSA87 spend the wallet's addresses of the stronger ML-DSA levels.
+	keyTypeMLDSA65 keyType = "mldsa65"
+	keyTypeMLDSA87 keyType = "mldsa87"
 )
+
+// mldsaKeyTypes lists the ML-DSA key types by level.
+var mldsaKeyTypes = map[mldsa.Level]keyType{
+	mldsa.Level44: keyTypeMLDSA44,
+	mldsa.Level65: keyTypeMLDSA65,
+	mldsa.Level87: keyTypeMLDSA87,
+}
+
+// mldsaLevel returns the level of an ML-DSA key type, and false for a secp256k1 one.
+func (k keyType) mldsaLevel() (mldsa.Level, bool) {
+	for level, kind := range mldsaKeyTypes {
+		if kind == k {
+			return level, true
+		}
+	}
+	return 0, false
+}
 
 // signer signs one input of a transaction that spends the run's address.
 type signer interface {
@@ -50,12 +70,12 @@ func (s ecdsaSigner) signatureScript(tx *externalapi.DomainTransaction, idx int,
 	return txscript.SignatureScriptECDSA(tx, idx, consensushashing.SigHashAll, s.privateKey, reused)
 }
 
-type mldsa44Signer struct{ privateKey *mldsa44.PrivateKey }
+type mldsaSigner struct{ privateKey mldsa.PrivateKey }
 
-func (s mldsa44Signer) signatureScript(tx *externalapi.DomainTransaction, idx int,
+func (s mldsaSigner) signatureScript(tx *externalapi.DomainTransaction, idx int,
 	reused *consensushashing.SighashReusedValues,
 ) ([]byte, error) {
-	return txscript.SignatureScriptMLDSA44(tx, idx, consensushashing.SigHashAll, s.privateKey, reused)
+	return txscript.SignatureScriptMLDSA(tx, idx, consensushashing.SigHashAll, s.privateKey, reused)
 }
 
 // runKeys is the one key this tool spends from and the addresses it pays to.
@@ -111,13 +131,13 @@ func openWalletFromConfig(cfg *configFlags) (*wallet, error) {
 }
 
 // openWallet decrypts the wallet for the requested key type. An empty requested type is the wallet's
-// own secp256k1 scheme and, for a mnemonic wallet, ML-DSA-44 as well: the search then spends whichever
-// of the two holds the most coins, so a wallet funded on its ML-DSA-44 addresses needs no --key-type.
+// own secp256k1 scheme and, for a mnemonic wallet, every ML-DSA level as well: the search then spends
+// whichever holds the most coins, so a wallet funded on its ML-DSA addresses needs no --key-type.
 //
 // The secp256k1 scheme has to be the wallet's: the same private key gives a Schnorr and an ECDSA
 // address, but qdagwallet only watches the one its file says, so a run on the other would spend coins
-// the wallet never shows. ML-DSA-44 is a key of its own, derived from the mnemonic, and every
-// qdagwallet wallet has one at each index.
+// the wallet never shows. The ML-DSA levels have keys of their own, derived from the mnemonic, and every
+// qdagwallet wallet has one of each at each index.
 func openWallet(params *dagconfig.Params, file *keys.File, password string, requested keyType) (*wallet, error) {
 	walletType := keyTypeSchnorr
 	if file.ECDSA {
@@ -130,13 +150,13 @@ func openWallet(params *dagconfig.Params, file *keys.File, password string, requ
 	switch requested {
 	case keyTypeSchnorr, keyTypeECDSA:
 		if requested != walletType {
-			return nil, errors.Errorf("this is a %s wallet: its addresses are %s ones, so --key-type must be %s or %s",
-				walletType, walletType, walletType, keyTypeMLDSA44)
+			return nil, errors.Errorf("this is a %s wallet: its addresses are %s ones, so --key-type must be %s, %s, %s or %s",
+				walletType, walletType, walletType, keyTypeMLDSA44, keyTypeMLDSA65, keyTypeMLDSA87)
 		}
-	case keyTypeMLDSA44:
+	case keyTypeMLDSA44, keyTypeMLDSA65, keyTypeMLDSA87:
 	default:
-		return nil, errors.Errorf("unknown --key-type %q (expected %s, %s or %s)", requested,
-			keyTypeSchnorr, keyTypeECDSA, keyTypeMLDSA44)
+		return nil, errors.Errorf("unknown --key-type %q (expected %s, %s, %s, %s or %s)", requested,
+			keyTypeSchnorr, keyTypeECDSA, keyTypeMLDSA44, keyTypeMLDSA65, keyTypeMLDSA87)
 	}
 	w := &wallet{params: params, file: file, kinds: []keyType{requested}}
 
@@ -177,7 +197,7 @@ func openWallet(params *dagconfig.Params, file *keys.File, password string, requ
 	}
 	w.mnemonic = mnemonics[0]
 	if auto {
-		w.kinds = append(w.kinds, keyTypeMLDSA44)
+		w.kinds = append(w.kinds, keyTypeMLDSA44, keyTypeMLDSA65, keyTypeMLDSA87)
 	}
 	return w, nil
 }
@@ -200,8 +220,8 @@ func (w *wallet) keysAt(kind keyType, location keyLocation) (*runKeys, error) {
 		}
 		return secp256k1Keys(w.params, keyTypeSchnorr, w.importedKeys[location.index])
 	}
-	if kind == keyTypeMLDSA44 {
-		return mldsa44WalletKeys(w.params, w.file, w.mnemonic, location)
+	if level, isMLDSA := kind.mldsaLevel(); isMLDSA {
+		return mldsaWalletKeys(level, w.params, w.file, w.mnemonic, location)
 	}
 	path := libqdagwallet.WalletAddressPath(false, 0, location.keychain, location.index)
 	extendedKey, err := libqdagwallet.SingleSigPrivateKey(w.params, w.mnemonic, path)
@@ -272,19 +292,19 @@ func (w *wallet) candidatesOf(kind keyType) ([]candidateAddress, error) {
 		if keychain == libqdagwallet.InternalKeychain {
 			lastUsed = w.file.LastUsedInternalIndex()
 		}
-		count := uint32(min(uint64(lastUsed)+scanGap+1, keys.MLDSA44AddressIndexLimit))
+		count := uint32(min(uint64(lastUsed)+scanGap+1, keys.MLDSAAddressIndexLimit))
 
-		if kind == keyTypeMLDSA44 {
-			hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(w.mnemonic, keychain, 0, count, false)
+		if level, isMLDSA := kind.mldsaLevel(); isMLDSA {
+			hashes, err := libqdagwallet.MLDSAPublicKeyHashes(level, w.mnemonic, keychain, 0, count, false)
 			if err != nil {
 				return nil, err
 			}
 			for index, hash := range hashes {
-				p2pkh, err := libqdagwallet.MLDSA44Address(w.params, hash)
+				p2pkh, err := libqdagwallet.MLDSAAddress(level, w.params, hash)
 				if err != nil {
 					return nil, err
 				}
-				p2sh, err := libqdagwallet.MLDSA44ScriptHashAddress(w.params, hash)
+				p2sh, err := libqdagwallet.MLDSAScriptHashAddress(level, w.params, hash)
 				if err != nil {
 					return nil, err
 				}
@@ -317,24 +337,24 @@ func (w *wallet) candidatesOf(kind keyType) ([]candidateAddress, error) {
 	return candidates, nil
 }
 
-func mldsa44WalletKeys(params *dagconfig.Params, file *keys.File, mnemonic string, location keyLocation) (*runKeys, error) {
-	publicKey, privateKey, err := libqdagwallet.MLDSA44KeyFromMnemonic(mnemonic,
-		libqdagwallet.MLDSA44DerivationPath(location.keychain, location.index), false)
+func mldsaWalletKeys(level mldsa.Level, params *dagconfig.Params, file *keys.File, mnemonic string, location keyLocation) (*runKeys, error) {
+	publicKey, privateKey, err := libqdagwallet.MLDSAKeyFromMnemonic(level, mnemonic,
+		libqdagwallet.MLDSADerivationPath(location.keychain, location.index), false)
 	if err != nil {
 		return nil, err
 	}
 	publicKeyHash := util.HashBlake2b(publicKey.Bytes())
-	// A wallet created before ML-DSA-44 support has no key pool to check against; the key is derived
-	// the same way generate-mldsa44-keys would.
-	if poolHash, ok := file.MLDSA44.PublicKeyHash(location.keychain, location.index); ok &&
+	// A wallet created before the level's support has no key pool to check against; the key is derived
+	// the same way generate-mldsa<level>-keys would.
+	if poolHash, ok := file.MLDSAKeyPool(level).PublicKeyHash(location.keychain, location.index); ok &&
 		!bytes.Equal(poolHash, publicKeyHash) {
-		return nil, errors.Errorf("the ML-DSA-44 key at %s does not match the keys file's key pool", location)
+		return nil, errors.Errorf("the %s key at %s does not match the keys file's key pool", level, location)
 	}
-	address, err := libqdagwallet.MLDSA44Address(params, publicKeyHash)
+	address, err := libqdagwallet.MLDSAAddress(level, params, publicKeyHash)
 	if err != nil {
 		return nil, err
 	}
-	return newRunKeys(keyTypeMLDSA44, mldsa44Signer{privateKey}, address)
+	return newRunKeys(mldsaKeyTypes[level], mldsaSigner{privateKey}, address)
 }
 
 func secp256k1Keys(params *dagconfig.Params, kind keyType, extendedKey *bip32.ExtendedKey) (*runKeys, error) {

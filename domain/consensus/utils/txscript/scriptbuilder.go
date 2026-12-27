@@ -49,8 +49,9 @@ func (e ErrScriptNotCanonical) Error() string {
 //	}
 //	fmt.Printf("Final multi-sig script: %x\n", script)
 type ScriptBuilder struct {
-	script []byte
-	err    error
+	script  []byte
+	maxSize int
+	err     error
 }
 
 // AddOp pushes the passed opcode to the end of the script. The script will not
@@ -63,9 +64,9 @@ func (b *ScriptBuilder) AddOp(opcode byte) *ScriptBuilder {
 
 	// Pushes that would cause the script to exceed the largest allowed
 	// script size would result in a non-canonical script.
-	if len(b.script)+1 > MaxScriptSize {
+	if len(b.script)+1 > b.maxSize {
 		str := fmt.Sprintf("adding an opcode would exceed the maximum "+
-			"allowed canonical script length of %d", MaxScriptSize)
+			"allowed canonical script length of %d", b.maxSize)
 		b.err = ErrScriptNotCanonical(str)
 		return b
 	}
@@ -84,9 +85,9 @@ func (b *ScriptBuilder) AddOps(opcodes []byte) *ScriptBuilder {
 
 	// Pushes that would cause the script to exceed the largest allowed
 	// script size would result in a non-canonical script.
-	if len(b.script)+len(opcodes) > MaxScriptSize {
+	if len(b.script)+len(opcodes) > b.maxSize {
 		str := fmt.Sprintf("adding opcodes would exceed the maximum "+
-			"allowed canonical script length of %d", MaxScriptSize)
+			"allowed canonical script length of %d", b.maxSize)
 		b.err = ErrScriptNotCanonical(str)
 		return b
 	}
@@ -204,10 +205,10 @@ func (b *ScriptBuilder) AddData(data []byte) *ScriptBuilder {
 	// Pushes that would cause the script to exceed the largest allowed
 	// script size would result in a non-canonical script.
 	dataSize := canonicalDataSize(data)
-	if len(b.script)+dataSize > MaxScriptSize {
+	if len(b.script)+dataSize > b.maxSize {
 		str := fmt.Sprintf("adding %d bytes of data would exceed the "+
 			"maximum allowed canonical script length of %d",
-			dataSize, MaxScriptSize)
+			dataSize, b.maxSize)
 		b.err = ErrScriptNotCanonical(str)
 		return b
 	}
@@ -236,10 +237,10 @@ func (b *ScriptBuilder) AddInt64(val int64) *ScriptBuilder {
 
 	// Pushes that would cause the script to exceed the largest allowed
 	// script size would result in a non-canonical script.
-	if len(b.script)+1 > MaxScriptSize {
+	if len(b.script)+1 > b.maxSize {
 		str := fmt.Sprintf("adding an integer would exceed the "+
 			"maximum allow canonical script length of %d",
-			MaxScriptSize)
+			b.maxSize)
 		b.err = ErrScriptNotCanonical(str)
 		return b
 	}
@@ -300,6 +301,15 @@ func (b *ScriptBuilder) Script() ([]byte, error) {
 // ScriptBuilder for details.
 func NewScriptBuilder() *ScriptBuilder {
 	return &ScriptBuilder{
-		script: make([]byte, 0, defaultScriptAlloc),
+		script:  make([]byte, 0, defaultScriptAlloc),
+		maxSize: MaxScriptSize,
 	}
+}
+
+// NewSignatureScriptBuilder is NewScriptBuilder for a signature script, which may be as large as
+// MaxSignatureScriptSize.
+func NewSignatureScriptBuilder() *ScriptBuilder {
+	builder := NewScriptBuilder()
+	builder.maxSize = MaxSignatureScriptSize
+	return builder
 }

@@ -44,7 +44,7 @@ type txBuilder struct {
 	singleOutput  bool
 
 	// signatureScriptSize is the size of the key's signature script, measured once so that mass is
-	// computed before signing. Schnorr, ECDSA and ML-DSA-44 signatures all have a fixed size.
+	// computed before signing. Schnorr, ECDSA and ML-DSA signatures all have a fixed size.
 	signatureScriptSize int
 }
 

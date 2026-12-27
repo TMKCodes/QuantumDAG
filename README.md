@@ -12,7 +12,7 @@
 [![Go](https://img.shields.io/github/go-mod/go-version/TMKCodes/QuantumDAG?style=flat-square&logo=go&logoColor=white)](go.mod)
 [![License: ISC](https://img.shields.io/badge/license-ISC-blue?style=flat-square)](LICENSE)
 <br>
-[![ML-DSA-44](https://img.shields.io/badge/signatures-ML--DSA--44%20(FIPS%20204)-8b5cf6?style=flat-square)](docs/script-engine.md)
+[![ML-DSA](https://img.shields.io/badge/signatures-ML--DSA%2044%2F65%2F87%20(FIPS%20204)-8b5cf6?style=flat-square)](docs/script-engine.md)
 [![PoW](https://img.shields.io/badge/PoW-HoohashV2-0ea5e9?style=flat-square)](domain/consensus/utils/pow)
 [![Consensus](https://img.shields.io/badge/consensus-DAGKnight-ec4899?style=flat-square)](https://eprint.iacr.org/2022/1494.pdf)
 [![Block rate](https://img.shields.io/badge/block%20rate-10%20BPS-22c55e?style=flat-square)](domain/dagconfig)
@@ -73,9 +73,9 @@ The code base is **QDAG**, a full node written in Go. It is a fork of
 ### 🔐 Post-quantum signatures
 
 Shor's algorithm breaks the Schnorr and ECDSA signatures that protect most coins
-today. QDAG implements **ML-DSA-44 (FIPS 204)** in the script engine through
-`OP_CHECKSIGMLDSA44`, including ML-DSA-44 pay-to-public-key-hash and multisig
-scripts. The wallet can generate ML-DSA-44 addresses.
+today. QDAG implements **ML-DSA (FIPS 204)** at all three levels, ML-DSA-44,
+ML-DSA-65 and ML-DSA-87, in the script engine, with pay-to-public-key-hash and
+multisig scripts of up to 11-of-11 keys. The wallet can generate addresses of each.
 
 *Open questions:* signature size, transaction mass and fee policy, and migration of
 funds whose public keys are already exposed.
@@ -110,15 +110,15 @@ covers how post-quantum data sizes affect block propagation, pruning and sync.
 QDAG does not force coins off classical keys. Schnorr and ECDSA stay valid, but they
 should be treated as **insecure fast lanes**: their small signatures keep transaction
 mass low, so more transactions fit in a block. They offer no protection against a
-quantum attacker. **ML-DSA-44** is for **secure safekeeping**: its transactions are
+quantum attacker. **ML-DSA** is for **secure safekeeping**: its transactions are
 larger, but they stay secure.
 
-A transaction can spend coins locked by any of the three signature types and pay to any
+A transaction can spend coins locked by any of these signature types and pay to any
 of them. Coins can move between the fast lanes and safekeeping whenever their owner
 chooses, so the chain can carry both kinds of key indefinitely and needs no migration
 deadline for Schnorr and ECDSA coins. One wallet can
-[safely use both](#using-schnorr-or-ecdsa-and-ml-dsa-44-in-one-wallet): its Schnorr and
-ECDSA keys do not reveal its ML-DSA-44 keys.
+[safely use both](#using-schnorr-or-ecdsa-and-ml-dsa-in-one-wallet): its Schnorr and
+ECDSA keys do not reveal its ML-DSA keys.
 
 *Open questions:* what to do with coins whose public keys are already exposed, and with
 coins that never move.
@@ -261,17 +261,29 @@ qdagwallet create --testnet
 qdagwallet start-daemon --testnet
 ```
 
-In a second terminal, create ML-DSA-44 keys and a post-quantum address:
+In a second terminal, create a post-quantum address:
 
 ```bash
-qdagwallet generate-mldsa44-keys --testnet
 qdagwallet new-address --testnet --address-type=mldsa44
 ```
 
-Other address types are `p2pkh`, `p2pk`, `p2sh` and `mldsa44-p2sh`. Run
-`qdagwallet <command> --help` for each command's options.
+ML-DSA comes in three levels. A higher one keeps a larger margin against future attacks and
+makes larger transactions, so its fees are higher:
 
-#### Using Schnorr or ECDSA and ML-DSA-44 in one wallet
+| `--address-type` | NIST security category | Mass of a spent coin, about |
+|---|---|---|
+| `mldsa44` | 2 | 4,800 grams |
+| `mldsa65` | 3 | 6,300 grams |
+| `mldsa87` | 5 | 8,300 grams |
+
+Other address types are `p2pkh`, `p2pk`, `p2sh`, and `mldsa44-p2sh`, `mldsa65-p2sh` and
+`mldsa87-p2sh`. New wallets have keys for all of them. A wallet from an older version needs
+`qdagwallet generate-mldsa44-keys`, `generate-mldsa65-keys` or `generate-mldsa87-keys` once,
+with the daemon stopped. Older `qdagwallet` versions cannot open a keys file that has
+ML-DSA-65 or ML-DSA-87 keys.
+Run `qdagwallet <command> --help` for each command's options.
+
+#### Using Schnorr or ECDSA and ML-DSA in one wallet
 
 > [!WARNING]
 > **Coins on Schnorr and ECDSA addresses are vulnerable to a quantum attacker.** Spending
@@ -280,19 +292,19 @@ Other address types are `p2pkh`, `p2pk`, `p2sh` and `mldsa44-p2sh`. Run
 > from it and spend the coins on that address.
 
 The same wallet can still use both kinds of address, because breaking its Schnorr or ECDSA
-keys does not reveal its ML-DSA-44 keys. Both come from the wallet's mnemonic, but through
+keys does not reveal its ML-DSA keys. Both come from the wallet's mnemonic, but through
 separate one-way hash functions:
 
 ```
 mnemonic → BIP39 seed ─┬─ HMAC-SHA512 (BIP32) → Schnorr and ECDSA keys
-                       └─ keyed BLAKE2b       → ML-DSA-44 keys
+                       └─ keyed BLAKE2b       → ML-DSA keys
 ```
 
-To get from a broken Schnorr or ECDSA key to the ML-DSA-44 keys, an attacker would have to
+To get from a broken Schnorr or ECDSA key to the ML-DSA keys, an attacker would have to
 reverse HMAC-SHA512 to find the seed, and no known quantum algorithm makes that practical.
 
-- Keep long-term savings on `mldsa44` addresses. To secure coins that are on a Schnorr or
-  ECDSA address, send them to an `mldsa44` address. It can be in the same wallet.
+- Keep long-term savings on `mldsa44`, `mldsa65` or `mldsa87` addresses. To secure coins
+  that are on a Schnorr or ECDSA address, send them to one of those. It can be in the same wallet.
 - When you spend only Schnorr or ECDSA coins, the change goes to a Schnorr or ECDSA address
   by default, so it stays vulnerable.
 - Keep the mnemonic secret. Anyone who has it has both kinds of key.
@@ -320,8 +332,9 @@ Check your balance with `qdagwallet balance --testnet`, or look up your address 
 
 Things that help the research:
 
-- [ ] Send transactions between classical and ML-DSA-44 addresses.
-- [ ] Try ML-DSA-44 multisig (`export-mldsa44-keys` and `import-mldsa44-keys`).
+- [ ] Send transactions between classical and ML-DSA addresses.
+- [ ] Try ML-DSA multisig (`export-mldsa44-keys` and `import-mldsa44-keys`, or the same
+      commands for `mldsa65` and `mldsa87`).
 - [ ] Keep a node running for a long time and watch its sync, pruning and memory use.
 - [ ] Restart nodes, resync from scratch, and try odd network conditions.
 
@@ -422,7 +435,7 @@ putting it online.
 ```mermaid
 flowchart LR
     subgraph clients["Clients"]
-        wallet["qdagwallet<br/><sub>ML-DSA-44 keys</sub>"]
+        wallet["qdagwallet<br/><sub>ML-DSA keys</sub>"]
         miner["qdagminer<br/><sub>HoohashV2 CPU miner</sub>"]
         ctl["qdagctl"]
     end
@@ -435,7 +448,7 @@ flowchart LR
             subgraph consensus["Consensus"]
                 ghostdag["DAGKnight<br/><sub>chain selection · k-cluster coloring</sub>"]
                 pow["HoohashV2 PoW"]
-                script["txscript<br/><sub>OP_CHECKSIGMLDSA44</sub>"]
+                script["txscript<br/><sub>OP_CHECKSIGMLDSA44/65/87</sub>"]
                 utxo["UTXO set<br/><sub>MuHash commitment</sub>"]
                 pruning["Pruning<br/><sub>proofs</sub>"]
             end
@@ -542,7 +555,7 @@ deliberately left alone. Wrap lines at about 80 columns.
 ## 📚 Documentation
 
 - The [whitepaper](docs/whitepaper.md) describes the design as implemented: the
-  consensus, HoohashV2, ML-DSA-44, migration, monetary policy and the open research
+  consensus, HoohashV2, ML-DSA, migration, monetary policy and the open research
   questions. It is updated together with the code it describes.
 - [docs/](docs/) holds the [script engine](docs/script-engine.md) reference and
   [design notes](docs/design/).

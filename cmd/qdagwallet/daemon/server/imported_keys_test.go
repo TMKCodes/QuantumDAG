@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -183,7 +184,7 @@ func TestImportedWalletHandsOutItsOwnAddresses(t *testing.T) {
 	}
 
 	for _, want := range []string{change0, change1, change0} {
-		address, walletAddr, err := s.deriveChangeAddress(false, false)
+		address, walletAddr, err := s.deriveChangeAddress(false, false, mldsa.Level44)
 		if err != nil {
 			t.Fatalf("changeAddress: %+v", err)
 		}
@@ -235,7 +236,7 @@ func TestImportedWalletHandsOutItsOwnAddresses(t *testing.T) {
 		if response.Address != rawKeyAddress {
 			t.Fatalf("a private key wallet handed out %s, not its address %s", response.Address, rawKeyAddress)
 		}
-		address, walletAddr, err := s.deriveChangeAddress(false, false)
+		address, walletAddr, err := s.deriveChangeAddress(false, false, mldsa.Level44)
 		if err != nil {
 			t.Fatalf("changeAddress: %+v", err)
 		}

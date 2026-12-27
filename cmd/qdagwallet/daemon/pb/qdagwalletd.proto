@@ -107,6 +107,11 @@ enum AddressType {
   reserved "ADDRESS_TYPE_MLDSA44_P2PK";
   // Post-quantum ML-DSA-44 P2SH of the P2PKH script; the multisig P2SH in a multisig wallet.
   ADDRESS_TYPE_MLDSA44_P2SH = 6;
+  // The same two forms for the stronger ML-DSA-65 and ML-DSA-87.
+  ADDRESS_TYPE_MLDSA65 = 7;
+  ADDRESS_TYPE_MLDSA65_P2SH = 8;
+  ADDRESS_TYPE_MLDSA87 = 9;
+  ADDRESS_TYPE_MLDSA87_P2SH = 10;
 }
 
 message BroadcastRequest {

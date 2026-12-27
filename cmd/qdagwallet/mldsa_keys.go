@@ -9,17 +9,18 @@ import (
 	"github.com/pkg/errors"
 )
 
-// generateMLDSA44Keys extends the wallet's single pool or the pools of its local cosigners.
+// generateMLDSAKeys extends the wallet's single pool or the pools of its local cosigners.
 // The keys file stays locked from the read through the save so the indexes and pools
 // come from the same snapshot.
-func generateMLDSA44Keys(conf *generateMLDSA44KeysConfig) error {
+func generateMLDSAKeys(conf *generateMLDSAKeysConfig) error {
+	level := conf.level
 	count := conf.Count
 	implicit := !conf.countSet && count == 0
 	if !implicit && count == 0 {
 		return errors.New("--count must be positive")
 	}
-	if count > keys.MLDSA44AddressIndexLimit {
-		return errors.Errorf("--count must be at most %d, the end of the addressable range", keys.MLDSA44AddressIndexLimit)
+	if count > keys.MLDSAAddressIndexLimit {
+		return errors.Errorf("--count must be at most %d, the end of the addressable range", keys.MLDSAAddressIndexLimit)
 	}
 
 	keysFile, unlock, err := keys.ReadLockedKeysFile(conf.NetParams(), conf.KeysFile)
@@ -28,30 +29,31 @@ func generateMLDSA44Keys(conf *generateMLDSA44KeysConfig) error {
 	}
 	defer unlock()
 	if len(keysFile.EncryptedMnemonics) == 0 {
-		return errors.New("this wallet holds no mnemonic to derive ML-DSA-44 keys from")
+		return errors.Errorf("this wallet holds no mnemonic to derive %s keys from", level)
 	}
 	if implicit {
 		var limited bool
-		count, limited = keysFile.DefaultMLDSA44KeyCount()
+		count, limited = keysFile.DefaultMLDSAKeyCount()
 		if limited {
 			fmt.Printf("The address index limit leaves fewer than %d future indexes per key chain.\n",
-				libqdagwallet.DefaultMLDSA44KeyPoolSize)
+				libqdagwallet.DefaultMLDSAKeyPoolSize)
 		}
 	}
 
+	pool, cosigners := keysFile.MLDSAKeyPool(level), keysFile.MLDSACosigners(level)
 	isMultisig := len(keysFile.ExtendedPublicKeys) > 1
 	if !isMultisig {
-		if count <= keysFile.MLDSA44.Size() {
+		if count <= pool.Size() {
 			if err := keysFile.SyncDirectory(); err != nil {
 				return err
 			}
-			fmt.Printf("The wallet already has ML-DSA-44 keys for at least %d indexes per key chain\n", keysFile.MLDSA44.Size())
+			fmt.Printf("The wallet already has %s keys for at least %d indexes per key chain\n", level, pool.Size())
 			return nil
 		}
 		if implicit {
-			existing, missing := mldsa44PoolGrowth(keysFile.MLDSA44, count)
+			existing, missing := mldsaPoolGrowth(pool, count)
 			// Growth also derives the stored hashes again to check them; the storage limit bounds that.
-			if err := checkImplicitMLDSA44Growth(count, existing+missing, missing, existing+missing, missing); err != nil {
+			if err := checkImplicitMLDSAGrowth(count, existing+missing, missing, existing+missing, missing); err != nil {
 				return err
 			}
 		}
@@ -69,15 +71,15 @@ func generateMLDSA44Keys(conf *generateMLDSA44KeysConfig) error {
 	correctedLocalPool := false
 	replaced := 0
 	if !isMultisig {
-		pool, matches, err := keysFile.MLDSA44.Rebuild(mnemonics[0], count, false)
+		rebuilt, matches, err := pool.Rebuild(level, mnemonics[0], count, false)
 		if err != nil {
 			return err
 		}
 		if !matches {
 			correctedLocalPool = true
-			replaced = mldsa44HashesReplaced(keysFile.MLDSA44, pool)
+			replaced = mldsaHashesReplaced(pool, rebuilt)
 		}
-		keysFile.MLDSA44 = pool
+		keysFile.SetMLDSAKeyPool(level, rebuilt)
 	} else {
 		needed := make(map[string]string, len(mnemonics))
 		for _, mnemonic := range mnemonics {
@@ -85,7 +87,7 @@ func generateMLDSA44Keys(conf *generateMLDSA44KeysConfig) error {
 			if err != nil {
 				return err
 			}
-			if keysFile.MLDSA44Cosigners[publicKey].Size() < count {
+			if cosigners[publicKey].Size() < count {
 				needed[publicKey] = mnemonic
 			}
 		}
@@ -93,63 +95,64 @@ func generateMLDSA44Keys(conf *generateMLDSA44KeysConfig) error {
 			if err := keysFile.SyncDirectory(); err != nil {
 				return err
 			}
-			fmt.Printf("The local cosigners already have ML-DSA-44 keys for at least %d indexes per key chain\n", count)
+			fmt.Printf("The local cosigners already have %s keys for at least %d indexes per key chain\n", level, count)
 			return nil
 		}
 		if implicit {
 			var stored, added, work uint64
-			for _, pool := range keysFile.MLDSA44Cosigners {
-				existing, _ := mldsa44PoolGrowth(pool, 0)
+			for _, pool := range cosigners {
+				existing, _ := mldsaPoolGrowth(pool, 0)
 				stored += existing
 			}
 			for publicKey := range needed {
-				existing, missing := mldsa44PoolGrowth(keysFile.MLDSA44Cosigners[publicKey], count)
+				existing, missing := mldsaPoolGrowth(cosigners[publicKey], count)
 				stored += missing
 				added += missing
 				work += existing + missing
 			}
-			if err := checkImplicitMLDSA44Growth(count, stored, added, work, work); err != nil {
+			if err := checkImplicitMLDSAGrowth(count, stored, added, work, work); err != nil {
 				return err
 			}
 		}
 
-		if keysFile.MLDSA44Cosigners == nil {
-			keysFile.MLDSA44Cosigners = make(map[string]*keys.MLDSA44KeyPool, len(needed))
+		if cosigners == nil {
+			cosigners = make(map[string]*keys.MLDSAKeyPool, len(needed))
+			keysFile.SetMLDSACosigners(level, cosigners)
 		}
 		for publicKey, mnemonic := range needed {
-			pool, matches, err := keysFile.MLDSA44Cosigners[publicKey].Rebuild(mnemonic, count, true)
+			pool, matches, err := cosigners[publicKey].Rebuild(level, mnemonic, count, true)
 			if err != nil {
 				return err
 			}
 			if !matches {
 				if implicit {
-					return errors.Errorf("the stored ML-DSA-44 pool for this account differs from the keys derived "+
-						"from the mnemonic; run generate-mldsa44-keys --count %d to rebuild it", count)
+					return errors.Errorf("the stored %s pool for this account differs from the keys derived "+
+						"from the mnemonic; run %s --count %d to rebuild it", level, generateMLDSAKeysSubCmd(level), count)
 				}
 				correctedLocalPool = true
 			}
-			keysFile.MLDSA44Cosigners[publicKey] = pool
+			cosigners[publicKey] = pool
 		}
 	}
 
 	if err := keysFile.Save(); err != nil {
 		return err
 	}
-	fmt.Printf("Wrote ML-DSA-44 keys for at least %d indexes per key chain into %s\n", count, keysFile.Path())
+	fmt.Printf("Wrote %s keys for at least %d indexes per key chain into %s\n", level, count, keysFile.Path())
 	if replaced > 0 {
-		fmt.Printf("Replaced %d stored ML-DSA-44 key hashes that differed from the keys derived from the mnemonic.\n", replaced)
+		fmt.Printf("Replaced %d stored %s key hashes that differed from the keys derived from the mnemonic.\n", replaced, level)
 	}
 	if correctedLocalPool {
-		fmt.Println("Rebuilt the stored ML-DSA-44 pool for this account from the mnemonic.")
+		fmt.Printf("Rebuilt the stored %s pool for this account from the mnemonic.\n", level)
 	}
 	if isMultisig {
-		fmt.Printf("Share them with the other cosigners with \"qdagwallet %s\"\n", exportMLDSA44KeysSubCmd)
+		fmt.Printf("Share them with the other cosigners with \"qdagwallet %s\"\n", exportMLDSAKeysSubCmd(level))
 	}
 	return nil
 }
 
-// mldsa44HashesReplaced counts the stored hashes that a rebuilt pool replaces.
-func mldsa44HashesReplaced(stored, rebuilt *keys.MLDSA44KeyPool) (replaced int) {
+// mldsaHashesReplaced counts the stored hashes that a rebuilt pool replaces.
+func mldsaHashesReplaced(stored, rebuilt *keys.MLDSAKeyPool) (replaced int) {
 	count := func(stored, rebuilt [][]byte) {
 		for i, hash := range stored {
 			if !bytes.Equal(hash, rebuilt[i]) {
@@ -162,7 +165,7 @@ func mldsa44HashesReplaced(stored, rebuilt *keys.MLDSA44KeyPool) (replaced int) 
 	return replaced
 }
 
-func mldsa44PoolGrowth(pool *keys.MLDSA44KeyPool, count uint32) (existing, missing uint64) {
+func mldsaPoolGrowth(pool *keys.MLDSAKeyPool, count uint32) (existing, missing uint64) {
 	var receive, change uint64
 	if pool != nil {
 		receive = uint64(len(pool.ExternalPublicKeyHashes))
@@ -172,9 +175,9 @@ func mldsa44PoolGrowth(pool *keys.MLDSA44KeyPool, count uint32) (existing, missi
 	return receive + change, max(receive, target) - receive + max(change, target) - change
 }
 
-// checkImplicitMLDSA44Growth applies the default run's limits: work against the derivation limit and
+// checkImplicitMLDSAGrowth applies the default run's limits: work against the derivation limit and
 // stored against the storage limit. It reports added (new hashes) and derived (all hashes the run derives).
-func checkImplicitMLDSA44Growth(count uint32, stored, added, derived, work uint64) error {
+func checkImplicitMLDSAGrowth(count uint32, stored, added, derived, work uint64) error {
 	const (
 		maxDerivations = 20_000
 		maxHashBytes   = 2 << 20
@@ -189,30 +192,30 @@ func checkImplicitMLDSA44Growth(count uint32, stored, added, derived, work uint6
 	return nil
 }
 
-// exportMLDSA44Keys writes the multisig wallet's ML-DSA-44 cosigner keys for the other cosigners.
+// exportMLDSAKeys writes the multisig wallet's cosigner keys of one ML-DSA level for the other cosigners.
 // It needs no password: the pools hold public key hashes only.
-func exportMLDSA44Keys(conf *exportMLDSA44KeysConfig) error {
+func exportMLDSAKeys(conf *exportMLDSAKeysConfig) error {
 	keysFile, err := keys.ReadKeysFile(conf.NetParams(), conf.KeysFile)
 	if err != nil {
 		return err
 	}
-	count, err := keysFile.ExportMLDSA44Cosigners(conf.NetParams(), conf.OutputFile)
+	count, err := keysFile.ExportMLDSACosigners(conf.level, conf.NetParams(), conf.OutputFile)
 	if err != nil {
 		return err
 	}
-	fmt.Printf("Wrote the ML-DSA-44 keys of %d cosigner(s) into %s\n", count, conf.OutputFile)
+	fmt.Printf("Wrote the %s keys of %d cosigner(s) into %s\n", conf.level, count, conf.OutputFile)
 	return nil
 }
 
-// importMLDSA44Keys adds another cosigner's exported ML-DSA-44 keys to the multisig wallet.
-func importMLDSA44Keys(conf *importMLDSA44KeysConfig) error {
+// importMLDSAKeys adds another cosigner's exported ML-DSA keys to the multisig wallet.
+func importMLDSAKeys(conf *importMLDSAKeysConfig) error {
 	// Lock before reading, so a concurrent generation's save is not overwritten with an older snapshot.
 	keysFile, unlock, err := keys.ReadLockedKeysFile(conf.NetParams(), conf.KeysFile)
 	if err != nil {
-		return errors.Wrap(err, "stop the wallet daemon before importing ML-DSA-44 keys")
+		return errors.Wrapf(err, "stop the wallet daemon before importing %s keys", conf.level)
 	}
 	defer unlock()
-	count, err := keysFile.ImportMLDSA44Cosigners(conf.NetParams(), conf.InputFile)
+	count, err := keysFile.ImportMLDSACosigners(conf.level, conf.NetParams(), conf.InputFile)
 	if err != nil {
 		return err
 	}
@@ -223,13 +226,13 @@ func importMLDSA44Keys(conf *importMLDSA44KeysConfig) error {
 
 	missing := 0
 	for _, extendedPublicKey := range keysFile.ExtendedPublicKeys {
-		if _, ok := keysFile.MLDSA44Cosigners[extendedPublicKey]; !ok {
+		if _, ok := keysFile.MLDSACosigners(conf.level)[extendedPublicKey]; !ok {
 			missing++
 		}
 	}
-	fmt.Printf("Imported the ML-DSA-44 keys of %d cosigner(s) into %s\n", count, keysFile.Path())
+	fmt.Printf("Imported the %s keys of %d cosigner(s) into %s\n", conf.level, count, keysFile.Path())
 	if missing > 0 {
-		fmt.Printf("ML-DSA-44 keys of %d cosigner(s) are still missing; ML-DSA-44 addresses need all of them\n", missing)
+		fmt.Printf("%[1]s keys of %[2]d cosigner(s) are still missing; %[1]s addresses need all of them\n", conf.level, missing)
 	}
 	return nil
 }

@@ -35,7 +35,7 @@ func countInputs(t *testing.T, transactions [][]byte) sentTransactionInputs {
 	}
 	var inputs sentTransactionInputs
 	for _, input := range partiallySigned.PartiallySignedInputs {
-		if libqdagwallet.IsMLDSA44Input(input) {
+		if libqdagwallet.IsMLDSAInput(input) {
 			inputs.mldsa44++
 		} else {
 			inputs.other++

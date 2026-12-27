@@ -10,12 +10,12 @@ import (
 )
 
 func TestMLDSA44ChangeKeyUnavailableOverRPC(t *testing.T) {
-	keyErr := status.Error(codes.Unknown, MLDSA44ChangeKeyUnavailable+": generate more ML-DSA-44 keys")
-	if !IsMLDSA44ChangeKeyUnavailable(keyErr) {
+	keyErr := status.Error(codes.Unknown, MLDSAChangeKeyUnavailable+": generate more ML-DSA-44 keys")
+	if !IsMLDSAChangeKeyUnavailable(keyErr) {
 		t.Fatal("the retry loop must return the missing-change-key error")
 	}
 	for _, err := range []error{nil, status.Error(codes.Unavailable, "daemon unavailable"), errors.New("Insufficient funds for send")} {
-		if IsMLDSA44ChangeKeyUnavailable(err) {
+		if IsMLDSAChangeKeyUnavailable(err) {
 			t.Errorf("retryable error %v was classified as a missing change key", err)
 		}
 	}
@@ -28,16 +28,16 @@ func TestChangeKeyRetryUsesRPCReason(t *testing.T) {
 		t.Fatal(err)
 	}
 	wired := status.FromProto(rpcStatus.Proto()).Err()
-	if !IsMLDSA44ChangeKeyUnavailable(wired) {
+	if !IsMLDSAChangeKeyUnavailable(wired) {
 		t.Fatal("the daemon's change-key reason must survive RPC encoding and changes to the message")
 	}
 
-	messageOnly := status.Error(codes.FailedPrecondition, MLDSA44ChangeKeyUnavailable+": different wording")
-	if IsMLDSA44ChangeKeyUnavailable(messageOnly) {
+	messageOnly := status.Error(codes.FailedPrecondition, MLDSAChangeKeyUnavailable+": different wording")
+	if IsMLDSAChangeKeyUnavailable(messageOnly) {
 		t.Fatal("a status without the change-key reason should not stop retrying")
 	}
-	encoded := MLDSA44ChangeKeyRPCError(errors.New("different wording"))
-	if status.Convert(encoded).Message() != "different wording" || !IsMLDSA44ChangeKeyUnavailable(encoded) {
+	encoded := MLDSAChangeKeyRPCError(errors.New("different wording"))
+	if status.Convert(encoded).Message() != "different wording" || !IsMLDSAChangeKeyUnavailable(encoded) {
 		t.Fatalf("the RPC status lost its message or change-key reason: %v", encoded)
 	}
 }
@@ -58,14 +58,14 @@ func TestStandardMassRefusalStopsRetrying(t *testing.T) {
 		t.Fatal(err)
 	}
 	wired := status.FromProto(rpcStatus.Proto()).Err()
-	if !IsStandardMassExceeded(wired) || IsMLDSA44ChangeKeyUnavailable(wired) {
+	if !IsStandardMassExceeded(wired) || IsMLDSAChangeKeyUnavailable(wired) {
 		t.Fatal("the daemon's over-mass reason must survive RPC encoding and stay distinct from the change-key reason")
 	}
 	encoded := StandardMassRPCError(errors.New("different wording"))
 	if status.Convert(encoded).Message() != "different wording" || !IsStandardMassExceeded(encoded) {
 		t.Fatalf("the RPC status lost its message or over-mass reason: %v", encoded)
 	}
-	if IsStandardMassExceeded(MLDSA44ChangeKeyRPCError(errors.New("x"))) {
+	if IsStandardMassExceeded(MLDSAChangeKeyRPCError(errors.New("x"))) {
 		t.Fatal("a missing change key is not an over-mass refusal")
 	}
 

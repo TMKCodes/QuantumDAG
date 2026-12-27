@@ -61,9 +61,9 @@ func TestMLDSA44SpendActivatedByFlagOnly(t *testing.T) {
 	publicKey, privateKey := mldsa44TestKey(t, 1)
 	tx, scriptPubKey := newMLDSA44SpendTx(t, publicKey)
 
-	sigScript, err := SignatureScriptMLDSA44(tx, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
+	sigScript, err := SignatureScriptMLDSA(tx, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
 	if err != nil {
-		t.Fatalf("SignatureScriptMLDSA44: %v", err)
+		t.Fatalf("SignatureScriptMLDSA: %v", err)
 	}
 	tx.Inputs[0].SignatureScript = sigScript
 
@@ -106,9 +106,9 @@ func TestMLDSA44RejectsBadSpends(t *testing.T) {
 	otherPublicKey, otherPrivateKey := mldsa44TestKey(t, 2)
 
 	sign := func(tx *externalapi.DomainTransaction, key *mldsa44.PrivateKey) []byte {
-		sig, err := RawTxInSignatureMLDSA44(tx, 0, consensushashing.SigHashAll, key, &consensushashing.SighashReusedValues{})
+		sig, err := RawTxInSignatureMLDSA(tx, 0, consensushashing.SigHashAll, key, &consensushashing.SighashReusedValues{})
 		if err != nil {
-			t.Fatalf("RawTxInSignatureMLDSA44: %v", err)
+			t.Fatalf("RawTxInSignatureMLDSA: %v", err)
 		}
 		return sig
 	}
@@ -190,9 +190,9 @@ func TestMLDSA44RejectsBadSpends(t *testing.T) {
 func TestMLDSA44SignatureCommitsToTransaction(t *testing.T) {
 	publicKey, privateKey := mldsa44TestKey(t, 1)
 	tx, scriptPubKey := newMLDSA44SpendTx(t, publicKey)
-	sigScript, err := SignatureScriptMLDSA44(tx, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
+	sigScript, err := SignatureScriptMLDSA(tx, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
 	if err != nil {
-		t.Fatalf("SignatureScriptMLDSA44: %v", err)
+		t.Fatalf("SignatureScriptMLDSA: %v", err)
 	}
 	tx.Inputs[0].SignatureScript = sigScript
 	tx.Outputs[0].Value++

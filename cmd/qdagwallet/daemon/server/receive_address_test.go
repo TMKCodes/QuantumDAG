@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 )
 
 func TestIssuedReceiveAddressesAppearInBalanceAndUTXOs(t *testing.T) {
@@ -101,7 +102,7 @@ func TestIssuedReceiveAddressesAppearInBalanceAndUTXOs(t *testing.T) {
 
 func setupReceiveTestKeys(t *testing.T, s *server, multisig bool) {
 	t.Helper()
-	s.keysFile.MLDSA44Cosigners = make(map[string]*keys.MLDSA44KeyPool)
+	s.keysFile.MLDSA44Cosigners = make(map[string]*keys.MLDSAKeyPool)
 	cosigners := 1
 	if multisig {
 		cosigners = 2
@@ -117,7 +118,7 @@ func setupReceiveTestKeys(t *testing.T, s *server, multisig bool) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		pool, err := keys.NewMLDSA44KeyPool(mnemonic, 4, multisig)
+		pool, err := keys.NewMLDSAKeyPool(mldsa.Level44, mnemonic, 4, multisig)
 		if err != nil {
 			t.Fatal(err)
 		}

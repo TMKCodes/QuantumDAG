@@ -222,9 +222,9 @@ func (v *transactionValidator) checkTransactionSequenceLock(stagingArea *model.S
 }
 
 // scriptFlagsForDAAScore returns the script flags that apply to a transaction validated at
-// povDAAScore. ML-DSA-44 signatures are enabled from genesis.
+// povDAAScore. ML-DSA-44, ML-DSA-65 and ML-DSA-87 signatures are enabled from genesis.
 func (v *transactionValidator) scriptFlagsForDAAScore(povDAAScore uint64) txscript.ScriptFlags {
-	return txscript.ScriptEnableMLDSA44
+	return txscript.ScriptEnableMLDSA
 }
 
 func (v *transactionValidator) validateTransactionScripts(tx *externalapi.DomainTransaction, flags txscript.ScriptFlags) error {
@@ -324,7 +324,7 @@ func (v *transactionValidator) validateInputScript(
 		v.enginePool.Put(vm)
 	}()
 
-	if err := vm.Init(scriptPubKey, tx, inputIndex, flags, v.sigCache, v.sigCacheECDSA, v.mldsa44Cache, sighashReusedValues); err != nil {
+	if err := vm.Init(scriptPubKey, tx, inputIndex, flags, v.sigCache, v.sigCacheECDSA, v.mldsaCache, sighashReusedValues); err != nil {
 		return errors.Wrapf(ruleerrors.ErrScriptMalformed, "failed to parse input "+
 			"%d which references output %s - "+
 			"%s (input script bytes %x, prev "+

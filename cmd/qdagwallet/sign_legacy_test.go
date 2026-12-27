@@ -35,9 +35,9 @@ func TestLegacySigningSnapshotCannotUndoGeneration(t *testing.T) {
 	if err := file.SetLastUsedExternalIndex(9); err != nil {
 		t.Fatal(err)
 	}
-	conf := &generateMLDSA44KeysConfig{KeysFile: file.Path(), Password: "password", Count: 501}
+	conf := &generateMLDSAKeysConfig{KeysFile: file.Path(), Password: "password", Count: 501}
 	conf.ActiveNetParams = params
-	if err := generateMLDSA44Keys(conf); err != nil {
+	if err := generateMLDSAKeys(conf); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := snapshot.DecryptMnemonics("password"); err != nil {

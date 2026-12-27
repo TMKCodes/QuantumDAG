@@ -8,13 +8,13 @@ import (
 )
 
 func TestMLDSA44BackupNotice(t *testing.T) {
-	pool := &keys.MLDSA44KeyPool{}
+	pool := &keys.MLDSAKeyPool{}
 	multisig := &keys.File{
 		ExtendedPublicKeys: []string{"a", "b"},
-		MLDSA44Cosigners:   map[string]*keys.MLDSA44KeyPool{"a": pool},
+		MLDSA44Cosigners:   map[string]*keys.MLDSAKeyPool{"a": pool},
 	}
 	const network = "quantumdag-testnet"
-	notice := mldsa44BackupNotice(multisig, network)
+	notice := mldsaBackupNotice(multisig, network)
 	for _, want := range []string{
 		"network (quantumdag-testnet) and secp256k1 signing mode (Schnorr)",
 		"trusted export covering every cosigner and every used index on both key chains",
@@ -30,7 +30,7 @@ func TestMLDSA44BackupNotice(t *testing.T) {
 	}
 
 	multisig.ECDSA = true
-	if notice := mldsa44BackupNotice(multisig, network); !strings.Contains(notice, "secp256k1 signing mode (ECDSA)") {
+	if notice := mldsaBackupNotice(multisig, network); !strings.Contains(notice, "secp256k1 signing mode (ECDSA)") {
 		t.Errorf("backup notice lacks the ECDSA signing mode: %q", notice)
 	}
 
@@ -38,7 +38,7 @@ func TestMLDSA44BackupNotice(t *testing.T) {
 		"a multisig wallet without ML-DSA-44 keys": {ExtendedPublicKeys: []string{"a", "b"}},
 		"a single-sig wallet":                      {ExtendedPublicKeys: []string{"a"}, MLDSA44: pool},
 	} {
-		if notice := mldsa44BackupNotice(keysFile, network); notice != "" {
+		if notice := mldsaBackupNotice(keysFile, network); notice != "" {
 			t.Fatalf("%s got a backup notice: %q", name, notice)
 		}
 	}

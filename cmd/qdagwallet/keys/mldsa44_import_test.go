@@ -7,12 +7,13 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 type importTestCosigner struct {
 	key  string
-	pool *MLDSA44KeyPool // 8 indexes on both key chains
+	pool *MLDSAKeyPool // 8 indexes on both key chains
 }
 
 func newImportTestCosigner(t *testing.T) importTestCosigner {
@@ -25,7 +26,7 @@ func newImportTestCosigner(t *testing.T) importTestCosigner {
 	if err != nil {
 		t.Fatal(err)
 	}
-	pool, err := NewMLDSA44KeyPool(mnemonic, 8, true)
+	pool, err := NewMLDSAKeyPool(mldsa.Level44, mnemonic, 8, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -33,8 +34,8 @@ func newImportTestCosigner(t *testing.T) importTestCosigner {
 }
 
 // prefix returns a copy of the first receive and change hashes of c's pool.
-func (c importTestCosigner) prefix(receive, change int) *MLDSA44KeyPool {
-	return &MLDSA44KeyPool{
+func (c importTestCosigner) prefix(receive, change int) *MLDSAKeyPool {
+	return &MLDSAKeyPool{
 		ExternalPublicKeyHashes: append([][]byte(nil), c.pool.ExternalPublicKeyHashes[:receive]...),
 		InternalPublicKeyHashes: append([][]byte(nil), c.pool.InternalPublicKeyHashes[:change]...),
 	}
@@ -63,12 +64,12 @@ func importTestWallet(t *testing.T, local int, all ...importTestCosigner) *File 
 	return file
 }
 
-// writeImportTestFile writes an exchange file holding pools, as ExportMLDSA44Cosigners does.
-func writeImportTestFile(t *testing.T, wallet *File, pools map[string]*MLDSA44KeyPool) string {
+// writeImportTestFile writes an exchange file holding pools, as ExportMLDSACosigners does.
+func writeImportTestFile(t *testing.T, wallet *File, pools map[string]*MLDSAKeyPool) string {
 	t.Helper()
 	path := filepath.Join(t.TempDir(), "exchange.json")
 	exporter := &File{ExtendedPublicKeys: wallet.ExtendedPublicKeys, MLDSA44Cosigners: pools}
-	if _, err := exporter.ExportMLDSA44Cosigners(&dagconfig.MainnetParams, path); err != nil {
+	if _, err := exporter.ExportMLDSACosigners(mldsa.Level44, &dagconfig.MainnetParams, path); err != nil {
 		t.Fatal(err)
 	}
 	return path
@@ -76,7 +77,7 @@ func writeImportTestFile(t *testing.T, wallet *File, pools map[string]*MLDSA44Ke
 
 func importTestSnapshot(t *testing.T, file *File) []byte {
 	t.Helper()
-	encoded, err := json.Marshal(mldsa44CosignersToJSON(file.MLDSA44Cosigners))
+	encoded, err := json.Marshal(mldsaCosignersToJSON(file.MLDSA44Cosigners))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,12 +86,12 @@ func importTestSnapshot(t *testing.T, file *File) []byte {
 
 func importTestPool(t *testing.T, file *File, path string, want int) {
 	t.Helper()
-	got, err := file.ImportMLDSA44Cosigners(&dagconfig.MainnetParams, path)
+	got, err := file.ImportMLDSACosigners(mldsa.Level44, &dagconfig.MainnetParams, path)
 	if err != nil {
-		t.Fatalf("ImportMLDSA44Cosigners: %+v", err)
+		t.Fatalf("ImportMLDSACosigners: %+v", err)
 	}
 	if got != want {
-		t.Fatalf("ImportMLDSA44Cosigners counted %d pools, want %d", got, want)
+		t.Fatalf("ImportMLDSACosigners counted %d pools, want %d", got, want)
 	}
 }
 
@@ -124,14 +125,14 @@ func TestMLDSA44ImportKeepsLocalPool(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			wallet := importTestWallet(t, 1, local, peer)
-			wallet.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{local.key: local.prefix(test.storedReceive, test.storedChange)}
+			wallet.MLDSA44Cosigners = map[string]*MLDSAKeyPool{local.key: local.prefix(test.storedReceive, test.storedChange)}
 			before := importTestSnapshot(t, wallet)
 
 			// The stored prefix, followed by other keys.
 			copied := local.prefix(min(test.receive, test.storedReceive), min(test.change, test.storedChange))
 			copied.ExternalPublicKeyHashes = append(copied.ExternalPublicKeyHashes, other.pool.ExternalPublicKeyHashes[len(copied.ExternalPublicKeyHashes):test.receive]...)
 			copied.InternalPublicKeyHashes = append(copied.InternalPublicKeyHashes, other.pool.InternalPublicKeyHashes[len(copied.InternalPublicKeyHashes):test.change]...)
-			importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{local.key: copied}), 0)
+			importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{local.key: copied}), 0)
 			if after := importTestSnapshot(t, wallet); !bytes.Equal(after, before) {
 				t.Fatalf("the import changed the local pool:\nbefore %s\nafter  %s", before, after)
 			}
@@ -140,10 +141,10 @@ func TestMLDSA44ImportKeepsLocalPool(t *testing.T) {
 
 	t.Run("disagreeing copy", func(t *testing.T) {
 		wallet := importTestWallet(t, 1, local, peer)
-		wallet.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{local.key: local.prefix(4, 2)}
+		wallet.MLDSA44Cosigners = map[string]*MLDSAKeyPool{local.key: local.prefix(4, 2)}
 		before := importTestSnapshot(t, wallet)
-		path := writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{local.key: other.prefix(4, 2), peer.key: peer.prefix(4, 4)})
-		if _, err := wallet.ImportMLDSA44Cosigners(&dagconfig.MainnetParams, path); err == nil {
+		path := writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{local.key: other.prefix(4, 2), peer.key: peer.prefix(4, 4)})
+		if _, err := wallet.ImportMLDSACosigners(mldsa.Level44, &dagconfig.MainnetParams, path); err == nil {
 			t.Fatalf("imported a file whose copy of the local pool differs from it")
 		}
 		if after := importTestSnapshot(t, wallet); !bytes.Equal(after, before) {
@@ -156,7 +157,7 @@ func TestMLDSA44ImportKeepsLocalPool(t *testing.T) {
 func TestMLDSA44ImportLeavesMissingLocalPoolAbsent(t *testing.T) {
 	local, peer, other := newImportTestCosigner(t), newImportTestCosigner(t), newImportTestCosigner(t)
 	wallet := importTestWallet(t, 1, local, peer)
-	path := writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{local.key: other.prefix(4, 4), peer.key: peer.prefix(4, 4)})
+	path := writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{local.key: other.prefix(4, 4), peer.key: peer.prefix(4, 4)})
 	importTestPool(t, wallet, path, 1)
 	if _, ok := wallet.MLDSA44Cosigners[local.key]; ok {
 		t.Fatalf("the import created the local pool")
@@ -172,8 +173,8 @@ func TestMLDSA44ImportRefusesUnknownLocalKeys(t *testing.T) {
 	if _, known := wallet.KnownLocalCosignerKeys(); known {
 		t.Fatalf("fixture: two mnemonics of three keys should leave the local keys unknown")
 	}
-	path := writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{c.key: c.prefix(4, 4)})
-	if _, err := wallet.ImportMLDSA44Cosigners(&dagconfig.MainnetParams, path); err == nil {
+	path := writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{c.key: c.prefix(4, 4)})
+	if _, err := wallet.ImportMLDSACosigners(mldsa.Level44, &dagconfig.MainnetParams, path); err == nil {
 		t.Fatalf("imported into a wallet whose local keys are unknown")
 	}
 	if len(wallet.MLDSA44Cosigners) != 0 {
@@ -188,23 +189,23 @@ func TestMLDSA44ImportMergesEachChain(t *testing.T) {
 	// The peer's 8/2 pool, then its 4/4 pool.
 	exchanged := func(t *testing.T) *File {
 		wallet := importTestWallet(t, 1, local, peer)
-		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: peer.prefix(8, 2)}), 1)
-		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: peer.prefix(4, 4)}), 1)
+		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: peer.prefix(8, 2)}), 1)
+		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: peer.prefix(4, 4)}), 1)
 		return wallet
 	}
 	t.Run("no loss", func(t *testing.T) {
 		wallet := exchanged(t)
 		assertImportTestChains(t, wallet, peer, 8, 4)
-		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: peer.prefix(8, 4)}), 0)
-		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: peer.prefix(4, 4)}), 0)
+		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: peer.prefix(8, 4)}), 0)
+		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: peer.prefix(4, 4)}), 0)
 	})
 	t.Run("later difference refused", func(t *testing.T) {
 		wallet := exchanged(t)
 		before := importTestSnapshot(t, wallet)
 		changed := peer.prefix(6, 4)
 		changed.ExternalPublicKeyHashes[5] = other.pool.ExternalPublicKeyHashes[5]
-		path := writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: changed})
-		if _, err := wallet.ImportMLDSA44Cosigners(&dagconfig.MainnetParams, path); err == nil {
+		path := writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: changed})
+		if _, err := wallet.ImportMLDSACosigners(mldsa.Level44, &dagconfig.MainnetParams, path); err == nil {
 			t.Fatalf("imported a receive key at index 5 that differs from the stored one")
 		}
 		if after := importTestSnapshot(t, wallet); !bytes.Equal(after, before) {
@@ -218,14 +219,14 @@ func TestMLDSA44ImportMergesEachChain(t *testing.T) {
 func TestMLDSA44ImportPeerPools(t *testing.T) {
 	local, peer, third, other := newImportTestCosigner(t), newImportTestCosigner(t), newImportTestCosigner(t), newImportTestCosigner(t)
 	wallet := importTestWallet(t, 1, local, peer, third)
-	wallet.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{local.key: local.prefix(4, 4)}
-	importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: peer.prefix(4, 4)}), 1)
-	importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{peer.key: peer.prefix(8, 8)}), 1)
+	wallet.MLDSA44Cosigners = map[string]*MLDSAKeyPool{local.key: local.prefix(4, 4)}
+	importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: peer.prefix(4, 4)}), 1)
+	importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{peer.key: peer.prefix(8, 8)}), 1)
 	assertImportTestChains(t, wallet, peer, 8, 8)
 
 	before := importTestSnapshot(t, wallet)
-	path := writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{third.key: third.prefix(4, 4), peer.key: other.prefix(4, 4)})
-	if _, err := wallet.ImportMLDSA44Cosigners(&dagconfig.MainnetParams, path); err == nil {
+	path := writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{third.key: third.prefix(4, 4), peer.key: other.prefix(4, 4)})
+	if _, err := wallet.ImportMLDSACosigners(mldsa.Level44, &dagconfig.MainnetParams, path); err == nil {
 		t.Fatalf("imported a file with a differing peer pool")
 	}
 	if after := importTestSnapshot(t, wallet); !bytes.Equal(after, before) {
@@ -238,16 +239,16 @@ func TestMLDSA44ImportLayouts(t *testing.T) {
 	a, b := newImportTestCosigner(t), newImportTestCosigner(t)
 	t.Run("all local", func(t *testing.T) {
 		wallet := importTestWallet(t, 2, a, b)
-		wallet.MLDSA44Cosigners = map[string]*MLDSA44KeyPool{a.key: a.prefix(4, 4)}
+		wallet.MLDSA44Cosigners = map[string]*MLDSAKeyPool{a.key: a.prefix(4, 4)}
 		before := importTestSnapshot(t, wallet)
-		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{a.key: a.prefix(8, 8), b.key: b.prefix(4, 4)}), 0)
+		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{a.key: a.prefix(8, 8), b.key: b.prefix(4, 4)}), 0)
 		if after := importTestSnapshot(t, wallet); !bytes.Equal(after, before) {
 			t.Fatalf("the import changed local pools:\nbefore %s\nafter  %s", before, after)
 		}
 	})
 	t.Run("watch-only", func(t *testing.T) {
 		wallet := importTestWallet(t, 0, a, b)
-		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSA44KeyPool{a.key: a.prefix(4, 4), b.key: b.prefix(4, 2)}), 2)
+		importTestPool(t, wallet, writeImportTestFile(t, wallet, map[string]*MLDSAKeyPool{a.key: a.prefix(4, 4), b.key: b.prefix(4, 2)}), 2)
 		assertImportTestChains(t, wallet, a, 4, 4)
 		assertImportTestChains(t, wallet, b, 4, 2)
 	})

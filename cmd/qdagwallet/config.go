@@ -1,9 +1,11 @@
 package main
 
 import (
+	"fmt"
 	"os"
 	"strconv"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
 	"github.com/pkg/errors"
 
@@ -28,9 +30,6 @@ const (
 	dumpUnencryptedDataSubCmd       = "dump-unencrypted-data"
 	importPrivateKeySubCmd          = "import-private-key"
 	importWebWalletSubCmd           = "import-web-wallet"
-	generateMLDSA44KeysSubCmd       = "generate-mldsa44-keys"
-	exportMLDSA44KeysSubCmd         = "export-mldsa44-keys"
-	importMLDSA44KeysSubCmd         = "import-mldsa44-keys"
 	startDaemonSubCmd               = "start-daemon"
 	versionSubCmd                   = "version"
 	getDaemonVersionSubCmd          = "get-daemon-version"
@@ -159,14 +158,14 @@ type parseConfig struct {
 
 type showAddressesConfig struct {
 	DaemonAddress string `long:"daemonaddress" short:"d" description:"Wallet daemon server to connect to"`
-	AddressType   string `long:"address-type" description:"Address type to show: p2pk (default), p2pkh, p2sh, mldsa44 (same as mldsa44-p2pkh), or mldsa44-p2sh"`
+	AddressType   string `long:"address-type" description:"Address type to show: p2pk (default), p2pkh, p2sh, or for ML-DSA level 44, 65 or 87: mldsa<level> (same as mldsa<level>-p2pkh) or mldsa<level>-p2sh"`
 	IncludaAll    bool   `long:"include-all" description:"Include all single-sig forms (p2pk, p2pkh, p2sh). Overrides --address-type"`
 	config.NetworkFlags
 }
 
 type newAddressConfig struct {
 	DaemonAddress string `long:"daemonaddress" short:"d" description:"Wallet daemon server to connect to"`
-	AddressType   string `long:"address-type" description:"Address type to create as primary: p2pk (default), p2pkh, p2sh, or post-quantum mldsa44 (same as mldsa44-p2pkh) or mldsa44-p2sh"`
+	AddressType   string `long:"address-type" description:"Address type to create as primary: p2pk (default), p2pkh, p2sh, or post-quantum mldsa44, mldsa65 or mldsa87 (same as mldsa<level>-p2pkh) or mldsa44-p2sh, mldsa65-p2sh or mldsa87-p2sh"`
 	IncludaAll    bool   `long:"include-all" description:"Also print all single-sig forms (p2pk, p2pkh, p2sh) when available"`
 	config.NetworkFlags
 }
@@ -207,25 +206,56 @@ type importWebWalletConfig struct {
 	config.NetworkFlags
 }
 
-type generateMLDSA44KeysConfig struct {
+// mldsaKeysConfig is the configuration of a generate-, export- or import-mldsa<level>-keys command. The
+// commands of all levels share it.
+type mldsaKeysConfig interface {
+	networkFlags() *config.NetworkFlags
+	run() error
+}
+
+func generateMLDSAKeysSubCmd(level mldsa.Level) string {
+	return fmt.Sprintf("generate-mldsa%d-keys", level.Number())
+}
+
+func exportMLDSAKeysSubCmd(level mldsa.Level) string {
+	return fmt.Sprintf("export-mldsa%d-keys", level.Number())
+}
+
+func importMLDSAKeysSubCmd(level mldsa.Level) string {
+	return fmt.Sprintf("import-mldsa%d-keys", level.Number())
+}
+
+type generateMLDSAKeysConfig struct {
 	KeysFile string `long:"keys-file" short:"f" description:"Keys file location (default: ~/.qdagwallet/keys.json (*nix), %USERPROFILE%\\AppData\\Local\\Qdagwallet\\key.json (Windows))"`
 	Password string `long:"password" short:"p" description:"Wallet password"`
 	Count    uint32 `long:"count" short:"c" description:"Number of address indexes per key chain (default: 500 for a fresh wallet, or up to 500 indexes beyond the last used index)"`
 	countSet bool
+	level    mldsa.Level
 	config.NetworkFlags
 }
 
-type exportMLDSA44KeysConfig struct {
+func (c *generateMLDSAKeysConfig) networkFlags() *config.NetworkFlags { return &c.NetworkFlags }
+func (c *generateMLDSAKeysConfig) run() error                         { return generateMLDSAKeys(c) }
+
+type exportMLDSAKeysConfig struct {
 	KeysFile   string `long:"keys-file" short:"f" description:"Keys file location (default: ~/.qdagwallet/keys.json (*nix), %USERPROFILE%\\AppData\\Local\\Qdagwallet\\key.json (Windows))"`
-	OutputFile string `long:"output" short:"o" description:"File to write the ML-DSA-44 cosigner keys to" required:"true"`
+	OutputFile string `long:"output" short:"o" description:"File to write the cosigner keys to" required:"true"`
+	level      mldsa.Level
 	config.NetworkFlags
 }
 
-type importMLDSA44KeysConfig struct {
+func (c *exportMLDSAKeysConfig) networkFlags() *config.NetworkFlags { return &c.NetworkFlags }
+func (c *exportMLDSAKeysConfig) run() error                         { return exportMLDSAKeys(c) }
+
+type importMLDSAKeysConfig struct {
 	KeysFile  string `long:"keys-file" short:"f" description:"Keys file location (default: ~/.qdagwallet/keys.json (*nix), %USERPROFILE%\\AppData\\Local\\Qdagwallet\\key.json (Windows))"`
-	InputFile string `long:"input" short:"i" description:"A cosigner's file from export-mldsa44-keys" required:"true"`
+	InputFile string `long:"input" short:"i" description:"A cosigner's file from the export command of the same level" required:"true"`
+	level     mldsa.Level
 	config.NetworkFlags
 }
+
+func (c *importMLDSAKeysConfig) networkFlags() *config.NetworkFlags { return &c.NetworkFlags }
+func (c *importMLDSAKeysConfig) run() error                         { return importMLDSAKeys(c) }
 
 type versionConfig struct{}
 
@@ -259,10 +289,10 @@ func parseCommandLine() (subCommand string, config any) {
 		"Sends a QuantumDAG transaction to a public address", sendConf)
 
 	protectConf := &protectConfig{DaemonAddress: defaultListen}
-	_, _ = parser.AddCommand(protectSubCmd, "Moves QDAG not yet protected by ML-DSA-44 to a new ML-DSA-44 address of the wallet",
+	_, _ = parser.AddCommand(protectSubCmd, "Moves QDAG not yet protected by ML-DSA to a new ML-DSA-44 address of the wallet",
 		"Shows the QDAG on the wallet's Schnorr or ECDSA addresses, then, after you confirm (or with --yes), moves it to "+
 			"a new post-quantum ML-DSA-44 address of the same wallet, in as many transactions as needed, and reports what is "+
-			"left. QDAG already on ML-DSA-44 addresses is never moved. Confirming covers the listed addresses, not "+
+			"left. QDAG already on ML-DSA addresses of any level is never moved. Confirming covers the listed addresses, not "+
 			"only the amount shown: coins on them that become spendable, and payments that arrive on them, during the run "+
 			"can move too. Each "+
 			"transaction pays the wallet's normal fee. Each confirmed run uses a new ML-DSA-44 address. Requires ML-DSA-44 "+
@@ -326,26 +356,10 @@ func parseCommandLine() (subCommand string, config any) {
 			"wallet derives every address with hardened derivation, so a fixed number of receive and change addresses "+
 			"is imported (--num-addresses); import it again with a larger number to extend it. Run the daemon on that "+
 			"keys file to use it; it is a wallet of its own, separate from any qdagwallet wallet.", importWebWalletConf)
-	generateMLDSA44KeysConf := &generateMLDSA44KeysConfig{}
-	_, _ = parser.AddCommand(generateMLDSA44KeysSubCmd, "Generates the wallet's post-quantum ML-DSA-44 keys",
-		"Derives ML-DSA-44 keys from the wallet's mnemonic(s) and stores their public key hashes in the keys file, "+
-			"so the daemon can create and watch ML-DSA-44 addresses. New wallets get 500 per key chain "+
-			"automatically; run this for an older wallet, or to go beyond that. ML-DSA-44 addresses share their "+
-			"indexes with the wallet's other addresses, so without --count it covers 500 indexes past the highest "+
-			"one the wallet has used, up to the last addressable index. Use --count explicitly for large extensions. "+
-			"Stop the daemon first. "+
-			"Multisig cosigners must export and import the result again afterwards.", generateMLDSA44KeysConf)
-
-	exportMLDSA44KeysConf := &exportMLDSA44KeysConfig{}
-	_, _ = parser.AddCommand(exportMLDSA44KeysSubCmd, "Exports this multisig wallet's ML-DSA-44 keys for the other cosigners",
-		"Writes the ML-DSA-44 public key hashes this multisig wallet holds to a file. Every cosigner of an ML-DSA-44 "+
-			"multisig needs every other cosigner's file, because ML-DSA-44 keys cannot be derived from extended public keys. "+
-			"The file holds no secrets.", exportMLDSA44KeysConf)
-
-	importMLDSA44KeysConf := &importMLDSA44KeysConfig{}
-	_, _ = parser.AddCommand(importMLDSA44KeysSubCmd, "Imports a cosigner's ML-DSA-44 keys into this multisig wallet",
-		"Adds the ML-DSA-44 public key hashes from another cosigner's export-mldsa44-keys file. Stop the daemon first.",
-		importMLDSA44KeysConf)
+	mldsaKeysConfs := make(map[string]mldsaKeysConfig)
+	for _, level := range mldsa.Levels {
+		addMLDSAKeysCommands(parser, level, mldsaKeysConfs)
+	}
 
 	startDaemonConf := &startDaemonConfig{
 		RPCServer: defaultRPCServer,
@@ -500,28 +514,6 @@ func parseCommandLine() (subCommand string, config any) {
 			printErrorAndExit(err)
 		}
 		config = importWebWalletConf
-	case generateMLDSA44KeysSubCmd:
-		generateMLDSA44KeysConf.countSet = parser.Command.Active.FindOptionByLongName("count").IsSet()
-		combineNetworkFlags(&generateMLDSA44KeysConf.NetworkFlags, &cfg.NetworkFlags)
-		err := generateMLDSA44KeysConf.ResolveNetwork(parser)
-		if err != nil {
-			printErrorAndExit(err)
-		}
-		config = generateMLDSA44KeysConf
-	case exportMLDSA44KeysSubCmd:
-		combineNetworkFlags(&exportMLDSA44KeysConf.NetworkFlags, &cfg.NetworkFlags)
-		err := exportMLDSA44KeysConf.ResolveNetwork(parser)
-		if err != nil {
-			printErrorAndExit(err)
-		}
-		config = exportMLDSA44KeysConf
-	case importMLDSA44KeysSubCmd:
-		combineNetworkFlags(&importMLDSA44KeysConf.NetworkFlags, &cfg.NetworkFlags)
-		err := importMLDSA44KeysConf.ResolveNetwork(parser)
-		if err != nil {
-			printErrorAndExit(err)
-		}
-		config = importMLDSA44KeysConf
 	case startDaemonSubCmd:
 		combineNetworkFlags(&startDaemonConf.NetworkFlags, &cfg.NetworkFlags)
 		err := startDaemonConf.ResolveNetwork(parser)
@@ -532,9 +524,50 @@ func parseCommandLine() (subCommand string, config any) {
 	case versionSubCmd:
 	case getDaemonVersionSubCmd:
 		config = getDaemonVersionConf
+	default:
+		mldsaKeysConf, ok := mldsaKeysConfs[parser.Command.Active.Name]
+		if !ok {
+			break
+		}
+		if generateConf, ok := mldsaKeysConf.(*generateMLDSAKeysConfig); ok {
+			generateConf.countSet = parser.Command.Active.FindOptionByLongName("count").IsSet()
+		}
+		combineNetworkFlags(mldsaKeysConf.networkFlags(), &cfg.NetworkFlags)
+		err := mldsaKeysConf.networkFlags().ResolveNetwork(parser)
+		if err != nil {
+			printErrorAndExit(err)
+		}
+		config = mldsaKeysConf
 	}
 
 	return parser.Command.Active.Name, config
+}
+
+// addMLDSAKeysCommands registers the key pool commands of one ML-DSA level, and their configurations in
+// confs by command name.
+func addMLDSAKeysCommands(parser *flags.Parser, level mldsa.Level, confs map[string]mldsaKeysConfig) {
+	add := func(name, short, long string, conf mldsaKeysConfig) {
+		_, _ = parser.AddCommand(name, short, long, conf)
+		confs[name] = conf
+	}
+	add(generateMLDSAKeysSubCmd(level), fmt.Sprintf("Generates the wallet's post-quantum %s keys", level),
+		fmt.Sprintf("Derives %[1]s keys from the wallet's mnemonic(s) and stores their public key hashes in the keys file, "+
+			"so the daemon can create and watch %[1]s addresses. New wallets get 500 per key chain "+
+			"automatically; run this for an older wallet, or to go beyond that. %[1]s addresses share their "+
+			"indexes with the wallet's other addresses, so without --count it covers 500 indexes past the highest "+
+			"one the wallet has used, up to the last addressable index. Use --count explicitly for large extensions. "+
+			"Stop the daemon first. "+
+			"Multisig cosigners must export and import the result again afterwards.", level),
+		&generateMLDSAKeysConfig{level: level})
+	add(exportMLDSAKeysSubCmd(level), fmt.Sprintf("Exports this multisig wallet's %s keys for the other cosigners", level),
+		fmt.Sprintf("Writes the %[1]s public key hashes this multisig wallet holds to a file. Every cosigner of an %[1]s "+
+			"multisig needs every other cosigner's file, because %[1]s keys cannot be derived from extended public keys. "+
+			"The file holds no secrets.", level),
+		&exportMLDSAKeysConfig{level: level})
+	add(importMLDSAKeysSubCmd(level), fmt.Sprintf("Imports a cosigner's %s keys into this multisig wallet", level),
+		fmt.Sprintf("Adds the %s public key hashes from another cosigner's %s file. Stop the daemon first.",
+			level, exportMLDSAKeysSubCmd(level)),
+		&importMLDSAKeysConfig{level: level})
 }
 
 func validateCreateUnsignedTransactionConf(conf *createUnsignedTransactionConfig) error {

@@ -74,6 +74,8 @@ var opcodeMeanings = map[byte]string{
 	txscript.OpCheckSigVerify:      "Takes a signature and a public key and fails unless the Schnorr signature of this transaction is right",
 	txscript.OpCheckSigECDSA:       "Takes a signature and a public key and checks the ECDSA signature of this transaction",
 	txscript.OpCheckSigMLDSA44:     "Takes a signature and a public key and checks the ML-DSA-44 signature of this transaction, which quantum computers cannot forge",
+	txscript.OpCheckSigMLDSA65:     "Takes a signature and a public key and checks the ML-DSA-65 signature of this transaction, which quantum computers cannot forge",
+	txscript.OpCheckSigMLDSA87:     "Takes a signature and a public key and checks the ML-DSA-87 signature of this transaction, which quantum computers cannot forge",
 	txscript.OpCheckMultiSig:       "Takes signatures, how many, public keys, and how many, and checks that each Schnorr signature is by another one of the keys",
 	txscript.OpCheckMultiSigVerify: "Like OP_CHECKMULTISIG, and fails unless the signatures are right",
 	txscript.OpCheckMultiSigECDSA:  "Takes signatures, how many, public keys, and how many, and checks that each ECDSA signature is by another one of the keys",
@@ -90,6 +92,7 @@ var disabledOpcodes = map[byte]bool{
 var transactionOpcodes = map[byte]bool{
 	txscript.OpCheckLockTimeVerify: true, txscript.OpCheckSequenceVerify: true,
 	txscript.OpCheckSig: true, txscript.OpCheckSigVerify: true, txscript.OpCheckSigECDSA: true, txscript.OpCheckSigMLDSA44: true,
+	txscript.OpCheckSigMLDSA65: true, txscript.OpCheckSigMLDSA87: true,
 	txscript.OpCheckMultiSig: true, txscript.OpCheckMultiSigVerify: true, txscript.OpCheckMultiSigECDSA: true,
 }
 

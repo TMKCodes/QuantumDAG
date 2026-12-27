@@ -7,6 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
@@ -17,24 +18,24 @@ import (
 // mldsa44FormAddress returns the address of the ML-DSA-44 key at mnemonic's index in form, and the
 // redeem script a spender of it carries (nil unless form is P2SH).
 func mldsa44FormAddress(t *testing.T, params *dagconfig.Params, mnemonic string, index uint32,
-	form libqdagwallet.MLDSA44AddressForm,
+	form libqdagwallet.MLDSAAddressForm,
 ) (util.Address, []byte) {
 	t.Helper()
-	publicKeyHashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.ExternalKeychain, index, 1, false)
+	publicKeyHashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.ExternalKeychain, index, 1, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
 	publicKeyHash := publicKeyHashes[0]
 
 	var address util.Address
 	var redeemScript []byte
 	switch form {
-	case libqdagwallet.MLDSA44AddressFormP2PKH:
-		address, err = libqdagwallet.MLDSA44Address(params, publicKeyHash)
-	case libqdagwallet.MLDSA44AddressFormP2SH:
-		address, err = libqdagwallet.MLDSA44ScriptHashAddress(params, publicKeyHash)
+	case libqdagwallet.MLDSAAddressFormP2PKH:
+		address, err = libqdagwallet.MLDSAAddress(mldsa.Level44, params, publicKeyHash)
+	case libqdagwallet.MLDSAAddressFormP2SH:
+		address, err = libqdagwallet.MLDSAScriptHashAddress(mldsa.Level44, params, publicKeyHash)
 		if err == nil {
-			redeemScript, err = libqdagwallet.MLDSA44SingleSigRedeemScript(publicKeyHash)
+			redeemScript, err = libqdagwallet.MLDSASingleSigRedeemScript(mldsa.Level44, publicKeyHash)
 		}
 	}
 	if err != nil {
@@ -57,13 +58,13 @@ func TestMigrateToMLDSA44(t *testing.T) {
 		{"P2PKH", libqdagwallet.SingleSigAddressTypeP2PKH},
 		{"P2SH", libqdagwallet.SingleSigAddressTypeP2SH},
 	}
-	forms := []libqdagwallet.MLDSA44AddressForm{
-		libqdagwallet.MLDSA44AddressFormP2PKH,
-		libqdagwallet.MLDSA44AddressFormP2SH,
+	forms := []libqdagwallet.MLDSAAddressForm{
+		libqdagwallet.MLDSAAddressFormP2PKH,
+		libqdagwallet.MLDSAAddressFormP2SH,
 	}
-	wantScriptClass := map[libqdagwallet.MLDSA44AddressForm]txscript.ScriptClass{
-		libqdagwallet.MLDSA44AddressFormP2PKH: txscript.PubKeyHashMLDSA44Ty,
-		libqdagwallet.MLDSA44AddressFormP2SH:  txscript.ScriptHashTy,
+	wantScriptClass := map[libqdagwallet.MLDSAAddressForm]txscript.ScriptClass{
+		libqdagwallet.MLDSAAddressFormP2PKH: txscript.PubKeyHashMLDSA44Ty,
+		libqdagwallet.MLDSAAddressFormP2SH:  txscript.ScriptHashTy,
 	}
 
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
@@ -151,7 +152,7 @@ func TestMigrateToMLDSA44(t *testing.T) {
 						spend := signAndExtract(t, params, mnemonic, publicKeys, ecdsa, legacyAddress, &libqdagwallet.UTXO{
 							Outpoint:       migrated,
 							UTXOEntry:      utxo.NewUTXOEntry(migration.Outputs[0].Value, migration.Outputs[0].ScriptPublicKey, false, 0),
-							DerivationPath: libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, mldsa44Index),
+							DerivationPath: libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, mldsa44Index),
 							RedeemScript:   redeemScript,
 						})
 						if spend.Inputs[0].SigOpCount != 1 {
@@ -193,7 +194,7 @@ func TestMLDSA44SignRefusesOtherKeysForms(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 	}
-	path := libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 1)
+	path := libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 1)
 
 	unsigned := func(address util.Address, redeemScript []byte) []byte {
 		scriptPublicKey, err := txscript.PayToAddrScript(address)
@@ -214,7 +215,7 @@ func TestMLDSA44SignRefusesOtherKeysForms(t *testing.T) {
 		return unsignedTransaction
 	}
 
-	for _, form := range []libqdagwallet.MLDSA44AddressForm{libqdagwallet.MLDSA44AddressFormP2PKH, libqdagwallet.MLDSA44AddressFormP2SH} {
+	for _, form := range []libqdagwallet.MLDSAAddressForm{libqdagwallet.MLDSAAddressFormP2PKH, libqdagwallet.MLDSAAddressFormP2SH} {
 		address, redeemScript := mldsa44FormAddress(t, params, owner, 1, form)
 		if _, err := libqdagwallet.Sign(params, []string{stranger}, unsigned(address, redeemScript), false); err == nil {
 			t.Fatalf("another mnemonic signed an ML-DSA-44 %s input", form)
@@ -225,8 +226,8 @@ func TestMLDSA44SignRefusesOtherKeysForms(t *testing.T) {
 	}
 
 	// A P2SH input carrying the redeem script of another of the owner's keys.
-	address, _ := mldsa44FormAddress(t, params, owner, 1, libqdagwallet.MLDSA44AddressFormP2SH)
-	_, otherRedeemScript := mldsa44FormAddress(t, params, owner, 2, libqdagwallet.MLDSA44AddressFormP2SH)
+	address, _ := mldsa44FormAddress(t, params, owner, 1, libqdagwallet.MLDSAAddressFormP2SH)
+	_, otherRedeemScript := mldsa44FormAddress(t, params, owner, 2, libqdagwallet.MLDSAAddressFormP2SH)
 	if _, err := libqdagwallet.Sign(params, []string{owner}, unsigned(address, otherRedeemScript), false); err == nil {
 		t.Fatalf("signed a P2SH input whose redeem script does not match its output")
 	}

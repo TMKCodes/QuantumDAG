@@ -17,8 +17,8 @@ type (
 )
 
 // GetBalance reports each address's balance split into available coins, which the wallet will spend,
-// and pending ones, which are not old enough yet (see isInputSafelyAged) or sit on an ML-DSA-44
-// address before ML-DSA-44 is active (see isAddressSpendableAt). The total per address comes from the
+// and pending ones, which are not old enough yet (see isInputSafelyAged) or sit on an ML-DSA
+// address before ML-DSA is active (see isAddressSpendableAt). The total per address comes from the
 // node's balance index. The full balance of a locked address is pending; other addresses use their UTXOs
 // to account for coin maturity.
 func (s *server) GetBalance(ctx context.Context, _ *pb.GetBalanceRequest) (*pb.GetBalanceResponse, error) {
@@ -159,8 +159,8 @@ func (s *server) isUTXOSpendable(entry *walletUTXO, virtualDAAScore uint64) bool
 			virtualDAAScore)
 }
 
-// isAddressSpendableAt applies the network's ML-DSA-44 activation gate to a tracked address.
-// A nil address has no wallet metadata to identify it as ML-DSA-44.
+// isAddressSpendableAt applies the network's ML-DSA activation gate to a tracked address.
+// A nil address has no wallet metadata to identify it as ML-DSA.
 func (s *server) isAddressSpendableAt(address *walletAddress, virtualDAAScore uint64) bool {
-	return address == nil || !address.mldsa44 || libqdagwallet.MLDSA44Active(s.params, virtualDAAScore)
+	return address == nil || !address.mldsa || libqdagwallet.MLDSAActive(s.params, virtualDAAScore)
 }

@@ -2,17 +2,20 @@ package server
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/pkg/errors"
 )
 
-// deriveChangeAddress resolves wallet change without reserving or tracking it. The caller holds s.lock.
-func (s *server) deriveChangeAddress(useExisting, mldsa44 bool) (util.Address, *walletAddress, error) {
+// deriveChangeAddress resolves wallet change without reserving or tracking it. isMLDSA asks for the
+// ML-DSA address of level, and level is ignored without it. The caller holds s.lock.
+func (s *server) deriveChangeAddress(useExisting, isMLDSA bool, level mldsa.Level) (util.Address, *walletAddress, error) {
 	if s.keysFile.IsImported() {
 		return s.selectImportedWalletAddress(libqdagwallet.InternalKeychain)
 	}
@@ -27,12 +30,12 @@ func (s *server) deriveChangeAddress(useExisting, mldsa44 bool) (util.Address, *
 	}
 	walletAddr := &walletAddress{
 		index:         index,
-		cosignerIndex: s.walletAddressCosignerIndex(mldsa44),
+		cosignerIndex: s.walletAddressCosignerIndex(isMLDSA),
 		keyChain:      libqdagwallet.InternalKeychain,
-		mldsa44:       mldsa44,
 	}
-	if mldsa44 {
-		address, err := s.mldsa44Address(walletAddr)
+	if isMLDSA {
+		walletAddr.mldsa, walletAddr.mldsaLevel = true, level
+		address, err := s.mldsaAddress(walletAddr)
 		return address, walletAddr, err
 	}
 
@@ -81,111 +84,118 @@ func (s *server) trackAddress(address string, walletAddr *walletAddress) {
 	s.addressSet[address] = walletAddr
 }
 
-// mldsa44Address returns the ML-DSA-44 address at wAddr's index and key chain, from the key pool the
-// wallet precomputed (see keys.MLDSA44KeyPool).
-func (s *server) mldsa44Address(wAddr *walletAddress) (util.Address, error) {
+// mldsaAddress returns the ML-DSA address at wAddr's index and key chain, from the key pool the
+// wallet precomputed (see keys.MLDSAKeyPool).
+func (s *server) mldsaAddress(wAddr *walletAddress) (util.Address, error) {
 	if s.isMultisig() {
-		redeemScript, err := s.mldsa44MultiSigRedeemScript(wAddr)
+		redeemScript, err := s.mldsaMultiSigRedeemScript(wAddr)
 		if err != nil {
 			return nil, err
 		}
-		return libqdagwallet.MLDSA44MultiSigAddress(s.params, redeemScript)
+		return libqdagwallet.MLDSAMultiSigAddress(s.params, redeemScript)
 	}
-	publicKeyHash, ok := s.keysFile.MLDSA44.PublicKeyHash(wAddr.keyChain, wAddr.index)
+	level := wAddr.mldsaLevel
+	pool := s.keysFile.MLDSAKeyPool(level)
+	publicKeyHash, ok := pool.PublicKeyHash(wAddr.keyChain, wAddr.index)
 	if !ok {
-		return nil, errors.Errorf("the wallet has ML-DSA-44 keys for indexes below %d only, and index %d was requested; "+
+		return nil, errors.Errorf("the wallet has %s keys for indexes below %d only, and index %d was requested; "+
 			"stop the daemon and run `qdagwallet %s --count <n>` to generate more",
-			s.keysFile.MLDSA44.Size(), wAddr.index, generateMLDSA44KeysSubCmdName)
+			level, pool.Size(), wAddr.index, generateKeysSubCmdName(level))
 	}
-	switch wAddr.mldsa44Form {
-	case libqdagwallet.MLDSA44AddressFormP2PKH:
-		return libqdagwallet.MLDSA44Address(s.params, publicKeyHash)
-	case libqdagwallet.MLDSA44AddressFormP2SH:
-		return libqdagwallet.MLDSA44ScriptHashAddress(s.params, publicKeyHash)
+	switch wAddr.mldsaForm {
+	case libqdagwallet.MLDSAAddressFormP2PKH:
+		return libqdagwallet.MLDSAAddress(level, s.params, publicKeyHash)
+	case libqdagwallet.MLDSAAddressFormP2SH:
+		return libqdagwallet.MLDSAScriptHashAddress(level, s.params, publicKeyHash)
 	default:
-		return nil, errors.Errorf("unknown ML-DSA-44 address form %s", wAddr.mldsa44Form)
+		return nil, errors.Errorf("unknown ML-DSA address form %s", wAddr.mldsaForm)
 	}
 }
 
-// generateMLDSA44KeysSubCmdName is the CLI command that fills keys.MLDSA44KeyPool; the daemon names it
-// in errors but cannot run it, because it needs the password.
-const generateMLDSA44KeysSubCmdName = "generate-mldsa44-keys"
+// generateKeysSubCmdName is the CLI command that fills the keys.MLDSAKeyPool of level; the daemon names
+// it in errors but cannot run it, because it needs the password.
+func generateKeysSubCmdName(level mldsa.Level) string {
+	return fmt.Sprintf("generate-mldsa%d-keys", level.Number())
+}
 
-// mldsa44MultiSigRedeemScript returns the ML-DSA-44 multisig redeem script at wAddr's index and key
+func importKeysSubCmdName(level mldsa.Level) string {
+	return fmt.Sprintf("import-mldsa%d-keys", level.Number())
+}
+
+// mldsaMultiSigRedeemScript returns the ML-DSA multisig redeem script at wAddr's index and key
 // chain, from every cosigner's key pool.
 //
 // Unlike the secp256k1 multisig addresses, these do not give each cosigner its own m/<cosigner>/...
 // path space: that would need every cosigner's key pool for every other cosigner's space as well.
 // The cost is that two cosigners' daemons can hand out the same address - address reuse, not a loss
 // of funds.
-func (s *server) mldsa44MultiSigRedeemScript(wAddr *walletAddress) ([]byte, error) {
-	if !libqdagwallet.SupportsMLDSA44Multisig(len(s.keysFile.ExtendedPublicKeys), s.keysFile.MinimumSignatures) {
-		return nil, errors.Errorf("ML-DSA-44 multisig supports up to %d-of-%d, and this wallet is %d-of-%d",
-			txscript.MaxMLDSA44MultiSigSignatures, txscript.MaxMLDSA44MultiSigKeys,
+func (s *server) mldsaMultiSigRedeemScript(wAddr *walletAddress) ([]byte, error) {
+	if !libqdagwallet.SupportsMLDSAMultisig(len(s.keysFile.ExtendedPublicKeys), s.keysFile.MinimumSignatures) {
+		return nil, errors.Errorf("ML-DSA multisig supports up to %d-of-%d, and this wallet is %d-of-%d",
+			txscript.MaxMLDSAMultiSigSignatures, txscript.MaxMLDSAMultiSigKeys,
 			s.keysFile.MinimumSignatures, len(s.keysFile.ExtendedPublicKeys))
 	}
-	cosignerPublicKeyHashes, err := s.keysFile.MLDSA44MultiSigPublicKeyHashes(wAddr.keyChain, wAddr.index)
+	level := wAddr.mldsaLevel
+	cosignerPublicKeyHashes, err := s.keysFile.MLDSAMultiSigPublicKeyHashes(level, wAddr.keyChain, wAddr.index)
 	if err != nil {
 		return nil, errors.Wrapf(err, "stop the daemon, then import the missing keys with `qdagwallet %s` "+
-			"or extend the pools with `qdagwallet %s`", importMLDSA44KeysSubCmdName, generateMLDSA44KeysSubCmdName)
+			"or extend the pools with `qdagwallet %s`", importKeysSubCmdName(level), generateKeysSubCmdName(level))
 	}
-	return libqdagwallet.MLDSA44MultiSigRedeemScript(cosignerPublicKeyHashes, s.keysFile.MinimumSignatures)
+	return libqdagwallet.MLDSAMultiSigRedeemScript(level, cosignerPublicKeyHashes, s.keysFile.MinimumSignatures)
 }
 
-const importMLDSA44KeysSubCmdName = "import-mldsa44-keys"
-
-// walletAddressCosignerIndex returns the cosigner index of a new wallet address. ML-DSA-44 multisig
-// addresses share one address space across cosigners (see mldsa44MultiSigRedeemScript), so they all
+// walletAddressCosignerIndex returns the cosigner index of a new wallet address. ML-DSA multisig
+// addresses share one address space across cosigners (see mldsaMultiSigRedeemScript), so they all
 // use 0 - which is also what scanning assigns them, and walletAddress values are compared by value.
-func (s *server) walletAddressCosignerIndex(mldsa44 bool) uint32 {
-	if mldsa44 {
+func (s *server) walletAddressCosignerIndex(isMLDSA bool) uint32 {
+	if isMLDSA {
 		return 0
 	}
 	return s.keysFile.CosignerIndex
 }
 
 // walletAddressRedeemScript returns the redeem script to carry in an unsigned transaction spending
-// wAddr, or nil when the signers can rebuild it themselves - which is every case but ML-DSA-44 P2SH,
+// wAddr, or nil when the signers can rebuild it themselves - which is every case but ML-DSA P2SH,
 // single-sig or multisig.
 func (s *server) walletAddressRedeemScript(wAddr *walletAddress) ([]byte, error) {
-	if !wAddr.mldsa44 {
+	if !wAddr.mldsa {
 		return nil, nil
 	}
 	if s.isMultisig() {
-		return s.mldsa44MultiSigRedeemScript(wAddr)
+		return s.mldsaMultiSigRedeemScript(wAddr)
 	}
-	if wAddr.mldsa44Form != libqdagwallet.MLDSA44AddressFormP2SH {
+	if wAddr.mldsaForm != libqdagwallet.MLDSAAddressFormP2SH {
 		return nil, nil
 	}
-	publicKeyHash, ok := s.keysFile.MLDSA44.PublicKeyHash(wAddr.keyChain, wAddr.index)
+	publicKeyHash, ok := s.keysFile.MLDSAKeyPool(wAddr.mldsaLevel).PublicKeyHash(wAddr.keyChain, wAddr.index)
 	if !ok {
-		return nil, errors.Errorf("the wallet has no ML-DSA-44 key at index %d", wAddr.index)
+		return nil, errors.Errorf("the wallet has no %s key at index %d", wAddr.mldsaLevel, wAddr.index)
 	}
-	return libqdagwallet.MLDSA44SingleSigRedeemScript(publicKeyHash)
+	return libqdagwallet.MLDSASingleSigRedeemScript(wAddr.mldsaLevel, publicKeyHash)
 }
 
-// checkMLDSA44Activation refuses to hand out ML-DSA-44 addresses before the network accepts ML-DSA-44
+// checkMLDSAActivation refuses to hand out ML-DSA addresses before the network accepts ML-DSA
 // spends: coins sent to one earlier would sit unspendable until the activation block version.
-func (s *server) checkMLDSA44Activation(virtualDAAScore uint64) error {
-	if !libqdagwallet.MLDSA44Active(s.params, virtualDAAScore) {
-		return errors.Errorf("ML-DSA-44 is not active on %s", s.params.Name)
+func (s *server) checkMLDSAActivation(virtualDAAScore uint64) error {
+	if !libqdagwallet.MLDSAActive(s.params, virtualDAAScore) {
+		return errors.Errorf("ML-DSA is not active on %s", s.params.Name)
 	}
 	return nil
 }
 
 func (s *server) ShowAddresses(ctx context.Context, request *pb.ShowAddressesRequest) (*pb.ShowAddressesResponse, error) {
-	response, mldsa44, err := s.snapshotShownAddresses(request)
+	response, isMLDSA, err := s.snapshotShownAddresses(request)
 	if err != nil {
 		return nil, err
 	}
-	if mldsa44 && len(response.Address) != 0 {
+	if isMLDSA && len(response.Address) != 0 {
 		ctx, cancel := context.WithTimeout(ctx, s.addressListingTimeout)
 		defer cancel()
 		dagInfo, err := s.getBlockDAGInfo(ctx)
 		if err != nil {
 			return nil, err
 		}
-		if err := s.checkMLDSA44Activation(dagInfo.VirtualDAAScore); err != nil {
+		if err := s.checkMLDSAActivation(dagInfo.VirtualDAAScore); err != nil {
 			return nil, err
 		}
 	}
@@ -206,12 +216,12 @@ func (s *server) snapshotShownAddresses(request *pb.ShowAddressesRequest) (*pb.S
 	}
 
 	// includeAll lists the three secp256k1 forms of each of a single-sig wallet's addresses - P2PK,
-	// P2PKH and P2SH, in that order - and overrides the address type. ML-DSA-44 addresses are not
+	// P2PKH and P2SH, in that order - and overrides the address type. ML-DSA addresses are not
 	// among them: a caller that reads the answer three by three would take them for secp256k1
 	// addresses of other indexes, and they are listed by asking for their address type.
 	includeAll := request.GetIncludeAll() && !s.isMultisig()
-	mldsa44Form, mldsa44Requested := mldsa44AddressForm(request.GetAddressType())
-	mldsa44Requested = mldsa44Requested && !includeAll
+	mldsaLevel, mldsaForm, mldsaRequested := mldsaAddressType(request.GetAddressType())
+	mldsaRequested = mldsaRequested && !includeAll
 	addresses := make([]string, 0)
 	lastUsedExternalIndex := scannableLastUsedIndex(s.keysFile.LastUsedExternalIndex())
 	for i := uint32(1); i <= lastUsedExternalIndex; i++ {
@@ -229,12 +239,12 @@ func (s *server) snapshotShownAddresses(request *pb.ShowAddressesRequest) (*pb.S
 			continue
 		}
 
-		if mldsa44Requested {
-			for _, mldsa44Addr := range s.mldsa44WalletAddressesForScan(walletAddr) {
-				if mldsa44Addr.mldsa44Form != mldsa44Form && !s.isMultisig() {
+		if mldsaRequested {
+			for _, mldsaAddr := range s.mldsaWalletAddressesForScan(walletAddr) {
+				if mldsaAddr.mldsaLevel != mldsaLevel || (mldsaAddr.mldsaForm != mldsaForm && !s.isMultisig()) {
 					continue
 				}
-				address, err := s.mldsa44Address(mldsa44Addr)
+				address, err := s.mldsaAddress(mldsaAddr)
 				if err != nil {
 					return nil, false, err
 				}
@@ -264,7 +274,7 @@ func (s *server) snapshotShownAddresses(request *pb.ShowAddressesRequest) (*pb.S
 		addresses = append(addresses, address.String())
 	}
 
-	return &pb.ShowAddressesResponse{Address: addresses}, mldsa44Requested, nil
+	return &pb.ShowAddressesResponse{Address: addresses}, mldsaRequested, nil
 }
 
 func (s *server) NewAddress(ctx context.Context, request *pb.NewAddressRequest) (*pb.NewAddressResponse, error) {
@@ -272,7 +282,7 @@ func (s *server) NewAddress(ctx context.Context, request *pb.NewAddressRequest) 
 	// not held behind it. Activation does not end, so an answer fetched before the lock still holds.
 	var dagInfo *appmessage.GetBlockDAGInfoResponseMessage
 	var dagInfoErr error
-	if _, ok := mldsa44AddressForm(request.GetAddressType()); ok {
+	if _, _, ok := mldsaAddressType(request.GetAddressType()); ok {
 		dagInfoCtx, cancel := context.WithTimeout(ctx, maxAddressListingRPCTimeout)
 		defer cancel()
 		dagInfo, dagInfoErr = s.getBlockDAGInfo(dagInfoCtx)
@@ -285,18 +295,18 @@ func (s *server) NewAddress(ctx context.Context, request *pb.NewAddressRequest) 
 		return nil, errors.Errorf("wallet daemon is not synced yet, %s", s.formatSyncStateReport())
 	}
 
-	if form, ok := mldsa44AddressForm(request.GetAddressType()); ok {
+	if level, form, ok := mldsaAddressType(request.GetAddressType()); ok {
 		if s.keysFile.IsImported() {
-			return nil, errors.New("an imported wallet holds no ML-DSA-44 keys: create a new wallet in a new file with " +
-				"`qdagwallet create --keys-file <new-file>`, then send the coins from this wallet to one of its ML-DSA-44 addresses")
+			return nil, errors.Errorf("an imported wallet holds no %[1]s keys: create a new wallet in a new file with "+
+				"`qdagwallet create --keys-file <new-file>`, then send the coins from this wallet to one of its %[1]s addresses", level)
 		}
 		if dagInfoErr != nil {
 			return nil, dagInfoErr
 		}
-		if err := s.checkMLDSA44Activation(dagInfo.VirtualDAAScore); err != nil {
+		if err := s.checkMLDSAActivation(dagInfo.VirtualDAAScore); err != nil {
 			return nil, err
 		}
-		return s.newMLDSA44Address(form)
+		return s.newMLDSAAddress(level, form)
 	}
 
 	if s.keysFile.IsImported() {
@@ -374,22 +384,30 @@ func (s *server) deriveSecp256k1AddressResponse(path string, addressType pb.Addr
 	}, nil
 }
 
-// mldsa44AddressForm returns the ML-DSA-44 address form an address type asks for, and false when it
-// is not an ML-DSA-44 address type.
-func mldsa44AddressForm(addressType pb.AddressType) (libqdagwallet.MLDSA44AddressForm, bool) {
+// mldsaAddressType returns the ML-DSA level and address form an address type asks for, and false when
+// it is not an ML-DSA address type.
+func mldsaAddressType(addressType pb.AddressType) (mldsa.Level, libqdagwallet.MLDSAAddressForm, bool) {
 	switch addressType {
 	case pb.AddressType_ADDRESS_TYPE_MLDSA44:
-		return libqdagwallet.MLDSA44AddressFormP2PKH, true
+		return mldsa.Level44, libqdagwallet.MLDSAAddressFormP2PKH, true
 	case pb.AddressType_ADDRESS_TYPE_MLDSA44_P2SH:
-		return libqdagwallet.MLDSA44AddressFormP2SH, true
+		return mldsa.Level44, libqdagwallet.MLDSAAddressFormP2SH, true
+	case pb.AddressType_ADDRESS_TYPE_MLDSA65:
+		return mldsa.Level65, libqdagwallet.MLDSAAddressFormP2PKH, true
+	case pb.AddressType_ADDRESS_TYPE_MLDSA65_P2SH:
+		return mldsa.Level65, libqdagwallet.MLDSAAddressFormP2SH, true
+	case pb.AddressType_ADDRESS_TYPE_MLDSA87:
+		return mldsa.Level87, libqdagwallet.MLDSAAddressFormP2PKH, true
+	case pb.AddressType_ADDRESS_TYPE_MLDSA87_P2SH:
+		return mldsa.Level87, libqdagwallet.MLDSAAddressFormP2SH, true
 	default:
-		return 0, false
+		return 0, 0, false
 	}
 }
 
-// newMLDSA44Address hands out the ML-DSA-44 address of form at the next external index. The caller
+// newMLDSAAddress hands out the ML-DSA address of level and form at the next external index. The caller
 // checks network activation first. In a multisig wallet both forms name its multisig P2SH.
-func (s *server) newMLDSA44Address(form libqdagwallet.MLDSA44AddressForm) (*pb.NewAddressResponse, error) {
+func (s *server) newMLDSAAddress(level mldsa.Level, form libqdagwallet.MLDSAAddressForm) (*pb.NewAddressResponse, error) {
 	index, err := nextIndex(s.keysFile.LastUsedExternalIndex())
 	if err != nil {
 		return nil, err
@@ -399,13 +417,14 @@ func (s *server) newMLDSA44Address(form libqdagwallet.MLDSA44AddressForm) (*pb.N
 		index:         index,
 		cosignerIndex: s.walletAddressCosignerIndex(true),
 		keyChain:      libqdagwallet.ExternalKeychain,
-		mldsa44:       true,
+		mldsa:         true,
+		mldsaLevel:    level,
 	}
 	if !s.isMultisig() {
-		walletAddr.mldsa44Form = form
+		walletAddr.mldsaForm = form
 	}
 	// Resolve the address before consuming the index, so an exhausted key pool leaves the wallet as it was.
-	address, err := s.mldsa44Address(walletAddr)
+	address, err := s.mldsaAddress(walletAddr)
 	if err != nil {
 		return nil, err
 	}
@@ -418,29 +437,30 @@ func (s *server) newMLDSA44Address(form libqdagwallet.MLDSA44AddressForm) (*pb.N
 	return &pb.NewAddressResponse{Address: address.String()}, nil
 }
 
-// mldsa44WalletAddressesForScan returns the ML-DSA-44 counterparts of wAddr, or none when there is
-// nothing to query: a multisig wallet's one multisig P2SH once every cosigner's keys are imported,
-// and a single-sig wallet's P2PKH and P2SH for the indexes its key pool covers.
-func (s *server) mldsa44WalletAddressesForScan(wAddr *walletAddress) []*walletAddress {
-	mldsa44Addr := *wAddr
-	mldsa44Addr.mldsa44 = true
-	if s.isMultisig() {
-		// One address space for all cosigners; see mldsa44MultiSigRedeemScript.
-		mldsa44Addr.cosignerIndex = 0
-		if _, err := s.mldsa44MultiSigRedeemScript(&mldsa44Addr); err != nil {
-			return nil
+// mldsaWalletAddressesForScan returns the ML-DSA counterparts of wAddr, of every level the wallet has
+// something to query for: a multisig wallet's one multisig P2SH once every cosigner's keys of the level
+// are imported, and a single-sig wallet's P2PKH and P2SH for the indexes the level's key pool covers.
+func (s *server) mldsaWalletAddressesForScan(wAddr *walletAddress) []*walletAddress {
+	var addresses []*walletAddress
+	for _, level := range mldsa.Levels {
+		mldsaAddr := *wAddr
+		mldsaAddr.mldsa, mldsaAddr.mldsaLevel = true, level
+		if s.isMultisig() {
+			// One address space for all cosigners; see mldsaMultiSigRedeemScript.
+			mldsaAddr.cosignerIndex = 0
+			if _, err := s.mldsaMultiSigRedeemScript(&mldsaAddr); err == nil {
+				addresses = append(addresses, &mldsaAddr)
+			}
+			continue
 		}
-		return []*walletAddress{&mldsa44Addr}
-	}
-	if _, ok := s.keysFile.MLDSA44.PublicKeyHash(wAddr.keyChain, wAddr.index); !ok {
-		return nil
-	}
-	forms := []libqdagwallet.MLDSA44AddressForm{libqdagwallet.MLDSA44AddressFormP2PKH, libqdagwallet.MLDSA44AddressFormP2SH}
-	addresses := make([]*walletAddress, len(forms))
-	for i, form := range forms {
-		formAddr := mldsa44Addr
-		formAddr.mldsa44Form = form
-		addresses[i] = &formAddr
+		if _, ok := s.keysFile.MLDSAKeyPool(level).PublicKeyHash(wAddr.keyChain, wAddr.index); !ok {
+			continue
+		}
+		for _, form := range []libqdagwallet.MLDSAAddressForm{libqdagwallet.MLDSAAddressFormP2PKH, libqdagwallet.MLDSAAddressFormP2SH} {
+			formAddr := mldsaAddr
+			formAddr.mldsaForm = form
+			addresses = append(addresses, &formAddr)
+		}
 	}
 	return addresses
 }
@@ -464,8 +484,8 @@ func (s *server) walletAddressStringsForScan(wAddr *walletAddress) ([]string, er
 }
 
 func (s *server) walletAddressPath(wAddr *walletAddress) string {
-	// ML-DSA-44 multisig addresses share one m/<keychain>/<index> space (see mldsa44MultiSigRedeemScript).
-	return libqdagwallet.WalletAddressPath(s.isMultisig() && !wAddr.mldsa44, wAddr.cosignerIndex, wAddr.keyChain, wAddr.index)
+	// ML-DSA multisig addresses share one m/<keychain>/<index> space (see mldsaMultiSigRedeemScript).
+	return libqdagwallet.WalletAddressPath(s.isMultisig() && !wAddr.mldsa, wAddr.cosignerIndex, wAddr.keyChain, wAddr.index)
 }
 
 func (s *server) isMultisig() bool {

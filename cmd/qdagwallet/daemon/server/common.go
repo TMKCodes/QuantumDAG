@@ -4,6 +4,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 )
 
 type walletUTXO struct {
@@ -20,12 +21,13 @@ type walletAddress struct {
 	cosignerIndex uint32
 	keyChain      uint8
 	imported      *keys.ImportedKey
-	// mldsa44 marks the ML-DSA-44 address at this index. It shares the derivation path with the
-	// secp256k1 addresses at the same index but is a different key, so it must not compare equal to
-	// them - otherwise --from-address on one would select the other's coins too.
-	mldsa44 bool
-	// mldsa44Form is how the ML-DSA-44 key locks the address, when mldsa44 is set. The zero value is
-	// P2PKH. A multisig wallet's ML-DSA-44 addresses are always its multisig P2SH, and keep the zero
+	// mldsa marks the ML-DSA address of mldsaLevel at this index. It shares the derivation path with the
+	// secp256k1 addresses and the other levels at the same index but is a different key, so it must not
+	// compare equal to them - otherwise --from-address on one would select the others' coins too.
+	mldsa      bool
+	mldsaLevel mldsa.Level
+	// mldsaForm is how the ML-DSA key locks the address, when mldsa is set. The zero value is
+	// P2PKH. A multisig wallet's ML-DSA addresses are always its multisig P2SH, and keep the zero
 	// value.
-	mldsa44Form libqdagwallet.MLDSA44AddressForm
+	mldsaForm libqdagwallet.MLDSAAddressForm
 }

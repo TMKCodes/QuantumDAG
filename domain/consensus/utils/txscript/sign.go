@@ -7,8 +7,8 @@ package txscript
 import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -51,19 +51,23 @@ func RawTxInSignatureECDSA(tx *externalapi.DomainTransaction, idx int, hashType 
 	return append(signature.Serialize()[:], byte(hashType)), nil
 }
 
-// RawTxInSignatureMLDSA44 returns the ML-DSA-44 signature for the input idx of
-// the given transaction, with hashType appended to it. Signing is hedged
+// RawTxInSignatureMLDSA returns the ML-DSA signature for the input idx of
+// the given transaction, with hashType appended to it. The key's type (ML-DSA-44, 65
+// or 87) selects the signature hash. Signing is hedged
 // (FIPS 204 randomized), so two calls over the same input give different, equally
 // valid signatures.
-func RawTxInSignatureMLDSA44(tx *externalapi.DomainTransaction, idx int, hashType consensushashing.SigHashType,
-	key *mldsa44.PrivateKey, sighashReusedValues *consensushashing.SighashReusedValues,
+func RawTxInSignatureMLDSA(tx *externalapi.DomainTransaction, idx int, hashType consensushashing.SigHashType,
+	key mldsa.PrivateKey, sighashReusedValues *consensushashing.SighashReusedValues,
 ) ([]byte, error) {
-	hash, err := consensushashing.CalculateSignatureHashMLDSA44(tx, idx, hashType, sighashReusedValues)
+	level, err := mldsa.PrivateKeyLevel(key)
 	if err != nil {
 		return nil, err
 	}
-	signature := make([]byte, mldsa44.SignatureSize, mldsa44.SignatureSize+1)
-	err = mldsa44.SignTo(key, hash.ByteSlice(), nil, true, signature)
+	hash, err := consensushashing.CalculateSignatureHashMLDSA(level, tx, idx, hashType, sighashReusedValues)
+	if err != nil {
+		return nil, err
+	}
+	signature, err := mldsa.Sign(key, hash.ByteSlice())
 	if err != nil {
 		return nil, errors.Errorf("cannot sign tx input: %s", err)
 	}
@@ -71,22 +75,29 @@ func RawTxInSignatureMLDSA44(tx *externalapi.DomainTransaction, idx int, hashTyp
 	return append(signature, byte(hashType)), nil
 }
 
-// SignatureScriptMLDSA44 creates an input signature script for tx to spend QDAG sent
-// to an ML-DSA-44 pay-to-pubkey-hash output.
+// SignatureScriptMLDSA creates an input signature script for tx to spend QDAG sent
+// to an ML-DSA pay-to-pubkey-hash output of privKey's level.
 // The returned script pushes: <sig> <pubkey>.
 //
 // Both pushes are larger than MaxScriptElementSize, so they only execute under
-// ScriptEnableMLDSA44.
-func SignatureScriptMLDSA44(tx *externalapi.DomainTransaction, idx int, hashType consensushashing.SigHashType,
-	privKey *mldsa44.PrivateKey, sighashReusedValues *consensushashing.SighashReusedValues,
+// ScriptEnableMLDSA44, ScriptEnableMLDSA65 or ScriptEnableMLDSA87.
+func SignatureScriptMLDSA(tx *externalapi.DomainTransaction, idx int, hashType consensushashing.SigHashType,
+	privKey mldsa.PrivateKey, sighashReusedValues *consensushashing.SighashReusedValues,
 ) ([]byte, error) {
-	sig, err := RawTxInSignatureMLDSA44(tx, idx, hashType, privKey, sighashReusedValues)
+	sig, err := RawTxInSignatureMLDSA(tx, idx, hashType, privKey, sighashReusedValues)
 	if err != nil {
 		return nil, err
 	}
-	publicKey := privKey.Public().(*mldsa44.PublicKey)
+	publicKey, ok := privKey.Public().(mldsa.PublicKey)
+	if !ok {
+		return nil, errors.Errorf("%T has no ML-DSA public key", privKey)
+	}
+	publicKeyBytes, err := publicKey.MarshalBinary()
+	if err != nil {
+		return nil, err
+	}
 
-	return NewScriptBuilder().AddFullData(sig).AddFullData(publicKey.Bytes()).Script()
+	return NewScriptBuilder().AddFullData(sig).AddFullData(publicKeyBytes).Script()
 }
 
 // SignatureScript creates an input signature script for tx to spend QDAG sent

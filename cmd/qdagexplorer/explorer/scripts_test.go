@@ -13,10 +13,10 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 	"golang.org/x/crypto/blake2b"
 )
 
@@ -237,25 +237,33 @@ func TestOpcodeMeanings(t *testing.T) {
 	}
 }
 
-// TestInputScript runs a real ML-DSA-44 payment, from the index and without what it needs.
+// TestInputScript runs a real ML-DSA payment of each level, from the index and without what it needs.
 func TestInputScript(t *testing.T) {
+	for level, opcode := range map[mldsa.Level]byte{
+		mldsa.Level44: txscript.OpCheckSigMLDSA44, mldsa.Level65: txscript.OpCheckSigMLDSA65, mldsa.Level87: txscript.OpCheckSigMLDSA87,
+	} {
+		t.Run(level.String(), func(t *testing.T) { testInputScript(t, level, opcode) })
+	}
+}
+
+func testInputScript(t *testing.T, level mldsa.Level, opcode byte) {
 	e := newTestExplorer(t)
-	publicKey, privateKey, err := mldsa44.GenerateKey(nil)
+	publicKey, privateKey, err := mldsa.NewKeyFromSeed(level, &[mldsa.SeedSize]byte{1})
 	if err != nil {
-		t.Fatalf("GenerateKey: %+v", err)
+		t.Fatalf("NewKeyFromSeed: %+v", err)
 	}
 	ordinary, _ := testCoins(t)
 	source := spend(ordinary, 1)
 	keyHash := blake2b.Sum256(publicKey.Bytes())
 	source.Outputs[0] = &externalapi.DomainTransactionOutput{Value: 9, ScriptPublicKey: &externalapi.ScriptPublicKey{Script: slices.Concat(
-		[]byte{txscript.OpDup, txscript.OpBlake2b, txscript.OpData32}, keyHash[:], []byte{txscript.OpEqualVerify, txscript.OpCheckSigMLDSA44})}}
+		[]byte{txscript.OpDup, txscript.OpBlake2b, txscript.OpData32}, keyHash[:], []byte{txscript.OpEqualVerify, opcode})}}
 	payment := spend(ordinary[:1], 2)
 	payment.Inputs[0].PreviousOutpoint = externalapi.DomainOutpoint{TransactionID: *consensushashing.TransactionID(source)}
 	payment.Inputs[0].UTXOEntry = utxo.NewUTXOEntry(9, source.Outputs[0].ScriptPublicKey, false, 0)
 	payment.ID = nil
-	payment.Inputs[0].SignatureScript, err = txscript.SignatureScriptMLDSA44(payment, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
+	payment.Inputs[0].SignatureScript, err = txscript.SignatureScriptMLDSA(payment, 0, consensushashing.SigHashAll, privateKey, &consensushashing.SighashReusedValues{})
 	if err != nil {
-		t.Fatalf("SignatureScriptMLDSA44: %+v", err)
+		t.Fatalf("SignatureScriptMLDSA: %+v", err)
 	}
 
 	store := func(transactions ...*externalapi.DomainTransaction) {

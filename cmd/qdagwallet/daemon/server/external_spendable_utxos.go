@@ -39,10 +39,10 @@ func (s *server) GetExternalSpendableUTXOs(ctx context.Context, request *pb.GetE
 func (s *server) selectExternalSpendableUTXOs(externalUTXOs *appmessage.GetUTXOsByAddressesResponseMessage, address util.Address,
 	daaScore uint64,
 ) []*pb.UtxosByAddressesEntry {
-	_, nativeMLDSA44 := address.(*util.AddressPublicKeyHashMLDSA44)
+	_, nativeMLDSA := libqdagwallet.MLDSAAddressLevel(address)
 	trackedAddress := s.addressSet[address.String()]
-	if (nativeMLDSA44 || (trackedAddress != nil && trackedAddress.mldsa44)) &&
-		!libqdagwallet.MLDSA44Active(s.params, daaScore) {
+	if (nativeMLDSA || (trackedAddress != nil && trackedAddress.mldsa)) &&
+		!libqdagwallet.MLDSAActive(s.params, daaScore) {
 		return nil
 	}
 

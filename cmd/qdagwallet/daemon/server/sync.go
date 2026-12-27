@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/pkg/errors"
 )
 
@@ -34,7 +35,7 @@ func (s *server) syncLoop() error {
 
 	s.warnOfUnscannableLastUsedIndexes()
 	s.lock.Lock()
-	s.warnOfMLDSA44ScanGap()
+	s.warnOfMLDSAScanGap()
 	s.lock.Unlock()
 	err := s.collectRecentAddresses(false)
 	if err != nil {
@@ -99,7 +100,7 @@ const (
 // indexes (libqdagwallet/bip32), so no wallet address exists at or above it. Keeping every scanned range
 // below it also keeps the range arithmetic far from uint32 overflow. A variable only so that tests can use
 // a small index space.
-var scanIndexLimit uint32 = keys.MLDSA44AddressIndexLimit
+var scanIndexLimit uint32 = keys.MLDSAAddressIndexLimit
 
 // scannableLastUsedIndex returns the recorded last used index of a key chain, or 0 for one no address can
 // have (see scanIndexLimit), which a damaged or hand-edited keys file can hold. Such a value would wrap the
@@ -139,7 +140,7 @@ func (s *server) warnOfUnscannableLastUsedIndexes() {
 // collectOldAddresses scan. They are scanned again and again while the daemon runs, and deriving a batch
 // of 1000 indexes takes most of a second of CPU - a wallet with a few thousand used addresses kept a core
 // busy deriving the same keys again. A
-// batch never changes while the daemon runs: the extended public keys, the ML-DSA-44 key pools and the
+// batch never changes while the daemon runs: the extended public keys, the ML-DSA key pools and the
 // imported keys are all fixed once it has started.
 //
 // The far scan's ranges are not cached: they move forward by numIndexesToQueryForFarAddresses on every sync
@@ -192,12 +193,12 @@ func (s *server) addressesToQuery(start, end uint32) (walletAddressSet, error) {
 					addresses[addressString] = address
 				}
 
-				for _, mldsa44Addr := range s.mldsa44WalletAddressesForScan(address) {
-					mldsa44Address, err := s.mldsa44Address(mldsa44Addr)
+				for _, mldsaAddr := range s.mldsaWalletAddressesForScan(address) {
+					mldsaAddress, err := s.mldsaAddress(mldsaAddr)
 					if err != nil {
 						return nil, err
 					}
-					addresses[mldsa44Address.String()] = mldsa44Addr
+					addresses[mldsaAddress.String()] = mldsaAddr
 				}
 			}
 		}
@@ -595,39 +596,45 @@ func (s *server) updateAddressesAndLastUsedIndexes(requestedAddressSet walletAdd
 	// memory so the scan can report gaps there without changing the keys file.
 	s.observedReceiveZero = s.observedReceiveZero || observedReceiveZero
 	s.observedChangeZero = s.observedChangeZero || observedChangeZero
-	s.warnOfMLDSA44ScanGap()
+	s.warnOfMLDSAScanGap()
 	return nil
 }
 
-// mldsa44ScanGap describes incomplete cosigner exchanges or recorded use beyond
-// the ML-DSA-44 hashes available to the scanner. Use beyond the pool can be entirely
-// secp256k1 activity. ML-DSA-44-only history outside the pools is invisible to the scan.
+// mldsaScanGap describes, for one ML-DSA level, incomplete cosigner exchanges or recorded use beyond
+// the hashes available to the scanner. Use beyond the pool can be entirely
+// secp256k1 activity. ML-DSA-only history outside the pools is invisible to the scan.
+// A wallet without any keys of a level above ML-DSA-44 is not told about it: such a wallet cannot have
+// issued an address of that level, unless it was restored, and restoring creates keys of every level.
 // The caller holds s.lock.
-func (s *server) mldsa44ScanGap() (gap string, partialExchange bool) {
+func (s *server) mldsaScanGap(level mldsa.Level) (gap string, partialExchange bool) {
 	if s.keysFile.IsImported() {
+		return "", false
+	}
+	pool, cosigners := s.keysFile.MLDSAKeyPool(level), s.keysFile.MLDSACosigners(level)
+	if level != mldsa.Level44 && pool == nil && len(cosigners) == 0 {
 		return "", false
 	}
 
 	var receiveCoverage, changeCoverage uint32
-	addressType := "ML-DSA-44"
+	addressType := level.String()
 	if !s.isMultisig() {
-		if pool := s.keysFile.MLDSA44; pool != nil {
+		if pool != nil {
 			receiveCoverage = uint32(len(pool.ExternalPublicKeyHashes))
 			changeCoverage = uint32(len(pool.InternalPublicKeyHashes))
 		}
 	} else {
-		if !libqdagwallet.SupportsMLDSA44Multisig(len(s.keysFile.ExtendedPublicKeys), s.keysFile.MinimumSignatures) {
+		if !libqdagwallet.SupportsMLDSAMultisig(len(s.keysFile.ExtendedPublicKeys), s.keysFile.MinimumSignatures) {
 			return "", false
 		}
-		addressType = "ML-DSA-44 multisig"
-		if len(s.keysFile.MLDSA44Cosigners) != 0 {
+		addressType += " multisig"
+		if len(cosigners) != 0 {
 			var missing int
 			var endings []string
 			var missingLocal bool
 			localKeys, localKeysKnown := s.keysFile.KnownLocalCosignerKeys()
 			for i, publicKey := range s.keysFile.ExtendedPublicKeys {
 				local := slices.Contains(localKeys, publicKey)
-				pool := s.keysFile.MLDSA44Cosigners[publicKey]
+				pool := cosigners[publicKey]
 				if pool == nil {
 					missing++
 					missingLocal = missingLocal || local
@@ -651,16 +658,16 @@ func (s *server) mldsa44ScanGap() (gap string, partialExchange bool) {
 				if len(endings) != 0 {
 					details = " (extended public key endings: " + strings.Join(endings, ", ") + ")"
 				}
-				gap = fmt.Sprintf("The ML-DSA-44 keys of %d of the wallet's %d cosigners are missing%s. "+
-					"ML-DSA-44 multisig addresses can be neither built nor scanned until every pool is available. "+
-					"Stop the daemon and use `qdagwallet %s` for missing peer pools.",
-					missing, len(s.keysFile.ExtendedPublicKeys), details, importMLDSA44KeysSubCmdName)
+				gap = fmt.Sprintf("The %[1]s keys of %[2]d of the wallet's %[3]d cosigners are missing%[4]s. "+
+					"%[1]s multisig addresses can be neither built nor scanned until every pool is available. "+
+					"Stop the daemon and use `qdagwallet %[5]s` for missing peer pools.",
+					level, missing, len(s.keysFile.ExtendedPublicKeys), details, importKeysSubCmdName(level))
 				if missingLocal {
 					gap += fmt.Sprintf(" Generate any missing local pools with `qdagwallet %s --count <n>` "+
-						"using n above the highest index to recover.", generateMLDSA44KeysSubCmdName)
+						"using n above the highest index to recover.", generateKeysSubCmdName(level))
 				} else if !localKeysKnown {
 					gap += fmt.Sprintf(" If a local pool is missing, run `qdagwallet %s --count <n>` "+
-						"using n above the highest index to recover.", generateMLDSA44KeysSubCmdName)
+						"using n above the highest index to recover.", generateKeysSubCmdName(level))
 				}
 				return gap, partialExchange
 			}
@@ -690,31 +697,33 @@ func (s *server) mldsa44ScanGap() (gap string, partialExchange bool) {
 		"Recovery needs a known highest index or longer pools from backup."
 	if len(s.keysFile.EncryptedMnemonics) != 0 {
 		gap += fmt.Sprintf(" Stop the daemon and run `qdagwallet %s --count <n>` with n above the highest index to recover.",
-			generateMLDSA44KeysSubCmdName)
+			generateKeysSubCmdName(level))
 	}
 	if s.isMultisig() {
 		gap += fmt.Sprintf(" Import longer pools for the missing ranges with `qdagwallet %s`.",
-			importMLDSA44KeysSubCmdName)
+			importKeysSubCmdName(level))
 	}
 	return gap, false
 }
 
-// warnOfMLDSA44ScanGap logs at most once per daemon run. A partial exchange is a warning
-// if ML-DSA-44 was active at startup. The caller holds s.lock.
-func (s *server) warnOfMLDSA44ScanGap() {
-	if s.warnedOfMLDSA44ScanGap {
-		return
+// warnOfMLDSAScanGap logs at most once per level and daemon run. A partial exchange is a warning
+// if ML-DSA was active at startup. The caller holds s.lock.
+func (s *server) warnOfMLDSAScanGap() {
+	for _, level := range mldsa.Levels {
+		if s.warnedOfMLDSAScanGap[level] {
+			continue
+		}
+		gap, partialExchange := s.mldsaScanGap(level)
+		if gap == "" {
+			continue
+		}
+		s.warnedOfMLDSAScanGap[level] = true
+		if partialExchange && s.mldsaActiveAtStartup {
+			log.Warnf("%s", gap)
+			continue
+		}
+		log.Infof("%s", gap)
 	}
-	gap, partialExchange := s.mldsa44ScanGap()
-	if gap == "" {
-		return
-	}
-	s.warnedOfMLDSA44ScanGap = true
-	if partialExchange && s.mldsa44ActiveAtStartup {
-		log.Warnf("%s", gap)
-		return
-	}
-	log.Infof("%s", gap)
 }
 
 func (s *server) usedOutpointHasExpired(outpointBroadcastTime time.Time) bool {

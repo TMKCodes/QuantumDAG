@@ -9,17 +9,21 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/pkg/errors"
 	"github.com/tyler-smith/go-bip39"
 )
 
+// MLDSAKeyPools holds the key pools of a new wallet's mnemonics for each ML-DSA level, keyed by the
+// mnemonic's extended public key.
+type MLDSAKeyPools map[mldsa.Level]map[string]*MLDSAKeyPool
+
 // CreateMnemonics generates `numKeys` number of mnemonics.
 //
-// mldsa44KeyPools holds an ML-DSA-44 key pool for each generated mnemonic, keyed by its extended public
-// key: its single-sig keys for a single-sig wallet, its multisig cosigner keys for a multisig one.
+// mldsaKeyPools holds a key pool of every ML-DSA level for each generated mnemonic: its single-sig keys for a single-sig wallet, its multisig cosigner keys for a multisig one.
 func CreateMnemonics(params *dagconfig.Params, numKeys uint32, cmdLinePassword string, isMultisig bool) (
-	encryptedPrivateKeys []*EncryptedMnemonic, extendedPublicKeys []string, mldsa44KeyPools map[string]*MLDSA44KeyPool, err error,
+	encryptedPrivateKeys []*EncryptedMnemonic, extendedPublicKeys []string, mldsaKeyPools MLDSAKeyPools, err error,
 ) {
 	mnemonics := make([]string, numKeys)
 	for i := range numKeys {
@@ -34,9 +38,9 @@ func CreateMnemonics(params *dagconfig.Params, numKeys uint32, cmdLinePassword s
 }
 
 // ImportMnemonics imports numKeys mnemonics. Nonstandard word spacing requires an explicit
-// choice to preserve it or to normalize it. See CreateMnemonics for mldsa44KeyPools.
+// choice to preserve it or to normalize it. See CreateMnemonics for mldsaKeyPools.
 func ImportMnemonics(params *dagconfig.Params, numKeys uint32, cmdLinePassword string, isMultisig, rawMnemonics, normalizeMnemonics bool) (
-	encryptedPrivateKeys []*EncryptedMnemonic, extendedPublicKeys []string, mldsa44KeyPools map[string]*MLDSA44KeyPool, err error,
+	encryptedPrivateKeys []*EncryptedMnemonic, extendedPublicKeys []string, mldsaKeyPools MLDSAKeyPools, err error,
 ) {
 	mnemonics := make([]string, numKeys)
 	for i := range numKeys {
@@ -56,7 +60,7 @@ func ImportMnemonics(params *dagconfig.Params, numKeys uint32, cmdLinePassword s
 				return nil, nil, nil, errors.Errorf("mnemonic #%d has nonstandard whitespace between words. "+
 					"Use --raw-mnemonic with the original separators to restore an older wallet, or "+
 					"use --normalize-mnemonic to replace the separators with single spaces and derive different "+
-					"secp256k1 and ML-DSA-44 keys", i+1)
+					"secp256k1 and ML-DSA keys", i+1)
 			}
 			fmt.Printf("Normalized whitespace between words in mnemonic #%d to single spaces. "+
 				"To restore an older wallet created with the original spacing, "+
@@ -71,7 +75,7 @@ func ImportMnemonics(params *dagconfig.Params, numKeys uint32, cmdLinePassword s
 // importedMnemonic returns the mnemonic to import for what the user typed, and whether its spacing
 // was changed.
 //
-// Every key of the wallet - the secp256k1 key tree and the ML-DSA-44 keys - is derived from the exact
+// Every key of the wallet - the secp256k1 key tree and the ML-DSA keys - is derived from the exact
 // bytes of the mnemonic, while the validity check splits it on any run of white space. So the same
 // words with a doubled space or a tab between two of them were valid, and gave a different wallet
 // than the words as they are written down: one that a backup of the words does not restore. The
@@ -90,7 +94,7 @@ func importedMnemonic(typed string, raw bool) (mnemonic string, respaced bool, e
 }
 
 func encryptedMnemonicExtendedPublicKeyPairs(params *dagconfig.Params, mnemonics []string, cmdLinePassword string, isMultisig bool) (
-	encryptedPrivateKeys []*EncryptedMnemonic, extendedPublicKeys []string, mldsa44KeyPools map[string]*MLDSA44KeyPool, err error,
+	encryptedPrivateKeys []*EncryptedMnemonic, extendedPublicKeys []string, mldsaKeyPools MLDSAKeyPools, err error,
 ) {
 	password := []byte(cmdLinePassword)
 	if len(password) == 0 {
@@ -121,15 +125,18 @@ func encryptedMnemonicExtendedPublicKeyPairs(params *dagconfig.Params, mnemonics
 		encryptedPrivateKeys = append(encryptedPrivateKeys, encryptedPrivateKey)
 	}
 
-	mldsa44KeyPools = make(map[string]*MLDSA44KeyPool, len(mnemonics))
-	for i, mnemonic := range mnemonics {
-		mldsa44KeyPools[extendedPublicKeys[i]], err = NewMLDSA44KeyPool(mnemonic, libqdagwallet.DefaultMLDSA44KeyPoolSize, isMultisig)
-		if err != nil {
-			return nil, nil, nil, err
+	mldsaKeyPools = make(MLDSAKeyPools, len(mldsa.Levels))
+	for _, level := range mldsa.Levels {
+		mldsaKeyPools[level] = make(map[string]*MLDSAKeyPool, len(mnemonics))
+		for i, mnemonic := range mnemonics {
+			mldsaKeyPools[level][extendedPublicKeys[i]], err = NewMLDSAKeyPool(level, mnemonic, libqdagwallet.DefaultMLDSAKeyPoolSize, isMultisig)
+			if err != nil {
+				return nil, nil, nil, err
+			}
 		}
 	}
 
-	return encryptedPrivateKeys, extendedPublicKeys, mldsa44KeyPools, nil
+	return encryptedPrivateKeys, extendedPublicKeys, mldsaKeyPools, nil
 }
 
 func generateSalt() ([]byte, error) {

@@ -67,7 +67,7 @@ func mldsa44AdmissionSigner(b *testing.B, prefix util.Bech32Prefix) admissionSig
 		b.Fatal(err)
 	}
 	return admissionSigner{scriptPublicKey, func(tx *externalapi.DomainTransaction, idx int) ([]byte, error) {
-		return txscript.SignatureScriptMLDSA44(tx, idx, consensushashing.SigHashAll, privateKey,
+		return txscript.SignatureScriptMLDSA(tx, idx, consensushashing.SigHashAll, privateKey,
 			&consensushashing.SighashReusedValues{})
 	}}
 }

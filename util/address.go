@@ -36,6 +36,12 @@ const (
 	// PubKeyHash ML-DSA-44 addresses always have the version byte set to 4.
 	pubKeyHashMLDSA44AddrID = 0x04
 
+	// PubKeyHash ML-DSA-65 addresses always have the version byte set to 5.
+	pubKeyHashMLDSA65AddrID = 0x05
+
+	// PubKeyHash ML-DSA-87 addresses always have the version byte set to 6.
+	pubKeyHashMLDSA87AddrID = 0x06
+
 	// ScriptHash addresses always have the version byte set to 8.
 	scriptHashAddrID = 0x08
 )
@@ -187,6 +193,10 @@ func DecodeAddress(addr string, expectedPrefix Bech32Prefix) (Address, error) {
 		return newAddressPubKeyHashECDSAFromHash(prefix, decoded)
 	case pubKeyHashMLDSA44AddrID:
 		return newAddressPubKeyHashMLDSA44FromHash(prefix, decoded)
+	case pubKeyHashMLDSA65AddrID:
+		return newAddressPubKeyHashMLDSA65FromHash(prefix, decoded)
+	case pubKeyHashMLDSA87AddrID:
+		return newAddressPubKeyHashMLDSA87FromHash(prefix, decoded)
 	case scriptHashAddrID:
 		return newAddressScriptHashFromHash(prefix, decoded)
 	case multiSigAddrID:
@@ -513,6 +523,140 @@ func (a *AddressPublicKeyHashMLDSA44) String() string {
 
 // HashBlake2b returns the underlying array of the pubkey hash.
 func (a *AddressPublicKeyHashMLDSA44) HashBlake2b() *[blake2b.Size256]byte {
+	return &a.hash
+}
+
+// PublicKeySizeMLDSA65 is the public key size for an ML-DSA-65 (FIPS 204) public key
+const PublicKeySizeMLDSA65 = 1952
+
+// AddressPublicKeyHashMLDSA65 is an Address for a pay-to-pubkey-hash (P2PKH)
+// ML-DSA-65 transaction.
+//
+// There is deliberately no pay-to-pubkey form: a 1952-byte key would make every
+// output that large, while the hash form keeps outputs at the size of any other
+// P2PKH and only the spending input carries the key.
+//
+// On QuantumDAG, P2PKH ML-DSA-65 corresponds to the script template:
+// OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA65
+type AddressPublicKeyHashMLDSA65 struct {
+	prefix Bech32Prefix
+	hash   [blake2b.Size256]byte
+}
+
+// NewAddressPublicKeyHashMLDSA65 returns a new AddressPublicKeyHashMLDSA65 derived
+// from the given ML-DSA-65 public key (1952 bytes).
+func NewAddressPublicKeyHashMLDSA65(publicKey []byte, prefix Bech32Prefix) (*AddressPublicKeyHashMLDSA65, error) {
+	if len(publicKey) != PublicKeySizeMLDSA65 {
+		return nil, errors.Errorf("publicKey must be %d bytes", PublicKeySizeMLDSA65)
+	}
+	return newAddressPubKeyHashMLDSA65FromHash(prefix, HashBlake2b(publicKey))
+}
+
+// NewAddressPublicKeyHashMLDSA65FromHash returns a new AddressPublicKeyHashMLDSA65.
+// pubKeyHash must be 32 bytes.
+func NewAddressPublicKeyHashMLDSA65FromHash(pubKeyHash []byte, prefix Bech32Prefix) (*AddressPublicKeyHashMLDSA65, error) {
+	return newAddressPubKeyHashMLDSA65FromHash(prefix, pubKeyHash)
+}
+
+func newAddressPubKeyHashMLDSA65FromHash(prefix Bech32Prefix, pubKeyHash []byte) (*AddressPublicKeyHashMLDSA65, error) {
+	if len(pubKeyHash) != blake2b.Size256 {
+		return nil, errors.Errorf("pubKeyHash must be %d bytes", blake2b.Size256)
+	}
+
+	addr := &AddressPublicKeyHashMLDSA65{prefix: prefix}
+	copy(addr.hash[:], pubKeyHash)
+	return addr, nil
+}
+
+func (a *AddressPublicKeyHashMLDSA65) EncodeAddress() string {
+	return encodeAddress(a.prefix, a.hash[:], pubKeyHashMLDSA65AddrID)
+}
+
+func (a *AddressPublicKeyHashMLDSA65) ScriptAddress() []byte {
+	return a.hash[:]
+}
+
+func (a *AddressPublicKeyHashMLDSA65) IsForPrefix(prefix Bech32Prefix) bool {
+	return a.prefix == prefix
+}
+
+func (a *AddressPublicKeyHashMLDSA65) Prefix() Bech32Prefix {
+	return a.prefix
+}
+
+func (a *AddressPublicKeyHashMLDSA65) String() string {
+	return a.EncodeAddress()
+}
+
+// HashBlake2b returns the underlying array of the pubkey hash.
+func (a *AddressPublicKeyHashMLDSA65) HashBlake2b() *[blake2b.Size256]byte {
+	return &a.hash
+}
+
+// PublicKeySizeMLDSA87 is the public key size for an ML-DSA-87 (FIPS 204) public key
+const PublicKeySizeMLDSA87 = 2592
+
+// AddressPublicKeyHashMLDSA87 is an Address for a pay-to-pubkey-hash (P2PKH)
+// ML-DSA-87 transaction.
+//
+// There is deliberately no pay-to-pubkey form: a 2592-byte key would make every
+// output that large, while the hash form keeps outputs at the size of any other
+// P2PKH and only the spending input carries the key.
+//
+// On QuantumDAG, P2PKH ML-DSA-87 corresponds to the script template:
+// OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA87
+type AddressPublicKeyHashMLDSA87 struct {
+	prefix Bech32Prefix
+	hash   [blake2b.Size256]byte
+}
+
+// NewAddressPublicKeyHashMLDSA87 returns a new AddressPublicKeyHashMLDSA87 derived
+// from the given ML-DSA-87 public key (2592 bytes).
+func NewAddressPublicKeyHashMLDSA87(publicKey []byte, prefix Bech32Prefix) (*AddressPublicKeyHashMLDSA87, error) {
+	if len(publicKey) != PublicKeySizeMLDSA87 {
+		return nil, errors.Errorf("publicKey must be %d bytes", PublicKeySizeMLDSA87)
+	}
+	return newAddressPubKeyHashMLDSA87FromHash(prefix, HashBlake2b(publicKey))
+}
+
+// NewAddressPublicKeyHashMLDSA87FromHash returns a new AddressPublicKeyHashMLDSA87.
+// pubKeyHash must be 32 bytes.
+func NewAddressPublicKeyHashMLDSA87FromHash(pubKeyHash []byte, prefix Bech32Prefix) (*AddressPublicKeyHashMLDSA87, error) {
+	return newAddressPubKeyHashMLDSA87FromHash(prefix, pubKeyHash)
+}
+
+func newAddressPubKeyHashMLDSA87FromHash(prefix Bech32Prefix, pubKeyHash []byte) (*AddressPublicKeyHashMLDSA87, error) {
+	if len(pubKeyHash) != blake2b.Size256 {
+		return nil, errors.Errorf("pubKeyHash must be %d bytes", blake2b.Size256)
+	}
+
+	addr := &AddressPublicKeyHashMLDSA87{prefix: prefix}
+	copy(addr.hash[:], pubKeyHash)
+	return addr, nil
+}
+
+func (a *AddressPublicKeyHashMLDSA87) EncodeAddress() string {
+	return encodeAddress(a.prefix, a.hash[:], pubKeyHashMLDSA87AddrID)
+}
+
+func (a *AddressPublicKeyHashMLDSA87) ScriptAddress() []byte {
+	return a.hash[:]
+}
+
+func (a *AddressPublicKeyHashMLDSA87) IsForPrefix(prefix Bech32Prefix) bool {
+	return a.prefix == prefix
+}
+
+func (a *AddressPublicKeyHashMLDSA87) Prefix() Bech32Prefix {
+	return a.prefix
+}
+
+func (a *AddressPublicKeyHashMLDSA87) String() string {
+	return a.EncodeAddress()
+}
+
+// HashBlake2b returns the underlying array of the pubkey hash.
+func (a *AddressPublicKeyHashMLDSA87) HashBlake2b() *[blake2b.Size256]byte {
 	return &a.hash
 }
 

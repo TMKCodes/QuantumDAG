@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -29,9 +30,9 @@ func TestMLDSA44AddressFormsInTheDaemon(t *testing.T) {
 	if err != nil {
 		t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 	}
-	pool, err := keys.NewMLDSA44KeyPool(mnemonic, 3, false)
+	pool, err := keys.NewMLDSAKeyPool(mldsa.Level44, mnemonic, 3, false)
 	if err != nil {
-		t.Fatalf("NewMLDSA44KeyPool: %+v", err)
+		t.Fatalf("NewMLDSAKeyPool: %+v", err)
 	}
 	s := &server{
 		params:           params,
@@ -41,19 +42,19 @@ func TestMLDSA44AddressFormsInTheDaemon(t *testing.T) {
 		txMassCalculator: txmass.NewCalculator(params.MassPerTxByte, params.MassPerScriptPubKeyByte, params.MassPerSigOp),
 	}
 
-	scanned := s.mldsa44WalletAddressesForScan(&walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain})
+	scanned := s.mldsaWalletAddressesForScan(&walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain})
 	if len(scanned) != 2 {
 		t.Fatalf("scanned %d ML-DSA-44 addresses at one index, want 2 (P2PKH, P2SH)", len(scanned))
 	}
-	wantScriptClass := map[libqdagwallet.MLDSA44AddressForm]txscript.ScriptClass{
-		libqdagwallet.MLDSA44AddressFormP2PKH: txscript.PubKeyHashMLDSA44Ty,
-		libqdagwallet.MLDSA44AddressFormP2SH:  txscript.ScriptHashTy,
+	wantScriptClass := map[libqdagwallet.MLDSAAddressForm]txscript.ScriptClass{
+		libqdagwallet.MLDSAAddressFormP2PKH: txscript.PubKeyHashMLDSA44Ty,
+		libqdagwallet.MLDSAAddressFormP2SH:  txscript.ScriptHashTy,
 	}
 	seen := make(map[string]bool)
 	for _, walletAddr := range scanned {
-		address, err := s.mldsa44Address(walletAddr)
+		address, err := s.mldsaAddress(walletAddr)
 		if err != nil {
-			t.Fatalf("mldsa44Address(%s): %+v", walletAddr.mldsa44Form, err)
+			t.Fatalf("mldsaAddress(%s): %+v", walletAddr.mldsaForm, err)
 		}
 		if seen[address.String()] {
 			t.Fatalf("two ML-DSA-44 forms at one index share the address %s", address)
@@ -63,8 +64,8 @@ func TestMLDSA44AddressFormsInTheDaemon(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PayToAddrScript: %+v", err)
 		}
-		if got := txscript.GetScriptClass(scriptPublicKey.Script); got != wantScriptClass[walletAddr.mldsa44Form] {
-			t.Fatalf("the %s address pays a %s script", walletAddr.mldsa44Form, got)
+		if got := txscript.GetScriptClass(scriptPublicKey.Script); got != wantScriptClass[walletAddr.mldsaForm] {
+			t.Fatalf("the %s address pays a %s script", walletAddr.mldsaForm, got)
 		}
 
 		coin, err := s.libqdagwalletUTXO(&externalapi.DomainOutpoint{Index: 0},
@@ -72,12 +73,12 @@ func TestMLDSA44AddressFormsInTheDaemon(t *testing.T) {
 		if err != nil {
 			t.Fatalf("libqdagwalletUTXO: %+v", err)
 		}
-		if (coin.RedeemScript != nil) != (walletAddr.mldsa44Form == libqdagwallet.MLDSA44AddressFormP2SH) {
-			t.Fatalf("the %s coin carries redeem script %x", walletAddr.mldsa44Form, coin.RedeemScript)
+		if (coin.RedeemScript != nil) != (walletAddr.mldsaForm == libqdagwallet.MLDSAAddressFormP2SH) {
+			t.Fatalf("the %s coin carries redeem script %x", walletAddr.mldsaForm, coin.RedeemScript)
 		}
-		if !anyInputIsMLDSA44([]*libqdagwallet.UTXO{coin}) {
+		if _, isMLDSA := highestMLDSALevel([]*libqdagwallet.UTXO{coin}); !isMLDSA {
 			t.Fatalf("a %s coin is not recognised as ML-DSA-44, so its change would go to a secp256k1 address",
-				walletAddr.mldsa44Form)
+				walletAddr.mldsaForm)
 		}
 
 		unsignedTransaction, err := libqdagwallet.CreateUnsignedTransaction(s.keysFile.ExtendedPublicKeys, 1,
@@ -96,16 +97,16 @@ func TestMLDSA44AddressFormsInTheDaemon(t *testing.T) {
 
 		signedTransaction, err := libqdagwallet.Sign(params, []string{mnemonic}, unsignedTransaction, false)
 		if err != nil {
-			t.Fatalf("Sign the %s coin: %+v", walletAddr.mldsa44Form, err)
+			t.Fatalf("Sign the %s coin: %+v", walletAddr.mldsaForm, err)
 		}
 		tx, err := libqdagwallet.ExtractTransaction(signedTransaction, false)
 		if err != nil {
 			t.Fatalf("ExtractTransaction: %+v", err)
 		}
 		if mass := s.txMassCalculator.CalculateTransactionMass(tx); mass != estimatedMass {
-			t.Fatalf("the %s spend estimated %d mass before signing and has %d", walletAddr.mldsa44Form, estimatedMass, mass)
+			t.Fatalf("the %s spend estimated %d mass before signing and has %d", walletAddr.mldsaForm, estimatedMass, mass)
 		}
-		if walletAddr.mldsa44Form == libqdagwallet.MLDSA44AddressFormP2SH &&
+		if walletAddr.mldsaForm == libqdagwallet.MLDSAAddressFormP2SH &&
 			!bytes.HasSuffix(tx.Inputs[0].SignatureScript, coin.RedeemScript) {
 			t.Fatalf("the P2SH spend does not end with its redeem script")
 		}

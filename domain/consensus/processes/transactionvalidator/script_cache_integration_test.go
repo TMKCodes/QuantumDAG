@@ -25,7 +25,7 @@ func newScriptValidatingValidator(t *testing.T) *transactionValidator {
 		dagParams:             &params,
 		sigCache:              txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		mldsaCache:            txscript.NewMLDSACache(1000, 100),
 		scriptCache:           NewScriptCache(scriptCacheSize),
 		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
 		blockCoinbaseMaturity: 1000,
@@ -77,7 +77,7 @@ func newValidMLDSA44Tx(t testing.TB, numInputs int, seedByte byte) (*externalapi
 		Outputs: []*externalapi.DomainTransactionOutput{{Value: 500, ScriptPublicKey: spk}},
 	}
 	for i := 0; i < numInputs; i++ {
-		sig, err := txscript.SignatureScriptMLDSA44(tx, i, consensushashing.SigHashAll, priv, &consensushashing.SighashReusedValues{})
+		sig, err := txscript.SignatureScriptMLDSA(tx, i, consensushashing.SigHashAll, priv, &consensushashing.SighashReusedValues{})
 		if err != nil {
 			t.Fatalf("sign input %d: %v", i, err)
 		}
@@ -239,7 +239,7 @@ func BenchmarkValidateTransactionScriptsCacheWarm(b *testing.B) {
 		dagParams:             &params,
 		sigCache:              txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		mldsaCache:            txscript.NewMLDSACache(1000, 100),
 		scriptCache:           NewScriptCache(scriptCacheSize),
 		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
 		blockCoinbaseMaturity: 1000,
@@ -267,7 +267,7 @@ func BenchmarkValidateTransactionScriptsEngineDirect(b *testing.B) {
 		dagParams:             &params,
 		sigCache:              txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		mldsaCache:            txscript.NewMLDSACache(1000, 100),
 		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
 		blockCoinbaseMaturity: 1000,
 	}
@@ -293,7 +293,7 @@ func BenchmarkValidateTransactionInContextAndPopulateFeeWarm(b *testing.B) {
 		dagParams:             &params,
 		sigCache:              txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		mldsaCache:            txscript.NewMLDSACache(1000, 100),
 		scriptCache:           NewScriptCache(scriptCacheSize),
 		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
 		blockCoinbaseMaturity: 1000,
@@ -323,7 +323,7 @@ func BenchmarkValidateTransactionInContextAndPopulateFeeCold(b *testing.B) {
 		dagParams:             &params,
 		sigCache:              txscript.NewSigCache(sigCacheSize),
 		sigCacheECDSA:         txscript.NewSigCacheECDSA(sigCacheSize),
-		mldsa44Cache:          txscript.NewMLDSA44Cache(1000, 100),
+		mldsaCache:            txscript.NewMLDSACache(1000, 100),
 		scriptCache:           NewScriptCache(0),
 		enginePool:            &sync.Pool{New: func() any { return &txscript.Engine{} }},
 		blockCoinbaseMaturity: 1000,

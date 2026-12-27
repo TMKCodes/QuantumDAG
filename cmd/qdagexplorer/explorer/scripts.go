@@ -18,7 +18,7 @@ import (
 )
 
 // scriptFlags are the flags consensus runs every script with.
-const scriptFlags = txscript.ScriptEnableMLDSA44
+const scriptFlags = txscript.ScriptEnableMLDSA
 
 // A script of a few hundred bytes can copy a few kilobytes back and forth hundreds of times. Past these the run goes
 // on, for its result, but its steps are no longer told.
@@ -227,11 +227,11 @@ func (e *Explorer) analyzeScript(c *call) (*answer, error) {
 	if err := json.NewDecoder(c.Body).Decode(&asked); err != nil {
 		return nil, badRequest(`The body has to be {"scriptPublicKey": "...", "signatureScript": "..."}: %s`, err)
 	}
-	signature, err := parseScript("signatureScript", asked.SignatureScript)
+	signature, err := parseScript("signatureScript", asked.SignatureScript, txscript.MaxSignatureScriptSize)
 	if err != nil {
 		return nil, err
 	}
-	script, err := parseScript("scriptPublicKey", asked.ScriptPublicKey)
+	script, err := parseScript("scriptPublicKey", asked.ScriptPublicKey, txscript.MaxScriptSize)
 	if err != nil {
 		return nil, err
 	}
@@ -264,13 +264,13 @@ func needsSpender(analysis *scriptAnalysisJSON) bool {
 	return false
 }
 
-func parseScript(name, text string) ([]byte, error) {
+func parseScript(name, text string, maxSize int) ([]byte, error) {
 	script, err := hex.DecodeString(text)
 	if err != nil {
 		return nil, badRequest("%s has to be hex digits, two for each byte", name)
 	}
-	if len(script) > txscript.MaxScriptSize {
-		return nil, badRequest("%s has %d bytes, and a script can have %d", name, len(script), txscript.MaxScriptSize)
+	if len(script) > maxSize {
+		return nil, badRequest("%s has %d bytes, and a script can have %d", name, len(script), maxSize)
 	}
 	return script, nil
 }

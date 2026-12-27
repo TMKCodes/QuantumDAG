@@ -9,6 +9,8 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
@@ -62,12 +64,12 @@ func TestMLDSA44ScanGapLogsStartupSeverityWithoutNode(t *testing.T) {
 				w = newMLWallet(t, 3, 2)
 				delete(w.s.keysFile.MLDSA44Cosigners, w.s.keysFile.ExtendedPublicKeys[1])
 			}
-			w.s.mldsa44ActiveAtStartup = libqdagwallet.MLDSA44Active(w.params, scenario.score)
+			w.s.mldsaActiveAtStartup = libqdagwallet.MLDSAActive(w.params, scenario.score)
 			// The server has no background connection. It must still log the correct
 			// startup severity. Subsequent successful scan updates must not log again.
 			w.s.lock.Lock()
 			defer w.s.lock.Unlock()
-			w.s.warnOfMLDSA44ScanGap()
+			w.s.warnOfMLDSAScanGap()
 			found := &walletAddress{index: 5, keyChain: libqdagwallet.ExternalKeychain}
 			address := w.address(t, found).String()
 			for range 3 {
@@ -126,10 +128,10 @@ func TestMLDSA44ScanGapAfterLegacyPeerImport(t *testing.T) {
 	peer := file.ExtendedPublicKeys[1]
 	peerWallet := keys.File{
 		ExtendedPublicKeys: file.ExtendedPublicKeys,
-		MLDSA44Cosigners:   map[string]*keys.MLDSA44KeyPool{peer: file.MLDSA44Cosigners[peer]},
+		MLDSA44Cosigners:   map[string]*keys.MLDSAKeyPool{peer: file.MLDSA44Cosigners[peer]},
 	}
 	exchange := filepath.Join(t.TempDir(), "peers.json")
-	if _, err := peerWallet.ExportMLDSA44Cosigners(w.params, exchange); err != nil {
+	if _, err := peerWallet.ExportMLDSACosigners(mldsa.Level44, w.params, exchange); err != nil {
 		t.Fatal(err)
 	}
 
@@ -142,7 +144,7 @@ func TestMLDSA44ScanGapAfterLegacyPeerImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := legacy.ImportMLDSA44Cosigners(w.params, exchange); err != nil {
+	if _, err := legacy.ImportMLDSACosigners(mldsa.Level44, w.params, exchange); err != nil {
 		t.Fatal(err)
 	}
 	if err := legacy.Save(); err != nil {
@@ -152,7 +154,7 @@ func TestMLDSA44ScanGapAfterLegacyPeerImport(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if gap, partial := w.s.mldsa44ScanGap(); !partial || !strings.Contains(gap, "..."+file.ExtendedPublicKeys[0][len(file.ExtendedPublicKeys[0])-8:]) {
+	if gap, partial := w.s.mldsaScanGap(mldsa.Level44); !partial || !strings.Contains(gap, "..."+file.ExtendedPublicKeys[0][len(file.ExtendedPublicKeys[0])-8:]) {
 		t.Fatalf("a peer pool was imported before generating the local pool: partial=%t, gap=%q", partial, gap)
 	}
 }
@@ -184,13 +186,13 @@ func TestMLDSA44ScanGapUsesEachChainCoverage(t *testing.T) {
 			if err := file.SetLastUsedInternalIndex(1); err != nil {
 				t.Fatal(err)
 			}
-			if gap, _ := w.s.mldsa44ScanGap(); gap != "" {
+			if gap, _ := w.s.mldsaScanGap(mldsa.Level44); gap != "" {
 				t.Fatalf("both chains cover their used indexes, got %q", gap)
 			}
 			if err := file.SetLastUsedInternalIndex(2); err != nil {
 				t.Fatal(err)
 			}
-			gap, partial := w.s.mldsa44ScanGap()
+			gap, partial := w.s.mldsaScanGap(mldsa.Level44)
 			if partial || !strings.Contains(gap, "change ML-DSA-44") || strings.Contains(gap, "receive ML-DSA-44") {
 				t.Fatalf("only change is past coverage: partial=%t, gap=%q", partial, gap)
 			}
@@ -204,13 +206,13 @@ func TestMLDSA44ScanGapUsesEachChainCoverage(t *testing.T) {
 func TestMLDSA44ScanGapReportsUsedWalletWithoutPools(t *testing.T) {
 	w := newMLWallet(t, 3, 2)
 	w.s.keysFile.MLDSA44Cosigners = nil
-	if gap, _ := w.s.mldsa44ScanGap(); gap != "" {
+	if gap, _ := w.s.mldsaScanGap(mldsa.Level44); gap != "" {
 		t.Fatalf("no recorded use, got %q", gap)
 	}
 	if err := w.s.keysFile.SetLastUsedExternalIndex(700); err != nil {
 		t.Fatal(err)
 	}
-	gap, partial := w.s.mldsa44ScanGap()
+	gap, partial := w.s.mldsaScanGap(mldsa.Level44)
 	if partial || !strings.Contains(gap, "receive ML-DSA-44 multisig addresses from index 0") ||
 		!strings.Contains(gap, "import-mldsa44-keys") {
 		t.Fatalf("should advise watch-only wallets with a recorded index to import pools: partial=%t, gap=%q", partial, gap)
@@ -237,7 +239,7 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		if err := w.s.keysFile.SetLastUsedExternalIndex(2); err != nil {
 			t.Fatalf("SetLastUsedExternalIndex: %+v", err)
 		}
-		if gap, _ := w.s.mldsa44ScanGap(); gap != "" {
+		if gap, _ := w.s.mldsaScanGap(mldsa.Level44); gap != "" {
 			t.Fatalf("a wallet whose keys reach its last used index reports a gap: %s", gap)
 		}
 
@@ -245,10 +247,10 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		if err := w.s.keysFile.SetLastUsedInternalIndex(3); err != nil {
 			t.Fatalf("SetLastUsedInternalIndex: %+v", err)
 		}
-		gap, misconfigured := w.s.mldsa44ScanGap()
-		if !strings.Contains(gap, generateMLDSA44KeysSubCmdName) {
+		gap, misconfigured := w.s.mldsaScanGap(mldsa.Level44)
+		if !strings.Contains(gap, generateKeysSubCmdName(mldsa.Level44)) {
 			t.Fatalf("a wallet using index 3 with keys for indexes 0-2 reports %q, want advice to run %s",
-				gap, generateMLDSA44KeysSubCmdName)
+				gap, generateKeysSubCmdName(mldsa.Level44))
 		}
 		if misconfigured {
 			t.Fatalf("a wallet that passed its ML-DSA-44 keys by sending is reported as a fault, which is logged " +
@@ -256,7 +258,7 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		}
 
 		w.s.keysFile.MLDSA44 = nil
-		if gap, partial := w.s.mldsa44ScanGap(); !strings.Contains(gap, "receive ML-DSA-44 addresses from index 0") || partial {
+		if gap, partial := w.s.mldsaScanGap(mldsa.Level44); !strings.Contains(gap, "receive ML-DSA-44 addresses from index 0") || partial {
 			t.Fatalf("a used legacy wallet without pools should report conditional recovery guidance: %q", gap)
 		}
 	})
@@ -278,7 +280,7 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		if err := w.s.keysFile.SetLastUsedExternalIndex(2); err != nil {
 			t.Fatalf("SetLastUsedExternalIndex: %+v", err)
 		}
-		if gap, _ := w.s.mldsa44ScanGap(); gap != "" {
+		if gap, _ := w.s.mldsaScanGap(mldsa.Level44); gap != "" {
 			t.Fatalf("a wallet holding every cosigner's keys reports a gap: %s", gap)
 		}
 
@@ -286,7 +288,7 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		if err := w.s.keysFile.SetLastUsedInternalIndex(3); err != nil {
 			t.Fatalf("SetLastUsedInternalIndex: %+v", err)
 		}
-		if gap, misconfigured := w.s.mldsa44ScanGap(); !strings.Contains(withoutKeys(gap), "from index 3 on are not scanned") || misconfigured {
+		if gap, misconfigured := w.s.mldsaScanGap(mldsa.Level44); !strings.Contains(withoutKeys(gap), "from index 3 on are not scanned") || misconfigured {
 			t.Fatalf("use past every cosigner's keys reports %q as a fault (%v); want a gap that is not a fault", gap, misconfigured)
 		}
 		if err := w.s.keysFile.SetLastUsedInternalIndex(2); err != nil {
@@ -298,10 +300,10 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		removedKey := extendedPublicKeys[0]
 		removedPool := w.s.keysFile.MLDSA44Cosigners[removedKey]
 		delete(w.s.keysFile.MLDSA44Cosigners, removedKey)
-		gap, misconfigured := w.s.mldsa44ScanGap()
-		if !misconfigured || !strings.Contains(withoutKeys(gap), importMLDSA44KeysSubCmdName) {
+		gap, misconfigured := w.s.mldsaScanGap(mldsa.Level44)
+		if !misconfigured || !strings.Contains(withoutKeys(gap), importKeysSubCmdName(mldsa.Level44)) {
 			t.Fatalf("a wallet missing one cosigner's keys reports %q (a fault: %v), want a fault with advice to run %s",
-				gap, misconfigured, importMLDSA44KeysSubCmdName)
+				gap, misconfigured, importKeysSubCmdName(mldsa.Level44))
 		}
 		// The cosigner is named by the end of its key, which is enough to tell which one it is.
 		if !strings.Contains(gap, "1 of the wallet's 3 cosigners") || !strings.Contains(gap, "..."+removedKey[len(removedKey)-8:]) {
@@ -309,14 +311,14 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		}
 
 		// Only the wallet's own keys, as create makes it: the cosigners have exchanged nothing.
-		w.s.keysFile.MLDSA44Cosigners = map[string]*keys.MLDSA44KeyPool{removedKey: removedPool}
+		w.s.keysFile.MLDSA44Cosigners = map[string]*keys.MLDSAKeyPool{removedKey: removedPool}
 		w.s.keysFile.EncryptedMnemonics = []*keys.EncryptedMnemonic{{}}
 		localIndex, err := libqdagwallet.MinimumCosignerIndex([]string{removedKey}, extendedPublicKeys)
 		if err != nil {
 			t.Fatal(err)
 		}
 		w.s.keysFile.CosignerIndex = localIndex
-		gap, misconfigured = w.s.mldsa44ScanGap()
+		gap, misconfigured = w.s.mldsaScanGap(mldsa.Level44)
 		if misconfigured || !strings.Contains(withoutKeys(gap), "2 of the wallet's 3 cosigners are missing") {
 			t.Fatalf("a wallet holding only its own keys reports %q (a fault: %v); want a line, not a fault, that says "+
 				"the other cosigners' keys have not been imported", gap, misconfigured)
@@ -326,17 +328,17 @@ func TestMLDSA44ScanGap(t *testing.T) {
 			t.Fatalf("the line for keys not yet imported talks about used address indexes: %s", gap)
 		}
 
-		// 3-of-3 has no ML-DSA-44 multisig addresses, so nothing can be missed.
-		w.s.keysFile.MinimumSignatures = 3
-		if gap, _ := w.s.mldsa44ScanGap(); gap != "" {
+		// Past the signature limit there are no ML-DSA-44 multisig addresses, so nothing can be missed.
+		w.s.keysFile.MinimumSignatures = txscript.MaxMLDSAMultiSigSignatures + 1
+		if gap, _ := w.s.mldsaScanGap(mldsa.Level44); gap != "" {
 			t.Fatalf("a wallet ML-DSA-44 multisig does not support reports a gap: %s", gap)
 		}
 	})
 
 	t.Run("a discovery past the keys is reported once", func(t *testing.T) {
 		w := newMLWallet(t, 1, 1) // keys for indexes 0-2
-		w.s.warnOfMLDSA44ScanGap()
-		if w.s.warnedOfMLDSA44ScanGap {
+		w.s.warnOfMLDSAScanGap()
+		if w.s.warnedOfMLDSAScanGap[mldsa.Level44] {
 			t.Fatalf("a gap was reported for a new wallet")
 		}
 		// The scan finds a coin on the secp256k1 address at index 5.
@@ -347,7 +349,7 @@ func TestMLDSA44ScanGap(t *testing.T) {
 		if err != nil {
 			t.Fatalf("updateAddressesAndLastUsedIndexes: %+v", err)
 		}
-		if !w.s.warnedOfMLDSA44ScanGap {
+		if !w.s.warnedOfMLDSAScanGap[mldsa.Level44] {
 			t.Fatalf("a coin found at index 5, past the wallet's ML-DSA-44 keys, was not reported")
 		}
 	})

@@ -10,7 +10,13 @@ is P2PK, P2PKH, then P2SH, and `includeAll` takes precedence over
 Clients that discovered ML-DSA-44 receive addresses through `includeAll`
 must list them separately after network activation. Set `includeAll` to
 false and request `ADDRESS_TYPE_MLDSA44` (4) for P2PKH or
-`ADDRESS_TYPE_MLDSA44_P2SH` (6) for P2SH.
+`ADDRESS_TYPE_MLDSA44_P2SH` (6) for P2SH. ML-DSA-65 has types 7 and 8,
+and ML-DSA-87 has 9 and 10, in the same order. The rest of this page
+applies to all three levels where it says ML-DSA-44.
+
+New wallets have keys of every level. `generate-mldsa65-keys` and
+`generate-mldsa87-keys` add them to an older wallet. Older versions of
+`qdagwallet` refuse a keys file that has them.
 
 For a derived multisig wallet, `includeAll` is ignored. Legacy requests
 return one P2SH address per used index. After activation, either explicit

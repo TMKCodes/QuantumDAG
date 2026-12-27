@@ -9,6 +9,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
@@ -27,9 +28,9 @@ const mldsa44TestMnemonic = "abandon abandon abandon abandon abandon abandon aba
 // leave every coin already sent to an ML-DSA-44 address of an existing wallet unspendable from a
 // restored one, so a failure here is a compatibility break, not a stale fixture.
 func TestMLDSA44KeyDerivationIsPinned(t *testing.T) {
-	hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 2, false)
+	hashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 2, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
 	want := []string{
 		"c2f4dc294c428b757c3d5b9d851deea40f96957c995d65743a2d4ad4b3647542",
@@ -42,18 +43,18 @@ func TestMLDSA44KeyDerivationIsPinned(t *testing.T) {
 	}
 
 	// The pool and the signing path must agree on which key sits at a path.
-	publicKey, _, err := libqdagwallet.MLDSA44KeyFromMnemonic(mldsa44TestMnemonic, libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 1), false)
+	publicKey, _, err := libqdagwallet.MLDSAKeyFromMnemonic(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 1), false)
 	if err != nil {
-		t.Fatalf("MLDSA44KeyFromMnemonic: %+v", err)
+		t.Fatalf("MLDSAKeyFromMnemonic: %+v", err)
 	}
 	if got := hex.EncodeToString(util.HashBlake2b(publicKey.Bytes())); got != hex.EncodeToString(hashes[1]) {
-		t.Fatalf("MLDSA44KeyFromMnemonic and MLDSA44PublicKeyHashes disagree on m/0/1")
+		t.Fatalf("MLDSAKeyFromMnemonic and MLDSAPublicKeyHashes disagree on m/0/1")
 	}
 
 	// The internal chain is a different key, not the external one reused.
-	internal, err := libqdagwallet.MLDSA44PublicKeyHashes(mldsa44TestMnemonic, libqdagwallet.InternalKeychain, 1, 1, false)
+	internal, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.InternalKeychain, 1, 1, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
 	if hex.EncodeToString(internal[0]) == hex.EncodeToString(hashes[1]) {
 		t.Fatalf("m/1/1 and m/0/1 derived the same ML-DSA-44 key")
@@ -68,22 +69,22 @@ func mldsa44WalletSpend(t *testing.T, tc testapi.TestConsensus, consensusConfig 
 ) {
 	t.Helper()
 	params := &consensusConfig.Params
-	sourcePath := libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 1)
-	sourceHashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.ExternalKeychain, 1, 1, false)
+	sourcePath := libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 1)
+	sourceHashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.ExternalKeychain, 1, 1, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
-	sourceAddress, err := libqdagwallet.MLDSA44Address(params, sourceHashes[0])
+	sourceAddress, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, sourceHashes[0])
 	if err != nil {
-		t.Fatalf("MLDSA44Address: %+v", err)
+		t.Fatalf("MLDSAAddress: %+v", err)
 	}
-	changeHashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mnemonic, libqdagwallet.InternalKeychain, 1, 1, false)
+	changeHashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mnemonic, libqdagwallet.InternalKeychain, 1, 1, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
-	destinationAddress, err := libqdagwallet.MLDSA44Address(params, changeHashes[0])
+	destinationAddress, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, changeHashes[0])
 	if err != nil {
-		t.Fatalf("MLDSA44Address: %+v", err)
+		t.Fatalf("MLDSAAddress: %+v", err)
 	}
 	sourceScript, err := txscript.PayToAddrScript(sourceAddress)
 	if err != nil {
@@ -193,13 +194,13 @@ func TestMLDSA44SignRefusesForeignInput(t *testing.T) {
 		t.Fatalf("CreateMnemonic: %+v", err)
 	}
 	params := &dagconfig.MainnetParams
-	hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 1, 1, false)
+	hashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 1, 1, false)
 	if err != nil {
-		t.Fatalf("MLDSA44PublicKeyHashes: %+v", err)
+		t.Fatalf("MLDSAPublicKeyHashes: %+v", err)
 	}
-	address, err := libqdagwallet.MLDSA44Address(params, hashes[0])
+	address, err := libqdagwallet.MLDSAAddress(mldsa.Level44, params, hashes[0])
 	if err != nil {
-		t.Fatalf("MLDSA44Address: %+v", err)
+		t.Fatalf("MLDSAAddress: %+v", err)
 	}
 	script, err := txscript.PayToAddrScript(address)
 	if err != nil {
@@ -214,7 +215,7 @@ func TestMLDSA44SignRefusesForeignInput(t *testing.T) {
 		[]*libqdagwallet.UTXO{{
 			Outpoint:       &externalapi.DomainOutpoint{Index: 0},
 			UTXOEntry:      utxo.NewUTXOEntry(100_000, script, false, 0),
-			DerivationPath: libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 1),
+			DerivationPath: libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 1),
 		}}, nil)
 	if err != nil {
 		t.Fatalf("CreateUnsignedTransaction: %+v", err)
@@ -225,15 +226,15 @@ func TestMLDSA44SignRefusesForeignInput(t *testing.T) {
 }
 
 func TestMLDSA44CheckOwnership(t *testing.T) {
-	hashes, err := libqdagwallet.MLDSA44PublicKeyHashes(mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 2, false)
+	hashes, err := libqdagwallet.MLDSAPublicKeyHashes(mldsa.Level44, mldsa44TestMnemonic, libqdagwallet.ExternalKeychain, 0, 2, false)
 	if err != nil {
 		t.Fatal(err)
 	}
-	path := libqdagwallet.MLDSA44DerivationPath(libqdagwallet.ExternalKeychain, 0)
-	if err := libqdagwallet.MLDSA44CheckOwnership(mldsa44TestMnemonic, path, hashes[0]); err != nil {
+	path := libqdagwallet.MLDSADerivationPath(libqdagwallet.ExternalKeychain, 0)
+	if err := libqdagwallet.MLDSACheckOwnership(mldsa.Level44, mldsa44TestMnemonic, path, hashes[0]); err != nil {
 		t.Fatalf("own hash: %v", err)
 	}
-	if err := libqdagwallet.MLDSA44CheckOwnership(mldsa44TestMnemonic, path, hashes[1]); err == nil {
+	if err := libqdagwallet.MLDSACheckOwnership(mldsa.Level44, mldsa44TestMnemonic, path, hashes[1]); err == nil {
 		t.Fatal("accepted the next index's hash")
 	}
 }

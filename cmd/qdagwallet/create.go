@@ -8,6 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/bip32"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
@@ -20,13 +21,13 @@ func create(conf *createConfig) error {
 
 	var encryptedMnemonics []*keys.EncryptedMnemonic
 	var signerExtendedPublicKeys []string
-	var mldsa44KeyPools map[string]*keys.MLDSA44KeyPool
+	var mldsaKeyPools keys.MLDSAKeyPools
 	var err error
 	isMultisig := conf.NumPublicKeys > 1
 	if !conf.Import {
-		encryptedMnemonics, signerExtendedPublicKeys, mldsa44KeyPools, err = keys.CreateMnemonics(conf.NetParams(), conf.NumPrivateKeys, conf.Password, isMultisig)
+		encryptedMnemonics, signerExtendedPublicKeys, mldsaKeyPools, err = keys.CreateMnemonics(conf.NetParams(), conf.NumPrivateKeys, conf.Password, isMultisig)
 	} else {
-		encryptedMnemonics, signerExtendedPublicKeys, mldsa44KeyPools, err = keys.ImportMnemonics(conf.NetParams(), conf.NumPrivateKeys, conf.Password, isMultisig, conf.RawMnemonic, conf.NormalizeMnemonic)
+		encryptedMnemonics, signerExtendedPublicKeys, mldsaKeyPools, err = keys.ImportMnemonics(conf.NetParams(), conf.NumPrivateKeys, conf.Password, isMultisig, conf.RawMnemonic, conf.NormalizeMnemonic)
 	}
 	if err != nil {
 		return err
@@ -77,16 +78,13 @@ func create(conf *createConfig) error {
 		CosignerIndex:      cosignerIndex,
 		ECDSA:              conf.ECDSA,
 	}
-	supportsMLDSA44Multisig := libqdagwallet.SupportsMLDSA44Multisig(len(extendedPublicKeys), conf.MinimumSignatures)
-	if isMultisig {
-		file.MLDSA44Cosigners = mldsa44KeyPools
-	} else if len(signerExtendedPublicKeys) == 1 {
-		file.MLDSA44 = mldsa44KeyPools[signerExtendedPublicKeys[0]]
-	}
-	if supportsMLDSA44Multisig {
-		fmt.Printf("For ML-DSA-44 multisig addresses, every cosigner has to import the others' ML-DSA-44 keys: "+
-			"run \"qdagwallet %s\" here and \"qdagwallet %s\" with the other cosigners' files\n\n",
-			exportMLDSA44KeysSubCmd, importMLDSA44KeysSubCmd)
+	supportsMLDSAMultisig := libqdagwallet.SupportsMLDSAMultisig(len(extendedPublicKeys), conf.MinimumSignatures)
+	file.SetMLDSAKeys(mldsaKeyPools, isMultisig)
+	if supportsMLDSAMultisig {
+		fmt.Printf("For ML-DSA multisig addresses, every cosigner has to import the others' ML-DSA keys: "+
+			"run \"qdagwallet %s\" here and \"qdagwallet %s\" with the other cosigners' files. ML-DSA-65 and "+
+			"ML-DSA-87 have the same commands, and need them only for addresses of their level\n\n",
+			exportMLDSAKeysSubCmd(mldsa.Level44), importMLDSAKeysSubCmd(mldsa.Level44))
 	}
 
 	err = file.SetPath(conf.NetParams(), conf.KeysFile, conf.Yes)
@@ -105,16 +103,18 @@ func create(conf *createConfig) error {
 	}
 
 	fmt.Printf("Wrote the keys into %s\n", file.Path())
-	if conf.Import && supportsMLDSA44Multisig {
-		fmt.Printf("Newly generated cosigner pools initially cover address indexes below %d. ML-DSA-44-only history "+
+	if conf.Import && supportsMLDSAMultisig {
+		fmt.Printf("Newly generated cosigner pools initially cover address indexes below %d. ML-DSA-only history "+
 			"beyond the imported pools cannot reveal the missing indexes. Use longer pools from backup, or have "+
 			"each cosigner run \"qdagwallet %s --count <n>\" with n above the highest index used and exchange the "+
-			"longer pools with \"qdagwallet %s\" and \"qdagwallet %s\".\n",
-			libqdagwallet.DefaultMLDSA44KeyPoolSize, generateMLDSA44KeysSubCmd, exportMLDSA44KeysSubCmd, importMLDSA44KeysSubCmd)
+			"longer pools with \"qdagwallet %s\" and \"qdagwallet %s\". Do the same for each other ML-DSA level used.\n",
+			libqdagwallet.DefaultMLDSAKeyPoolSize, generateMLDSAKeysSubCmd(mldsa.Level44),
+			exportMLDSAKeysSubCmd(mldsa.Level44), importMLDSAKeysSubCmd(mldsa.Level44))
 	} else if conf.Import && file.MLDSA44 != nil {
-		fmt.Printf("The wallet holds ML-DSA-44 keys for address indexes below %d. If it used ML-DSA-44 addresses at "+
-			"higher indexes before, run \"qdagwallet %s --count <n>\" with n above the highest index it used: coins "+
-			"on those addresses are not shown until then.\n", file.MLDSA44.Size(), generateMLDSA44KeysSubCmd)
+		fmt.Printf("The wallet holds keys of every ML-DSA level for address indexes below %d. If it used ML-DSA addresses at "+
+			"higher indexes before, run \"qdagwallet %s --count <n>\" with n above the highest index it used, or the "+
+			"same command of the level it used: coins on those addresses are not shown until then.\n",
+			file.MLDSA44.Size(), generateMLDSAKeysSubCmd(mldsa.Level44))
 	}
 	return nil
 }

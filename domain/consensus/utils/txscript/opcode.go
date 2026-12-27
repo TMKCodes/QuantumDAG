@@ -17,6 +17,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
 )
 
@@ -202,7 +203,7 @@ const (
 	OpMax                 = 0xa4 // 164
 	OpWithin              = 0xa5 // 165
 	OpCheckSigMLDSA44     = 0xa6 // 166 - OP_UNKNOWN166 without ScriptEnableMLDSA44
-	OpUnknown167          = 0xa7 // 167
+	OpCheckSigMLDSA65     = 0xa7 // 167 - OP_UNKNOWN167 without ScriptEnableMLDSA65
 	OpSHA256              = 0xa8 // 168
 	OpCheckMultiSigECDSA  = 0xa9 // 169
 	OpBlake2b             = 0xaa // 170
@@ -213,7 +214,7 @@ const (
 	OpCheckMultiSigVerify = 0xaf // 175
 	OpCheckLockTimeVerify = 0xb0 // 176
 	OpCheckSequenceVerify = 0xb1 // 177
-	OpUnknown178          = 0xb2 // 178
+	OpCheckSigMLDSA87     = 0xb2 // 178 - OP_UNKNOWN178 without ScriptEnableMLDSA87
 	OpUnknown179          = 0xb3 // 179
 	OpUnknown180          = 0xb4 // 180
 	OpUnknown181          = 0xb5 // 181
@@ -494,10 +495,10 @@ var opcodeArray = [256]opcode{
 	OpCheckMultiSig:       {OpCheckMultiSig, "OP_CHECKMULTISIG", 1, opcodeCheckMultiSig},
 	OpCheckMultiSigVerify: {OpCheckMultiSigVerify, "OP_CHECKMULTISIGVERIFY", 1, opcodeCheckMultiSigVerify},
 	OpCheckSigMLDSA44:     {OpCheckSigMLDSA44, "OP_CHECKSIGMLDSA44", 1, opcodeCheckSigMLDSA44},
+	OpCheckSigMLDSA65:     {OpCheckSigMLDSA65, "OP_CHECKSIGMLDSA65", 1, opcodeCheckSigMLDSA65},
+	OpCheckSigMLDSA87:     {OpCheckSigMLDSA87, "OP_CHECKSIGMLDSA87", 1, opcodeCheckSigMLDSA87},
 
 	// Undefined opcodes.
-	OpUnknown167: {OpUnknown167, "OP_UNKNOWN167", 1, opcodeInvalid},
-	OpUnknown178: {OpUnknown178, "OP_UNKNOWN178", 1, opcodeInvalid},
 	OpUnknown179: {OpUnknown179, "OP_UNKNOWN179", 1, opcodeInvalid},
 	OpUnknown180: {OpUnknown180, "OP_UNKNOWN180", 1, opcodeInvalid},
 	OpUnknown181: {OpUnknown181, "OP_UNKNOWN181", 1, opcodeInvalid},
@@ -2292,23 +2293,45 @@ var (
 		},
 	}
 
-	mldsa44SigScheme = sigScheme{
+	mldsa44SigScheme = mldsaSigScheme(mldsa.Level44)
+	mldsa65SigScheme = mldsaSigScheme(mldsa.Level65)
+	mldsa87SigScheme = mldsaSigScheme(mldsa.Level87)
+)
+
+// mldsaSigScheme is the check of the ML-DSA opcode of level. Without the level's flag the opcode fails
+// as an unknown one.
+func mldsaSigScheme(level mldsa.Level) sigScheme {
+	return sigScheme{
 		preCheck: func(op *parsedOpcode, vm *Engine) error {
-			if vm.flags&ScriptEnableMLDSA44 == 0 {
+			if vm.flags&mldsaFlag(level) == 0 {
 				str := fmt.Sprintf("attempt to execute invalid opcode OP_UNKNOWN%d", op.opcode.value)
 				return scriptError(ErrReservedOpcode, str)
 			}
 			return nil
 		},
-		checkSigLen: (*Engine).checkSignatureLengthMLDSA44,
-		checkPubKey: (*Engine).checkPubKeyEncodingMLDSA44,
-		calcSigHash: consensushashing.CalculateSignatureHashMLDSA44,
+		checkSigLen: func(_ *Engine, sig []byte) error {
+			if len(sig) != level.SignatureSize() {
+				return scriptError(ErrSigLength, fmt.Sprintf("invalid signature length %d", len(sig)))
+			}
+			return nil
+		},
+		checkPubKey: func(_ *Engine, pubKey []byte) error {
+			if len(pubKey) != level.PublicKeySize() {
+				return scriptError(ErrPubKeyFormat, "unsupported public key type")
+			}
+			return nil
+		},
+		calcSigHash: func(tx *externalapi.DomainTransaction, inputIndex int, hashType consensushashing.SigHashType,
+			reusedValues *consensushashing.SighashReusedValues,
+		) (*externalapi.DomainHash, error) {
+			return consensushashing.CalculateSignatureHashMLDSA(level, tx, inputIndex, hashType, reusedValues)
+		},
 		verify: func(vm *Engine, sigHash *externalapi.DomainHash, sig, pk []byte) sigVerifyResult {
-			valid, parsed := vm.mldsa44Cache.verify(sigHash, pk, sig)
+			valid, parsed := vm.mldsaCache.verify(level, sigHash, pk, sig)
 			return sigVerifyResult{valid: valid, parsed: parsed}
 		},
 	}
-)
+}
 
 func evalCheckSig(op *parsedOpcode, vm *Engine, scheme *sigScheme) error {
 	if scheme.preCheck != nil {
@@ -2373,6 +2396,14 @@ func opcodeCheckSigECDSA(op *parsedOpcode, vm *Engine) error {
 
 func opcodeCheckSigMLDSA44(op *parsedOpcode, vm *Engine) error {
 	return evalCheckSig(op, vm, &mldsa44SigScheme)
+}
+
+func opcodeCheckSigMLDSA65(op *parsedOpcode, vm *Engine) error {
+	return evalCheckSig(op, vm, &mldsa65SigScheme)
+}
+
+func opcodeCheckSigMLDSA87(op *parsedOpcode, vm *Engine) error {
+	return evalCheckSig(op, vm, &mldsa87SigScheme)
 }
 
 // opcodeCheckSigVerify is a combination of opcodeCheckSig and opcodeVerify.

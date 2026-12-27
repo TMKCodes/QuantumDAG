@@ -3,7 +3,7 @@ rothschild
 
 A transaction generator for stress-testing a QuantumDAG network. It spends the coins of one address of a
 [qdagwallet](../qdagwallet) wallet as fast as a target rate allows, through one or more nodes, and
-reports what the nodes accept and refuse. It signs with Schnorr, ECDSA or ML-DSA-44.
+reports what the nodes accept and refuse. It signs with Schnorr, ECDSA, ML-DSA-44, ML-DSA-65 or ML-DSA-87.
 
 It is a port of [rothschild](https://github.com/HoosatNetwork/rothschild) to this node. The original
 does not work against QDAG's mempool and ran into several of its own bugs under load. See
@@ -35,8 +35,8 @@ them), and any coins on P2PKH or P2SH addresses, which it cannot spend. When no 
 uses receive index 1, the first address `qdagwallet new-address` hands out, and prints it for you to
 fund. `--address-index N` skips the search and spends receive index N.
 
-Without `--key-type`, the search covers both the wallet's own secp256k1 scheme and its ML-DSA-44
-addresses, and the run signs with whichever scheme the chosen address needs. An unfunded wallet, and
+Without `--key-type`, the search covers both the wallet's own secp256k1 scheme and its ML-DSA
+addresses of every level, and the run signs with whichever scheme the chosen address needs. An unfunded wallet, and
 `--address-index`, use the wallet's own scheme. `--key-type` restricts the run to one signature scheme,
 and so to one of each index's addresses:
 
@@ -45,6 +45,8 @@ and so to one of each index's addresses:
 | `schnorr` (searched by default in a Schnorr wallet) | P2PK | The address `qdagwallet new-address --address-type p2pk` gives. |
 | `ecdsa` (searched by default in an `--ecdsa` wallet) | ECDSA P2PK | |
 | `mldsa44` (searched by default) | ML-DSA-44 P2PKH | Any non-imported wallet; derived from the mnemonic like `--address-type mldsa44`. ML-DSA-44 inputs make about 3.7 KB signature scripts, so a payment holds at most 10 inputs before the mempool rate-limits it as compound. |
+| `mldsa65` (searched by default) | ML-DSA-65 P2PKH | As `mldsa44`, with 5.3 KB signature scripts and at most 7 inputs. |
+| `mldsa87` (searched by default) | ML-DSA-87 P2PKH | As `mldsa44`, with 7.2 KB signature scripts and at most 5 inputs. |
 
 The secp256k1 scheme must be the wallet's own. The same key gives a Schnorr and an ECDSA address,
 but qdagwallet only shows the one its file records, so coins on the other would be invisible to it.
@@ -83,7 +85,8 @@ when the pool has room. The coin count and value in the statistics cover only th
 
 Fees are exact: the tool computes the transaction's mass before signing, then charges
 `--fee-rate` sompi per gram. The node's relay minimum is 1 sompi per gram. At the minimum, a
-1-input payment with change costs about 2,040 sompi with Schnorr or ECDSA, and 5,780 with ML-DSA-44.
+1-input payment with change costs about 2,040 sompi with Schnorr or ECDSA, 5,780 with ML-DSA-44, 7,310 with
+ML-DSA-65 and 9,270 with ML-DSA-87.
 
 ## Stress-testing options
 
@@ -92,7 +95,7 @@ Fees are exact: the tool computes the transaction's mass before signing, then ch
 | `--tps` / `-i` | 1 tx/s | Target rate. `--tps 0` submits as fast as coins and workers allow. |
 | `-w`, `--workers` | 4 | Concurrent submitters. Each has its own RPC connection. |
 | `-s`, `--rpcserver` | localhost | Repeat it to spread the submissions over several nodes, which tests relay. The first server also provides the UTXO set and the notifications. |
-| `--inputs` | 1 | Inputs per transaction: at most 20 (10 for ML-DSA-44). From 21 inputs on, or above half the standard mass, the mempool treats a transaction as compound and allows only 10 per address per minute. |
+| `--inputs` | 1 | Inputs per transaction: at most 20 (10 for ML-DSA-44, 7 for ML-DSA-65, 5 for ML-DSA-87). From 21 inputs on, or above half the standard mass, the mempool treats a transaction as compound and allows only 10 per address per minute. |
 | `--single-output` | off | Send 1-input, 1-output payments with no change. |
 | `--split-outputs`, `--utxo-pool`, `--min-split-value` | 3, auto, 0.02 QDAG | Control how the pool grows. |
 | `--utxo-limit` | twice `--utxo-pool`, at least 100,000 | Most coins held in memory. It also bounds the rate, to about limit / coin lifetime. A limit below the default pool target lowers the target. `0` loads every coin. |
@@ -118,7 +121,7 @@ Every `--stats-interval` (10s) the tool logs two lines:
 
 - **Network and keys:** `--testnet`, `--devnet` and `--simnet` select the network; the original was
   hard-wired to mainnet. Keys come from a qdagwallet keys file instead of a JSON file with a raw
-  private key, and may be Schnorr, ECDSA or ML-DSA-44; the original signed with Schnorr only. The run
+  private key, and may be Schnorr, ECDSA or ML-DSA of any level; the original signed with Schnorr only. The run
   refuses a node that is on another network.
 - **Coin age:** the original spent a coin 10 DAA units after its acceptance. Every QDAG node refuses
   that.

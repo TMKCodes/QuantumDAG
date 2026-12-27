@@ -97,7 +97,7 @@ func compoundOnce(
 	//
 	// Always ask for an existing change address. A compound pays everything to the destination, so it
 	// has no use for a fresh one, and a daemon that allocated one per compound would walk the internal
-	// index past the ML-DSA-44 key pool after as many compounds as the pool has keys.
+	// index past the ML-DSA key pools after as many compounds as the pool has keys.
 	var trailers metadata.MD
 	resp, err := client.CreateUnsignedCompoundTransaction(ctx, &pb.CreateUnsignedCompoundTransactionRequest{
 		From:                     conf.FromAddresses,

@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
 	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -51,8 +52,8 @@ func newMLWallet(t *testing.T, n int, m uint32) *feeWallet {
 	params := &dagconfig.MainnetParams
 	w := &feeWallet{t: t, params: params}
 	xpubs := make([]string, n)
-	pools := make(map[string]*keys.MLDSA44KeyPool, n)
-	var pool *keys.MLDSA44KeyPool
+	pools := make(map[string]*keys.MLDSAKeyPool, n)
+	var pool *keys.MLDSAKeyPool
 	for i := range xpubs {
 		mnemonic, err := libqdagwallet.CreateMnemonic()
 		if err != nil {
@@ -63,9 +64,9 @@ func newMLWallet(t *testing.T, n int, m uint32) *feeWallet {
 		if err != nil {
 			t.Fatalf("MasterPublicKeyFromMnemonic: %+v", err)
 		}
-		pool, err = keys.NewMLDSA44KeyPool(mnemonic, 3, n > 1)
+		pool, err = keys.NewMLDSAKeyPool(mldsa.Level44, mnemonic, 3, n > 1)
 		if err != nil {
-			t.Fatalf("NewMLDSA44KeyPool: %+v", err)
+			t.Fatalf("NewMLDSAKeyPool: %+v", err)
 		}
 		pools[xpubs[i]] = pool
 	}
@@ -112,8 +113,8 @@ func (w *feeWallet) address(t *testing.T, walletAddr *walletAddress) util.Addres
 	t.Helper()
 	var address util.Address
 	var err error
-	if walletAddr.mldsa44 {
-		address, err = w.s.mldsa44Address(walletAddr)
+	if walletAddr.mldsa {
+		address, err = w.s.mldsaAddress(walletAddr)
 	} else {
 		address, err = libqdagwallet.Address(w.params, w.s.keysFile.ExtendedPublicKeys, w.s.keysFile.MinimumSignatures,
 			w.s.walletAddressPath(walletAddr), false)
@@ -287,7 +288,7 @@ func TestMinimumRelayFeeTable(t *testing.T) {
 // TestIsDustBoundary pins the dust threshold for a P2SH output at 603 sompi.
 func TestIsDustBoundary(t *testing.T) {
 	w := newMLWallet(t, 3, 2)
-	address := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true})
+	address := w.address(t, &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true})
 	for value, want := range map[uint64]bool{0: true, 602: true, 603: false, 604: false} {
 		if got, err := w.s.isDust(address, value); err != nil || got != want {
 			t.Errorf("isDust(%d) = %t, %v; want %t", value, got, err, want)
@@ -301,9 +302,9 @@ func TestIsDustBoundary(t *testing.T) {
 // input and 54k for five, so the flat fee was refused by nodes.
 func TestSendFeeCoversSignedMass(t *testing.T) {
 	const coin = 1_000_000_000
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
-	p2pkh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true, mldsa44Form: libqdagwallet.MLDSA44AddressFormP2PKH}
-	p2sh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true, mldsa44Form: libqdagwallet.MLDSA44AddressFormP2SH}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
+	p2pkh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true, mldsaForm: libqdagwallet.MLDSAAddressFormP2PKH}
+	p2sh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true, mldsaForm: libqdagwallet.MLDSAAddressFormP2SH}
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 
 	for _, test := range []struct {
@@ -355,7 +356,7 @@ func TestSendFeeCoversSignedMass(t *testing.T) {
 // TestSendFeeSelectionFixtures covers NXW-1: the fee is worked out per candidate input set, so a send
 // that needs another coin neither fails nor overpays.
 func TestSendFeeSelectionFixtures(t *testing.T) {
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w := newMLWallet(t, 3, 2)
 	address := w.address(t, ml)
 
@@ -390,7 +391,7 @@ func TestSendFeeSelectionFixtures(t *testing.T) {
 
 	t.Run("from-addresses keep a richer coin out", func(t *testing.T) {
 		w.t = t
-		other := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+		other := &walletAddress{index: 2, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 		w.fund(t, coinSpec{ml, 1_000_000}, coinSpec{ml, 12_000}, coinSpec{other, 50_000_000})
 		r := w.check(w.send(address, 989_000, false, []*walletAddress{ml}, true, nil))
 		wantFee(t, r, 2, 22_276, 22_276)
@@ -408,7 +409,7 @@ func TestSendFeeSelectionFixtures(t *testing.T) {
 // 2-of-11 coins needs four or five inputs, which the old five-attempt cap could not reach.
 func TestSendMixedInputsNeedMoreThanFiveCandidates(t *testing.T) {
 	w := newMLWallet(t, 11, 2)
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.InternalKeychain, mldsa: true}
 	schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 	w.fund(t, coinSpec{schnorr, 1_000_000}, coinSpec{ml, 19_700}, coinSpec{ml, 19_700}, coinSpec{ml, 19_700}, coinSpec{ml, 19_700})
 	to := w.address(t, ml)
@@ -429,7 +430,7 @@ func TestSendMixedInputsNeedMoreThanFiveCandidates(t *testing.T) {
 // TestSendDustAndChange covers NXW-3: no output is dust, a dust change becomes fee, the requested
 // payment is never reduced, and a fresh change address is taken at most once.
 func TestSendDustAndChange(t *testing.T) {
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w := newMLWallet(t, 3, 2)
 	address := w.address(t, ml)
 
@@ -574,7 +575,7 @@ func TestSendWithUnscannableChangeIndex(t *testing.T) {
 // TestSendMassLimitBoundary pins the standard mass limit at 100,000 versus 100,001, reached exactly
 // with a payload, since every payload byte adds one mass unit.
 func TestSendMassLimitBoundary(t *testing.T) {
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w := newMLWallet(t, 3, 2)
 	address := w.address(t, ml)
 	w.fund(t, same(ml, repeat(1_000_000_000, 9)...)...)
@@ -614,7 +615,7 @@ func TestSendAmountGuards(t *testing.T) {
 
 // TestCompoundFee covers NXW-3 and NXW-4 for the compound builder.
 func TestCompoundFee(t *testing.T) {
-	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+	ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 	w := newMLWallet(t, 3, 2)
 	address := w.address(t, ml)
 
@@ -676,8 +677,8 @@ func TestSendRefusesChangeThatDoesNotFit(t *testing.T) {
 
 	t.Run("mixed single-key ML-DSA-44 and Schnorr coins", func(t *testing.T) {
 		w := newMLWallet(t, 1, 1)
-		p2pkh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true, mldsa44Form: libqdagwallet.MLDSA44AddressFormP2PKH}
-		p2sh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true, mldsa44Form: libqdagwallet.MLDSA44AddressFormP2SH}
+		p2pkh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true, mldsaForm: libqdagwallet.MLDSAAddressFormP2PKH}
+		p2sh := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true, mldsaForm: libqdagwallet.MLDSAAddressFormP2SH}
 		schnorr := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain}
 		coins := same(p2pkh, repeat(coin, 20)...)
 		coins = append(coins, same(schnorr, repeat(coin, 3)...)...)
@@ -689,7 +690,7 @@ func TestSendRefusesChangeThatDoesNotFit(t *testing.T) {
 	})
 
 	t.Run("payload takes the payment-only mass to exactly 100,000", func(t *testing.T) {
-		ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa44: true}
+		ml := &walletAddress{index: 1, keyChain: libqdagwallet.ExternalKeychain, mldsa: true}
 		w := newMLWallet(t, 3, 2)
 		address := w.address(t, ml)
 		w.fund(t, same(ml, repeat(coin, 9)...)...)

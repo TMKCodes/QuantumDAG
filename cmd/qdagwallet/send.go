@@ -62,7 +62,7 @@ retry:
 			Limit:                    &conf.Limit,
 		})
 		if err != nil {
-			if utils.IsMLDSA44ChangeKeyUnavailable(err) || utils.IsStandardMassExceeded(err) {
+			if utils.IsMLDSAChangeKeyUnavailable(err) || utils.IsStandardMassExceeded(err) {
 				return err
 			}
 			if strings.Contains(err.Error(), "Insufficient funds for send") {
