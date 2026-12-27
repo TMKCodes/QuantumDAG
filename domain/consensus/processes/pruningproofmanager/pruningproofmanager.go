@@ -3,6 +3,9 @@ package pruningproofmanager
 import (
 	"fmt"
 	"math/big"
+	"runtime"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	consensusDB "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
@@ -35,6 +38,10 @@ const pruningProofProgressLogInterval = 30 * time.Second
 // Note: This does not change consensus semantics. It only affects how reachability interval
 // reindexes are biased.
 const pruningProofReindexRootUpdateInterval = 200
+
+// proofHeaderHashBatchSize is how many headers of a proof level are hashed at once. The proof comes from a peer, so
+// this is also about how much is hashed in vain when a header is invalid.
+const proofHeaderHashBatchSize = 1024
 
 type pruningProofManager struct {
 	databaseContext model.DBManager
@@ -165,6 +172,31 @@ func (ppm *pruningProofManager) checkProofHeaderProofOfWork(blockHash *externala
 		return errors.Wrapf(ruleerrors.ErrInvalidPoW, "the proof header %s does not meet its target", blockHash)
 	}
 	return nil
+}
+
+// hashProofHeaders returns the hashes of headers. It also computes their block levels, which the headers keep along
+// with the proof of work value: that hash is about half the cost of validating a proof header, and unlike the rest
+// it does not depend on the headers before it, so it runs on every core.
+func (ppm *pruningProofManager) hashProofHeaders(headers []externalapi.BlockHeader) []*externalapi.DomainHash {
+	blockHashes := make([]*externalapi.DomainHash, len(headers))
+	var next atomic.Int64
+	var waitGroup sync.WaitGroup
+	for range min(runtime.GOMAXPROCS(0), len(headers)) {
+		waitGroup.Add(1)
+		spawn("pruningProofManager.hashProofHeaders", func() {
+			defer waitGroup.Done()
+			for {
+				i := int(next.Add(1)) - 1
+				if i >= len(headers) {
+					return
+				}
+				blockHashes[i] = consensushashing.HeaderHash(headers[i])
+				headers[i].BlockLevel(ppm.maxBlockLevel)
+			}
+		})
+	}
+	waitGroup.Wait()
+	return blockHashes
 }
 
 func (ppm *pruningProofManager) BuildPruningPointProof(stagingArea *model.StagingArea) (*externalapi.PruningPointProof, error) {
@@ -542,8 +574,12 @@ func (ppm *pruningProofManager) ValidatePruningPointProof(pruningPointProof *ext
 		)
 
 		var selectedTip *externalapi.DomainHash
+		var blockHashes []*externalapi.DomainHash
 		for i, header := range headers {
-			blockHash := consensushashing.HeaderHash(header)
+			if i%proofHeaderHashBatchSize == 0 {
+				blockHashes = ppm.hashProofHeaders(headers[i:min(i+proofHeaderHashBatchSize, len(headers))])
+			}
+			blockHash := blockHashes[i%proofHeaderHashBatchSize]
 			// BlockLevel gives a parentless header the maximal level without computing its proof of
 			// work, because only genesis is parentless. Any other parentless header would pass the
 			// level check below at every level for free.

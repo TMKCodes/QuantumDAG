@@ -1,5 +1,11 @@
 package pruningproofmanager
 
-import "github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+import (
+	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/v2/util/panics"
+)
 
-var log = logger.RegisterSubSystem("PPMN")
+var (
+	log   = logger.RegisterSubSystem("PPMN")
+	spawn = panics.GoroutineWrapperFunc(log)
+)
