@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -41,5 +42,22 @@ func TestCheckDatabaseVersionRoundTrip(t *testing.T) {
 	}
 	if err := checkDatabaseVersion(dbPath); err != nil {
 		t.Fatalf("reading back the version file: %s", err)
+	}
+}
+
+// TestCheckDatabaseVersionRefusesOldBlockLevels pins that a datadir from before MaxBlockLevel was 242 is refused. A
+// testnet node that opened one served a pruning proof of its whole chain, 4.4 million headers, and stalled its peer.
+func TestCheckDatabaseVersionRefusesOldBlockLevels(t *testing.T) {
+	dbPath := t.TempDir()
+	if err := os.WriteFile(versionFilePath(dbPath), []byte("1"), 0o600); err != nil {
+		t.Fatalf("WriteFile: %s", err)
+	}
+
+	err := checkDatabaseVersion(dbPath)
+	if err == nil {
+		t.Fatalf("checkDatabaseVersion accepted a version 1 database")
+	}
+	if !strings.Contains(err.Error(), "--reset-db") {
+		t.Fatalf("the error does not say how to continue: %s", err)
 	}
 }

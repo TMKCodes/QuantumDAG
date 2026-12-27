@@ -9,7 +9,12 @@ import (
 	"github.com/pkg/errors"
 )
 
-const currentDatabaseVersion = 1
+// currentDatabaseVersion has to be raised when this version cannot use the data an older one stored.
+//
+//   - 2: MaxBlockLevel went from 225 to 242. Parents and GHOSTDAG data are stored per block level, and headers
+//     commit to their parents on every level. A node that continued a version 1 chain had nearly all of it at
+//     level 0, so it sent the whole chain as its pruning proof, and it mined blocks other nodes refused.
+const currentDatabaseVersion = 2
 
 func checkDatabaseVersion(dbPath string) (err error) {
 	versionFileName := versionFilePath(dbPath)
@@ -32,8 +37,8 @@ func checkDatabaseVersion(dbPath string) (err error) {
 	}
 
 	if databaseVersion != currentDatabaseVersion {
-		// TODO: Once there's more then one database version, it might make sense to add upgrade logic at this point
-		return errors.Errorf("Invalid database version %d. Expected version: %d", databaseVersion, currentDatabaseVersion)
+		return errors.Errorf("The database in %s has version %d and this version of qdag needs version %d. It cannot "+
+			"be upgraded: start once with --reset-db to delete it and sync again", dbPath, databaseVersion, currentDatabaseVersion)
 	}
 
 	return nil
