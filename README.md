@@ -75,8 +75,7 @@ The code base is **QDAG**, a full node written in Go. It is a fork of
 Shor's algorithm breaks the Schnorr and ECDSA signatures that protect most coins
 today. QDAG implements **ML-DSA-44 (FIPS 204)** in the script engine through
 `OP_CHECKSIGMLDSA44`, including ML-DSA-44 pay-to-public-key-hash and multisig
-scripts. The wallet can generate ML-DSA-44 addresses and move funds from classical
-addresses to them (`qdagwallet protect`).
+scripts. The wallet can generate ML-DSA-44 addresses.
 
 *Open questions:* signature size, transaction mass and fee policy, and migration of
 funds whose public keys are already exposed.
@@ -117,8 +116,9 @@ larger, but they stay secure.
 A transaction can spend coins locked by any of the three signature types and pay to any
 of them. Coins can move between the fast lanes and safekeeping whenever their owner
 chooses, so the chain can carry both kinds of key indefinitely and needs no migration
-deadline for Schnorr and ECDSA coins. `qdagwallet protect` moves a wallet's classical
-coins to an ML-DSA-44 address.
+deadline for Schnorr and ECDSA coins. One wallet can
+[safely use both](#using-schnorr-or-ecdsa-and-ml-dsa-44-in-one-wallet): its Schnorr and
+ECDSA keys do not reveal its ML-DSA-44 keys.
 
 *Open questions:* what to do with coins whose public keys are already exposed, and with
 coins that never move.
@@ -228,6 +228,7 @@ transactions.
 | P2P port | `44411` | `44413` |
 | RPC port | `44410` | `44412` |
 | Address prefix | `quantumdag:` | `quantumdagtest:` |
+| Block explorer | | [explorer.hoosat.fi](https://explorer.hoosat.fi) |
 
 ### 1️⃣ Run a testnet node
 
@@ -270,6 +271,32 @@ qdagwallet new-address --testnet --address-type=mldsa44
 Other address types are `p2pkh`, `p2pk`, `p2sh` and `mldsa44-p2sh`. Run
 `qdagwallet <command> --help` for each command's options.
 
+#### Using Schnorr or ECDSA and ML-DSA-44 in one wallet
+
+> [!WARNING]
+> **Coins on Schnorr and ECDSA addresses are vulnerable to a quantum attacker.** Spending
+> from such an address publishes its public key on chain, and a `p2pk` address publishes it
+> as soon as it receives coins. A large enough quantum computer can compute the private key
+> from it and spend the coins on that address.
+
+The same wallet can still use both kinds of address, because breaking its Schnorr or ECDSA
+keys does not reveal its ML-DSA-44 keys. Both come from the wallet's mnemonic, but through
+separate one-way hash functions:
+
+```
+mnemonic → BIP39 seed ─┬─ HMAC-SHA512 (BIP32) → Schnorr and ECDSA keys
+                       └─ keyed BLAKE2b       → ML-DSA-44 keys
+```
+
+To get from a broken Schnorr or ECDSA key to the ML-DSA-44 keys, an attacker would have to
+reverse HMAC-SHA512 to find the seed, and no known quantum algorithm makes that practical.
+
+- Keep long-term savings on `mldsa44` addresses. To secure coins that are on a Schnorr or
+  ECDSA address, send them to an `mldsa44` address. It can be in the same wallet.
+- When you spend only Schnorr or ECDSA coins, the change goes to a Schnorr or ECDSA address
+  by default, so it stays vulnerable.
+- Keep the mnemonic secret. Anyone who has it has both kinds of key.
+
 ### 3️⃣ Get testnet coins by mining
 
 There is no faucet. Mine testnet coins to your address with the CPU miner:
@@ -286,14 +313,14 @@ point the miners at `stratum+tcp://<host>:5555`, with `<address>.<rig>` as the u
 qdagstratum --testnet --listen=:5555
 ```
 
-Check your balance with `qdagwallet balance --testnet`.
+Check your balance with `qdagwallet balance --testnet`, or look up your address in the
+[testnet explorer](https://explorer.hoosat.fi).
 
 ### 4️⃣ Experiment and report
 
 Things that help the research:
 
-- [ ] Send transactions between classical and ML-DSA-44 addresses, and move funds with
-      `qdagwallet protect --testnet`.
+- [ ] Send transactions between classical and ML-DSA-44 addresses.
 - [ ] Try ML-DSA-44 multisig (`export-mldsa44-keys` and `import-mldsa44-keys`).
 - [ ] Keep a node running for a long time and watch its sync, pruning and memory use.
 - [ ] Restart nodes, resync from scratch, and try odd network conditions.
@@ -375,6 +402,8 @@ Then open <http://127.0.0.1:8092/create>. A fork has its own ledger and starts w
 [fork guide](cmd/qdagexplorer/forks/README.md) for how forks work.
 
 ## Block explorer
+
+The public testnet explorer is at <https://explorer.hoosat.fi>.
 
 `qdagexplorer` is a block explorer for QuantumDAG and its forks: a website with a live view of the DAG, and a REST API
 from one Go program that follows a node into its own index. With a synced node on the same machine:
