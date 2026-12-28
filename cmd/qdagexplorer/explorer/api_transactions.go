@@ -201,6 +201,8 @@ type latestTransactionJSON struct {
 	Outputs       int    `json:"outputs"`
 	Confirmations uint64 `json:"confirmations"`
 	IsCoinbase    bool   `json:"is_coinbase"`
+	// SignatureTypes are the kinds of signatures its inputs have, each one once.
+	SignatureTypes []string `json:"signature_types,omitempty"`
 }
 
 type latestTransactionsJSON struct {
@@ -250,6 +252,15 @@ func (e *Explorer) getLatestTransactions(c *call) (*answer, error) {
 		}
 		for _, output := range transaction.Body.Outputs {
 			rendered.Amount += output.Value
+		}
+		for i, input := range transaction.Body.Inputs {
+			if i >= len(transaction.Acceptance.Inputs) {
+				break
+			}
+			kind, _ := signatureTypeOf(transaction.Acceptance.Inputs[i].Script, input.SignatureScript)
+			if kind != "" && !slices.Contains(rendered.SignatureTypes, kind) {
+				rendered.SignatureTypes = append(rendered.SignatureTypes, kind)
+			}
 		}
 		result.Transactions = append(result.Transactions, rendered)
 	}

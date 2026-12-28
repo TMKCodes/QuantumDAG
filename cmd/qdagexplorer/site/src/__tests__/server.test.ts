@@ -20,7 +20,7 @@ const note = `</script><script>alert(1)</script> href='evil.js' 1710000000000000
 const summary = { hash, parents: [], selectedParent: '', blueScore: 7, daaScore: 7, timestamp: 1000, difficulty: 1, txCount: 1, minerAddress: address, minerData: note, isMerged: true, isChainBlock: true, isRed: false };
 const transaction = {
   transaction_id: hash, is_accepted: true, confirmations: 3, fee: 5, is_coinbase: false, block_hash: [hash],
-  inputs: [{ index: 0, previous_outpoint_hash: hash, previous_outpoint_index: 1, previous_outpoint_address: address, previous_outpoint_amount: 150_000_005 }],
+  inputs: [{ index: 0, previous_outpoint_hash: hash, previous_outpoint_index: 1, previous_outpoint_address: address, previous_outpoint_amount: 150_000_005, signature_type: 'ML-DSA-65', multisig: '2 of 3' }],
   outputs: [{ index: 0, amount: 150_000_000, script_public_key: '20', script_public_key_address: address }],
 };
 const analysis = {
@@ -40,7 +40,7 @@ const answers: Record<string, string> = {
     "blueScore":7,"daaScore":7,"time":1000,"hashrate":1000,"supply":1710000000000000001,"blockReward":500000000,"blocks":7,"transactions":1,"addresses":1,"mempoolSize":0,
     "nextReduction":null,"price":null,"index":{"isReady":true,"isAtTip":true,"problem":"","historyStart":86400000},"makesForks":true}`,
   '/blocks/latest': JSON.stringify([summary]),
-  '/transactions/latest': JSON.stringify({ transactions: [{ transaction_id: hash, time: 1000, amount: 150_000_000, fee: 5, inputs: 1, outputs: 1, confirmations: 3, is_coinbase: false },
+  '/transactions/latest': JSON.stringify({ transactions: [{ transaction_id: hash, time: 1000, amount: 150_000_000, fee: 5, inputs: 1, outputs: 1, confirmations: 3, is_coinbase: false, signature_types: ['ML-DSA-87'] },
     { transaction_id: "0".repeat(64), time: 1000, amount: 500_000_000, fee: 0, inputs: 0, outputs: 1, confirmations: 3, is_coinbase: true }], next: '' }),
   [`/blocks/${hash}`]: JSON.stringify({
     header: { version: 1, timestamp: 1000, bits: 1, nonce: '1', daaScore: 7, blueScore: 7, blueWork: '1', parents: [], hashMerkleRoot: '', acceptedIdMerkleRoot: '', utxoCommitment: '', pruningPoint: hash },
@@ -122,6 +122,7 @@ it.each([
   [`/transactions/${hash}`, 200, `/transactions/${hash}/inputs/0`], [`/transactions/${hash}/inputs/0`, 200, '1 declared, 0 counted'], [`/transactions/${hash}/inputs/0`, 200, 'OP_ADD'],
   [`/transactions/${hash}/inputs/7`, 404, 'There is no such thing'], ['/scripts', 200, 'Two ways to spend'], ['/scripts?output=9387&signature=5253', 200, 'Step 3 of 3'], ['/scripts?output=9387', 200, 'This is an output script.'], ['/scripts?output=', 200, 'Paste one'],
   ['/create', 200, 'Start your own network'], ['/create/coins', 200, 'How are coins created?'], ['/create/no', 404, 'There is no page at this address.'],
+  [`/transactions/${hash}`, 200, 'ML-DSA-65 multisig, 2 of 3'], ['/transactions', 200, 'ML-DSA-87'],
   ['/fork', 200, 'Opening the fork'], ['/', 200, 'Create a fork'],
 ])('renders %s', async (url, status, text) => {
   const response = await fetch(new URL(url, site));

@@ -144,6 +144,10 @@ type inputJSON struct {
 	PreviousOutpointAmount   *uint64     `json:"previous_outpoint_amount,omitempty"`
 	SignatureScript          *string     `json:"signature_script,omitempty"`
 	SigOpCount               byte        `json:"sig_op_count"`
+
+	// Not in the Python server, and only with the coin the input spends. See signatureTypeOf.
+	SignatureType string `json:"signature_type,omitempty"`
+	Multisig      string `json:"multisig,omitempty"`
 }
 
 type outputJSON struct {
@@ -462,6 +466,7 @@ func (e *Explorer) resolveInput(view *View, rendered *inputJSON, input *external
 	resolved := e.renderOutput(txIDOf(&input.PreviousOutpoint.TransactionID), input.PreviousOutpoint.Index, output)
 	rendered.PreviousOutpointAddress = resolved.ScriptPublicKeyAddress
 	rendered.PreviousOutpointAmount = &resolved.Amount
+	rendered.SignatureType, rendered.Multisig = signatureTypeOf(output.ScriptPublicKey, input.SignatureScript)
 	if full {
 		rendered.PreviousOutpointResolved = resolved
 	}

@@ -14,12 +14,12 @@ export const loadTransactions = (get: Get, _: Record<string, string>, query: URL
 
 export const TransactionTable = ({ caption, transactions, short }: { caption: string; transactions: TransactionSummary[]; short?: boolean }) => (
   <Table caption={caption} empty="There are no transactions here yet."
-    columns={['Transaction', 'Accepted', '#Amount', ...(short ? [] : ['#Fee', '#Inputs', '#Outputs'])]}
+    columns={['Transaction', 'Accepted', '#Amount', ...(short ? [] : ['#Fee', 'Signature', '#Inputs', '#Outputs'])]}
     rows={transactions.map((transaction) => ({
       key: transaction.transaction_id,
       cells: [<><TransactionLink id={transaction.transaction_id} />{transaction.is_coinbase && <> <span className="tag">mining reward</span></>}</>, <Time at={transaction.time} />,
         <Coins amount={transaction.amount} decimals={short ? 4 : 8} />,
-        ...(short ? [] : [transaction.is_coinbase ? '–' : <Coins amount={transaction.fee} />, transaction.inputs, transaction.outputs])],
+        ...(short ? [] : [transaction.is_coinbase ? '–' : <Coins amount={transaction.fee} />, transaction.signature_types?.join(', ') || '–', transaction.inputs, transaction.outputs])],
     }))} />
 );
 

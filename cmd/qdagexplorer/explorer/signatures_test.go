@@ -7,6 +7,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
@@ -71,6 +72,53 @@ func spend(coins []Coin, salt byte) *externalapi.DomainTransaction {
 		})
 	}
 	return transaction
+}
+
+func TestSignatureType(t *testing.T) {
+	hash := bytes.Repeat([]byte{7}, 32)
+	build := func(script []byte, err error) []byte {
+		t.Helper()
+		if err != nil {
+			t.Fatalf("%+v", err)
+		}
+		return script
+	}
+	output := func(script []byte) *externalapi.ScriptPublicKey { return &externalapi.ScriptPublicKey{Script: script} }
+	checkSig := func(opcode byte) []byte { return append(append([]byte{txscript.OpData32}, hash...), opcode) }
+
+	ordinary, others := testCoins(t)
+	for i, want := range []string{"Schnorr", "ML-DSA-44", "ML-DSA-65", "ML-DSA-87"} {
+		// Also without the signature, which the index leaves out
+		if kind, multisig := signatureTypeOf(ordinary[i].Script, nil); kind != want || multisig != "" {
+			t.Errorf("ordinary coin %d: %q and %q, want %q", i, kind, multisig, want)
+		}
+	}
+	for i := range others {
+		if kind, multisig := signatureTypeOf(others[i].Script, nil); kind != "" || multisig != "" {
+			t.Errorf("other coin %d: %q and %q, want nothing", i, kind, multisig)
+		}
+	}
+
+	key32, key33 := hash, append([]byte{2}, hash...)
+	branches := append(append([]byte{txscript.OpIf}, checkSig(txscript.OpCheckSig)...), txscript.OpElse, txscript.OpTrue, txscript.OpEndIf)
+	for name, test := range map[string]struct {
+		redeem         []byte
+		kind, multisig string
+	}{
+		"Schnorr multisig":   {build(txscript.PayToMultiSigScript([][]byte{key32, key32, key32}, 2, false)), "Schnorr", "2 of 3"},
+		"ECDSA multisig":     {build(txscript.PayToMultiSigScript([][]byte{key33, key33}, 1, true)), "ECDSA", "1 of 2"},
+		"ML-DSA-65 multisig": {build(txscript.MultiSigMLDSARedeemScript(mldsa.Level65, [][]byte{hash, hash, hash}, 2)), "ML-DSA-65", "2 of 3"},
+		"ML-DSA-87 multisig": {build(txscript.MultiSigMLDSARedeemScript(mldsa.Level87, [][]byte{hash, hash}, 2)), "ML-DSA-87", "2 of 2"},
+		"a single key":       {checkSig(txscript.OpCheckSigECDSA), "ECDSA", ""},
+		"branches":           {branches, "", ""},
+		"no signature":       {[]byte{txscript.OpTrue}, "", ""},
+	} {
+		signatureScript := build(txscript.PayToScriptHashSignatureScript(test.redeem, []byte{txscript.OpTrue}))
+		scriptHash := output(build(txscript.PayToScriptHashScript(test.redeem)))
+		if kind, multisig := signatureTypeOf(scriptHash, signatureScript); kind != test.kind || multisig != test.multisig {
+			t.Errorf("%s: %q and %q, want %q and %q", name, kind, multisig, test.kind, test.multisig)
+		}
+	}
 }
 
 func TestOmitSignatures(t *testing.T) {

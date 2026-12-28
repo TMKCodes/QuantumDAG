@@ -28,7 +28,7 @@ func required(p parameter) parameter {
 // endpoints is the whole API. The documentation is made from it too.
 func (e *Explorer) endpoints() []*endpoint {
 	fields := text("fields", "", "Only these fields, separated by commas. All when empty")
-	resolve := text("resolve_previous_outpoints", "no", "Look up the coins the inputs spend: no, light (address and amount) or full (the whole output)")
+	resolve := text("resolve_previous_outpoints", "no", "Look up the coins the inputs spend: no, light (address, amount and type of signature) or full (the whole output)")
 	signatures := boolean("signature_scripts", "true", "Include the inputs' signature scripts, which are most of an answer's size. Those of payments from ordinary addresses are only signatures, and empty unless the explorer runs with --keep-signatures")
 	includeTransactions := boolean("includeTransactions", "false", "Include the blocks' transactions")
 	stringOnly := boolean("stringOnly", "false", "Answer with the bare value as text")

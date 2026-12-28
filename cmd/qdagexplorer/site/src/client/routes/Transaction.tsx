@@ -1,13 +1,15 @@
 import { ReactNode, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
-import { Get, Transaction as TransactionData } from "../api";
+import { Get, Input, Transaction as TransactionData } from "../api";
 import { formatNumber, plural, shorten } from "../format";
 import { AddressLink, BlockLink, Coins, Copy, Facts, PageHead, Time, total, TransactionLink, transactionState } from "../parts";
 
 export const loadTransaction = (get: Get, { id }: Record<string, string>) => (
   get<TransactionData>(`/transactions/${encodeURIComponent(id)}?resolve_previous_outpoints=light`)
 );
+
+const signatureOf = ({ signature_type: type, multisig }: Input) => type && (multisig ? `${type} multisig, ${multisig}` : type);
 
 const firstShown = 50;
 function Side({ title, items }: { title: string; items: ReactNode[] }) {
@@ -25,6 +27,8 @@ export function Transaction({ data: transaction }: { data: TransactionData }) {
   const id = transaction.transaction_id;
   const { inputs = [], outputs = [], block_hash: blocks = [] } = transaction;
   const state = transactionState(transaction);
+  const signatures = [...new Set(inputs.map(signatureOf))];
+  const knownSignatures = signatures.filter((signature) => signature !== undefined);
   return (
     <main>
       <Helmet><title>{`Transaction ${shorten(id)}`}</title></Helmet>
@@ -36,6 +40,7 @@ export function Transaction({ data: transaction }: { data: TransactionData }) {
         ['State', transaction.is_accepted && transaction.confirmations !== undefined ? `${state}, ${plural(transaction.confirmations, 'confirmation')}` : state],
         ['Amount', <Coins amount={total(outputs)} />],
         ...(transaction.fee === undefined || transaction.is_coinbase ? [] : [['Fee', <Coins amount={transaction.fee} />] as [string, ReactNode]]),
+        ...(knownSignatures.length > 0 ? [[knownSignatures.length > 1 ? 'Signatures' : 'Signature', knownSignatures.join('; ')] as [string, ReactNode]] : []),
         ...(transaction.accepting_block_time ? [['Accepted', <Time at={transaction.accepting_block_time} exact />] as [string, ReactNode]]
           : transaction.block_time ? [['Mined', <Time at={transaction.block_time} exact />] as [string, ReactNode]] : []),
         ...(transaction.accepting_block_hash ? [['Accepted by block', <BlockLink hash={transaction.accepting_block_hash} />] as [string, ReactNode]] : []),
@@ -52,7 +57,7 @@ export function Transaction({ data: transaction }: { data: TransactionData }) {
             <>
               {input.previous_outpoint_address === undefined ? 'Unknown address' : <AddressLink address={input.previous_outpoint_address} />}
               {input.previous_outpoint_amount !== undefined && <Coins amount={input.previous_outpoint_amount} />}
-              <small>from <TransactionLink id={input.previous_outpoint_hash} />, output {input.previous_outpoint_index}. <Link to={`/transactions/${id}/inputs/${input.index}`}>Script</Link></small>
+              <small>from <TransactionLink id={input.previous_outpoint_hash} />, output {input.previous_outpoint_index}. {signatures.length > 1 && signatureOf(input) && <>Signed with {signatureOf(input)}. </>}<Link to={`/transactions/${id}/inputs/${input.index}`}>Script</Link></small>
             </>
           ))} />
         <Side title={`To ${plural(outputs.length, 'output')}`} items={outputs.map((output) => (

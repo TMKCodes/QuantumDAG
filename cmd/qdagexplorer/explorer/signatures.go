@@ -4,12 +4,16 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"fmt"
 	"math"
+	"slices"
+	"strings"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/util/txmass"
 	"github.com/cockroachdb/pebble/v2"
@@ -65,6 +69,53 @@ func signsOnly(coin *Coin) bool {
 		return true
 	}
 	return false
+}
+
+// signatureOpcodes are the instructions that check signatures, with the kind they check.
+var signatureOpcodes = map[byte]string{
+	txscript.OpCheckSig: "Schnorr", txscript.OpCheckSigVerify: "Schnorr", txscript.OpCheckSigECDSA: "ECDSA",
+	txscript.OpCheckMultiSig: "Schnorr", txscript.OpCheckMultiSigVerify: "Schnorr", txscript.OpCheckMultiSigECDSA: "ECDSA",
+	txscript.OpCheckSigMLDSA44: mldsa.Level44.String(), txscript.OpCheckSigMLDSA65: mldsa.Level65.String(),
+	txscript.OpCheckSigMLDSA87: mldsa.Level87.String(),
+}
+
+// signatureTypeOf returns the kind of signature that spending a coin took, such as ML-DSA-87, and for a multisig how many of
+// how many keys had to sign, such as "2 of 3". The kind is empty when the scripts do not tell: when they check no signature,
+// or have branches, of which another one may have run.
+func signatureTypeOf(script *externalapi.ScriptPublicKey, signatureScript []byte) (kind, multisig string) {
+	// Nodes do not run scripts of later versions
+	if script == nil || script.Version > constants.MaxScriptPublicKeyVersion {
+		return "", ""
+	}
+	code := script.Script
+	if txscript.IsPayToScriptHash(script) {
+		// The script with that hash is the last item the spender shows
+		shown, err := txscript.Instructions(signatureScript)
+		if err != nil || len(shown) == 0 {
+			return "", ""
+		}
+		code = shown[len(shown)-1].Data
+	}
+	if level, required, keys, err := txscript.ExtractMultiSigMLDSARedeemScript(code); err == nil {
+		return level.String(), fmt.Sprintf("%d of %d", required, len(keys))
+	}
+	if required, keys, _, err := txscript.ExtractMultiSigScriptInfo(code); err == nil {
+		multisig = fmt.Sprintf("%d of %d", required, len(keys))
+	}
+	instructions, err := txscript.Instructions(code)
+	if err != nil {
+		return "", ""
+	}
+	var kinds []string
+	for i := range instructions {
+		if opcode := instructions[i].Opcode; opcode == txscript.OpIf || opcode == txscript.OpNotIf {
+			return "", ""
+		}
+		if name, ok := signatureOpcodes[instructions[i].Opcode]; ok && !slices.Contains(kinds, name) {
+			kinds = append(kinds, name)
+		}
+	}
+	return strings.Join(kinds, " and "), multisig
 }
 
 // omitSignatures returns the transaction without the scripts that are only signatures. coins are what its inputs spend.

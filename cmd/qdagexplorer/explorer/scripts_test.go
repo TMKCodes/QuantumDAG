@@ -298,6 +298,12 @@ func testInputScript(t *testing.T, level mldsa.Level, opcode byte) {
 		t.Errorf("%d steps, want 7", len(analysis.Steps))
 	}
 
+	told := &transactionJSON{}
+	request(t, e, "GET", "/transactions/"+consensushashing.TransactionID(payment).String()+"?resolve_previous_outpoints=light", "", told)
+	if len(told.Inputs) != 1 || told.Inputs[0].SignatureType != level.String() {
+		t.Errorf("the transaction does not say that its signature is %s: %+v", level, told.Inputs)
+	}
+
 	var problem map[string]string
 	for index, want := range map[string]int{"1": 404, "x": 400, "-1": 400} {
 		if status := request(t, e, "GET", path+index+"/script", "", &problem); status != want {

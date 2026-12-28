@@ -34,6 +34,8 @@ export interface Block {
 export interface Input {
   index: number; previous_outpoint_hash: string; previous_outpoint_index: number;
   previous_outpoint_address?: string; previous_outpoint_amount?: Amount;
+  /** Such as ML-DSA-87. Missing when the scripts do not tell. multisig is how many keys had to sign, such as 2 of 3. */
+  signature_type?: string; multisig?: string;
 }
 export interface Output {
   index: number; amount: Amount; script_public_key: string; script_public_key_address: string; spent_by?: string;
@@ -45,6 +47,7 @@ export interface Transaction {
 }
 export interface TransactionSummary {
   transaction_id: string; time: number; amount: Amount; fee: Amount; inputs: number; outputs: number; confirmations: number; is_coinbase: boolean;
+  signature_types?: string[];
 }
 export interface Address {
   address: string; type: string; tag: string; balance: Amount; coins: number; transactions: number; received: Amount; sent: Amount;
