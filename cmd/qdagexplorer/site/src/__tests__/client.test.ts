@@ -1,7 +1,7 @@
 import { ApiError, BlockSummary, getFrom, parse } from "../client/api";
 import { labelsFor, ticksFor } from "../client/Chart";
 import { formatAge, formatCoins, formatCompact, formatHashrate, formatShare, shorten } from "../client/format";
-import { DagPicture, stepFor } from "../client/LiveDag";
+import { DagPicture } from "../client/LiveDag";
 import { everyDay } from "../client/routes/Address";
 import { cleanHex, numberOf, stacksOf } from "../client/scripts";
 
@@ -69,58 +69,90 @@ const block = (hash: string, daaScore: number, state: Partial<BlockSummary> = {}
   isMerged: false, isChainBlock: false, isRed: false, ...state,
 });
 
-it('puts blocks of the same DAA score in different lanes and follows the chain', () => {
-  const picture = new DagPicture(14);
-  picture.add(block('a', 100), 1100);
-  picture.add(block('b', 100), 1110);
-  picture.add(block('c', 110), 2100);
-  const lanes = ['a', 'b', 'c'].map((hash) => picture.blocks.get(hash)!.lane);
-  expect(lanes[0]).not.toBe(lanes[1]);
-  expect(lanes[2]).toBe(0);
+const placeOf = (picture: DagPicture, hash: string) => {
+  const { column, lane } = picture.blocks.get(hash)!;
+  return { column, lane };
+};
+/** Two parallel blocks on a, and d on both. */
+const diamond = (picture: DagPicture) => {
+  picture.add(block('a', 100, { isChainBlock: true }), 0);
+  picture.add(block('b', 101, { parents: ['a'], selectedParent: 'a' }), 0);
+  picture.add(block('c', 101, { parents: ['a'], selectedParent: 'a' }), 0);
+  picture.add(block('d', 103, { parents: ['b', 'c'], selectedParent: 'c' }), 0);
+};
 
-  picture.change({ removed: [], added: [{ hash: 'c', blueScore: 3, merged: [{ hash: 'a', isRed: false }, { hash: 'b', isRed: true }] }] });
-  expect(picture.blocks.get('c')!.block.isChainBlock).toBe(true);
+it('puts parallel blocks above each other and the chain on a straight line', () => {
+  const picture = new DagPicture();
+  diamond(picture);
+  expect(['a', 'b', 'c', 'd'].map((hash) => placeOf(picture, hash).column)).toEqual([0, 1, 1, 2]);
+  // Until the chain is known the first one is in the middle
+  expect(placeOf(picture, 'b').lane).toBe(0);
+  expect(placeOf(picture, 'c').lane).not.toBe(0);
+
+  picture.change({ removed: [], added: [{ hash: 'c', blueScore: 3, merged: [] }, { hash: 'd', blueScore: 4, merged: [{ hash: 'b', isRed: true }] }] });
+  expect(['a', 'c', 'd'].map((hash) => placeOf(picture, hash).lane)).toEqual([0, 0, 0]);
+  expect(placeOf(picture, 'b').lane).not.toBe(0);
   expect(picture.blocks.get('b')!.block).toMatchObject({ isMerged: true, isRed: true });
-  picture.change({ removed: ['c'], added: [] });
-  expect(picture.blocks.get('c')!.block.isChainBlock).toBe(false);
 
-  const [x, y] = picture.position(picture.blocks.get('c')!, picture.scoreAt(2100), 800, 200);
-  expect(picture.at(x + 3, y - 3, 2100, 800, 200)?.hash).toBe('c');
-  expect(picture.at(x + 100, y, 2100, 800, 200)).toBeUndefined();
-  // Without new blocks the picture stops instead of running empty
-  expect(picture.scoreAt(1e9)).toBe(110);
+  picture.change({ removed: ['d', 'c'], added: [{ hash: 'b', blueScore: 3, merged: [{ hash: 'c', isRed: false }] }] });
+  expect(placeOf(picture, 'b').lane).toBe(0);
+  expect(placeOf(picture, 'c').lane).not.toBe(0);
+});
+
+it('gives every parallel block a lane of its own', () => {
+  const picture = new DagPicture();
+  picture.add(block('a', 100, { isChainBlock: true }), 0);
+  for (const hash of ['b', 'c', 'd', 'e', 'f']) picture.add(block(hash, 101, { parents: ['a'], selectedParent: 'a' }), 0);
+  expect(['b', 'c', 'd', 'e', 'f'].map((hash) => placeOf(picture, hash).lane).toSorted((a, b) => a - b)).toEqual([-2, -1, 0, 1, 2]);
 });
 
 it('puts a block to the right of its parents whatever its timestamp and blue score say', () => {
-  const picture = new DagPicture(14);
+  const picture = new DagPicture();
   picture.add(block('parent', 100, { timestamp: 9000, blueScore: 90 }), 1000);
   picture.add(block('child', 101, { timestamp: 2000, blueScore: 80, parents: ['parent'] }), 1100);
-  const [parent, child] = ['parent', 'child'].map((hash) => picture.position(picture.blocks.get(hash)!, picture.scoreAt(1100), 800, 200)[0]);
-  expect(child - parent).toBeCloseTo(14);
+  const [parent, child] = ['parent', 'child'].map((hash) => picture.position(picture.blocks.get(hash)!, picture.columnAt(1100), 800, 200)[0]);
+  expect(child).toBeGreaterThan(parent);
 });
 
-it('draws a chain as a straight line that only parallel blocks leave', () => {
-  for (const blocksPerSecond of [0.02, 1, 10, 100]) {
-    const picture = new DagPicture(stepFor(blocksPerSecond));
-    for (let score = 100; score < 120; score++) picture.add(block(`${score}`, score), 0);
-    picture.add(block('parallel', 119), 0);
-    const lanes = [...picture.blocks.values()].map(({ lane }) => lane);
-    expect(new Set(lanes.slice(0, 20))).toEqual(new Set([0]));
-    expect(lanes[20]).not.toBe(0);
-  }
+it('makes room for blocks that arrive after the ones built on them', () => {
+  const picture = new DagPicture();
+  picture.add(block('a', 100), 0, false);
+  picture.add(block('d', 103, { parents: ['c'] }), 0);
+  picture.add(block('e', 104, { parents: ['d'] }), 0);
+  picture.add(block('b', 101, { parents: ['a'] }), 0, false);
+  picture.add(block('c', 102, { parents: ['b'] }), 0, false);
+  expect(['a', 'b', 'c', 'd', 'e'].map((hash) => placeOf(picture, hash).column)).toEqual([0, 1, 2, 3, 4]);
+});
+
+it('forgets old blocks also when nothing is drawn', () => {
+  const picture = new DagPicture();
+  for (let i = 0; i < 1500; i++) picture.add(block(`${i}`, i, { parents: i ? [`${i - 1}`] : [] }), 0);
+  expect(picture.blocks.size).toBe(1000);
+  picture.add(block('0', 0), 0, false);
+  expect(picture.blocks.has('0')).toBe(false);
+  expect(placeOf(picture, '1499').column).toBe(1499);
+});
+
+it('finds the block at a place', () => {
+  const picture = new DagPicture();
+  diamond(picture);
+  const [x, y] = picture.position(picture.blocks.get('d')!, picture.columnAt(0), 800, 200);
+  expect(picture.at(x + 3, y - 3, 0, 800, 200)?.hash).toBe('d');
+  expect(picture.at(x + 100, y, 0, 800, 200)).toBeUndefined();
 });
 
 it('moves smoothly to a new block, and stays while the visitor points at one', () => {
-  const picture = new DagPicture(14);
+  const picture = new DagPicture();
   picture.add(block('a', 100), 0, false);
-  expect(picture.scoreAt(0)).toBe(100);
-  picture.add(block('b', 110), 0);
-  const early = picture.scoreAt(100);
-  expect(early).toBeGreaterThan(100);
-  expect(early).toBeLessThan(105);
+  expect(picture.columnAt(0)).toBe(0);
+  for (let i = 1; i <= 10; i++) picture.add(block(`${i}`, 100 + i, { parents: [i === 1 ? 'a' : `${i - 1}`] }), 0);
+  const early = picture.columnAt(100);
+  expect(early).toBeGreaterThan(0);
+  expect(early).toBeLessThan(5);
   picture.frozenAt = early;
-  expect(picture.scoreAt(60_000)).toBe(early);
+  expect(picture.columnAt(60_000)).toBe(early);
   picture.frozenAt = undefined;
-  expect(picture.scoreAt(60_016)).toBeLessThan(105);
-  expect(picture.scoreAt(70_000)).toBeCloseTo(110);
+  expect(picture.columnAt(60_016)).toBeLessThan(5);
+  // Without new blocks the picture stops instead of running empty
+  expect(picture.columnAt(1e9)).toBeCloseTo(10);
 });

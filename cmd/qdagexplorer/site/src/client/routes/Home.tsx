@@ -3,13 +3,13 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { BlockSummary, Get, Overview, TransactionSummary } from "../api";
 import { formatCompact, formatDay, formatHashrate, formatNumber, formatShare, toCoins } from "../format";
-import { DagPicture, LiveDag, stepFor } from "../LiveDag";
+import { DagPicture, LiveDag } from "../LiveDag";
 import { BlockTable, Coins, Facts, Time } from "../parts";
 import { browserGet, listen, useSite } from "../site";
 import { TransactionTable } from "./Transactions";
 
 const shownBlocks = 8;
-const pictureBlocks = 120;
+const pictureBlocks = 200;
 
 interface Data { blocks: BlockSummary[]; transactions: TransactionSummary[] }
 
@@ -23,7 +23,7 @@ export async function loadHome(get: Get): Promise<Data> {
 export function Home({ data }: { data: Data }) {
   const site = useSite();
   const { network } = site.overview;
-  const [picture] = useState(() => new DagPicture(stepFor(network.blocksPerSecond)));
+  const [picture] = useState(() => new DagPicture());
   const [overview, setOverview] = useState<Overview>(site.overview);
   const [blocks, setBlocks] = useState(data.blocks.slice(0, shownBlocks));
   const [transactions, setTransactions] = useState(data.transactions);

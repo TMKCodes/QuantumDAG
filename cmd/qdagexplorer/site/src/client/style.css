@@ -100,7 +100,7 @@ main { width: var(--width); margin: 0 auto; padding: 2.2rem 0 3rem; }
 .problem, .notice { color: var(--ink); font-weight: 600; }
 .message { min-height: 50vh; }
 .live-dag { margin: .6rem 0 0; }
-.live-dag canvas { display: block; width: 100%; height: clamp(9.5rem, 20vw, 15rem); touch-action: pan-y; mask-image: linear-gradient(to right, transparent, #000 22%); }
+.live-dag canvas { display: block; width: 100%; height: clamp(11rem, 20vw, 15rem); touch-action: pan-y; mask-image: linear-gradient(to right, transparent, #000 22%); }
 .live-dag canvas.pointing { cursor: pointer; }
 .legend { width: var(--width); max-width: none; min-height: 1.5em; margin: .4rem auto 0; display: flex; flex-wrap: wrap; gap: .2rem 1.6rem; }
 .legend .state, td .state { white-space: nowrap; }
