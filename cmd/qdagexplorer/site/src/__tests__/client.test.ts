@@ -174,6 +174,8 @@ it('tells the kind of an address from its start', () => {
 it('weighs payments as the node does', () => {
   // From transactions that were signed and weighed with util/txmass
   expect(paymentsPerBlock(700_000).map(({ mass, count }) => [mass, count])).toEqual([[1624, 431], [1635, 428], [5330, 131], [6859, 102], [8817, 79]]);
+  expect(paymentsPerBlock(700_000).map(({ size, blockSize }) => [size, blockSize]))
+    .toEqual([[264, 113_784], [265, 113_420], [3940, 516_140], [5469, 557_838], [7427, 586_733]]);
   // One of the testnet's, with change
   expect(massOf({ signatureScript: 3739, outputScript: 37 }, 2)).toBe(5775);
 });

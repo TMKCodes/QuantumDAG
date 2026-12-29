@@ -18,14 +18,20 @@ const schemes: Scheme[] = [
   { name: 'ML-DSA-87', key: 2592, signature: 4627, signatureScript: 7226, outputScript: 37, isSafe: true },
 ];
 
-/** The mass of a payment with one input and equal outputs, as util/txmass counts it. */
-export function massOf({ signatureScript, outputScript }: Pick<Scheme, 'signatureScript' | 'outputScript'>, outputs = 1): number {
-  const size = 94 + 52 + signatureScript + outputs * (18 + outputScript);
-  return size + outputs * 10 * (2 + outputScript) + 1000;
-}
+type Scripts = Pick<Scheme, 'signatureScript' | 'outputScript'>;
+
+/** The bytes of a payment with one input and equal outputs, as util/txmass counts them. */
+export const sizeOf = ({ signatureScript, outputScript }: Scripts, outputs = 1) => 94 + 52 + signatureScript + outputs * (18 + outputScript);
+
+/** The mass of the same payment. */
+export const massOf = (scripts: Scripts, outputs = 1) => sizeOf(scripts, outputs) + outputs * 10 * (2 + scripts.outputScript) + 1000;
 
 export const paymentsPerBlock = (maxBlockMass: number, outputs = 1) => (
-  schemes.map((scheme) => ({ name: scheme.name, mass: massOf(scheme, outputs), count: Math.floor(maxBlockMass / massOf(scheme, outputs)) }))
+  schemes.map((scheme) => {
+    const [size, mass] = [sizeOf(scheme, outputs), massOf(scheme, outputs)];
+    const count = Math.floor(maxBlockMass / mass);
+    return { name: scheme.name, size, mass, count, blockSize: count * size };
+  })
 );
 
 export interface Article { path: string; title: string; summary: string; View: (props: { network: Network; emission?: Emission[] }) => ReactNode }
@@ -119,7 +125,9 @@ const explorerArticles: Article[] = [
   {
     path: 'mass', title: 'Mass and fees', summary: 'How many transactions fit in a block, and what they cost.',
     View: ({ network }) => {
+      const payments = paymentsPerBlock(network.maxBlockMass);
       const change = paymentsPerBlock(network.maxBlockMass, 2);
+      const [schnorr, largest] = [payments[0], payments[4]];
       return (
         <>
           <p>The room in a block is counted in mass, in grams, and not only in bytes. A block has room for {formatNumber(network.maxBlockMass)} grams. A transaction’s mass is the sum of:</p>
@@ -129,11 +137,19 @@ const explorerArticles: Article[] = [
             <li>1,000 grams for each signature check.</li>
           </ul>
           <Table caption="Payments that fit in one block" empty="" columns={['Signature', '#Mass, 1 output', '#In a block', '#Mass, 2 outputs', '#In a block with change']}
-            rows={paymentsPerBlock(network.maxBlockMass).map(({ name, mass, count }, index) => ({
+            rows={payments.map(({ name, mass, count }, index) => ({
               key: name, cells: [name, `${formatNumber(mass)} g`, formatNumber(count), `${formatNumber(change[index].mass)} g`, formatNumber(change[index].count)],
             }))} />
           <p>These are for one input, paid to an address of the same kind. An ordinary payment has two outputs: one for the receiver and one for the change. The mining reward has no mass, so a full block shows one transaction more.</p>
           <p>Times {formatNumber(network.blocksPerSecond, 2)} blocks a second, that is the most the network can carry. In practice it is less: not every block is full, and parallel blocks can have the same transactions.</p>
+          <h2>Full blocks in bytes</h2>
+          <p>Two blocks can be equally full by mass and still differ in bytes. Filled with one-output payments, a block with ML-DSA-87 is {formatNumber(largest.blockSize / schnorr.blockSize, 1)} times as large as one with Schnorr, although it has fewer transactions:</p>
+          <Table caption="Size of a block full of one-output payments" empty="" columns={['Signature', '#Payments', '#Bytes each', '#Block', '#Each second']}
+            rows={payments.map(({ name, size, count, blockSize }) => ({
+              key: name, cells: [name, formatNumber(count), formatNumber(size), `${formatNumber(blockSize / 1000)} kB`, `${formatNumber(blockSize * network.blocksPerSecond / 1_000_000, 1)} MB`],
+            }))} />
+          <p>With Schnorr, only {formatNumber(schnorr.size)} of a payment’s {formatNumber(schnorr.mass)} grams are bytes, and most of the rest is the signature check. With ML-DSA-87 it is {formatNumber(largest.size)} of {formatNumber(largest.mass)} grams, nearly all of them the signature and the public key. So blocks full of ML-DSA ask more of a node’s connection and disk, and blocks full of Schnorr have more coins to look up and update.</p>
+          <p>The sizes are the ones the nodes use to count mass, without the block’s header and mining reward. What is sent over the network differs a little.</p>
           <h2>Fees</h2>
           <p>Nodes pass on transactions that pay at least 1 sompi for each gram, unless their owners set something else. A payment with ML-DSA-87 and one output then costs <Coins amount={massOf(schemes[4])} />. The fee goes to the miner of the block with the transaction.</p>
         </>
