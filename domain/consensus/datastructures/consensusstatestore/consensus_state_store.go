@@ -19,6 +19,7 @@ type consensusStateStore struct {
 	shardID                         model.StagingShardID
 	virtualUTXOSetCache             *utxolrucache.LRUCache
 	absentVirtualUTXOCache          *utxolrucache.LRUCache
+	virtualUTXOSetGeneration        virtualUTXOSetGeneration
 	tipsCache                       []*externalapi.DomainHash
 	tipsKey                         model.DBKey
 	utxoSetBucket                   model.DBBucket

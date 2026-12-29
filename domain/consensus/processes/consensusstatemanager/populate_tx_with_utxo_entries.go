@@ -10,6 +10,9 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 )
 
+// parallelLookupThreshold is how many inputs a transaction needs for its coins to be looked up in parallel.
+const parallelLookupThreshold = 8
+
 // PopulateTransactionWithUTXOEntries populates the transaction UTXO entries with data from the virtual's UTXO set.
 func (csm *consensusStateManager) PopulateTransactionWithUTXOEntries(
 	stagingArea *model.StagingArea, transaction *externalapi.DomainTransaction,
@@ -41,7 +44,6 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesFromVirtualO
 	log.Tracef("populateTransactionWithUTXOEntriesFromVirtualOrDiff start for transaction %s", transactionID)
 	defer log.Tracef("populateTransactionWithUTXOEntriesFromVirtualOrDiff end for transaction %s", transactionID)
 
-	const parallelLookupThreshold = 8
 	if len(transaction.Inputs) < parallelLookupThreshold || runtime.GOMAXPROCS(0) <= 1 {
 		return csm.populateTransactionWithUTXOEntriesSerial(stagingArea, transaction, utxoDiff, spentInPass)
 	}
@@ -172,34 +174,7 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesParallel(sta
 			csm.databaseContext, stagingArea, &transactionInput.PreviousOutpoint)
 	}
 
-	lookupCount := 0
-	for _, needed := range needsLookup {
-		if needed {
-			lookupCount++
-		}
-	}
-	workers := min(runtime.GOMAXPROCS(0), lookupCount)
-	if workers <= 1 {
-		for i, needed := range needsLookup {
-			if needed {
-				lookup(i)
-			}
-		}
-	} else {
-		var wg sync.WaitGroup
-		for worker := 0; worker < workers; worker++ {
-			wg.Add(1)
-			go func(worker int) {
-				defer wg.Done()
-				for i := worker; i < len(needsLookup); i += workers {
-					if needsLookup[i] {
-						lookup(i)
-					}
-				}
-			}(worker)
-		}
-		wg.Wait()
-	}
+	lookupInParallel(needsLookup, lookup)
 
 	// Apply the concurrent lookup results in input order so missing-outpoint errors remain stable.
 	for i, transactionInput := range transaction.Inputs {
@@ -234,6 +209,37 @@ func (csm *consensusStateManager) populateTransactionWithUTXOEntriesParallel(sta
 	}
 
 	return nil
+}
+
+// lookupInParallel calls lookup for every index whose needsLookup is set.
+func lookupInParallel(needsLookup []bool, lookup func(i int)) {
+	lookupCount := 0
+	for _, needed := range needsLookup {
+		if needed {
+			lookupCount++
+		}
+	}
+	workers := min(runtime.GOMAXPROCS(0), lookupCount)
+	if workers <= 1 {
+		for i, needed := range needsLookup {
+			if needed {
+				lookup(i)
+			}
+		}
+		return
+	}
+
+	var wg sync.WaitGroup
+	for worker := range workers {
+		wg.Go(func() {
+			for i := worker; i < len(needsLookup); i += workers {
+				if needsLookup[i] {
+					lookup(i)
+				}
+			}
+		})
+	}
+	wg.Wait()
 }
 
 func (csm *consensusStateManager) populateTransactionWithUTXOEntriesFromUTXOSet(

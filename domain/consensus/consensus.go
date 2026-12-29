@@ -80,7 +80,7 @@ type consensus struct {
 	// virtualStateSnapshot is virtual's info without its required difficulty: Bits is zero. It is published
 	// with every move of virtual, while virtualInfoSnapshot, whose Bits takes a scan of virtual's whole DAA
 	// window, is filled in only when GetVirtualInfo is asked. Both are invalidated together.
-	virtualStateSnapshot atomic.Pointer[externalapi.VirtualInfo]
+	virtualStateSnapshot atomic.Pointer[virtualStateSnapshot]
 	// virtualMergeDepthRootSnapshot is virtual's merge depth root, published and invalidated together
 	// with virtualInfoSnapshot so VirtualMergeDepthRoot, asked once per relayed block, needs no lock.
 	virtualMergeDepthRootSnapshot atomic.Pointer[externalapi.DomainHash]
@@ -361,7 +361,7 @@ func (s *consensus) invalidateVirtualInfoSnapshot() {
 // demand. Should anything fail, the snapshots stay invalidated and readers fall back to computing them under
 // the lock.
 func (s *consensus) publishVirtualSnapshotNoLock() {
-	virtualState, err := s.virtualStateNoLock(model.NewStagingArea())
+	virtualState, err := s.newVirtualStateSnapshotNoLock()
 	if err != nil {
 		s.invalidateVirtualInfoSnapshot()
 		return
@@ -577,8 +577,7 @@ func (s *consensus) sendVirtualChangedEvent(virtualChangeSet *externalapi.Virtua
 // and populates it with any missing consensus data
 func (s *consensus) ValidateTransactionAndPopulateWithConsensusData(transaction *externalapi.DomainTransaction) error {
 	// Read the consensus state this transaction is validated against (DAA score, UTXO entries, past
-	// median time) and run the checks that depend on that state, all under the consensus lock so the
-	// snapshot is consistent. The lock is released before the expensive context checks below.
+	// median time) and run the checks that depend on that state, all against one committed virtual.
 	stagingArea, daaScore, err := s.populateTransactionWithConsensusData(transaction)
 	if err != nil {
 		return err
@@ -597,10 +596,9 @@ func (s *consensus) ValidateTransactionAndPopulateWithConsensusData(transaction 
 		stagingArea, transaction, model.VirtualBlockHash, daaScore)
 }
 
-// populateTransactionWithConsensusData fills the transaction's inputs with their UTXO entries from
-// virtual and runs the validation steps that read consensus state, under the consensus lock. It
-// returns the staging area and DAA score so the caller can finish validation lock-free.
-func (s *consensus) populateTransactionWithConsensusData(transaction *externalapi.DomainTransaction) (
+// populateTransactionWithConsensusDataUnderLock is populateTransactionWithConsensusData with the consensus
+// lock held throughout.
+func (s *consensus) populateTransactionWithConsensusDataUnderLock(transaction *externalapi.DomainTransaction) (
 	*model.StagingArea, uint64, error,
 ) {
 	s.lock.Lock()
@@ -1217,22 +1215,22 @@ func (s *consensus) GetVirtualInfo() (*externalapi.VirtualInfo, error) {
 // twice per relayed block, the UTXO index once per virtual change - take no lock.
 func (s *consensus) GetVirtualState() (*externalapi.VirtualInfo, error) {
 	if snapshot := s.virtualStateSnapshot.Load(); snapshot != nil {
-		return cloneVirtualInfo(snapshot), nil
+		return cloneVirtualInfo(snapshot.info), nil
 	}
 
 	s.lock.Lock()
 	defer s.lock.Unlock()
 
 	if snapshot := s.virtualStateSnapshot.Load(); snapshot != nil {
-		return cloneVirtualInfo(snapshot), nil
+		return cloneVirtualInfo(snapshot.info), nil
 	}
 
-	virtualState, err := s.virtualStateNoLock(model.NewStagingArea())
+	virtualState, err := s.newVirtualStateSnapshotNoLock()
 	if err != nil {
 		return nil, err
 	}
 	s.virtualStateSnapshot.Store(virtualState)
-	return cloneVirtualInfo(virtualState), nil
+	return cloneVirtualInfo(virtualState.info), nil
 }
 
 func (s *consensus) virtualInfoNoLock() (*externalapi.VirtualInfo, error) {

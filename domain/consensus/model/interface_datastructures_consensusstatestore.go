@@ -34,9 +34,9 @@ type ConsensusStateStore interface {
 	// order rather than one Get per outpoint.
 	UTXOsByOutpointsWithoutPopulatingCache(dbContext DBReader, stagingArea *StagingArea,
 		outpoints []*externalapi.DomainOutpoint, entries []externalapi.UTXOEntry) error
-// PrepareOrderedVirtualUTXOKeys encodes outpoints as virtual-UTXO-set keys and sorts them by
-// those keys. It does not read the database, so a caller may run it outside the consensus lock.
-PrepareOrderedVirtualUTXOKeys(outpoints []*externalapi.DomainOutpoint) (OrderedVirtualUTXOKeys, error)
+	// PrepareOrderedVirtualUTXOKeys encodes outpoints as virtual-UTXO-set keys and sorts them by
+	// those keys. It does not read the database, so a caller may run it outside the consensus lock.
+	PrepareOrderedVirtualUTXOKeys(outpoints []*externalapi.DomainOutpoint) (OrderedVirtualUTXOKeys, error)
 	// UTXOsByOrderedKeysWithoutPopulatingCache fills entries from ordered, which must be a key-sorted
 	// slice produced by PrepareOrderedVirtualUTXOKeys for these outpoints. entries[ordered[i].Index]
 	// is set to the coin, or nil where virtual does not hold it. When preferred is non-nil,
@@ -51,6 +51,11 @@ PrepareOrderedVirtualUTXOKeys(outpoints []*externalapi.DomainOutpoint) (OrderedV
 	LookupUTXOByOutpoint(dbContext DBReader, stagingArea *StagingArea, outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)
 	// LookupUTXOByOutpointWithoutPopulatingCache is LookupUTXOByOutpoint without adding a miss to the cache.
 	LookupUTXOByOutpointWithoutPopulatingCache(dbContext DBReader, stagingArea *StagingArea, outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)
+	// VirtualUTXOSetGeneration changes whenever virtual's UTXO set starts to change.
+	VirtualUTXOSetGeneration() uint64
+	// LookupUTXOByOutpointAtGeneration is LookupUTXOByOutpoint for a caller without the consensus lock. The
+	// answer counts only if VirtualUTXOSetGeneration still returns generation after it.
+	LookupUTXOByOutpointAtGeneration(dbContext DBReader, outpoint *externalapi.DomainOutpoint, generation uint64) (externalapi.UTXOEntry, bool, error)
 	HasUTXOByOutpoint(dbContext DBReader, stagingArea *StagingArea, outpoint *externalapi.DomainOutpoint) (bool, error)
 	VirtualUTXOSetIterator(dbContext DBReader, stagingArea *StagingArea) (externalapi.ReadOnlyUTXOSetIterator, error)
 	VirtualUTXOs(dbContext DBReader, fromOutpoint *externalapi.DomainOutpoint, limit int) ([]*externalapi.OutpointAndUTXOEntryPair, error)

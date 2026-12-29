@@ -8,6 +8,10 @@ import (
 type ConsensusStateManager interface {
 	AddBlock(stagingArea *StagingArea, blockHash *externalapi.DomainHash, updateVirtual bool) (*externalapi.SelectedChainPath, externalapi.UTXODiff, *UTXODiffReversalData, error)
 	PopulateTransactionWithUTXOEntries(stagingArea *StagingArea, transaction *externalapi.DomainTransaction) error
+	// PopulateTransactionWithUTXOEntriesAtGeneration is PopulateTransactionWithUTXOEntries without the
+	// consensus lock. It returns false, and leaves the transaction as it was, if virtual's UTXO set is not
+	// or did not stay at the given generation.
+	PopulateTransactionWithUTXOEntriesAtGeneration(transaction *externalapi.DomainTransaction, generation uint64) (bool, error)
 	ImportPruningPointUTXOSet(stagingArea *StagingArea, newPruningPoint *externalapi.DomainHash) error
 	ImportPruningPoints(stagingArea *StagingArea, pruningPoints []externalapi.BlockHeader) error
 	RestorePastUTXOSetIterator(stagingArea *StagingArea, blockHash *externalapi.DomainHash) (externalapi.ReadOnlyUTXOSetIterator, error)

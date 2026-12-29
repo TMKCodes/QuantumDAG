@@ -30,6 +30,8 @@ func (css *consensusStateStore) ImportPruningPointUTXOSetIntoVirtualUTXOSet(dbCo
 			"without calling StartImportingPruningPointUTXOSet first")
 	}
 
+	css.beginVirtualUTXOSetChange()
+
 	// Clear the caches. Every coin of the imported set is written below without going through
 	// commitVirtualUTXODiff, so a coin remembered as absent may be put back.
 	css.virtualUTXOSetCache.Clear()

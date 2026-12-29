@@ -32,6 +32,7 @@ func (csss *consensusStateStagingShard) commitVirtualUTXODiff(dbTx model.DBTrans
 	if csss.virtualUTXODiffStaging == nil {
 		return nil
 	}
+	csss.store.beginVirtualUTXOSetChange()
 
 	toRemoveIterator := csss.virtualUTXODiffStaging.ToRemove().Iterator()
 	defer toRemoveIterator.Close()
@@ -258,9 +259,10 @@ func (css *consensusStateStore) LookupUTXOByOutpointWithoutPopulatingCache(dbCon
 // The cache gives the database's answer, never its own. Only two paths write this bucket:
 // commitVirtualUTXODiff, which adds every outpoint it deletes and removes every outpoint it puts,
 // in the order it writes them, and ImportPruningPointUTXOSetIntoVirtualUTXOSet, which clears the
-// cache before writing. Like virtualUTXOSetCache, it relies on the consensus lock keeping lookups
-// from running while a commit is under way. Evicting an entry only sends the next lookup to the
-// database.
+// cache before writing. Like virtualUTXOSetCache, it relies on the consensus lock keeping lookups that
+// populate the caches from running while a commit is under way; a lookup without the lock goes through
+// LookupUTXOByOutpointAtGeneration, which populates them only while its generation is current. Evicting an
+// entry only sends the next lookup to the database.
 func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShard *consensusStateStagingShard,
 	outpoint *externalapi.DomainOutpoint, populateCacheOnMiss bool,
 ) (externalapi.UTXOEntry, bool, error) {
@@ -273,15 +275,45 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 		}
 	}
 
+	if entry, found, known := css.cachedUTXO(outpoint); known {
+		return entry, found, nil
+	}
+	entry, found, err := css.readUTXO(dbContext, outpoint)
+	if err != nil {
+		return nil, false, err
+	}
+	if populateCacheOnMiss {
+		css.cacheUTXO(outpoint, entry, found)
+	}
+	return entry, found, nil
+}
+
+// cachedUTXO answers from the two caches. known is false where neither says anything about the coin.
+func (css *consensusStateStore) cachedUTXO(outpoint *externalapi.DomainOutpoint) (entry externalapi.UTXOEntry, found, known bool) {
 	if entry, ok := css.virtualUTXOSetCache.Get(outpoint); ok {
 		lookupCacheHits.Add(1)
-		return entry, true, nil
+		return entry, true, true
 	}
 	if css.absentVirtualUTXOCache.Has(outpoint) {
 		lookupAbsentHits.Add(1)
-		return nil, false, nil
+		return nil, false, true
 	}
+	return nil, false, false
+}
 
+// cacheUTXO remembers what readUTXO answered.
+func (css *consensusStateStore) cacheUTXO(outpoint *externalapi.DomainOutpoint, entry externalapi.UTXOEntry, found bool) {
+	if found {
+		css.virtualUTXOSetCache.Add(outpoint, entry)
+	} else {
+		css.absentVirtualUTXOCache.Add(outpoint, nil)
+	}
+}
+
+// readUTXO answers from the database alone.
+func (css *consensusStateStore) readUTXO(dbContext model.DBReader, outpoint *externalapi.DomainOutpoint) (
+	externalapi.UTXOEntry, bool, error,
+) {
 	key, err := css.utxoKey(outpoint)
 	if err != nil {
 		return nil, false, err
@@ -292,9 +324,6 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 	lookupDBNanoseconds.Add(int64(time.Since(dbStart)))
 	if database.IsNotFoundError(err) {
 		lookupDBNotFound.Add(1)
-		if populateCacheOnMiss {
-			css.absentVirtualUTXOCache.Add(outpoint, nil)
-		}
 		return nil, false, nil
 	}
 	if err != nil {
@@ -305,10 +334,6 @@ func (css *consensusStateStore) lookupUTXO(dbContext model.DBReader, stagingShar
 	entry, err := deserializeUTXOEntry(serializedUTXOEntry)
 	if err != nil {
 		return nil, false, err
-	}
-
-	if populateCacheOnMiss {
-		css.virtualUTXOSetCache.Add(outpoint, entry)
 	}
 	return entry, true, nil
 }
