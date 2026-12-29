@@ -63,7 +63,7 @@ func (f *FlowContext) UnorphanBlocksWithKnownParentsAndUpdateMempool() error {
 }
 
 // onNewBlocks updates the mempool after newBlocks were added, and relays newly unorphaned transactions and
-// possibly rebroadcast manually added transactions when not in IBD.
+// possibly starts a rebroadcast of manually added transactions when not in IBD.
 func (f *FlowContext) onNewBlocks(newBlocks []*externalapi.DomainBlock) error {
 	allAcceptedTransactions := make([]*externalapi.DomainTransaction, 0, len(newBlocks))
 	for i := 0; i < len(newBlocks); i++ {
@@ -136,13 +136,9 @@ func (f *FlowContext) broadcastTransactionsAfterBlockAdded(
 		return nil
 	}
 
-	txIDsToRebroadcast, err := f.transactionIDsToRebroadcast()
-	if err != nil {
-		return err
-	}
+	f.startRebroadcastIfDue()
 
-	totalLen := len(transactionsAcceptedToMempool) + len(txIDsToRebroadcast)
-	txIDsToBroadcast := make([]*externalapi.DomainTransactionID, 0, totalLen)
+	txIDsToBroadcast := make([]*externalapi.DomainTransactionID, 0, len(transactionsAcceptedToMempool))
 
 	for i := range transactionsAcceptedToMempool {
 		txID := consensushashing.TransactionID(transactionsAcceptedToMempool[i])
@@ -150,8 +146,6 @@ func (f *FlowContext) broadcastTransactionsAfterBlockAdded(
 			txIDsToBroadcast = append(txIDsToBroadcast, txID)
 		}
 	}
-
-	txIDsToBroadcast = append(txIDsToBroadcast, txIDsToRebroadcast...)
 
 	// Enqueue even when this block brought nothing new: that is what sends IDs held back for arriving
 	// within TransactionIDPropagationInterval of the previous propagation. Returning early here left them

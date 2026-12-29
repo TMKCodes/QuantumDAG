@@ -59,8 +59,8 @@ func BenchmarkPoolGrowth(b *testing.B) {
 				if err != nil {
 					b.Fatal(err)
 				}
-				if len(valid) != poolSize {
-					b.Fatalf("%d valid transactions, want %d", len(valid), poolSize)
+				if want := min(poolSize, maxRevalidatedTransactions); len(valid) != want {
+					b.Fatalf("%d valid transactions, want %d", len(valid), want)
 				}
 			}
 		})

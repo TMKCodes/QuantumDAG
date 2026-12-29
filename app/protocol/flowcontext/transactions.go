@@ -47,30 +47,55 @@ func (f *FlowContext) AddTransactionReplacementWithPriority(tx *externalapi.Doma
 	return replacedTransaction, nil
 }
 
-// transactionIDsToRebroadcast revalidates the locally submitted transactions still in the mempool and returns
-// the IDs of the valid ones, if the last rebroadcast is long enough ago. Otherwise it returns none.
-//
-// Blocks are added from several flows at once. The time of the last rebroadcast is set when the revalidation
-// ends, so without the lock every block that arrived while one ran started another. The more transactions are
-// waiting, the longer one takes and the more of them ran, all queued on the mempool lock. A block that finds
-// one running goes on without waiting for it.
-func (f *FlowContext) transactionIDsToRebroadcast() ([]*externalapi.DomainTransactionID, error) {
-	const rebroadcastInterval = 30 * time.Second
+// rebroadcastInterval is the time from the end of one rebroadcast to the start of the next.
+const rebroadcastInterval = 30 * time.Second
 
-	if !f.rebroadcastLock.TryLock() {
-		return nil, nil
-	}
+// startRebroadcastIfDue starts revalidating and rebroadcasting locally submitted transactions that are still in the
+// mempool, unless that is already running or the last time is too recent. It does not wait for it.
+//
+// This is called for every added block. The block that started the revalidation used to wait for it, and with it the
+// SubmitBlock request that brought the block. A client's requests are handled one at a time, so a miner could not
+// submit its next block either: with about 250,000 transactions waiting, a testnet node added no block for 7 seconds,
+// twice a minute.
+func (f *FlowContext) startRebroadcastIfDue() {
+	f.rebroadcastLock.Lock()
 	defer f.rebroadcastLock.Unlock()
 
-	if time.Since(f.lastRebroadcastTime) <= rebroadcastInterval {
-		return nil, nil
+	if f.isRebroadcastStopped || f.isRebroadcasting || time.Since(f.lastRebroadcastTime) <= rebroadcastInterval {
+		return
 	}
+	f.isRebroadcasting = true
+	f.rebroadcasts.Add(1)
+	spawn("FlowContext.rebroadcastTransactions", func() {
+		defer f.rebroadcasts.Done()
+
+		err := f.rebroadcastTransactions()
+		if err != nil {
+			log.Errorf("Rebroadcasting the locally submitted transactions failed: %+v", err)
+		}
+
+		f.rebroadcastLock.Lock()
+		defer f.rebroadcastLock.Unlock()
+		f.isRebroadcasting = false
+		f.lastRebroadcastTime = time.Now()
+	})
+}
+
+func (f *FlowContext) rebroadcastTransactions() error {
 	transactions, err := f.Domain().MiningManager().RevalidateHighPriorityTransactions()
 	if err != nil {
-		return nil, err
+		return err
 	}
-	f.lastRebroadcastTime = time.Now()
-	return consensushashing.TransactionIDs(transactions), nil
+	return f.EnqueueTransactionIDsForPropagation(consensushashing.TransactionIDs(transactions))
+}
+
+// stopRebroadcasts keeps new rebroadcasts from starting and waits for a running one, which reads the database.
+func (f *FlowContext) stopRebroadcasts() {
+	f.rebroadcastLock.Lock()
+	f.isRebroadcastStopped = true
+	f.rebroadcastLock.Unlock()
+
+	f.rebroadcasts.Wait()
 }
 
 // SharedRequestedTransactions returns a *transactionrelay.SharedRequestedTransactions for sharing

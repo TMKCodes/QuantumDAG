@@ -15,8 +15,13 @@ import (
 // few microseconds each, a batch holds the lock for less than a millisecond.
 const revalidationBatchSize = 100
 
-// revalidateHighPriorityTransactions validates the high-priority transactions against virtual again, removes
-// the ones that are no longer valid, and returns clones of the others.
+// maxRevalidatedTransactions is about how many transactions one pass revalidates. Without a limit, a pass over a
+// long queue competes for the mempool lock for seconds and announces the whole queue to every peer again.
+const maxRevalidatedTransactions = 10_000
+
+// revalidateHighPriorityTransactions validates high-priority transactions against virtual again, removes the ones
+// that are no longer valid, and returns clones of the others. When more than maxRevalidatedTransactions are
+// waiting, it takes some of them; which ones varies between passes.
 //
 // Every transaction submitted to this node is high priority, so there can be tens of thousands. All of them
 // used to be validated in one go under the mempool write lock, which stopped transaction admission, block
@@ -28,7 +33,7 @@ func (mp *mempool) revalidateHighPriorityTransactions() ([]*externalapi.DomainTr
 	defer onEnd()
 
 	mp.mtx.RLock()
-	transactions := mp.highPriorityTransactionsParentsFirst()
+	transactions := mp.highPriorityTransactionsParentsFirst(maxRevalidatedTransactions)
 	mp.mtx.RUnlock()
 
 	validTransactions := make([]*externalapi.DomainTransaction, 0, len(transactions))
@@ -63,15 +68,21 @@ func (mp *mempool) revalidateBatch(batch []*model.MempoolTransaction) ([]*extern
 }
 
 // highPriorityTransactionsParentsFirst returns the high-priority transactions, each after the high-priority
-// transactions it spends from. The caller must hold the mempool lock.
-func (mp *mempool) highPriorityTransactionsParentsFirst() []*model.MempoolTransaction {
+// transactions it spends from. It takes no further transaction once it has limit of them, so it returns more only
+// by the parents of the last one. Iterating over the map starts at a random place, which varies the choice. The
+// caller must hold the mempool lock.
+func (mp *mempool) highPriorityTransactionsParentsFirst(limit int) []*model.MempoolTransaction {
 	highPriorityTransactions := mp.transactionsPool.highPriorityTransactions
-	ordered := make([]*model.MempoolTransaction, 0, len(highPriorityTransactions))
-	expanded := make(map[externalapi.DomainTransactionID]struct{}, len(highPriorityTransactions))
-	added := make(map[externalapi.DomainTransactionID]struct{}, len(highPriorityTransactions))
+	size := min(limit, len(highPriorityTransactions))
+	ordered := make([]*model.MempoolTransaction, 0, size)
+	expanded := make(map[externalapi.DomainTransactionID]struct{}, size)
+	added := make(map[externalapi.DomainTransactionID]struct{}, size)
 
 	var stack []*model.MempoolTransaction
 	for _, transaction := range highPriorityTransactions {
+		if len(ordered) >= limit {
+			break
+		}
 		stack = append(stack, transaction)
 		for len(stack) > 0 {
 			current := stack[len(stack)-1]

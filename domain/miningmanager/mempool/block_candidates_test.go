@@ -157,7 +157,7 @@ func TestHighPriorityTransactionsParentsFirst(t *testing.T) {
 
 	for range 20 { // The pool is a map, so the order varies.
 		position := map[*model.MempoolTransaction]int{}
-		ordered := mp.highPriorityTransactionsParentsFirst()
+		ordered := mp.highPriorityTransactionsParentsFirst(math.MaxInt)
 		for i, transaction := range ordered {
 			position[transaction] = i
 		}
@@ -168,5 +168,44 @@ func TestHighPriorityTransactionsParentsFirst(t *testing.T) {
 			position[left] > position[bottom] || position[right] > position[bottom] {
 			t.Fatalf("a transaction comes before one it spends from: %v", position)
 		}
+	}
+}
+
+// TestHighPriorityTransactionsLimit pins that a revalidation pass over a long queue is bounded, that it still has every
+// transaction's parents, and that repeated passes reach every transaction.
+func TestHighPriorityTransactionsLimit(t *testing.T) {
+	const chains, limit = 100, 10
+	mp := New(&Config{}, consensusreference.ConsensusReference{}).(*mempool)
+	for i := range uint64(chains) {
+		parent, child := candidateTestTransaction(2*i+1, 1000, 1000), candidateTestTransaction(2*i+2, 1000, 1000)
+		child.Transaction().Inputs = append(child.Transaction().Inputs, &externalapi.DomainTransactionInput{
+			PreviousOutpoint: externalapi.DomainOutpoint{TransactionID: *parent.TransactionID(), Index: uint32(i)},
+		})
+		for _, transaction := range []*model.MempoolTransaction{parent, child} {
+			mp.transactionsPool.highPriorityTransactions[*transaction.TransactionID()] = transaction
+		}
+	}
+
+	reached := map[externalapi.DomainTransactionID]struct{}{}
+	for range 5000 {
+		ordered := mp.highPriorityTransactionsParentsFirst(limit)
+		if len(ordered) < limit || len(ordered) > limit+1 { // The last one can bring its parent.
+			t.Fatalf("got %d transactions, want %d or one more", len(ordered), limit)
+		}
+		inPass := map[externalapi.DomainTransactionID]struct{}{}
+		for _, transaction := range ordered {
+			for _, input := range transaction.Transaction().Inputs {
+				parentID := input.PreviousOutpoint.TransactionID
+				_, isInPool := mp.transactionsPool.highPriorityTransactions[parentID]
+				if _, ok := inPass[parentID]; isInPool && !ok {
+					t.Fatal("a transaction comes without the one it spends from before it")
+				}
+			}
+			inPass[*transaction.TransactionID()] = struct{}{}
+			reached[*transaction.TransactionID()] = struct{}{}
+		}
+	}
+	if len(reached) != 2*chains {
+		t.Fatalf("the passes reached %d transactions, want all %d", len(reached), 2*chains)
 	}
 }

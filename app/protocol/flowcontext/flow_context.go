@@ -44,10 +44,13 @@ type FlowContext struct {
 	onPruningPointUTXOSetOverrideHandler OnPruningPointUTXOSetOverrideHandler
 	onTransactionAddedToMempoolHandler   OnTransactionAddedToMempoolHandler
 
-	// rebroadcastLock guards lastRebroadcastTime and is held while the transactions to rebroadcast are
-	// revalidated; see transactionIDsToRebroadcast.
-	rebroadcastLock             sync.Mutex
-	lastRebroadcastTime         time.Time
+	// rebroadcastLock guards the three fields after it; see startRebroadcastIfDue.
+	rebroadcastLock      sync.Mutex
+	lastRebroadcastTime  time.Time
+	isRebroadcasting     bool
+	isRebroadcastStopped bool
+	rebroadcasts         sync.WaitGroup
+
 	sharedRequestedTransactions *SharedRequestedTransactions
 
 	sharedRequestedBlocks *SharedRequestedBlocks
@@ -92,9 +95,10 @@ func New(cfg *config.Config, domain domain.Domain, addressManager *addressmanage
 	}
 }
 
-// Close signals to all flows the the protocol manager is closed.
+// Close signals to all flows the the protocol manager is closed, and waits for a running rebroadcast.
 func (f *FlowContext) Close() {
 	close(f.shutdownChan)
+	f.stopRebroadcasts()
 }
 
 // ShutdownChan is a chan where flows can subscribe to shutdown
