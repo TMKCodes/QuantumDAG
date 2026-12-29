@@ -186,19 +186,19 @@ func (f *FlowContext) AddBlock(block *externalapi.DomainBlock) error {
 	}
 	defer f.UpdatePruningPointIfRequired()
 
-	err = f.OnNewBlockTemplate()
-	if err != nil {
-		return err
-	}
-	err = f.OnNewBlock(block)
-	if err != nil {
-		return err
-	}
+	// Announce the block first. It is committed, so nothing below can take it back, and every millisecond
+	// before the announcement is one in which other miners build blocks parallel to it. The mempool update in
+	// OnNewBlock, which used to come before it, takes longer the more transactions the block has and waits
+	// for the mempool lock. Broadcasting only queues the announcement on each peer's outgoing route.
 	err = f.Broadcast(appmessage.NewMsgInvBlock(consensushashing.BlockHash(block)))
 	if err != nil {
 		return err
 	}
-	return nil
+	err = f.OnNewBlockTemplate()
+	if err != nil {
+		return err
+	}
+	return f.OnNewBlock(block)
 }
 
 // UpdatePruningPointIfRequired runs a pruning point UTXO set update that a block insertion left pending. Block-adding

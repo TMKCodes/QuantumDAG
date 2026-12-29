@@ -5,6 +5,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 	"github.com/pkg/errors"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
@@ -173,6 +174,13 @@ func (mp *mempool) TransactionCount(includeTransactionPool bool, includeOrphanPo
 func (mp *mempool) HandleNewBlockTransactions(transactions []*externalapi.DomainTransaction) (
 	acceptedOrphans []*externalapi.DomainTransaction, err error,
 ) {
+	// Hash the transaction IDs, which each transaction then caches, before taking the lock. Under it they
+	// were about a third of this update, and block templates and transaction admission wait for the lock.
+	// The coinbase is skipped, as handleNewBlockTransactions skips it.
+	for i := transactionhelper.CoinbaseTransactionIndex + 1; i < len(transactions); i++ {
+		consensushashing.TransactionID(transactions[i])
+	}
+
 	mp.mtx.Lock()
 	defer mp.mtx.Unlock()
 
