@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -38,6 +39,26 @@ func request(t *testing.T, e *Explorer, method, path, body string, into any) int
 		t.Fatalf("%s %s: %s in %s", method, path, err, recorder.Body)
 	}
 	return recorder.Code
+}
+
+// TestEmission compares the plan with the table in section 9.2 of the whitepaper.
+func TestEmission(t *testing.T) {
+	var plan []emissionJSON
+	request(t, newTestExplorer(t), "GET", "/info/emission", "", &plan)
+	if len(plan) != emissionYears {
+		t.Fatalf("%d years, want %d", len(plan), emissionYears)
+	}
+	const coin = 100_000_000
+	launch := float64(360 * 278_400)
+	for year, want := range map[int]struct{ reward, supply float64 }{1: {10, 3.16e9}, 2: {8.165, 5.73e9}, 5: {4.444, 10.96e9}, 20: {0.212, 16.90e9}} {
+		entry := plan[year-1]
+		if reward := float64(entry.BlockReward) / coin; math.Abs(reward-want.reward) > 0.001 {
+			t.Errorf("year %d pays %f, want %f", year, reward, want.reward)
+		}
+		if supply := float64(entry.Supply)/coin - launch; math.Abs(supply-want.supply) > 0.01e9 {
+			t.Errorf("year %d ends with %f coins, want %f", year, supply, want.supply)
+		}
+	}
 }
 
 func analyze(t *testing.T, e *Explorer, output, signature []byte) *scriptAnalysisJSON {

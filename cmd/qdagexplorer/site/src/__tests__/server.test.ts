@@ -36,9 +36,11 @@ const answers: Record<string, string> = {
   '/scripts/analyze': JSON.stringify(analysis),
   [`/transactions/${hash}/inputs/0/script`]: JSON.stringify({ ...analysis, input: { transactionId: hash, index: 0, sequence: '18446744073709551615', lockTime: '0', sigOpCount: 1, countedSigOps: 0,
     isAccepted: true, coin: { index: 1, transaction_id: hash, amount: 150_000_005, script_public_key: '9387', script_public_key_address: '' } } }),
-  '/info/overview': `{"network":{"name":"moonshot-1","title":"Moonshot","ticker":"MOON","website":"javascript:alert(1)","addressPrefix":"moon","blocksPerSecond":10,"maxSupply":1710000000000000001},
+  '/info/overview': `{"network":{"name":"moonshot-1","title":"Moonshot","ticker":"MOON","website":"javascript:alert(1)","addressPrefix":"moon","blocksPerSecond":10,"maxSupply":1710000000000000001,"maxBlockMass":700000,"coinbaseMaturity":200,
+    "finalityDepth":36000,"pruningDepth":97682,"difficultyWindow":5280,"maxBlockParents":16,"p2pPort":"44413","rpcPort":"44412","genesisHash":"ab"},
     "blueScore":7,"daaScore":7,"time":1000,"hashrate":1000,"supply":1710000000000000001,"blockReward":500000000,"blocks":7,"transactions":1,"addresses":1,"mempoolSize":0,
     "nextReduction":null,"price":null,"index":{"isReady":true,"isAtTip":true,"problem":"","historyStart":86400000},"makesForks":true}`,
+  '/info/emission': '[{"year":1,"blockReward":1000000000,"supply":325578400000000000},{"year":2,"blockReward":816496580,"supply":583246000000000000}]',
   '/blocks/latest': JSON.stringify([summary]),
   '/transactions/latest': JSON.stringify({ transactions: [{ transaction_id: hash, time: 1000, amount: 150_000_000, fee: 5, inputs: 1, outputs: 1, confirmations: 3, is_coinbase: false, signature_types: ['ML-DSA-87'] },
     { transaction_id: "0".repeat(64), time: 1000, amount: 500_000_000, fee: 0, inputs: 0, outputs: 1, confirmations: 3, is_coinbase: true }], next: '' }),
@@ -123,6 +125,9 @@ it.each([
   [`/transactions/${hash}/inputs/7`, 404, 'There is no such thing'], ['/scripts', 200, 'Two ways to spend'], ['/scripts?output=9387&signature=5253', 200, 'Step 3 of 3'], ['/scripts?output=9387', 200, 'This is an output script.'], ['/scripts?output=', 200, 'Paste one'],
   ['/create', 200, 'Start your own network'], ['/create/coins', 200, 'How are coins created?'], ['/create/no', 404, 'There is no page at this address.'],
   [`/transactions/${hash}`, 200, 'ML-DSA-65 multisig, 2 of 3'], ['/transactions', 200, 'ML-DSA-87'],
+  ['/wiki', 200, 'Mass and fees'], ['/wiki/blocks', 200, '10 blocks a second'], ['/wiki/transactions', 200, 'after 200 more blocks'], ['/wiki/addresses', 200, 'moon:qs'],
+  ['/wiki/signatures', 200, '2,592'], ['/wiki/mass', 200, '8,817 g'], ['/wiki/scripts', 200, 'script analyzer'], ['/wiki/network', 200, '36,000 blocks, about 1 hour'], ['/wiki/mining', 200, 'about 8.8 minutes'], ['/wiki/supply', 200, '5,832,460,000 MOON'],
+  ['/wiki/finality', 200, 'about 2.7 hours'], ['/wiki/quantum', 200, 'Shor’s algorithm'], ['/wiki/node', 200, 'open TCP port 44413'], ['/wiki/forks', 200, 'create a fork'], ['/wiki/no', 404, 'The wiki has no such article.'],
   ['/fork', 200, 'Opening the fork'], ['/', 200, 'Create a fork'],
 ])('renders %s', async (url, status, text) => {
   const response = await fetch(new URL(url, site));

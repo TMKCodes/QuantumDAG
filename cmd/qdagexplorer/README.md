@@ -1,7 +1,7 @@
 # qdagexplorer
 
-A block explorer for QuantumDAG and every fork of it: a website with a live view of the DAG, and a REST API. The same
-website has the pages on which anyone can make a fork.
+A block explorer for QuantumDAG and every fork of it: a website with a live view of the DAG and a wiki, and a REST API.
+The same website has the pages on which anyone can make a fork.
 
 It has two parts:
 

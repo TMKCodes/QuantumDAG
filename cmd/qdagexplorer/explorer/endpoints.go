@@ -44,6 +44,7 @@ func (e *Explorer) endpoints() []*endpoint {
 		{method: "GET", path: "/info/coinsupply/total", group: "Network", summary: "Coins that exist, as text", handle: e.getTotalCoins},
 		{method: "GET", path: "/info/blockreward", group: "Network", summary: "What a block pays now, without fees", parameters: []parameter{stringOnly}, handle: e.getBlockReward},
 		{method: "GET", path: "/info/halving", group: "Network", summary: "When the block reward changes next, and to what", parameters: []parameter{text("field", "", "Answer with one field as text: nextHalvingTimestamp, nextHalvingDate or nextHalvingAmount")}, handle: e.getHalving},
+		{method: "GET", path: "/info/emission", group: "Network", summary: "What a block pays in each of the first 20 years, and the coins at the end of the year", handle: e.getEmission},
 		{method: "GET", path: "/info/hashrate", group: "Network", summary: "The network's hashrate in TH/s", parameters: []parameter{stringOnly}, handle: e.getHashrate},
 		{method: "GET", path: "/info/hashrate/max", group: "Network", summary: "The highest hashrate the index has seen, in TH/s", handle: e.getMaxHashrate},
 		{method: "GET", path: "/info/stats", group: "Network", summary: "Blocks, transactions, fees, hashrate and supply over time", parameters: []parameter{integer("days", "7", "How many days back"), text("step", "day", "hour or day")}, handle: e.getStats, cacheFor: 10 * time.Second},

@@ -38,11 +38,12 @@ function Header({ overview }: { overview: Overview | null }) {
         <NavLink to="/addresses">Addresses</NavLink>
         <NavLink to="/stats">Statistics</NavLink>
         <NavLink to="/scripts">Scripts</NavLink>
+        <NavLink to="/wiki">Wiki</NavLink>
         {overview?.makesForks && <NavLink to="/create">Create a fork</NavLink>}
       </nav>
       {/* A plain form: the server knows where to go, also for browsers without JavaScript. */}
       <form action="/search" role="search" onSubmit={search}>
-        <input type="search" name="q" aria-label="Search for a hash, address or blue score" placeholder="Hash, address or blue score" autoComplete="off" spellCheck={false} maxLength={500} />
+        <input type="search" name="q" aria-label="Search for a hash, address or blue score" placeholder="Hash, address or score" autoComplete="off" spellCheck={false} maxLength={500} />
         <button>Search</button>
       </form>
     </header>

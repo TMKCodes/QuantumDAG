@@ -1,6 +1,7 @@
 import { Helmet } from "react-helmet-async";
 import { Link } from "react-router";
 import { Address as AddressData, Amount, Get, HistoryEntry, Pending } from "../api";
+import { kindOf } from "../addressKinds";
 import { Chart, ChartPoint } from "../Chart";
 import { formatCompact, formatNumber, shorten, toCoins } from "../format";
 import { Coins, Copy, Facts, PageHead, Table, Time, TransactionLink } from "../parts";
@@ -37,6 +38,7 @@ export function everyDay(days: DayBalance[], now: number): ChartPoint[] {
 export function Address({ data: { address, history, pending, days }, query }: { data: Data; query: URLSearchParams }) {
   const { now, overview: { index } } = useSite();
   const points = everyDay(days, now);
+  const kind = kindOf(address.address);
   return (
     <main>
       <Helmet><title>{address.tag || `Address ${shorten(address.address)}`}</title></Helmet>
@@ -48,6 +50,7 @@ export function Address({ data: { address, history, pending, days }, query }: { 
         ['Balance', <Coins amount={address.balance} />], ['Unspent outputs', formatNumber(address.coins)],
         ['Received', <Coins amount={address.received} />], ['Sent', <Coins amount={address.sent} />],
         ['Transactions', formatNumber(address.transactions)],
+        ...(kind ? [['Signature', <Link to="/wiki/addresses">{kind.signature}</Link>] as [string, React.ReactNode]] : []),
         ['First seen', address.firstSeen ? <Time at={address.firstSeen} exact /> : 'Never'],
         ['Last seen', address.lastSeen ? <Time at={address.lastSeen} exact /> : 'Never'],
       ]} />

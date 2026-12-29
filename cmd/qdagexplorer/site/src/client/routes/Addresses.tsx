@@ -18,7 +18,7 @@ export function Addresses({ data }: { data: Data }) {
       <Helmet><title>Addresses</title></Helmet>
       <PageHead>
         <h1>Addresses</h1>
-        <p>Who holds most coins. One person can have many addresses, and an exchange’s address can hold the coins of many people.</p>
+        <p>Who holds most coins. One person can have many addresses, and an exchange’s address can hold the coins of many people. The <Link to="/wiki/addresses">start of an address</Link> tells which signature it uses.</p>
       </PageHead>
       <Table caption={data.page > 1 ? `Page ${data.page}` : 'Largest balances'} empty="No address holds coins on this page."
         columns={['#Rank', 'Address', '#Balance', '#Share', '#Since yesterday']}

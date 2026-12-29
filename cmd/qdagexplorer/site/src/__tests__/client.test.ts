@@ -1,9 +1,12 @@
+import { addressKinds, kindOf } from "../client/addressKinds";
 import { ApiError, BlockSummary, getFrom, parse } from "../client/api";
 import { labelsFor, ticksFor } from "../client/Chart";
 import { formatAge, formatCoins, formatCompact, formatHashrate, formatShare, shorten } from "../client/format";
 import { DagPicture } from "../client/LiveDag";
 import { everyDay } from "../client/routes/Address";
+import { massOf, paymentsPerBlock } from "../client/routes/Wiki";
 import { cleanHex, numberOf, stacksOf } from "../client/scripts";
+import { networkOption, timeFor } from "../client/wikiNetwork";
 
 it('keeps amounts exact that a number would round', () => {
   expect(parse('{"a": 1710000000000000001, "b": 12, "c": 0.12345678901234567, "d": ":1710000000000000001, \\"1710000000000000001"}'))
@@ -155,4 +158,27 @@ it('moves smoothly to a new block, and stays while the visitor points at one', (
   expect(picture.columnAt(60_016)).toBeLessThan(5);
   // Without new blocks the picture stops instead of running empty
   expect(picture.columnAt(1e9)).toBeCloseTo(10);
+});
+
+it('tells the kind of an address from its start', () => {
+  const kinds = ['quantumdagsim:qqychtptuqn9ctutn3knwn6l5c7q2lu033w34w4lqn4kjfvzecf7glp8mnwrl', 'quantumdagsim:qyp74rw2dclqvykkpt37vhvevxsz84f2yd7tw8lmywchhl2mwtag8wstz7gmhqy',
+    'quantumdagtest:qs46q3dr7cm065utzwykkt3ul33ch5vhlrm97r7ngt9ar6yq7lplqyuw5gvx9', 'quantumdagtest:q4gsqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq2ya9hd7d',
+    'quantumdagtest:qm5c2mnpgj7twgnycxs5jtunqyjw2nvu04zyd6c2rlp8hhqf3mzt6ky0m4dvz'].map((address) => kindOf(address)?.signature);
+  expect(kinds).toEqual(['Schnorr', 'ECDSA', 'ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87']);
+  expect(kindOf('')).toBeUndefined();
+  const starts = addressKinds.flatMap((kind) => kind.starts);
+  expect(new Set(starts).size).toBe(starts.length);
+  expect(addressKinds.find(({ version }) => version === 4)!.starts).toEqual(['qs', 'q3', 'qj', 'qn']);
+});
+
+it('weighs payments as the node does', () => {
+  // From transactions that were signed and weighed with util/txmass
+  expect(paymentsPerBlock(700_000).map(({ mass, count }) => [mass, count])).toEqual([[1624, 431], [1635, 428], [5330, 131], [6859, 102], [8817, 79]]);
+  // One of the testnet's, with change
+  expect(massOf({ signatureScript: 3739, outputScript: 37 }, 2)).toBe(5775);
+});
+
+it('tells how long blocks take, and which option a network needs', () => {
+  expect([200, 5280, 36_000, 97_682].map((blocks) => timeFor(blocks, 10))).toEqual(['20 seconds', '8.8 minutes', '1 hour', '2.7 hours']);
+  expect(['quantumdag-mainnet', 'quantumdag-testnet'].map(networkOption)).toEqual(['', ' --testnet']);
 });

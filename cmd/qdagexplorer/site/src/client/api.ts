@@ -3,8 +3,11 @@ export type Amount = number | string;
 
 export interface Network {
   name: string; title: string; ticker: string; website: string; addressPrefix: string; genesisHash: string;
-  blocksPerSecond: number; maxSupply: Amount; isFork: boolean;
+  blocksPerSecond: number; maxSupply: Amount; maxBlockMass: number; coinbaseMaturity: number; isFork: boolean;
+  finalityDepth: number; pruningDepth: number; difficultyWindow: number; maxBlockParents: number; p2pPort: string; rpcPort: string;
 }
+/** What a block pays in a year of the plan, and all coins at the end of that year. */
+export interface Emission { year: number; blockReward: Amount; supply: Amount }
 export interface Overview {
   network: Network;
   blueScore: number; daaScore: number; time: number; hashrate: number; supply: Amount; blockReward: Amount;

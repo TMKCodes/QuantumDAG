@@ -13,6 +13,7 @@ import { loadSearch, Search } from "./routes/Search";
 import { loadStats, Stats } from "./routes/Stats";
 import { loadTransaction, Transaction } from "./routes/Transaction";
 import { loadTransactions, Transactions } from "./routes/Transactions";
+import { loadWiki, Wiki } from "./routes/Wiki";
 
 interface Page {
   path: string;
@@ -30,6 +31,8 @@ const pages: Page[] = [
   { path: '/addresses', load: loadAddresses, View: Addresses },
   { path: '/addresses/:address', load: loadAddress, View: Address },
   { path: '/stats', load: loadStats, View: Stats },
+  { path: '/wiki', load: loadWiki, View: Wiki },
+  { path: '/wiki/:article', load: loadWiki, View: Wiki },
   { path: '/search', load: loadSearch, View: Search },
 ];
 

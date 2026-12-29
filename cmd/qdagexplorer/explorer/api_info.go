@@ -387,6 +387,29 @@ func (e *Explorer) getChainFromBlock(c *call) (*answer, error) {
 	}, fromNode: true}, nil
 }
 
+// emissionYears is how far ahead the plan of the rewards goes.
+const emissionYears = 20
+
+type emissionJSON struct {
+	Year uint64 `json:"year"`
+	// BlockReward is what a block pays from the beginning of the year.
+	BlockReward uint64 `json:"blockReward"`
+	// Supply is all coins at the end of the year, if blocks come at the rate the network aims for.
+	Supply uint64 `json:"supply"`
+}
+
+func (e *Explorer) getEmission(*call) (*answer, error) {
+	result := make([]emissionJSON, emissionYears)
+	launch := e.params.DeflationaryPhaseDaaScore
+	supply := launch * e.params.PreDeflationaryPhaseBaseSubsidy
+	for i := range result {
+		reward := coinbasemanager.BlockSubsidy(e.params, launch+uint64(i)*e.blocksPerYear())
+		supply += reward * e.blocksPerYear()
+		result[i] = emissionJSON{Year: uint64(i) + 1, BlockReward: reward, Supply: supply}
+	}
+	return &answer{value: result, maxAge: 3600}, nil
+}
+
 // networkJSON is what does not change while the explorer runs, for a site that shows any network.
 type networkJSON struct {
 	Name            string  `json:"name"`
@@ -398,7 +421,16 @@ type networkJSON struct {
 	BlocksPerSecond float64 `json:"blocksPerSecond"`
 	SompiPerCoin    uint64  `json:"sompiPerCoin"`
 	MaxSupply       uint64  `json:"maxSupply"`
-	IsFork          bool    `json:"isFork"`
+	MaxBlockMass    uint64  `json:"maxBlockMass"`
+	// CoinbaseMaturity is how many blocks a mining reward waits until it can be spent.
+	CoinbaseMaturity uint64 `json:"coinbaseMaturity"`
+	FinalityDepth    uint64 `json:"finalityDepth"`
+	PruningDepth     uint64 `json:"pruningDepth"`
+	DifficultyWindow int    `json:"difficultyWindow"`
+	MaxBlockParents  int    `json:"maxBlockParents"`
+	P2PPort          string `json:"p2pPort"`
+	RPCPort          string `json:"rpcPort"`
+	IsFork           bool   `json:"isFork"`
 }
 
 func (e *Explorer) network() *networkJSON {
@@ -406,6 +438,10 @@ func (e *Explorer) network() *networkJSON {
 		Name: e.params.Name, Title: "QuantumDAG", Ticker: e.params.Ticker(), AddressPrefix: e.params.Prefix.String(),
 		GenesisHash: e.params.GenesisHash.String(), BlocksPerSecond: e.blocksPerSecond(),
 		SompiPerCoin: constants.SompiPerQuantumDAG, MaxSupply: maxSupply(e.params, e.blocksPerYear()),
+		MaxBlockMass: e.params.MaxBlockMass, CoinbaseMaturity: e.params.BlockCoinbaseMaturity,
+		FinalityDepth: e.params.FinalityDepth(), PruningDepth: e.params.PruningDepth(),
+		DifficultyWindow: e.params.DifficultyAdjustmentWindowSize, MaxBlockParents: int(e.params.MaxBlockParents),
+		P2PPort: e.params.DefaultPort, RPCPort: e.params.RPCPort,
 	}
 	if definition := e.params.Definition; definition != nil {
 		network.Title, network.Website, network.IsFork = definition.Name, definition.Website, true
