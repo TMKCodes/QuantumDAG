@@ -1,6 +1,6 @@
 package pebble
 
-import "github.com/cockroachdb/pebble/v2"
+import "github.com/cockroachdb/pebble"
 
 // Ensure pebbleLoggerAdapter implements pebble.Logger.
 var _ pebble.Logger = (*pebbleLoggerAdapter)(nil)

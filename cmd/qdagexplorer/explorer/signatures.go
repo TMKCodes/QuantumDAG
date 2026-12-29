@@ -16,7 +16,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/util/txmass"
-	"github.com/cockroachdb/pebble/v2"
+	"github.com/cockroachdb/pebble"
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/proto"
 )

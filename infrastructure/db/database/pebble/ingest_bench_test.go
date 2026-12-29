@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/cockroachdb/pebble/v2"
+	"github.com/cockroachdb/pebble"
 )
 
 // BenchmarkBlockIngest writes what syncing block bodies writes, as fast as the database takes it: per block
@@ -23,8 +23,9 @@ func BenchmarkBlockIngest(b *testing.B) {
 	separateValues := func(opts *pebble.Options) {
 		opts.Experimental.ValueSeparationPolicy = func() pebble.ValueSeparationPolicy {
 			return pebble.ValueSeparationPolicy{
-				Enabled: true, MinimumSize: 4 << 10, MaxBlobReferenceDepth: 10,
-				RewriteMinimumAge: 5 * time.Minute, TargetGarbageRatio: 0.2,
+				Enabled: true, MinimumSize: 4 << 10, MinimumLatencyTolerantSize: 4 << 10,
+				MaxBlobReferenceDepth: 10, RewriteMinimumAge: 5 * time.Minute,
+				GarbageRatioLowPriority: 0.2, GarbageRatioHighPriority: 0.5,
 			}
 		}
 	}

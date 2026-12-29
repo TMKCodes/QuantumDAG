@@ -6,10 +6,16 @@ import (
 	"strings"
 	"time"
 
-	"github.com/cockroachdb/pebble/v2"
-	"github.com/cockroachdb/pebble/v2/bloom"
-	"github.com/cockroachdb/pebble/v2/sstable"
+	"github.com/cockroachdb/pebble"
+	"github.com/cockroachdb/pebble/bloom"
+	"github.com/cockroachdb/pebble/sstable"
 )
+
+// databaseFormat is the on-disk format of the node's database. Pebble upgrades an older database to it on open
+// and cannot go back, and a build whose pebble does not know the format cannot open the database at all. It is
+// therefore named here rather than pebble.FormatNewest, which moves with the dependency: this is the newest format
+// of pebble v2.1.7, so builds that used that release and this one can open each other's databases.
+const databaseFormat = pebble.FormatValueSeparation
 
 // Options returns a Pebble configuration heavily tuned for blockchain node workload:
 //   - Very high rate of point lookups (UTXO spends, script/hash lookups, headers, etc.)
@@ -17,7 +23,7 @@ import (
 //   - Assumes NVMe SSD + 16–64 GiB RAM class hardware in 2026
 //
 // Key modern features (as of 2026 Pebble):
-// - FormatMajorVersion: pebble.FormatNewest → enables columnar blocks (colblk) by default for faster point/range reads
+// - FormatMajorVersion: databaseFormat → enables columnar blocks (colblk) by default for faster point/range reads
 // - Value separation is supported by the format but explicitly disabled below.
 func Options(cacheSizeMiB int) *pebble.Options {
 	// ────────────────────────────────────────────────
@@ -99,7 +105,7 @@ func Options(cacheSizeMiB int) *pebble.Options {
 	// Core Pebble options
 	// ────────────────────────────────────────────────
 	opts := &pebble.Options{
-		FormatMajorVersion: pebble.FormatNewest, // Supports columnar blocks and value separation; the latter is disabled below
+		FormatMajorVersion: databaseFormat, // Supports columnar blocks and value separation; the latter is disabled below
 
 		Cache: pebble.NewCache(cacheBytes),
 

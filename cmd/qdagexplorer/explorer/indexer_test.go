@@ -16,8 +16,8 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/cockroachdb/pebble/v2"
-	"github.com/cockroachdb/pebble/v2/vfs"
+	"github.com/cockroachdb/pebble"
+	"github.com/cockroachdb/pebble/vfs"
 )
 
 // consensusDomain is a domain of which only the consensus is there.

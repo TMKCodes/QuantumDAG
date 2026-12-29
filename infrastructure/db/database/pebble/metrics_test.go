@@ -10,7 +10,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/cockroachdb/pebble/v2"
+	"github.com/cockroachdb/pebble"
 )
 
 func clearOptionsEnv(t *testing.T) {

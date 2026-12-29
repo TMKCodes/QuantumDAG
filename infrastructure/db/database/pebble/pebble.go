@@ -6,11 +6,12 @@ import (
 	"fmt"
 	"os"
 	"slices"
+	"strings"
 	"sync"
 
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	crdberrors "github.com/cockroachdb/errors"
-	"github.com/cockroachdb/pebble/v2"
+	"github.com/cockroachdb/pebble"
 	"github.com/pkg/errors"
 )
 
@@ -38,12 +39,39 @@ type DB struct {
 	directory   string
 }
 
+// refuseLevelDBDirectory returns an error if path holds a LevelDB database. Pebble refuses one too, but only after it
+// has created its own marker files there, and package ldb then takes the directory for a pebble database and refuses
+// to open it as well. LevelDB names its manifest in a CURRENT file; a pebble database has markers and OPTIONS files.
+func refuseLevelDBDirectory(path string) error {
+	entries, err := os.ReadDir(path)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return errors.WithStack(err)
+	}
+	hasCurrent := false
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), "OPTIONS-") || strings.HasPrefix(entry.Name(), "marker.") {
+			return nil
+		}
+		hasCurrent = hasCurrent || entry.Name() == "CURRENT"
+	}
+	if hasCurrent {
+		return errors.Errorf("%s is a LevelDB database; refusing to open it with pebble", path)
+	}
+	return nil
+}
+
 // OpenPebbleDB opens a Pebble instance defined by the given path, and returns pebble's error when it
 // cannot, including pebble.ErrCorruption. Unlike NewPebbleDB it never deletes anything.
 //
 // Offline tools must use this. They are run on copies of datadirs, often because the node's data is
 // suspect, and NewPebbleDB's recovery would silently wipe the very copy being investigated.
 func OpenPebbleDB(path string, cacheSizeMiB int) (*DB, error) {
+	if err := refuseLevelDBDirectory(path); err != nil {
+		return nil, err
+	}
 	options := Options(cacheSizeMiB)
 	metrics := newMetricsLogger(options)
 	// pebble.Open takes its own reference to the block cache; drop the creator's so Close frees it.
@@ -62,6 +90,9 @@ func OpenPebbleDB(path string, cacheSizeMiB int) (*DB, error) {
 // datadir: if pebble reports corruption, it deletes the directory and creates a fresh database, since
 // pebble has no repair API. Offline tools must use OpenPebbleDB instead.
 func NewPebbleDB(path string, cacheSizeMiB int) (*DB, error) {
+	if err := refuseLevelDBDirectory(path); err != nil {
+		return nil, err
+	}
 	options := Options(cacheSizeMiB)
 	metrics := newMetricsLogger(options)
 	// pebble.Open takes its own reference to the block cache; drop the creator's so Close frees it.

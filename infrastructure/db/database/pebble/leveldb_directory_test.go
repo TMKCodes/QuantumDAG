@@ -35,6 +35,7 @@ func TestNewPebbleDBLeavesLevelDBDirectoryIntact(t *testing.T) {
 	pebbleDB, err := NewPebbleDB(dir, 8)
 	if err == nil {
 		_ = pebbleDB.Close()
+		t.Error("NewPebbleDB opened a LevelDB directory")
 	}
 	t.Logf("NewPebbleDB on a LevelDB directory returned: %v", err)
 

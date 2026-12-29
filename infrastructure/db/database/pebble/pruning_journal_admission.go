@@ -2,7 +2,7 @@ package pebble
 
 import (
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/cockroachdb/pebble/v2/vfs"
+	"github.com/cockroachdb/pebble/vfs"
 	"github.com/pkg/errors"
 )
 

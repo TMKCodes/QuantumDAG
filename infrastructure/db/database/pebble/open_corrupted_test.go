@@ -9,7 +9,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
 	crdberrors "github.com/cockroachdb/errors"
-	"github.com/cockroachdb/pebble/v2"
+	"github.com/cockroachdb/pebble"
 )
 
 // corruptedPebbleDir creates a pebble database with synced data in its WAL, closes it, and zeroes four
