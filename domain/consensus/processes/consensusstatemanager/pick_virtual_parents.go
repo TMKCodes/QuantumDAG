@@ -184,38 +184,37 @@ func (csm *consensusStateManager) pickVirtualParentsAndColoring(stagingArea *mod
 		return currentVirtualParents, false, nil
 	}
 
-	coloredParentsCount := len(selectedVirtualParents)
-	boundedMergeBreakingParents, err := csm.boundedMergeBreakingParents(stagingArea, selectedVirtualParents)
-	if err != nil {
-		return nil, false, err
-	}
-	// At Info, not Trace: dropping a parent here is the node quietly declining to merge a branch that
-	// bounded merge depth would reject, which permanently orphans every block on it. That is the right
-	// call, but it is not a detail - when it fires repeatedly it is the only in-log evidence that a
-	// branch has been abandoned, and when it fails to fire the node mines blocks it then rejects
-	// itself with ErrViolatingBoundedMergeDepth and nothing says why.
-	if len(boundedMergeBreakingParents) > 0 {
+	// Dropping a parent recolors virtual: DAGKnight's rank, and with it k, can change, and a blue that kosherized a red
+	// can turn red or leave the merge set. So the smaller set is checked again, until a set passes as a whole. A block
+	// template built from an unchecked set could break the rule the node enforces on blocks, and the node would refuse
+	// its own block. Every round drops at least one parent, and the selected parent alone has no merge set to check.
+	for {
+		breakingParents, err := csm.boundedMergeBreakingParents(stagingArea, selectedVirtualParents)
+		if err != nil {
+			return nil, false, err
+		}
+		if len(breakingParents) == 0 {
+			log.Debugf("The virtual parents resolved to be: %s", selectedVirtualParents)
+			return selectedVirtualParents, true, nil
+		}
+		// Dropping a parent is the node declining to merge a branch that bounded merge depth would reject, which
+		// orphans every block on it for good.
 		log.Debugf("Omitting %d of %d candidate virtual parents for breaking the bounded merge set: %s",
-			len(boundedMergeBreakingParents), len(selectedVirtualParents), boundedMergeBreakingParents)
-	}
+			len(breakingParents), len(selectedVirtualParents), breakingParents)
 
-	// Remove all boundedMergeBreakingParents from selectedVirtualParents
-	for _, breakingParent := range boundedMergeBreakingParents {
-		for i, parent := range selectedVirtualParents {
-			if parent.Equal(breakingParent) {
-				selectedVirtualParents[i] = selectedVirtualParents[len(selectedVirtualParents)-1]
-				selectedVirtualParents = selectedVirtualParents[:len(selectedVirtualParents)-1]
-				break
+		breaking := hashset.NewFromSlice(breakingParents...)
+		remainingParents := make([]*externalapi.DomainHash, 0, len(selectedVirtualParents))
+		for _, parent := range selectedVirtualParents {
+			if !breaking.Contains(parent) {
+				remainingParents = append(remainingParents, parent)
 			}
 		}
+		// A smaller set can change DAGKnight's choice.
+		selectedVirtualParents, err = csm.dropParentsThatOutrankSelectedParent(stagingArea, virtualSelectedParent, remainingParents)
+		if err != nil {
+			return nil, false, err
+		}
 	}
-	// A smaller set can change DAGKnight's choice.
-	selectedVirtualParents, err = csm.dropParentsThatOutrankSelectedParent(stagingArea, virtualSelectedParent, selectedVirtualParents)
-	if err != nil {
-		return nil, false, err
-	}
-	log.Debugf("The virtual parents resolved to be: %s", selectedVirtualParents)
-	return selectedVirtualParents, len(selectedVirtualParents) == coloredParentsCount, nil
 }
 
 func (csm *consensusStateManager) removeHashesInFutureOf(stagingArea *model.StagingArea, hashes []*externalapi.DomainHash,

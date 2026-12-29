@@ -58,7 +58,9 @@ func New(
 	}
 }
 
-// CheckBoundedMergeDepth is used for validation, so must follow the HF1 DAA score for determining the correct depth to verify
+// CheckBoundedMergeDepth rejects a block that merges a red block from outside the future of its merge depth root, unless
+// a blue block in its merge set that has the root in its selected parent chain already merged that red. It applies to
+// every block from genesis. boundedMergeBreakingParents keeps virtual, and so block templates, within the same rule.
 func (mdm *mergeDepthManager) CheckBoundedMergeDepth(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash, ghostdagData *externalapi.BlockGHOSTDAGData, header externalapi.BlockHeader, isBlockWithTrustedData bool) error {
 	// Return nil on genesis
 	if ghostdagData.SelectedParent() == nil {
@@ -95,7 +97,7 @@ func (mdm *mergeDepthManager) CheckBoundedMergeDepth(stagingArea *model.StagingA
 		if err != nil {
 			return err
 		}
-		if !isRedInPastOfAnyNonMergeDepthViolatingBlue && header.DAAScore() >= 43334184+1000000 {
+		if !isRedInPastOfAnyNonMergeDepthViolatingBlue {
 			mdm.logBoundedMergeDepthViolation(stagingArea, blockHash, ghostdagData, header, mergeDepthRoot, red,
 				nonBoundedMergeDepthViolatingBlues)
 			return errors.Wrapf(ruleerrors.ErrViolatingBoundedMergeDepth, "block is violating bounded merge depth")

@@ -14,6 +14,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 
@@ -263,16 +264,6 @@ func TestBoundedMergeDepth(t *testing.T) {
 			return block
 		}
 
-		getStatus := func(consensus testapi.TestConsensus, block *externalapi.DomainBlock) externalapi.BlockStatus {
-			blockInfo, err := consensus.GetBlockInfo(consensushashing.BlockHash(block))
-			if err != nil {
-				t.Fatalf("TestBoundedMergeDepth: Failed to get block info: %v", err)
-			} else if !blockInfo.Exists {
-				t.Fatalf("TestBoundedMergeDepth: Failed to get block info, block doesn't exists")
-			}
-			return blockInfo.BlockStatus
-		}
-
 		syncConsensuses := func(tcSyncer, tcSyncee testapi.TestConsensus) {
 			syncerVirtualSelectedParent, err := tcSyncer.GetVirtualSelectedParent()
 			if err != nil {
@@ -322,7 +313,7 @@ func TestBoundedMergeDepth(t *testing.T) {
 		}
 		defer teardownFunc2(false)
 
-		test := func(depth uint64, root *externalapi.DomainHash, checkVirtual, isRealDepth bool) {
+		test := func(depth uint64, root *externalapi.DomainHash, isRealDepth bool) {
 			consensusBuild, teardownFunc1, err := factory.NewTestConsensus(consensusConfig, "TestBoundedMergeTestBuild")
 			if err != nil {
 				t.Fatalf("TestBoundedMergeDepth: Error setting up consensus: %+v", err)
@@ -368,42 +359,24 @@ func TestBoundedMergeDepth(t *testing.T) {
 			}
 
 			// submit a block pointing at tip(chain1) and on first block in chain2 directly
-			mergeDepthViolatingBlockBottom, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(blocksChain2[0]), consensushashing.BlockHash(selectedChain[len(selectedChain)-1])})
+			_, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(blocksChain2[0]), consensushashing.BlockHash(selectedChain[len(selectedChain)-1])})
 			if isViolatingMergeDepth != isRealDepth {
 				t.Fatalf("TestBoundedMergeDepth: Expects isViolatingMergeDepth to be %t", isRealDepth)
 			}
 
 			// submit a block pointing at tip(chain1) and tip(chain2) should also obviously violate merge depth (this points at first block in chain2 indirectly)
-			mergeDepthViolatingTop, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(blocksChain2[len(blocksChain2)-1]), consensushashing.BlockHash(selectedChain[len(selectedChain)-1])})
+			_, isViolatingMergeDepth = checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(blocksChain2[len(blocksChain2)-1]), consensushashing.BlockHash(selectedChain[len(selectedChain)-1])})
 			if isViolatingMergeDepth != isRealDepth {
 				t.Fatalf("TestBoundedMergeDepth: Expects isViolatingMergeDepth to be %t", isRealDepth)
 			}
 
-			// the location of the parents in the slices need to be both `-X` so the `selectedChain` one will have higher blueScore (it's a chain longer by 1)
-			kosherizingBlock, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(blocksChain2[len(blocksChain2)-3]), consensushashing.BlockHash(selectedChain[len(selectedChain)-3])})
+			// Depth is a DAA score difference and the DAA score counts the whole merge set, so the kosherizing block
+			// merges only the first block of chain2: merging more would move its own merge depth root past block1.
+			// It points at tip-1 because the merging block's k is its DAGKnight rank, which colors only a small anticone blue.
+			kosherizingBlock, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(blocksChain2[0]), consensushashing.BlockHash(selectedChain[len(selectedChain)-2])})
 			kosherizingBlockHash := consensushashing.BlockHash(kosherizingBlock)
 			if isViolatingMergeDepth {
 				t.Fatalf("TestBoundedMergeDepth: Expected blueKosherizingBlock to not violate merge depth")
-			}
-
-			if checkVirtual {
-				stagingArea := model.NewStagingArea()
-				virtualGhotDagData, err := consensusReal.GHOSTDAGDataStore().Get(consensusReal.DatabaseContext(),
-					stagingArea, model.VirtualBlockHash, false)
-				if err != nil {
-					t.Fatalf("TestBoundedMergeDepth: Failed getting the ghostdag data of the virtual: %v", err)
-				}
-				// Make sure it's actually blue
-				found := false
-				for _, blue := range virtualGhotDagData.MergeSetBlues() {
-					if blue.Equal(kosherizingBlockHash) {
-						found = true
-						break
-					}
-				}
-				if !found {
-					t.Fatalf("TestBoundedMergeDepth: Expected kosherizingBlock to be blue by the virtual")
-				}
 			}
 
 			pointAtBlueKosherizing, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{kosherizingBlockHash, consensushashing.BlockHash(selectedChain[len(selectedChain)-1])})
@@ -411,112 +384,94 @@ func TestBoundedMergeDepth(t *testing.T) {
 				t.Fatalf("TestBoundedMergeDepth: Expected selectedTip to not violate merge depth")
 			}
 
-			if checkVirtual {
-				virtualSelectedParent, err := consensusReal.GetVirtualSelectedParent()
-				if err != nil {
-					t.Fatalf("TestBoundedMergeDepth: Failed getting the virtual selected parent %v", err)
-				}
-
-				if !virtualSelectedParent.Equal(consensushashing.BlockHash(pointAtBlueKosherizing)) {
-					t.Fatalf("TestBoundedMergeDepth: Expected %s to be the selectedTip but found %s instead", consensushashing.BlockHash(pointAtBlueKosherizing), virtualSelectedParent)
-				}
-			}
-
 			// Now let's make the kosherizing block red and try to merge again
 			tip := consensushashing.BlockHash(selectedChain[len(selectedChain)-1])
-			// we use k-1 because `kosherizingBlock` points at tip-2, so 2+k-1 = k+1 anticone.
-			for i := 0; i < int(consensusConfig.K)-1; i++ {
-				block := buildAndInsertBlock(consensusReal, []*externalapi.DomainHash{tip})
-				tip = consensushashing.BlockHash(block)
-			}
+			// One more block is enough: a block that merges `kosherizingBlock` now has a DAGKnight rank smaller than its
+			// anticone of 2.
+			tip = consensushashing.BlockHash(buildAndInsertBlock(consensusReal, []*externalapi.DomainHash{tip}))
 
-			if checkVirtual {
-				virtualSelectedParent, err := consensusReal.GetVirtualSelectedParent()
-				if err != nil {
-					t.Fatalf("TestBoundedMergeDepth: Failed getting the virtual selected parent %v", err)
-				}
-
-				if !virtualSelectedParent.Equal(tip) {
-					t.Fatalf("TestBoundedMergeDepth: Expected %s to be the selectedTip but found %s instead", tip, virtualSelectedParent)
-				}
-
-				virtualGhotDagData, err := consensusReal.GHOSTDAGDataStore().Get(
-					consensusReal.DatabaseContext(), model.NewStagingArea(), model.VirtualBlockHash, false)
-				if err != nil {
-					t.Fatalf("TestBoundedMergeDepth: Failed getting the ghostdag data of the virtual: %v", err)
-				}
-				// Make sure it's actually blue
-				found := false
-				for _, blue := range virtualGhotDagData.MergeSetBlues() {
-					if blue.Equal(kosherizingBlockHash) {
-						found = true
-						break
-					}
-				}
-				if found {
-					t.Fatalf("expected kosherizingBlock to be red by the virtual")
-				}
-			}
-
-			pointAtRedKosherizing, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{kosherizingBlockHash, tip})
+			_, isViolatingMergeDepth = checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{kosherizingBlockHash, tip})
 			if isViolatingMergeDepth != isRealDepth {
 				t.Fatalf("TestBoundedMergeDepth: Expects isViolatingMergeDepth to be %t", isRealDepth)
 			}
 
 			// Now `pointAtBlueKosherizing` itself is actually still blue, so we can still point at that even though we can't point at kosherizing directly anymore
-			transitiveBlueKosherizing, isViolatingMergeDepth := checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(pointAtBlueKosherizing), tip})
+			_, isViolatingMergeDepth = checkViolatingMergeDepth(consensusReal, []*externalapi.DomainHash{consensushashing.BlockHash(pointAtBlueKosherizing), tip})
 			if isViolatingMergeDepth {
 				t.Fatalf("TestBoundedMergeDepth: Expected transitiveBlueKosherizing to not violate merge depth")
 			}
-
-			if checkVirtual {
-				virtualSelectedParent, err := consensusReal.GetVirtualSelectedParent()
-				if err != nil {
-					t.Fatalf("TestBoundedMergeDepth: Failed getting the virtual selected parent %v", err)
-				}
-
-				if !virtualSelectedParent.Equal(consensushashing.BlockHash(transitiveBlueKosherizing)) {
-					t.Fatalf("TestBoundedMergeDepth: Expected %s to be the selectedTip but found %s instead", consensushashing.BlockHash(transitiveBlueKosherizing), virtualSelectedParent)
-				}
-
-				// Lets validate the status of all the interesting blocks
-				if getStatus(consensusReal, pointAtBlueKosherizing) != externalapi.StatusUTXOValid {
-					t.Fatalf("TestBoundedMergeDepth: pointAtBlueKosherizing expected status '%s' but got '%s'", externalapi.StatusUTXOValid, getStatus(consensusReal, pointAtBlueKosherizing))
-				}
-				if getStatus(consensusReal, pointAtRedKosherizing) != externalapi.StatusInvalid {
-					t.Fatalf("TestBoundedMergeDepth: pointAtRedKosherizing expected status '%s' but got '%s'", externalapi.StatusInvalid, getStatus(consensusReal, pointAtRedKosherizing))
-				}
-				if getStatus(consensusReal, transitiveBlueKosherizing) != externalapi.StatusUTXOValid {
-					t.Fatalf("TestBoundedMergeDepth: transitiveBlueKosherizing expected status '%s' but got '%s'", externalapi.StatusUTXOValid, getStatus(consensusReal, transitiveBlueKosherizing))
-				}
-				if getStatus(consensusReal, mergeDepthViolatingBlockBottom) != externalapi.StatusInvalid {
-					t.Fatalf("TestBoundedMergeDepth: mergeDepthViolatingBlockBottom expected status '%s' but got '%s'", externalapi.StatusInvalid, getStatus(consensusReal, mergeDepthViolatingBlockBottom))
-				}
-				if getStatus(consensusReal, mergeDepthViolatingTop) != externalapi.StatusInvalid {
-					t.Fatalf("TestBoundedMergeDepth: mergeDepthViolatingTop expected status '%s' but got '%s'", externalapi.StatusInvalid, getStatus(consensusReal, mergeDepthViolatingTop))
-				}
-				if getStatus(consensusReal, kosherizingBlock) != externalapi.StatusUTXOPendingVerification {
-					t.Fatalf("kosherizingBlock expected status '%s' but got '%s'", externalapi.StatusUTXOPendingVerification, getStatus(consensusReal, kosherizingBlock))
-				}
-
-				for i, b := range blocksChain2 {
-					if getStatus(consensusReal, b) != externalapi.StatusUTXOPendingVerification {
-						t.Fatalf("blocksChain2[%d] expected status '%s' but got '%s'", i, externalapi.StatusUTXOPendingVerification, getStatus(consensusReal, b))
-					}
-				}
-				for i, b := range selectedChain {
-					if getStatus(consensusReal, b) != externalapi.StatusUTXOValid {
-						t.Fatalf("selectedChain[%d] expected status '%s' but got '%s'", i, externalapi.StatusUTXOValid, getStatus(consensusReal, b))
-					}
-				}
-			}
 		}
 
-		// Bounded merge depth enforcement is gated by a high DAA score in the implementation.
-		// The test consensus created here starts near genesis, so the rule is not enforced.
-		// We still exercise the block-building and insertion paths, but we don't expect violations.
-		test(mergeDepth, consensusConfig.GenesisHash, false, false)
+		// selectedChain has depth+2 blocks. With mergeDepth of them, a block on top that merges one block of chain2 has
+		// selectedChain's first block as its merge depth root: the shallowest merge that breaks the rule.
+		test(mergeDepth-2, consensusConfig.GenesisHash, true)
 	})
+}
+
+// TestVirtualParentsKeepBoundedMergeDepth checks that a block built on virtual never breaks bounded merge depth, whatever
+// tips there are: the parents picked for virtual have to satisfy the rule the node then enforces on the block.
+func TestVirtualParentsKeepBoundedMergeDepth(t *testing.T) {
+	consensusConfig := consensus.Config{Params: dagconfig.SimnetParams}
+	consensusConfig.SkipProofOfWork = true
+	consensusConfig.K = 5
+	consensusConfig.MergeDepth = 7
+
+	violations := 0
+	for seed := range int64(5) {
+		// #nosec G404 -- reproducible test DAGs
+		rd := rand.New(rand.NewSource(seed))
+		tc, teardown, err := consensus.NewFactory().NewTestConsensus(&consensusConfig, "TestVirtualParentsKeepBoundedMergeDepth")
+		if err != nil {
+			t.Fatalf("Error setting up consensus: %+v", err)
+		}
+
+		blocks := []*externalapi.DomainHash{consensusConfig.GenesisHash}
+		for i := range 120 {
+			if rd.Intn(4) == 0 {
+				block, err := tc.BuildBlock(&externalapi.DomainCoinbaseData{
+					ScriptPublicKey: &externalapi.ScriptPublicKey{},
+				}, nil)
+				if err != nil {
+					t.Fatalf("seed %d, block %d: BuildBlock: %+v", seed, i, err)
+				}
+				err = tc.ValidateAndInsertBlock(block, true, true)
+				if err != nil {
+					t.Fatalf("seed %d, block %d: the node refused the block it built on virtual: %+v", seed, i, err)
+				}
+				blocks = append(blocks, consensushashing.BlockHash(block))
+				continue
+			}
+
+			// One or two parents among the last blocks, so that branches of every depth grow and merge.
+			recent := blocks[max(0, len(blocks)-14):]
+			parents := []*externalapi.DomainHash{recent[rd.Intn(len(recent))]}
+			other := recent[rd.Intn(len(recent))]
+			related := false
+			for _, pair := range [][2]*externalapi.DomainHash{{parents[0], other}, {other, parents[0]}} {
+				isAncestor, err := tc.DAGTopologyManager().IsAncestorOf(model.NewStagingArea(), pair[0], pair[1])
+				if err != nil {
+					t.Fatalf("IsAncestorOf: %+v", err)
+				}
+				related = related || isAncestor
+			}
+			if !related {
+				parents = append(parents, other)
+			}
+			hash, _, err := tc.AddBlock(parents, nil, nil)
+			if errors.Is(err, ruleerrors.ErrViolatingBoundedMergeDepth) {
+				violations++
+				continue
+			}
+			if err != nil {
+				t.Fatalf("seed %d, block %d: AddBlock: %+v", seed, i, err)
+			}
+			blocks = append(blocks, hash)
+		}
+		teardown(false)
+	}
+	if violations == 0 {
+		t.Fatal("no block broke bounded merge depth, so the DAGs do not test it")
+	}
 }
 
 func TestFinalityResolveVirtual(t *testing.T) {

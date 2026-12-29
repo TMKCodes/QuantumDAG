@@ -350,6 +350,11 @@ only the blocks the rank-based coloring makes blue.
 | Finality depth | 36,000 | 1 h | The selected chain does not reorganize below the finality point. |
 | Pruning depth | 97,682 | 2.7 h | Block bodies and UTXO diffs below the pruning point may be deleted. |
 
+The merge-depth rule applies to every block from genesis. Virtual's parents are picked
+to satisfy it: a tip that would break it is left out, and the smaller set is checked
+again, since leaving a tip out can change the coloring. A block a miner builds on
+virtual therefore never breaks the rule.
+
 The pruning depth follows the formula inherited from kaspad:
 
 ```
@@ -359,7 +364,9 @@ pruning depth = 2 × finality depth × multiplier + 4 × merge-set limit × K + 
 
 A block's merge set may hold at most 160 blocks. Blocks may name at most 16 parents.
 
-*Source:* [`domain/dagconfig/params.go`](../domain/dagconfig/params.go).
+*Source:* [`domain/dagconfig/params.go`](../domain/dagconfig/params.go),
+[`merge_depth_manager.go`](../domain/consensus/processes/mergedepthmanager/merge_depth_manager.go),
+[`pick_virtual_parents.go`](../domain/consensus/processes/consensusstatemanager/pick_virtual_parents.go).
 
 ### 5.6 Header validation
 
@@ -968,3 +975,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-24 | 2.19.3 | The tournament over more than 24 tips groups them by hash prefix and remembers the choice in unchanged groups, so tips that are never merged no longer slow down every block. Node policy, not a consensus rule change (section 5.4). |
 | 2026-12-27 | 2.19.3 | **Consensus change.** ML-DSA-65 and ML-DSA-87 signatures are valid beside ML-DSA-44, with opcodes `0xa7` and `0xb2`, address versions `0x05` and `0x06`, and signature hash domains of their own. A signature script can have 80,000 bytes instead of 10,000, so an ML-DSA multisig can require all of its up to 11 keys instead of 2. There is no activation height: every node has to run this version before the first such spend, which older nodes refuse (sections 4, 7, 8 and 11). |
 | 2026-12-27 | 2.19.3 | **Consensus change.** The maximum block level is 242 instead of 225 on mainnet, testnet and testnet-b5, and 247 on devnet. At 225 nearly every block was level 0 at the starting difficulty, so a pruning proof covered only the last minutes of the chain, and a node that was offline for longer than the pruning depth refused every proof. Each level of a proof again reaches back to the block at depth *m* of the level above, and a proof without that link is refused. Headers commit to their parents on every level, so a chain made under the old value is not valid under the new one. Network definitions have format version 2, and files of version 1 are refused, because their networks follow the old value (sections 6.4 and 10). |
+| 2026-12-29 | 2.19.3 | **Consensus change.** Bounded merge depth is enforced from genesis. Before, a block that broke it was refused only from DAA score 44,334,184, a height left over from the old chain. Nodes without this change accept blocks that nodes with it refuse. Virtual's parents are checked again after one is left out, so a node does not build a block it then refuses. Network definitions have format version 3, and files of version 2 are refused (section 5.5). |
