@@ -175,23 +175,19 @@ func TestAcceptanceReplayMatchesTheExactPruningPointDiff(t *testing.T) {
 		}
 	}
 
-	lookups := 0
-	reconciled, err := reconcileReplayWithPreviousSet(replay.ToImmutable(), created,
-		func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error) {
-			lookups++
-			entry, ok := previous[*outpoint]
-			return entry, ok, nil
-		})
+	heldBefore := map[externalapi.DomainOutpoint]externalapi.UTXOEntry{}
+	for outpoint := range created {
+		if entry, ok := previous[outpoint]; ok {
+			heldBefore[outpoint] = entry
+		}
+	}
+	reconciled, err := reconcileReplayWithPreviousSet(replay.ToImmutable(), heldBefore)
 	if err != nil {
 		t.Fatalf("reconcileReplayWithPreviousSet: %+v", err)
 	}
 
 	requireSameEntries(t, "toAdd", reconciled.ToAdd(), wantToAdd)
 	requireSameEntries(t, "toRemove", reconciled.ToRemove(), wantToRemove)
-	if lookups != len(created) {
-		t.Errorf("looked up %d outpoints in the previous set, want only the %d the replay created", lookups, len(created))
-	}
-
 	// The unreconciled replay is what the acceptance-data derivation returned before: it misses both removals.
 	heldOutpoint, spentAfterRestampOutpoint := diffTestOutpoint(heldCoinbase), diffTestOutpoint(spentAfterRestamp)
 	if replay.ToRemove().Contains(&heldOutpoint) || replay.ToRemove().Contains(&spentAfterRestampOutpoint) {

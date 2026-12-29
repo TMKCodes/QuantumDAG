@@ -2,7 +2,6 @@ package pruningmanager
 
 import (
 	"math"
-	"slices"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -10,9 +9,6 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/pkg/errors"
 )
-
-// utxoLookup answers whether a UTXO set holds an outpoint, and with which entry.
-type utxoLookup func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error)
 
 // addAcceptedOutpoints adds to created every outpoint an accepted transaction in acceptanceData creates.
 func addAcceptedOutpoints(created map[externalapi.DomainOutpoint]struct{}, acceptanceData externalapi.AcceptanceData) error {
@@ -48,10 +44,11 @@ func addAcceptedOutpoints(created map[externalapi.DomainOutpoint]struct{}, accep
 //     spent coin stays in the served set.
 //
 // Both need toRemove(previous entry), which is what the diff-chain walk produces. An outpoint the replay already
-// removed was spent from the previous set before it was created again, so the replay has it right. previous is only
-// asked about outpoints in created.
-func reconcileReplayWithPreviousSet(replay externalapi.UTXODiff, created map[externalapi.DomainOutpoint]struct{},
-	previous utxoLookup,
+// removed was spent from the previous set before it was created again, so the replay has it right.
+//
+// heldBefore holds the outpoints the replay creates that the previous set holds, with the previous set's entries.
+func reconcileReplayWithPreviousSet(replay externalapi.UTXODiff,
+	heldBefore map[externalapi.DomainOutpoint]externalapi.UTXOEntry,
 ) (externalapi.UTXODiff, error) {
 	toAdd, err := collectionToMap(replay.ToAdd())
 	if err != nil {
@@ -62,14 +59,7 @@ func reconcileReplayWithPreviousSet(replay externalapi.UTXODiff, created map[ext
 		return nil, err
 	}
 
-	for outpoint := range created {
-		previousEntry, held, err := previous(&outpoint)
-		if err != nil {
-			return nil, err
-		}
-		if !held {
-			continue
-		}
+	for outpoint, previousEntry := range heldBefore {
 		if _, removed := toRemove[outpoint]; removed {
 			continue
 		}
@@ -98,17 +88,28 @@ func collectionToMap(collection externalapi.UTXOCollection) (map[externalapi.Dom
 	return result, nil
 }
 
-// pastUTXOLookup looks up blockHash's past UTXO set the way consensus restores it (restorePastUTXO): the block's
-// UTXO diffs are walked along UTXODiffChild to virtual and accumulated, and anything they do not mention is looked
-// up in virtual's UTXO set. This is the same view of the block the diff-chain walk diffs against.
-func (pm *pruningManager) pastUTXOLookup(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash) (utxoLookup, error) {
-	var diffs []externalapi.UTXODiff
-	for current := blockHash; ; {
+// takeHeldInPastUTXO returns which of outpoints blockHash's past UTXO set holds, with their entries there. It empties
+// outpoints as it finds the answers, so that the two never hold the same millions of outpoints at once.
+//
+// It sees the set the way consensus restores it (restorePastUTXO), and so the way the diff-chain walk does: virtual's
+// UTXO set with the UTXO diffs on the way back along UTXODiffChild applied, blockHash's own last. The last diff that
+// mentions an outpoint decides it, and that is the first one met when walking from blockHash to virtual. So each diff
+// is needed only while it is looked at. All of them used to be loaded, to be accumulated from virtual's end: on a
+// testnet with full blocks that is over a hundred thousand diffs, which took 17 GB and ended in the node running out
+// of memory.
+func (pm *pruningManager) takeHeldInPastUTXO(stagingArea *model.StagingArea, blockHash *externalapi.DomainHash,
+	outpoints map[externalapi.DomainOutpoint]struct{},
+) (map[externalapi.DomainOutpoint]externalapi.UTXOEntry, error) {
+	held := make(map[externalapi.DomainOutpoint]externalapi.UTXOEntry)
+	for current := blockHash; len(outpoints) > 0; {
 		diff, err := pm.utxoDiffStore.UTXODiff(pm.databaseContext, stagingArea, current)
 		if err != nil {
 			return nil, err
 		}
-		diffs = append(diffs, diff)
+		err = takeMentioned(outpoints, diff, held)
+		if err != nil {
+			return nil, err
+		}
 		hasChild, err := pm.utxoDiffStore.HasUTXODiffChild(pm.databaseContext, stagingArea, current)
 		if err != nil {
 			return nil, err
@@ -121,23 +122,47 @@ func (pm *pruningManager) pastUTXOLookup(stagingArea *model.StagingArea, blockHa
 			return nil, err
 		}
 	}
-	accumulated := utxo.NewMutableUTXODiff()
-	for _, diff := range slices.Backward(diffs) {
-		err := accumulated.WithDiffInPlace(diff)
+
+	// No diff mentions the rest, so they are as virtual has them.
+	for outpoint := range outpoints {
+		entry, ok, err := pm.consensusStateStore.LookupUTXOByOutpointWithoutPopulatingCache(
+			pm.databaseContext, stagingArea, &outpoint)
 		if err != nil {
 			return nil, err
 		}
+		if ok {
+			held[outpoint] = entry
+		}
+		delete(outpoints, outpoint)
 	}
-	fromVirtual := accumulated.ToImmutable()
+	return held, nil
+}
 
-	return func(outpoint *externalapi.DomainOutpoint) (externalapi.UTXOEntry, bool, error) {
-		// toAdd first: a restamped coin is in both, and the set holds the toAdd entry.
-		if entry, ok := fromVirtual.ToAdd().Get(outpoint); ok {
-			return entry, true, nil
+// takeMentioned removes the outpoints that diff mentions from outpoints, and adds those it adds to held.
+func takeMentioned(outpoints map[externalapi.DomainOutpoint]struct{}, diff externalapi.UTXODiff,
+	held map[externalapi.DomainOutpoint]externalapi.UTXOEntry,
+) error {
+	// toAdd first: a restamped coin is in both, and the set holds the toAdd entry.
+	toAdd := diff.ToAdd().Iterator()
+	defer toAdd.Close()
+	for ok := toAdd.First(); ok; ok = toAdd.Next() {
+		outpoint, entry, err := toAdd.Get()
+		if err != nil {
+			return err
 		}
-		if fromVirtual.ToRemove().Contains(outpoint) {
-			return nil, false, nil
+		if _, ok := outpoints[*outpoint]; ok {
+			held[*outpoint] = entry
+			delete(outpoints, *outpoint)
 		}
-		return pm.consensusStateStore.LookupUTXOByOutpointWithoutPopulatingCache(pm.databaseContext, stagingArea, outpoint)
-	}, nil
+	}
+	toRemove := diff.ToRemove().Iterator()
+	defer toRemove.Close()
+	for ok := toRemove.First(); ok; ok = toRemove.Next() {
+		outpoint, _, err := toRemove.Get()
+		if err != nil {
+			return err
+		}
+		delete(outpoints, *outpoint)
+	}
+	return nil
 }

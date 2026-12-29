@@ -1287,7 +1287,7 @@ func (pm *pruningManager) calculateDiffBetweenPreviousAndCurrentPruningPointsUsi
 		}
 	}
 
-	previousPruningPointUTXO, err := pm.pastUTXOLookup(stagingArea, previousPruningHash)
+	heldBefore, err := pm.takeHeldInPastUTXO(stagingArea, previousPruningHash, created)
 	if err != nil {
 		// Without the previous set the replay cannot be reconciled. Returned as it is rather than failing: the
 		// diff-chain walk needs the same UTXO diffs, so it cannot be derived either, and the commitment
@@ -1297,7 +1297,7 @@ func (pm *pruningManager) calculateDiffBetweenPreviousAndCurrentPruningPointsUsi
 			"is not removed from it", currentPruningHash, previousPruningHash, err)
 		return utxoDiff.ToImmutable(), nil
 	}
-	return reconcileReplayWithPreviousSet(utxoDiff.ToImmutable(), created, previousPruningPointUTXO)
+	return reconcileReplayWithPreviousSet(utxoDiff.ToImmutable(), heldBefore)
 }
 
 // finalityScore is the number of finality intervals passed since
