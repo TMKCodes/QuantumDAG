@@ -77,9 +77,12 @@ func TestBlockCandidateTransactionsIncludeEveryAdmittedSplit(t *testing.T) {
 			splitIDs[*consensushashing.TransactionID(transaction)] = struct{}{}
 		}
 
-		candidates := mp.BlockCandidates()
+		candidates, err := mp.BlockTransactions(consensusConfig.MaxBlockMass)
+		if err != nil {
+			t.Fatalf("BlockTransactions: %+v", err)
+		}
 		for _, candidate := range candidates {
-			delete(splitIDs, candidate.TransactionID)
+			delete(splitIDs, *consensushashing.TransactionID(candidate))
 		}
 		if len(splitIDs) > 0 {
 			t.Fatalf("%d of %d admitted splits are missing from the %d block candidates",

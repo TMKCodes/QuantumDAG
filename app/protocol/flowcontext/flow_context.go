@@ -44,6 +44,9 @@ type FlowContext struct {
 	onPruningPointUTXOSetOverrideHandler OnPruningPointUTXOSetOverrideHandler
 	onTransactionAddedToMempoolHandler   OnTransactionAddedToMempoolHandler
 
+	// rebroadcastLock guards lastRebroadcastTime and is held while the transactions to rebroadcast are
+	// revalidated; see transactionIDsToRebroadcast.
+	rebroadcastLock             sync.Mutex
 	lastRebroadcastTime         time.Time
 	sharedRequestedTransactions *SharedRequestedTransactions
 

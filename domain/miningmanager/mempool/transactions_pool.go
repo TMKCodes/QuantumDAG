@@ -8,7 +8,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
-	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
 )
 
 type transactionsPool struct {
@@ -18,6 +17,7 @@ type transactionsPool struct {
 	highPriorityTransactions      model.IDToTransactionMap
 	chainedTransactionsByParentID model.IDToTransactionsSliceMap
 	transactionsOrderedByFeeRate  model.TransactionsOrderedByFeeRate
+	candidates                    *blockCandidates
 	lastExpireScanDAAScore        uint64
 	lastExpireScanTime            time.Time
 }
@@ -29,6 +29,7 @@ func newTransactionsPool(mp *mempool) *transactionsPool {
 		highPriorityTransactions:      model.IDToTransactionMap{},
 		chainedTransactionsByParentID: model.IDToTransactionsSliceMap{},
 		transactionsOrderedByFeeRate:  model.TransactionsOrderedByFeeRate{},
+		candidates:                    newBlockCandidates(),
 		lastExpireScanDAAScore:        0,
 		lastExpireScanTime:            time.Now(),
 	}
@@ -81,6 +82,10 @@ func (tp *transactionsPool) addMempoolTransaction(transaction *model.MempoolTran
 		return err
 	}
 
+	if len(transaction.ParentTransactionsInPool()) == 0 {
+		tp.candidates.add(transaction)
+	}
+
 	if transaction.IsHighPriority() {
 		tp.highPriorityTransactions[*transaction.TransactionID()] = transaction
 	}
@@ -96,46 +101,20 @@ func (tp *transactionsPool) hasTransaction(transactionID *externalapi.DomainTran
 	return ok
 }
 
-func (tp *transactionsPool) blockCandidates() []miningmanagermodel.BlockCandidate {
-	tp.rwMutex.RLock()
-	defer tp.rwMutex.RUnlock()
-
-	candidates := make([]miningmanagermodel.BlockCandidate, 0, len(tp.allTransactions))
-	for _, mempoolTransaction := range tp.allTransactions {
-		if len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
-			continue
-		}
-		transaction := mempoolTransaction.Transaction()
-		if isUnpaidExtraOutputSpam(transaction) {
-			log.Debugf("Filtered spam tx %s", mempoolTransaction.TransactionID())
-			continue
-		}
-		candidates = append(candidates, miningmanagermodel.BlockCandidate{
-			TransactionID: *mempoolTransaction.TransactionID(),
-			Fee:           transaction.LoadFee(),
-			Mass:          transaction.LoadMass(),
-			SubnetworkID:  transaction.SubnetworkID,
-			Gas:           transaction.Gas,
-		})
+// blockTransactions returns clones of ready transactions for one block of at most maxMass, see
+// blockCandidates.draw.
+func (tp *transactionsPool) blockTransactions(maxMass uint64) ([]*externalapi.DomainTransaction, error) {
+	drawn, err := tp.candidates.draw(maxMass)
+	if err != nil {
+		return nil, err
 	}
-	return candidates
-}
-
-func (tp *transactionsPool) transactionsForBlockTemplate(transactionIDs []externalapi.DomainTransactionID) []*externalapi.DomainTransaction {
-	tp.rwMutex.RLock()
-	defer tp.rwMutex.RUnlock()
-
-	transactions := make([]*externalapi.DomainTransaction, 0, len(transactionIDs))
-	for i := range transactionIDs {
-		mempoolTransaction, ok := tp.allTransactions[transactionIDs[i]]
-		if !ok || len(mempoolTransaction.ParentTransactionsInPool()) > 0 {
-			continue
-		}
+	transactions := make([]*externalapi.DomainTransaction, len(drawn))
+	for i, mempoolTransaction := range drawn {
 		// The clone leaves the mempool: consensus sets and restores its inputs' UTXO entries while
 		// validating the template, and the template keeps it.
-		transactions = append(transactions, mempoolTransaction.Transaction().Clone())
+		transactions[i] = mempoolTransaction.Transaction().Clone()
 	}
-	return transactions
+	return transactions, nil
 }
 
 // removeFromChainedList removes the child transaction from the parent's chainedTransactionsByParentID slice.
@@ -173,6 +152,7 @@ func (tp *transactionsPool) removeTransaction(transaction *model.MempoolTransact
 	}
 
 	delete(tp.allTransactions, *transaction.TransactionID())
+	tp.candidates.remove(transaction.TransactionID())
 
 	err := tp.transactionsOrderedByFeeRate.Remove(transaction)
 	if err != nil {

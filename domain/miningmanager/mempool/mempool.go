@@ -187,43 +187,19 @@ func (mp *mempool) HandleNewBlockTransactions(transactions []*externalapi.Domain
 	return mp.handleNewBlockTransactions(transactions)
 }
 
-// BlockCandidates describes every transaction that may go into a block template: each ready
-// transaction - one with no parent in the pool - except one that creates unpaid extra outputs, which
-// admission already refuses (see isUnpaidExtraOutputSpam).
-//
-// It returns descriptions rather than the transactions. Template building used to receive a deep
-// clone of every ready transaction, signature scripts and all, built under the mempool lock on every
-// template build: with 10,000 one-input ML-DSA-44 transactions pooled, 45 MB and 22 ms each time, at
-// several builds a second, while a block holds a few hundred of them. Selection needs only these
-// fields; TransactionsForBlockTemplate clones the ones it picks.
-//
-// The extra-output rule used to be far stricter here than at admission. Any transaction with three or
-// more outputs that did not pay 1 QDAG per output beyond its input count went into a "spam" lane that
-// put at most one of them in each template, oldest coin first - so every miner offered the same one,
-// and the network took one per merge. Admission accepts up to maxFreeExtraOutputs extra outputs at the
-// plain mass fee, so a rothschild run on testnet left 12,206 coin splits in the pool, draining at about
-// one per block after the run stopped.
-func (mp *mempool) BlockCandidates() []miningmanagermodel.BlockCandidate {
+// BlockTransactions returns clones of transactions for a block template of at most maxMass. They are drawn at
+// random from the ready transactions - those with no parent in the pool - preferring high fee rates, except
+// that one creating unpaid extra outputs is left out, which admission already refuses (see
+// isUnpaidExtraOutputSpam). Only the drawn transactions are cloned, and the rest of the pool is not visited
+// (see blockCandidates).
+func (mp *mempool) BlockTransactions(maxMass uint64) ([]*externalapi.DomainTransaction, error) {
 	mp.mtx.RLock()
 	defer mp.mtx.RUnlock()
 
-	return mp.transactionsPool.blockCandidates()
-}
-
-// TransactionsForBlockTemplate returns clones of the given transactions, in the given order, for a
-// block template. A transaction that has left the pool since BlockCandidates described it, or that
-// has gained a parent in the pool, is left out.
-func (mp *mempool) TransactionsForBlockTemplate(transactionIDs []externalapi.DomainTransactionID) []*externalapi.DomainTransaction {
-	mp.mtx.RLock()
-	defer mp.mtx.RUnlock()
-
-	return mp.transactionsPool.transactionsForBlockTemplate(transactionIDs)
+	return mp.transactionsPool.blockTransactions(maxMass)
 }
 
 func (mp *mempool) RevalidateHighPriorityTransactions() (validTransactions []*externalapi.DomainTransaction, err error) {
-	mp.mtx.Lock()
-	defer mp.mtx.Unlock()
-
 	return mp.revalidateHighPriorityTransactions()
 }
 

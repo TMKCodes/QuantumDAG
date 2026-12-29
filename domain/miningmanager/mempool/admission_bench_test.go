@@ -178,13 +178,13 @@ func BenchmarkValidateAndInsertTransaction(b *testing.B) {
 	}
 }
 
-// BenchmarkBlockCandidates measures what one block template build asks of a mempool holding 10,000
+// BenchmarkBlockTransactions measures what one block template build asks of a mempool holding 10,000
 // ready one-input ML-DSA-44 transactions.
-func BenchmarkBlockCandidates(b *testing.B) {
+func BenchmarkBlockTransactions(b *testing.B) {
 	const poolSize = 10_000
 	consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
 	consensusConfig.SkipProofOfWork = true
-	tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkBlockCandidates")
+	tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkBlockTransactions")
 	if err != nil {
 		b.Fatal(err)
 	}
@@ -204,22 +204,12 @@ func BenchmarkBlockCandidates(b *testing.B) {
 	b.ReportAllocs()
 	b.ResetTimer()
 	for range b.N {
-		candidates := mp.BlockCandidates()
-		if len(candidates) != poolSize {
-			b.Fatalf("%d candidates, want %d", len(candidates), poolSize)
+		transactions, err := mp.BlockTransactions(dagconfig.MainnetParams.MaxBlockMass)
+		if err != nil {
+			b.Fatal(err)
 		}
-		// A block's worth, as transaction selection would pick.
-		var selected []externalapi.DomainTransactionID
-		mass := uint64(0)
-		for _, candidate := range candidates {
-			if mass+candidate.Mass > dagconfig.MainnetParams.MaxBlockMass {
-				break
-			}
-			mass += candidate.Mass
-			selected = append(selected, candidate.TransactionID)
-		}
-		if transactions := mp.TransactionsForBlockTemplate(selected); len(transactions) != len(selected) {
-			b.Fatalf("%d transactions, want %d", len(transactions), len(selected))
+		if len(transactions) == 0 {
+			b.Fatal("no transactions for a block")
 		}
 	}
 }

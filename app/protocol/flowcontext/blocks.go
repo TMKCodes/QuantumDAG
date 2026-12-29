@@ -4,7 +4,6 @@ import (
 	"os"
 	"runtime/debug"
 	"strconv"
-	"time"
 
 	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
@@ -137,14 +136,9 @@ func (f *FlowContext) broadcastTransactionsAfterBlockAdded(
 		return nil
 	}
 
-	var txIDsToRebroadcast []*externalapi.DomainTransactionID
-	if f.shouldRebroadcastTransactions() {
-		txsToRebroadcast, err := f.Domain().MiningManager().RevalidateHighPriorityTransactions()
-		if err != nil {
-			return err
-		}
-		txIDsToRebroadcast = consensushashing.TransactionIDs(txsToRebroadcast)
-		f.lastRebroadcastTime = time.Now()
+	txIDsToRebroadcast, err := f.transactionIDsToRebroadcast()
+	if err != nil {
+		return err
 	}
 
 	totalLen := len(transactionsAcceptedToMempool) + len(txIDsToRebroadcast)

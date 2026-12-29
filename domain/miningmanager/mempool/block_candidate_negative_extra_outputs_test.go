@@ -63,10 +63,13 @@ func TestBlockCandidateTransactionsWithMoreInputsThanOutputs(t *testing.T) {
 			t.Fatalf("ValidateAndInsertTransaction: %+v", err)
 		}
 
-		candidates := mp.BlockCandidates()
+		candidates, err := mp.BlockTransactions(consensusConfig.MaxBlockMass)
+		if err != nil {
+			t.Fatalf("BlockTransactions: %+v", err)
+		}
 		transactionID := consensushashing.TransactionID(transaction)
 		for _, candidate := range candidates {
-			if candidate.TransactionID.Equal(transactionID) {
+			if consensushashing.TransactionID(candidate).Equal(transactionID) {
 				return
 			}
 		}

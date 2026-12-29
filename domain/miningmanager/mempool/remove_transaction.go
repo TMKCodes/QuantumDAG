@@ -23,6 +23,9 @@ func (mp *mempool) removeTransaction(transactionID *externalapi.DomainTransactio
 	} else {
 		for _, redeemer := range mp.transactionsPool.getDirectRedeemers(mempoolTransaction) {
 			redeemer.RemoveParentTransactionInPool(transactionID)
+			if len(redeemer.ParentTransactionsInPool()) == 0 {
+				mp.transactionsPool.candidates.add(redeemer)
+			}
 		}
 	}
 

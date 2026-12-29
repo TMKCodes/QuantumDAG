@@ -47,9 +47,30 @@ func (f *FlowContext) AddTransactionReplacementWithPriority(tx *externalapi.Doma
 	return replacedTransaction, nil
 }
 
-func (f *FlowContext) shouldRebroadcastTransactions() bool {
+// transactionIDsToRebroadcast revalidates the locally submitted transactions still in the mempool and returns
+// the IDs of the valid ones, if the last rebroadcast is long enough ago. Otherwise it returns none.
+//
+// Blocks are added from several flows at once. The time of the last rebroadcast is set when the revalidation
+// ends, so without the lock every block that arrived while one ran started another. The more transactions are
+// waiting, the longer one takes and the more of them ran, all queued on the mempool lock. A block that finds
+// one running goes on without waiting for it.
+func (f *FlowContext) transactionIDsToRebroadcast() ([]*externalapi.DomainTransactionID, error) {
 	const rebroadcastInterval = 30 * time.Second
-	return time.Since(f.lastRebroadcastTime) > rebroadcastInterval
+
+	if !f.rebroadcastLock.TryLock() {
+		return nil, nil
+	}
+	defer f.rebroadcastLock.Unlock()
+
+	if time.Since(f.lastRebroadcastTime) <= rebroadcastInterval {
+		return nil, nil
+	}
+	transactions, err := f.Domain().MiningManager().RevalidateHighPriorityTransactions()
+	if err != nil {
+		return nil, err
+	}
+	f.lastRebroadcastTime = time.Now()
+	return consensushashing.TransactionIDs(transactions), nil
 }
 
 // SharedRequestedTransactions returns a *transactionrelay.SharedRequestedTransactions for sharing

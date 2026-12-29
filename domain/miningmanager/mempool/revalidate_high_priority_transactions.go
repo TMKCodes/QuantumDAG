@@ -2,6 +2,7 @@ package mempool
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
@@ -10,89 +11,93 @@ import (
 	"github.com/pkg/errors"
 )
 
-func (mp *mempool) revalidateHighPriorityTransactions() ([]*externalapi.DomainTransaction, error) {
-	type txNode struct {
-		children          map[externalapi.DomainTransactionID]struct{}
-		nonVisitedParents int
-		tx                *model.MempoolTransaction
-		visited           bool
-	}
+// revalidationBatchSize is how many transactions are revalidated each time the mempool lock is taken. At a
+// few microseconds each, a batch holds the lock for less than a millisecond.
+const revalidationBatchSize = 100
 
+// revalidateHighPriorityTransactions validates the high-priority transactions against virtual again, removes
+// the ones that are no longer valid, and returns clones of the others.
+//
+// Every transaction submitted to this node is high priority, so there can be tens of thousands. All of them
+// used to be validated in one go under the mempool write lock, which stopped transaction admission, block
+// templates and the mempool update of every new block for the whole pass. The lock is released between
+// batches instead. A transaction that left the pool meanwhile is skipped, and one that was added meanwhile
+// has just been validated.
+func (mp *mempool) revalidateHighPriorityTransactions() ([]*externalapi.DomainTransaction, error) {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "revalidateHighPriorityTransactions")
 	defer onEnd()
 
-	// We revalidate transactions in topological order in case there are dependencies between them
+	mp.mtx.RLock()
+	transactions := mp.highPriorityTransactionsParentsFirst()
+	mp.mtx.RUnlock()
 
-	// Naturally transactions point to their dependencies, but since we want to start processing the dependencies
-	// first, we build the opposite DAG. We initially fill `queue` with transactions with no dependencies.
-	txDAG := make(map[externalapi.DomainTransactionID]*txNode)
-
-	maybeAddNode := func(txID externalapi.DomainTransactionID) *txNode {
-		if node, ok := txDAG[txID]; ok {
-			return node
+	validTransactions := make([]*externalapi.DomainTransaction, 0, len(transactions))
+	for batch := range slices.Chunk(transactions, revalidationBatchSize) {
+		validInBatch, err := mp.revalidateBatch(batch)
+		if err != nil {
+			return nil, err
 		}
-
-		node := &txNode{
-			children:          make(map[externalapi.DomainTransactionID]struct{}),
-			nonVisitedParents: 0,
-			tx:                mp.transactionsPool.highPriorityTransactions[txID],
-		}
-		txDAG[txID] = node
-		return node
+		validTransactions = append(validTransactions, validInBatch...)
 	}
+	return validTransactions, nil
+}
 
-	queue := make([]*txNode, 0, len(mp.transactionsPool.highPriorityTransactions))
-	for id, transaction := range mp.transactionsPool.highPriorityTransactions {
-		node := maybeAddNode(id)
+func (mp *mempool) revalidateBatch(batch []*model.MempoolTransaction) ([]*externalapi.DomainTransaction, error) {
+	mp.mtx.Lock()
+	defer mp.mtx.Unlock()
 
-		parents := make(map[externalapi.DomainTransactionID]struct{})
-		for _, input := range transaction.Transaction().Inputs {
-			if _, ok := mp.transactionsPool.highPriorityTransactions[input.PreviousOutpoint.TransactionID]; !ok {
-				continue
-			}
-
-			parents[input.PreviousOutpoint.TransactionID] = struct{}{} // To avoid duplicate parents, we first add it to a set and then count it
-			maybeAddNode(input.PreviousOutpoint.TransactionID).children[id] = struct{}{}
-		}
-		node.nonVisitedParents = len(parents)
-
-		if node.nonVisitedParents == 0 {
-			queue = append(queue, node)
-		}
-	}
-
-	validTransactions := []*externalapi.DomainTransaction{}
-
-	// Now we iterate the DAG in topological order using BFS
-	for len(queue) > 0 {
-		var node *txNode
-		node, queue = queue[0], queue[1:]
-
-		if node.visited {
+	validTransactions := make([]*externalapi.DomainTransaction, 0, len(batch))
+	for _, transaction := range batch {
+		if mp.transactionsPool.highPriorityTransactions[*transaction.TransactionID()] != transaction {
 			continue
 		}
-		node.visited = true
-
-		transaction := node.tx
 		isValid, err := mp.revalidateTransaction(transaction)
 		if err != nil {
 			return nil, err
 		}
-
-		for child := range node.children {
-			childNode := txDAG[child]
-			childNode.nonVisitedParents--
-			if childNode.nonVisitedParents == 0 {
-				queue = append(queue, txDAG[child])
-			}
-		}
-
 		if isValid {
 			validTransactions = append(validTransactions, transaction.Transaction().Clone())
 		}
 	}
-
 	return validTransactions, nil
+}
+
+// highPriorityTransactionsParentsFirst returns the high-priority transactions, each after the high-priority
+// transactions it spends from. The caller must hold the mempool lock.
+func (mp *mempool) highPriorityTransactionsParentsFirst() []*model.MempoolTransaction {
+	highPriorityTransactions := mp.transactionsPool.highPriorityTransactions
+	ordered := make([]*model.MempoolTransaction, 0, len(highPriorityTransactions))
+	expanded := make(map[externalapi.DomainTransactionID]struct{}, len(highPriorityTransactions))
+	added := make(map[externalapi.DomainTransactionID]struct{}, len(highPriorityTransactions))
+
+	var stack []*model.MempoolTransaction
+	for _, transaction := range highPriorityTransactions {
+		stack = append(stack, transaction)
+		for len(stack) > 0 {
+			current := stack[len(stack)-1]
+			currentID := *current.TransactionID()
+			if _, ok := expanded[currentID]; !ok {
+				// Come back to it once its parents, now on top of it, are done.
+				expanded[currentID] = struct{}{}
+				for _, input := range current.Transaction().Inputs {
+					parent, ok := highPriorityTransactions[input.PreviousOutpoint.TransactionID]
+					if !ok {
+						continue
+					}
+					if _, ok := expanded[input.PreviousOutpoint.TransactionID]; !ok {
+						stack = append(stack, parent)
+					}
+				}
+				continue
+			}
+			stack = stack[:len(stack)-1]
+			if _, ok := added[currentID]; !ok {
+				added[currentID] = struct{}{}
+				ordered = append(ordered, current)
+			}
+		}
+	}
+	return ordered
 }
 
 func (mp *mempool) revalidateTransaction(transaction *model.MempoolTransaction) (isValid bool, err error) {
