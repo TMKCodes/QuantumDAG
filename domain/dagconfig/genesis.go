@@ -49,12 +49,11 @@ var genesisCoinbaseTx = transactionhelper.NewSubnetworkTransaction(0, []*externa
 
 // genesisHash is the hash of the first block in the block DAG for the main
 // network (genesis block).
-
 var genesisHash = externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{
-	0x47, 0xcd, 0x3d, 0x24, 0xed, 0xdf, 0x1a, 0xdd,
-	0x66, 0x12, 0x08, 0x3a, 0x9d, 0x1e, 0x8f, 0xb0,
-	0xea, 0xbd, 0x28, 0x50, 0xef, 0xa7, 0x74, 0x1c,
-	0x1c, 0x4b, 0x18, 0x02, 0x07, 0x06, 0x7d, 0x94,
+	0xe5, 0x2d, 0x08, 0x0f, 0xb0, 0x6d, 0x8f, 0x83,
+	0x65, 0xa6, 0x7c, 0xad, 0x71, 0x74, 0x9c, 0xec,
+	0x05, 0x1b, 0x93, 0x8f, 0x65, 0x86, 0xdd, 0xbb,
+	0x4c, 0x94, 0x74, 0x6b, 0xc5, 0x49, 0xcc, 0xbc,
 })
 
 // genesisMerkleRoot is the hash of the first transaction in the genesis block
@@ -68,6 +67,10 @@ var genesisMerkleRoot = externalapi.NewDomainHashFromByteArray(&[externalapi.Dom
 
 // genesisBlock defines the genesis block of the block DAG which serves as the
 // public transaction ledger for the main network.
+//
+// Its time is mainnet's launch, 2027-01-08 19:27:40 UTC: no block on top of it is valid before. It is not final
+// yet. The Bitcoin block hash in its payload is old, so the genesis is replaced shortly before the launch by one
+// with a new hash, which nobody can have mined on in advance (docs/mainnet-launch.md).
 var genesisBlock = externalapi.DomainBlock{
 	Header: blockheader.NewImmutableBlockHeader(
 		0,
@@ -75,9 +78,9 @@ var genesisBlock = externalapi.DomainBlock{
 		genesisMerkleRoot,
 		&externalapi.DomainHash{},
 		externalapi.NewDomainHashFromByteArray(muhash.EmptyMuHashHash.AsArray()),
-		1709371763896,
-		511705087,
-		83330,
+		1799436460000,
+		0x1e7fffff,
+		36597,
 		0,
 		0,
 		big.NewInt(0),

@@ -16,8 +16,8 @@ This is the plan for the people who run the launch. Times are UTC, with GMT+2 in
   of a Bitcoin block that does not exist until about two hours before the launch. Until then nobody, including us,
   can mine on it.
 
-The genesis in the repository now is an old one, with a time in 2024 and an old Bitcoin hash. **It must be replaced
-on launch day**, or anyone can mine on it before the launch. The gap between publishing the final genesis and the launch is the time someone could mine ahead, so
+The genesis in the repository now is a stand-in with the right time and an old Bitcoin hash. **It must be replaced
+on launch day.** The gap between publishing the final genesis and the launch is the time someone could mine ahead, so
 keep it short, but long enough for miners to download the release.
 
 ## Decide first
@@ -86,8 +86,7 @@ top of it if there is time; a replaced block would make the rule point at anothe
    takes many minutes, so try the chosen bits in advance.
 3. In `domain/dagconfig/genesis.go` replace everything from `var genesisTxOuts` up to `var devnetGenesisTxOuts` with
    `genesis.txt`.
-4. Check it. The tests cover the hash, the merkle root and the rewards. Check the launch time
-   in the `Header` yourself:
+4. Check it. The tests cover the hash, the merkle root, the launch time and the rewards:
 
    ```sh
    go test ./domain/dagconfig/... ./tools/genesisminer ./domain/consensus/processes/coinbasemanager

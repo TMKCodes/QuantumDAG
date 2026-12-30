@@ -126,6 +126,9 @@ handshake holds part of the genesis hash, so networks with different rules do no
 the future is a launch time: no block on top of it is valid before, except that a block's time may be ahead
 of the clock by the timestamp tolerance (13.2 seconds).
 
+Mainnet launches the same way, at the time of its genesis: 2027-01-08 19:27:40 UTC. How the final
+genesis is made is in [`mainnet-launch.md`](mainnet-launch.md).
+
 *Source:* [`domain/dagconfig/network_definition.go`](../domain/dagconfig/network_definition.go).
 
 ## 3. System overview
@@ -979,5 +982,5 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-27 | 2.19.3 | **Consensus change.** ML-DSA-65 and ML-DSA-87 signatures are valid beside ML-DSA-44, with opcodes `0xa7` and `0xb2`, address versions `0x05` and `0x06`, and signature hash domains of their own. A signature script can have 80,000 bytes instead of 10,000, so an ML-DSA multisig can require all of its up to 11 keys instead of 2. There is no activation height: every node has to run this version before the first such spend, which older nodes refuse (sections 4, 7, 8 and 11). |
 | 2026-12-27 | 2.19.3 | **Consensus change.** The maximum block level is 242 instead of 225 on mainnet, testnet and testnet-b5, and 247 on devnet. At 225 nearly every block was level 0 at the starting difficulty, so a pruning proof covered only the last minutes of the chain, and a node that was offline for longer than the pruning depth refused every proof. Each level of a proof again reaches back to the block at depth *m* of the level above, and a proof without that link is refused. Headers commit to their parents on every level, so a chain made under the old value is not valid under the new one. Network definitions have format version 2, and files of version 1 are refused, because their networks follow the old value (sections 6.4 and 10). |
 | 2026-12-29 | 2.19.3 | **Consensus change.** Bounded merge depth is enforced from genesis. Before, a block that broke it was refused only from DAA score 44,334,184, a height left over from the old chain. Nodes without this change accept blocks that nodes with it refuse. Virtual's parents are checked again after one is left out, so a node does not build a block it then refuses. Network definitions have format version 3, and files of version 2 are refused (section 5.5). |
-| 2026-12-29 | 2.19.3 | **Consensus change.** Mainnet has no launch phase: its 360 blocks of 278,400 coins (about 100 million) are removed, and the emission table applies from the first block. A mainnet chain made with the old emission is not valid. The other networks are unchanged (section 9.2). |
+| 2026-12-29 | 2.19.3 | **Consensus change.** Mainnet has no launch phase: its 360 blocks of 278,400 coins (about 100 million) are removed, and the emission table applies from the first block. The mainnet genesis is new, with the launch time 2027-01-08 19:27:40 UTC, so no chain made on the old one is valid. The other networks are unchanged (sections 2 and 9.2). |
 | 2026-12-30 | 2.19.3 | The 10-minute limit on the download of a nearly synced node applies to time without progress instead of the whole download. A longer download was cut off every time and, with a pruning proof, started over from nothing. Not consensus (section 10). |

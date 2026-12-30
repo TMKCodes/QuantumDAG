@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
@@ -24,6 +25,15 @@ func TestGenesisBlock(t *testing.T) {
 	if !MainnetParams.GenesisHash.Equal(hash) {
 		t.Fatalf("TestGenesisBlock: Genesis block hash does "+
 			"not appear valid - got %v, want %v", hash, MainnetParams.GenesisHash)
+	}
+}
+
+// TestMainnetLaunchTime pins the announced launch, 8 January 2027 at 21:27:40 GMT+2, for when the genesis is
+// replaced shortly before it (docs/mainnet-launch.md).
+func TestMainnetLaunchTime(t *testing.T) {
+	launch := time.Date(2027, time.January, 8, 21, 27, 40, 0, time.FixedZone("GMT+2", 2*60*60))
+	if got := MainnetParams.GenesisBlock.Header.TimeInMilliseconds(); got != launch.UnixMilli() {
+		t.Errorf("mainnet launches at %s, want %s", time.UnixMilli(got).UTC(), launch.UTC())
 	}
 }
 
