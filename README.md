@@ -212,8 +212,15 @@ issue reports off.
 <br>
 
 Each [release](https://github.com/TMKCodes/QuantumDAG/releases) has zip archives for
-Linux (amd64 and arm64), Windows and macOS, each with a `.sha1sum` file to check the
-download against.
+Linux (amd64 and arm64), Windows and macOS, each with a `.sha512sum` file. `SHA512SUMS`
+lists them all. To check a download in the same folder:
+
+```bash
+sha512sum --check --ignore-missing SHA512SUMS
+```
+
+On Windows, compare the output of `Get-FileHash -Algorithm SHA512 <file>` with the list. A checksum shows
+that the download is intact. Releases are not signed yet, so it does not prove who made the file.
 
 </details>
 

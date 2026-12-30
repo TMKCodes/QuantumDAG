@@ -8,7 +8,9 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
+	"crypto/sha1"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
 	"fmt"
 	"os"
@@ -379,6 +381,49 @@ func TestReadSignatureAcceptsRawAndHex(t *testing.T) {
 			}
 			if string(got) != string(signature) {
 				t.Fatal("readSignature returned different bytes than were written")
+			}
+		})
+	}
+}
+
+// TestVerifyArchiveChecksumAlgorithms checks the signed list the release build publishes, SHA512SUMS, against an intact
+// and a tampered archive, and that a list of SHA-1 checksums is refused even with a valid signature.
+func TestVerifyArchiveChecksumAlgorithms(t *testing.T) {
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("generating key: %+v", err)
+	}
+	contents := []byte("contents")
+	sha512Sum := sha512.Sum512(contents)
+	sha1Sum := sha1.Sum(contents)
+	for _, test := range []struct {
+		name, checksum string
+		onDisk         []byte
+		wantError      string
+	}{
+		{"sha512", hex.EncodeToString(sha512Sum[:]), contents, ""},
+		{"sha512 of a tampered archive", hex.EncodeToString(sha512Sum[:]), []byte("malicious"), "checksum mismatch"},
+		{"sha1", hex.EncodeToString(sha1Sum[:]), contents, "neither SHA-512 nor SHA-256"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			fixture := newReleaseFixture(t)
+			archiveName := "QDAG-v9.9.9-linux-amd64.zip"
+			archivePath := fixture.writeArchive(t, archiveName, test.onDisk)
+			checksumList := []byte(test.checksum + "  " + archiveName + "\n")
+			fixture.addAsset("SHA512SUMS", checksumList)
+			fixture.addAsset("SHA512SUMS.sig", ed25519.Sign(privateKey, checksumList))
+
+			verifier, err := NewReleaseVerifier(hex.EncodeToString(publicKey), false)
+			if err != nil {
+				t.Fatalf("NewReleaseVerifier: %+v", err)
+			}
+			err = verifier.VerifyArchive(context.Background(), fixture.fetch, fixture.release,
+				archiveName, archivePath, t.TempDir())
+			if test.wantError == "" && err != nil {
+				t.Fatalf("a correct SHA-512 list was refused: %+v", err)
+			}
+			if test.wantError != "" && (err == nil || !strings.Contains(err.Error(), test.wantError)) {
+				t.Fatalf("got error %v, want one with %q", err, test.wantError)
 			}
 		})
 	}

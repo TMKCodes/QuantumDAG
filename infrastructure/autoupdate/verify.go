@@ -9,7 +9,9 @@ import (
 	"context"
 	"crypto/ed25519"
 	"crypto/sha256"
+	"crypto/sha512"
 	"encoding/hex"
+	"hash"
 	"io"
 	"os"
 	"path/filepath"
@@ -32,8 +34,9 @@ import (
 const pinnedReleasePublicKey = ""
 
 // checksumAssetNames are the release asset names searched, in order and case-insensitively, for the
-// list of per-asset SHA-256 checksums.
+// list of per-asset checksums. Releases publish SHA512SUMS; the SHA-256 names are for other builds.
 var checksumAssetNames = []string{
+	"SHA512SUMS",
 	"SHA256SUMS",
 	"SHA256SUMS.txt",
 	"sha256sums.txt",
@@ -52,7 +55,7 @@ type assetFetcher func(ctx context.Context, url, destPath string) (string, error
 // ReleaseVerifier decides whether a downloaded release archive may be installed.
 //
 // The rule it enforces is QDAG-162's: no unsigned archive installs. An archive is installable only
-// when its SHA-256 appears in a checksum list that carries a valid ed25519 signature from the
+// when its SHA-512 or SHA-256 appears in a checksum list that carries a valid ed25519 signature from the
 // pinned key. Everything else - no key configured, no checksum asset, no signature asset, a bad
 // signature, a checksum that does not match, an asset name absent from the list - is a refusal.
 //
@@ -151,7 +154,7 @@ func (v *ReleaseVerifier) VerifyArchive(ctx context.Context, fetch assetFetcher,
 	if err != nil {
 		return err
 	}
-	actualChecksum, err := sha256OfFile(archivePath)
+	actualChecksum, algorithm, err := checksumLike(expectedChecksum, archivePath)
 	if err != nil {
 		return err
 	}
@@ -160,8 +163,8 @@ func (v *ReleaseVerifier) VerifyArchive(ctx context.Context, fetch assetFetcher,
 			"file hashes to %s - refusing to install", assetName, expectedChecksum, actualChecksum)
 	}
 
-	log.Infof("Verified %s against a signed checksum list (%s), sha256 %s",
-		assetName, checksumAssetName, actualChecksum)
+	log.Infof("Verified %s against a signed checksum list (%s), %s %s",
+		assetName, checksumAssetName, algorithm, actualChecksum)
 	return nil
 }
 
@@ -209,7 +212,7 @@ func readSignature(path string) ([]byte, error) {
 	return decoded, nil
 }
 
-// checksumForAsset finds assetName's SHA-256 in a sha256sum-style list ("<hex>  <name>" per line).
+// checksumForAsset finds assetName's checksum in a sha512sum-style list ("<hex>  <name>" per line).
 //
 // The name is compared on its base only. Some release tooling writes "./QDAG-v1-linux-amd64.zip"
 // or a path prefix, and treating that as a different file would reject a correctly signed release.
@@ -221,7 +224,7 @@ func checksumForAsset(checksumList []byte, assetName string) (string, error) {
 		if len(fields) < 2 {
 			continue
 		}
-		// The second field may carry sha256sum's binary-mode "*" marker.
+		// The second field may carry sha512sum's binary-mode "*" marker.
 		name := strings.ToLower(filepath.Base(strings.TrimPrefix(fields[len(fields)-1], "*")))
 		if name == wanted {
 			return fields[0], nil
@@ -234,17 +237,29 @@ func checksumForAsset(checksumList []byte, assetName string) (string, error) {
 		"one of the files that was signed", assetName)
 }
 
-// sha256OfFile returns the hex-encoded SHA-256 of a file's contents.
-func sha256OfFile(path string) (string, error) {
+// checksumLike returns the hex-encoded checksum of a file's contents and the name of its algorithm. The
+// algorithm is the one that expected, a checksum from the signed list, has the length of: SHA-512 or
+// SHA-256. Anything else, such as SHA-1, is refused.
+func checksumLike(expected, path string) (checksum, algorithm string, err error) {
+	var hasher hash.Hash
+	switch len(expected) {
+	case hex.EncodedLen(sha512.Size):
+		hasher, algorithm = sha512.New(), "sha512"
+	case hex.EncodedLen(sha256.Size):
+		hasher, algorithm = sha256.New(), "sha256"
+	default:
+		return "", "", errors.Errorf("the signed list has a checksum of %d characters for %s, which is "+
+			"neither SHA-512 nor SHA-256", len(expected), filepath.Base(path))
+	}
+
 	file, err := os.Open(path)
 	if err != nil {
-		return "", errors.Wrapf(err, "failed to open %s for hashing", path)
+		return "", "", errors.Wrapf(err, "failed to open %s for hashing", path)
 	}
 	defer file.Close()
 
-	hasher := sha256.New()
 	if _, err := io.Copy(hasher, file); err != nil {
-		return "", errors.Wrapf(err, "failed to read %s for hashing", path)
+		return "", "", errors.Wrapf(err, "failed to read %s for hashing", path)
 	}
-	return hex.EncodeToString(hasher.Sum(nil)), nil
+	return hex.EncodeToString(hasher.Sum(nil)), algorithm, nil
 }

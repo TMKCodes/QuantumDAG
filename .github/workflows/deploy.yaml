@@ -50,7 +50,7 @@ jobs:
 
           archive="bin/QDAG-${{ github.event.release.tag_name }}-linux-${ARCH}.zip"
           zip -r "${archive}" ./bin/*
-          sha1sum "${archive}" > "${archive}.sha1sum"
+          (cd bin && shasum -a 512 "${archive#bin/}" > "${archive#bin/}.sha512sum")
 
           echo "archive=${archive}" >> $GITHUB_ENV
 
@@ -69,10 +69,9 @@ jobs:
           archive="bin/QDAG-${{ github.event.release.tag_name }}-windows-amd64.zip"
 
           powershell -Command "
-            Compress-Archive -Path bin/* -DestinationPath '${archive}' -Force;
-            \$hash = Get-FileHash '${archive}' -Algorithm SHA1;
-            \$hash.Hash + ' *' + (Split-Path -Leaf '${archive}') | Out-File '${archive}.sha1sum' -Encoding ascii
+            Compress-Archive -Path bin/* -DestinationPath '${archive}' -Force
           "
+          (cd bin && sha512sum "${archive#bin/}" > "${archive#bin/}.sha512sum")
 
           echo "archive=${archive}" >> $GITHUB_ENV
 
@@ -85,12 +84,32 @@ jobs:
           go build -v -ldflags="-s -w" -tags pebblegozstd -o ./bin/ . ./cmd/...
           archive="bin/QDAG-${{ github.event.release.tag_name }}-osx.zip"
           zip -r "${archive}" ./bin/*
-          sha1sum "${archive}" > "${archive}.sha1sum"
+          (cd bin && shasum -a 512 "${archive#bin/}" > "${archive#bin/}.sha512sum")
           echo "archive=${archive}" >> $GITHUB_ENV
 
       - name: Upload release asset
         uses: softprops/action-gh-release@v2
         with:
+          fail_on_unmatched_files: true
           files: |
             ./${{ env.archive }}
-            ./${{ env.archive }}.sha1sum   # optional – you were generating them but not uploading
+            ./${{ env.archive }}.sha512sum
+
+  checksums:
+    # One list of every archive, checked against what the release really serves. The auto-updater reads it
+    # once it is signed (SHA512SUMS.sig), and the signing key does not belong in CI.
+    name: Publish SHA512SUMS
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the uploaded archives and upload the list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "${TAG}" --pattern 'QDAG-*.zip' --pattern 'QDAG-*.zip.sha512sum'
+          cat QDAG-*.zip.sha512sum > SHA512SUMS
+          sha512sum --check --strict SHA512SUMS
+          test "$(wc -l < SHA512SUMS)" -eq "$(ls QDAG-*.zip | wc -l)"
+          gh release upload "${TAG}" SHA512SUMS --clobber
