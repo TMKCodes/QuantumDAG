@@ -759,6 +759,8 @@ has as much to download as any other.
 
 **Pruning.** Once a block is deeper than the pruning depth (section 5.5), its body and UTXO
 diffs can be deleted, which keeps disk use bounded at 10 blocks per second.
+Deletion runs in batches, in the order of DAA score, so a block never goes before its
+parents and a node that stops partway can finish the rest after a restart.
 
 Each transaction is stored once, in the body of the block that carries it. For every chain
 block the node also stores acceptance data: which transactions of each merged block it
@@ -984,3 +986,4 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-29 | 2.19.3 | **Consensus change.** Bounded merge depth is enforced from genesis. Before, a block that broke it was refused only from DAA score 44,334,184, a height left over from the old chain. Nodes without this change accept blocks that nodes with it refuse. Virtual's parents are checked again after one is left out, so a node does not build a block it then refuses. Network definitions have format version 3, and files of version 2 are refused (section 5.5). |
 | 2026-12-29 | 2.19.3 | **Consensus change.** Mainnet has no launch phase: its 360 blocks of 278,400 coins (about 100 million) are removed, and the emission table applies from the first block. The mainnet genesis is new, with the launch time 2027-01-08 19:27:40 UTC, so no chain made on the old one is valid. The other networks are unchanged (sections 2 and 9.2). |
 | 2026-12-30 | 2.19.3 | The 10-minute limit on the download of a nearly synced node applies to time without progress instead of the whole download. A longer download was cut off every time and, with a pruning proof, started over from nothing. Not consensus (section 10). |
+| 2026-12-30 | 2.19.3 | Pruned history is deleted in the order of DAA score instead of blue work, so parents go before children. A node that stopped partway through a deletion could keep some old blocks forever. Not consensus: no rule changes (section 10). |

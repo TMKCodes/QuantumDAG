@@ -2,6 +2,7 @@ package pruningmanager
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"errors"
 	"slices"
@@ -250,12 +251,16 @@ func (pm *pruningManager) runHistoryDeletionJob(ctx context.Context, lock sync.L
 	}
 }
 
-// planHistoryDeletion returns the blocks the job deletes, in ascending (blue work,
+// planHistoryDeletion returns the blocks the job deletes, in ascending (DAA score,
 // hash) order: exactly the set today's downward walk deleted. Roots are the pruned
 // tips and the parents of D; a kept block is passed through; a header-only block
 // stops the descent. The set depends on each block's own status and keep membership
-// only, never on the visiting order. Blue work strictly increases from parent to
-// child, so the order deletes parents before children.
+// only, never on the visiting order. The DAA score, the size of a block's past,
+// strictly increases from parent to child, so the order deletes parents before
+// children. Blue work does not: DAGKnight chooses the selected parent by rank, so
+// another parent can have more blue work than the child. A child deleted before such
+// a parent would, after a restart between two batches, stop the new walk at its
+// header-only status, and the parent would never be deleted.
 func (pm *pruningManager) planHistoryDeletion(stagingArea *model.StagingArea,
 	job *pruningstore.HistoryDeletionJob) ([]*externalapi.DomainHash, error) {
 	blocksToKeep, err := pm.calculateBlocksToKeep(stagingArea, job.DeletionPoint)
@@ -271,7 +276,11 @@ func (pm *pruningManager) planHistoryDeletion(stagingArea *model.StagingArea,
 	if !virtual.ContainsOnlyVirtualGenesis(parents) {
 		queue = append(queue, parents...)
 	}
-	var plan []*externalapi.BlockGHOSTDAGDataHashPair
+	type plannedBlock struct {
+		hash     *externalapi.DomainHash
+		daaScore uint64
+	}
+	var plan []plannedBlock
 	visited := map[externalapi.DomainHash]struct{}{}
 	for len(queue) > 0 {
 		current := queue[len(queue)-1]
@@ -280,11 +289,6 @@ func (pm *pruningManager) planHistoryDeletion(stagingArea *model.StagingArea,
 			continue
 		}
 		visited[*current] = struct{}{}
-		// Every visited block has GHOSTDAG data, as the downward walk's heap required.
-		ghostdagData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, current, false)
-		if err != nil {
-			return nil, err
-		}
 		if _, keep := blocksToKeep[*current]; !keep {
 			status, err := pm.blockStatusStore.Get(pm.databaseContext, stagingArea, current)
 			switch {
@@ -295,7 +299,11 @@ func (pm *pruningManager) planHistoryDeletion(stagingArea *model.StagingArea,
 			case status == externalapi.StatusHeaderOnly:
 				continue
 			default:
-				plan = append(plan, &externalapi.BlockGHOSTDAGDataHashPair{Hash: current, GHOSTDAGData: ghostdagData})
+				daaScore, err := pm.blockDAAScore(stagingArea, current, nil)
+				if err != nil {
+					return nil, err
+				}
+				plan = append(plan, plannedBlock{hash: current, daaScore: daaScore})
 			}
 		}
 		parents, err := pm.dagTopologyManager.Parents(stagingArea, current)
@@ -306,18 +314,18 @@ func (pm *pruningManager) planHistoryDeletion(stagingArea *model.StagingArea,
 			queue = append(queue, parents...)
 		}
 	}
-	slices.SortFunc(plan, func(a, b *externalapi.BlockGHOSTDAGDataHashPair) int {
-		if c := a.GHOSTDAGData.BlueWork().Cmp(b.GHOSTDAGData.BlueWork()); c != 0 {
+	slices.SortFunc(plan, func(a, b plannedBlock) int {
+		if c := cmp.Compare(a.daaScore, b.daaScore); c != 0 {
 			return c
 		}
-		if a.Hash.Less(b.Hash) {
+		if a.hash.Less(b.hash) {
 			return -1
 		}
 		return 1
 	})
 	hashes := make([]*externalapi.DomainHash, len(plan))
-	for i, pair := range plan {
-		hashes[i] = pair.Hash
+	for i, block := range plan {
+		hashes[i] = block.hash
 	}
 	return hashes, nil
 }
@@ -424,7 +432,7 @@ func (pm *pruningManager) historyReadView(ctx context.Context, readSnapshot *dat
 	return &pruningManager{databaseContext: snapshot, genesisHash: &genesis,
 		difficultyAdjustmentWindowSize: pm.difficultyAdjustmentWindowSize,
 		ghostdagDataStore:              ghost, blockStatusStore: blockstatusstore.New(p, 128, false),
-		daaBlocksStore: daaBlocks, dagTopologyManager: topology, dagTraversalManager: traversal}, nil
+		daaBlocksStore: daaBlocks, blockHeaderStore: header, dagTopologyManager: topology, dagTraversalManager: traversal}, nil
 }
 
 func (pm *pruningManager) historyDataStores() []historyDeletionStore {
