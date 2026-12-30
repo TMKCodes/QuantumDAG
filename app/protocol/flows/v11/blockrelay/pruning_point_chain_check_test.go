@@ -268,3 +268,31 @@ func TestServingRefusesOwnPruningPointOffHeadersChain(t *testing.T) {
 		t.Fatalf("refusing to serve must not ban the requester")
 	}
 }
+
+// TestCheckPruningPointDepth pins that a pruning point the tip is slightly too low for is refused without a ban, since
+// an honest peer's pruning point can move during the sync, and one far from the pruning depth is refused with one.
+func TestCheckPruningPointDepth(t *testing.T) {
+	const pruningPointDAAScore, pruningDepth, finalityDepth = 1000, 284, 15
+	pruningPoint := externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{1})
+	for _, test := range []struct {
+		tipDAAScore         uint64
+		isRefused, isBanned bool
+	}{
+		{tipDAAScore: 1300},
+		{tipDAAScore: 1284},
+		{tipDAAScore: 1283, isRefused: true},
+		{tipDAAScore: 1270, isRefused: true},
+		{tipDAAScore: 1269, isRefused: true, isBanned: true},
+		{tipDAAScore: 900, isRefused: true, isBanned: true},
+	} {
+		err := checkPruningPointDepth(pruningPoint, pruningPointDAAScore, test.tipDAAScore, pruningDepth, finalityDepth)
+		if (err != nil) != test.isRefused {
+			t.Errorf("tip DAA score %d: refused %t, want %t", test.tipDAAScore, err != nil, test.isRefused)
+			continue
+		}
+		protocolErr := protocolerrors.ProtocolError{}
+		if err != nil && (!errors.As(err, &protocolErr) || protocolErr.ShouldBan != test.isBanned) {
+			t.Errorf("tip DAA score %d: got %+v, want a protocol error with ban %t", test.tipDAAScore, err, test.isBanned)
+		}
+	}
+}

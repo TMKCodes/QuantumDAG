@@ -398,7 +398,9 @@ against the median time of its past, its blue score, blue work and DAA score aga
 values the node computes itself, its pruning point, its parent count and parent
 consistency (no parent may be in another parent's past), and its merge-set size. All of
 these apply from genesis. The headers-proof sync trigger (section 12.3) relies on the
-blue-work check: it compares the blue work a peer's header claims.
+blue-work check: it compares the blue work a peer's header claims. The pruning point a header
+must name follows from the block's own selected chain, also when that chain does not hold the
+pruning point of the node that checks it.
 
 A header whose timestamp is too far ahead of the node's own clock is also refused. Genesis is exempt, so a
 network may have a launch time in the future (section 2).
@@ -749,7 +751,11 @@ MuHash commitment in the pruning point's header before using it. Pruning-point c
 during IBD apply from genesis. The peer also sends its whole list of past pruning points,
 which must start at genesis and rise in DAA score up to the pruning point it names; the
 headers above that pruning point must commit to it, and the pruning point its own header
-commits to must be in the list. A node checks its own stored list the same way at startup.
+commits to must be in the list. The list has every pruning point: a node that catches up over
+several finality intervals moves its own one interval at a time. If the chain is still too short
+for a header to commit to the peer's pruning point, which happens when that has just moved, the
+node stops before it downloads the UTXO set and tries again later. At startup a node checks that
+its own stored list starts at genesis and rises in DAA score.
 Every header of the proof must meet the target of its own difficulty bits, and a proof that
 shares no block with the node's DAG is accepted only if one of its levels holds 2*m* blue
 blocks. A node builds its proofs a merge-set limit deeper than that, because the blue blocks
@@ -1022,6 +1028,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-30 | 2.19.3 | Pruned history is deleted in the order of DAA score instead of blue work, so parents go before children. A node that stopped partway through a deletion could keep some old blocks forever. Not consensus: no rule changes (section 10). |
 | 2026-12-30 | 2.19.3 | **Consensus change.** The reward of a red block goes to the miner of the block that merges it, as in kaspad. Before, it went to the red block's own miner. The rewards of all red blocks a block merges are in one last coinbase output; blue blocks are still paid to their own miners, and the total issued is the same. Nodes without this change refuse the coinbase of a block that merges red blocks, and nodes with it refuse the old one, so a chain with such blocks is not valid under the new rule. Network definitions have format version 4, and files of version 3 are refused (sections 5.3, 9.1 and 12.3). |
 | 2026-12-30 | 2.19.3 | **New testnet genesis**, dated 2026-12-30, with hash `e82eb216860c074824dd3aa100e9305bd4e969190590ed06890306ef9ae0377a`. The old testnet chain holds blocks that pay red rewards under the old rule. Every node has to start with an empty testnet data directory; one that finds the old chain refuses to start. The other testnet parameters and the mainnet genesis are unchanged. |
+| 2026-12-30 | 2.19.3 | **Consensus change.** A header's expected pruning point is calculated from the block's own selected chain when that chain misses the node's pruning point or its candidate. Before, a syncing node could refuse a valid header, in side chains of about 25,500 blocks or more. A node that catches up over several finality intervals in one step stores every pruning point instead of the last one. A sync that starts just as the peer's pruning point moves stops before the UTXO set is downloaded and does not ban the peer (sections 5.6 and 10). |
 
 ---
 

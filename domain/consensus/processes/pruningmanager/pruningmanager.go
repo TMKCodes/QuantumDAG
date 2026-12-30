@@ -228,7 +228,7 @@ func (pm *pruningManager) UpdatePruningPointByVirtual(stagingArea *model.Staging
 		return nil
 	}
 
-	newPruningPoint, newCandidate, err := pm.nextPruningPointAndCandidateByBlockHash(stagingArea, virtualGHOSTDAGData.SelectedParent(), nil)
+	newPruningPoint, newCandidate, err := pm.nextPruningPointAndCandidateByBlockHash(stagingArea, virtualGHOSTDAGData.SelectedParent(), nil, true)
 	if err != nil {
 		return err
 	}
@@ -302,8 +302,15 @@ func (b *blockIteratorFromOneBlock) Close() error {
 	return nil
 }
 
+// nextPruningPointAndCandidateByBlockHash walks the selected chain of blockHash up from this node's pruning point
+// candidate, and returns the pruning point and the candidate as of that block.
+//
+// With oneInterval it stops at the first new pruning point. This node's own pruning point moves that way: every one is
+// in the stored list, which syncing nodes are sent and ExpectedHeaderPruningPoint reads, and the UTXO set moves between
+// neighbours. A virtual update that spans several finality intervals would otherwise store only the last of them. The
+// next virtual update goes on from there.
 func (pm *pruningManager) nextPruningPointAndCandidateByBlockHash(stagingArea *model.StagingArea,
-	blockHash, suggestedLowHash *externalapi.DomainHash,
+	blockHash, suggestedLowHash *externalapi.DomainHash, oneInterval bool,
 ) (*externalapi.DomainHash, *externalapi.DomainHash, error) {
 	onEnd := logger.LogAndMeasureExecutionTime(log, "pruningManager.nextPruningPointAndCandidateByBlockHash")
 	defer onEnd()
@@ -422,6 +429,9 @@ func (pm *pruningManager) nextPruningPointAndCandidateByBlockHash(stagingArea *m
 		if pm.finalityScore(selectedChildDAAScore, finalityInterval) > pm.finalityScore(newPruningPointDAAScore, finalityInterval) {
 			newPruningPoint = newCandidate
 			newPruningPointDAAScore = selectedChildDAAScore
+			if oneInterval {
+				break
+			}
 		}
 	}
 
@@ -2674,8 +2684,9 @@ func (pm *pruningManager) ExpectedHeaderPruningPoint(stagingArea *model.StagingA
 		return nil, err
 	}
 
-	// If the block doesn't have the pruning in its selected chain we know for sure that it can't trigger a pruning point
-	// change (we check the selected parent to take care of the case where the block is the virtual which doesn't have reachability data).
+	// A block with this node's pruning point and pruning point candidate in its selected chain takes its next pruning
+	// point from the walk that also moves this node's. Any other block needs offChainPruningPoint (we check the selected parent to take care of
+	// the case where the block is the virtual which doesn't have reachability data).
 	hasPruningPointInItsSelectedChain, err := pm.dagTopologyManager.IsInSelectedParentChainOf(stagingArea, pruningPoint, ghostdagData.SelectedParent())
 	if err != nil {
 		return nil, err
@@ -2692,8 +2703,16 @@ func (pm *pruningManager) ExpectedHeaderPruningPoint(stagingArea *model.StagingA
 		return nil, err
 	}
 
-	if hasPruningPointInItsSelectedChain &&
-		minRequiredDAAScoreForNextPruningPoint+pruningDepth <= blockDAAScore {
+	canAdvance := minRequiredDAAScoreForNextPruningPoint+pruningDepth <= blockDAAScore
+	isOnNodeChain := hasPruningPointInItsSelectedChain
+	if canAdvance && isOnNodeChain {
+		isOnNodeChain, err = pm.isPruningPointCandidateInSelectedChainOf(stagingArea, ghostdagData.SelectedParent())
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	if canAdvance && isOnNodeChain {
 		var suggestedLowHash *externalapi.DomainHash
 		hasReachabilityData, err := pm.reachabilityDataStore.HasReachabilityData(pm.databaseContext, stagingArea, selectedParentHeader.PruningPoint())
 		if err != nil {
@@ -2712,7 +2731,13 @@ func (pm *pruningManager) ExpectedHeaderPruningPoint(stagingArea *model.StagingA
 			}
 		}
 
-		nextOrCurrentPruningPoint, _, err = pm.nextPruningPointAndCandidateByBlockHash(stagingArea, blockHash, suggestedLowHash)
+		nextOrCurrentPruningPoint, _, err = pm.nextPruningPointAndCandidateByBlockHash(stagingArea, blockHash, suggestedLowHash, false)
+		if err != nil {
+			return nil, err
+		}
+	} else if canAdvance {
+		nextOrCurrentPruningPoint, err = pm.offChainPruningPoint(stagingArea, ghostdagData.SelectedParent(), blockDAAScore,
+			pruningPoint, selectedParentHeader.PruningPoint(), selectedParentPruningPointHeader.DAAScore())
 		if err != nil {
 			return nil, err
 		}
@@ -2753,6 +2778,119 @@ func (pm *pruningManager) ExpectedHeaderPruningPoint(stagingArea *model.StagingA
 	}
 
 	return pm.genesisHash, nil
+}
+
+// isPruningPointCandidateInSelectedChainOf returns whether the walk of nextPruningPointAndCandidateByBlockHash, which
+// starts at this node's pruning point candidate, can reach blockHash. A candidate without reachability data is one a
+// syncing node has not replaced yet, and counts as reachable.
+func (pm *pruningManager) isPruningPointCandidateInSelectedChainOf(stagingArea *model.StagingArea,
+	blockHash *externalapi.DomainHash,
+) (bool, error) {
+	candidate, err := pm.pruningPointCandidate(stagingArea)
+	if err != nil {
+		return false, err
+	}
+	hasReachabilityData, err := pm.reachabilityDataStore.HasReachabilityData(pm.databaseContext, stagingArea, candidate)
+	if err != nil {
+		return false, err
+	}
+	if !hasReachabilityData {
+		return true, nil
+	}
+	return pm.dagTopologyManager.IsInSelectedParentChainOf(stagingArea, candidate, blockHash)
+}
+
+// offChainPruningPoint returns the pruning point of a block whose selected chain does not hold this node's pruning
+// point or its candidate, given its selected parent, its DAA score and the pruning point its selected parent commits to.
+//
+// Such a block can still move on to a pruning point older than this node's. A header is checked when it arrives, which
+// on a syncing node is long after its peers checked it with an older pruning point of their own, so the answer must not
+// depend on this node's pruning point. The block's own chain is walked down to where it meets this node's. Below that
+// the two chains share their pruning points, so the stored list stands in for blocks this node may not hold.
+func (pm *pruningManager) offChainPruningPoint(stagingArea *model.StagingArea, selectedParent *externalapi.DomainHash,
+	blockDAAScore uint64, nodePruningPoint, previousPruningPoint *externalapi.DomainHash, previousDAAScore uint64,
+) (*externalapi.DomainHash, error) {
+	type chainBlock struct {
+		hash     *externalapi.DomainHash
+		daaScore uint64
+	}
+
+	// Newest first: the block's own chain, then the stored pruning points below it.
+	var candidates []chainBlock
+	sharedDAAScore := previousDAAScore
+	for current := selectedParent; !current.Equal(previousPruningPoint); {
+		header, err := pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, current)
+		if database.IsNotFoundError(err) {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		sharedDAAScore = header.DAAScore()
+		if sharedDAAScore <= previousDAAScore {
+			break
+		}
+
+		hasReachabilityData, err := pm.reachabilityDataStore.HasReachabilityData(pm.databaseContext, stagingArea, current)
+		if err != nil {
+			return nil, err
+		}
+		if !hasReachabilityData {
+			break
+		}
+		isShared, err := pm.dagTopologyManager.IsInSelectedParentChainOf(stagingArea, current, nodePruningPoint)
+		if err != nil {
+			return nil, err
+		}
+		if isShared {
+			break
+		}
+
+		candidates = append(candidates, chainBlock{hash: current, daaScore: sharedDAAScore})
+		ghostdagData, err := pm.ghostdagDataStore.Get(pm.databaseContext, stagingArea, current, false)
+		if database.IsNotFoundError(err) {
+			break
+		}
+		if err != nil {
+			return nil, err
+		}
+		if ghostdagData.SelectedParent() == nil {
+			break
+		}
+		current = ghostdagData.SelectedParent()
+	}
+
+	index, err := pm.pruningStore.CurrentPruningPointIndex(pm.databaseContext, stagingArea)
+	if err != nil {
+		return nil, err
+	}
+	for ; index > 0; index-- {
+		stored, err := pm.pruningStore.PruningPointByIndex(pm.databaseContext, stagingArea, index)
+		if err != nil {
+			return nil, err
+		}
+		header, err := pm.blockHeaderStore.BlockHeader(pm.databaseContext, stagingArea, stored)
+		if err != nil {
+			return nil, err
+		}
+		if header.DAAScore() <= previousDAAScore {
+			break
+		}
+		if header.DAAScore() <= sharedDAAScore {
+			candidates = append(candidates, chainBlock{hash: stored, daaScore: header.DAAScore()})
+		}
+	}
+
+	next, nextDAAScore := previousPruningPoint, previousDAAScore
+	for _, candidate := range slices.Backward(candidates) {
+		if blockDAAScore < candidate.daaScore+pm.pruningDepth {
+			break
+		}
+		if pm.finalityScore(candidate.daaScore, pm.finalityDepth) > pm.finalityScore(nextDAAScore, pm.finalityDepth) {
+			next, nextDAAScore = candidate.hash, candidate.daaScore
+		}
+	}
+	return next, nil
 }
 
 func (pm *pruningManager) isPruningPointInPruningDepth(stagingArea *model.StagingArea, blockHash, pruningPoint *externalapi.DomainHash) (bool, error) {

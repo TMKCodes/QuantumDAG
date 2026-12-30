@@ -56,6 +56,25 @@ func checkPruningPointMeetsChains(consensus selectedChainReader, pruningPoint *e
 	return nil
 }
 
+// checkPruningPointDepth returns a protocol error unless the headers selected tip is at least pruningDepth above the
+// pruning point, which is when the headers commit to it. Below that the import would refuse the pruning point, after
+// the whole UTXO set was downloaded.
+//
+// An honest peer can cause a small shortfall: the tip to sync to is agreed before the proof is requested, and the
+// peer's pruning point can move in between, or its tip can change to one with a lower DAA score right after. Trying
+// again later succeeds, so only a shortfall of finalityDepth or more is a reason to ban.
+func checkPruningPointDepth(pruningPoint *externalapi.DomainHash, pruningPointDAAScore, tipDAAScore,
+	pruningDepth, finalityDepth uint64,
+) error {
+	required := pruningPointDAAScore + pruningDepth
+	if tipDAAScore >= required {
+		return nil
+	}
+	shortfall := required - tipDAAScore
+	return protocolerrors.Errorf(shortfall >= finalityDepth, "refusing pruning point %s for now: the headers selected "+
+		"tip is %d blocks short of the pruning depth above it, so no header commits to it yet", pruningPoint, shortfall)
+}
+
 // checkOwnPruningPointMeetsHeadersChain returns a non-banning protocol error unless this node's own
 // pruning point is on the selected parent chain of its headers selected tip.
 //

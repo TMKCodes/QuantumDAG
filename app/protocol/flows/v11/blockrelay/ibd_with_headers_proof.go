@@ -285,6 +285,22 @@ func (flow *handleIBDFlow) downloadHeadersAndPruningUTXOSet(
 		return err
 	}
 
+	pruningPointHeader, err := stagingConsensus.GetBlockHeader(proofPruningPoint)
+	if err != nil {
+		return err
+	}
+	stagingTipHeader, err := stagingConsensus.GetBlockHeader(stagingHeadersSelectedTip)
+	if err != nil {
+		return err
+	}
+	netParams := flow.Config().NetParams()
+	err = checkPruningPointDepth(proofPruningPoint, pruningPointHeader.DAAScore(), stagingTipHeader.DAAScore(),
+		netParams.PruningDepth(), netParams.FinalityDepth())
+	if err != nil {
+		log.Warnf("IBD with pruning proof from %s: %s", flow.peer, err)
+		return err
+	}
+
 	log.Debugf("Syncing the current pruning point UTXO set")
 	syncedPruningPointUTXOSetSuccessfully, err := flow.syncPruningPointUTXOSet(stagingConsensus, proofPruningPoint)
 	if err != nil {

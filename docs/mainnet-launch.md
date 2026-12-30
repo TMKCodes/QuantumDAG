@@ -54,7 +54,7 @@ If GPUs will mine from the start, the present value is probably too low.
 
 | When | What |
 |---|---|
-| By 2 January | Merge freeze for consensus code. Explain or fix the open problem with pruning point lists (below) |
+| By 2 January | Merge freeze for consensus code. The problem with pruning point lists is explained and fixed (below) |
 | 2-4 January | Rehearsal with outside miners, below |
 | 5 January | Decisions above are made and in `params.go`. Seed nodes are up and reachable from outside |
 | 6 January | Publish a **release candidate** (marked pre-release) to test the release build on every system. Announce the Bitcoin block rule, the time, the flags below, and that the candidate cannot mine on the final network |
@@ -132,12 +132,24 @@ A small one ran on one computer on 29 December 2026: two nodes, two processor mi
 within the last 13 seconds before the start, the node with default settings joined, and both ended on the same tip.
 It did not cover the last two points, GPUs, or connections over the internet.
 
-## Open problem before the launch
+## Solved: pruning point lists
 
-With a finality of 15 blocks and random wide DAGs, tests with new seeds sometimes end with a node that finds its own
-pruning point list invalid, or refuses a header with `ErrUnexpectedPruningPoint` while it syncs: 3 of 60 seeds on the
-code before the premine was removed, 6 of 60 after. Mainnet's finality is 36,000 blocks, so it may never happen there, but
-that is not shown. If it can, new nodes would fail to join. `TestHeadersProofSyncOfSeeds` reproduces it.
+With a finality of 15 blocks and random wide DAGs, some seeds ended with a node that found its own pruning point list
+invalid, or refused a header with `ErrUnexpectedPruningPoint` while it synced. There were three separate causes. The
+headers were right in every case; the nodes checked them wrongly.
+
+| Cause | On mainnet | Now |
+|---|---|---|
+| A node syncs to a tip that is a few blocks too low, so no header commits to the new pruning point yet | **Could happen**, when a peer's pruning point moves (once an hour) just as a node starts to sync. The node downloaded the whole UTXO set, refused it, and disconnected, or banned the peer with `--enablebanning` | Found before the UTXO set is downloaded. The node disconnects without a ban and can try again |
+| A virtual update across more than one finality interval stored only the last pruning point. The node then refused valid headers and sent other nodes an incomplete list | Not in normal catching up, which goes 100 chain blocks at a time. Possible when a whole pending chain is resolved in one step | Every pruning point is stored |
+| A node took it for granted that a block whose chain misses its own pruning point cannot move on to a newer one | Needs a side chain of about 25,500 blocks (43 minutes) | Calculated from the block's own chain |
+
+Of 200 test cases 17 failed before and 2 fail now. Both come from the tiny depths of the test: a reorganization deeper
+than the pruning depth (97,682 blocks on mainnet), where a node stops on purpose, and one block that passes two pruning
+points at once (on mainnet they are about 36,000 blocks apart, and a block merges at most 160).
+
+`TestHeadersProofSyncOfSeeds` and `TestPruningPointListHasEveryInterval` cover the fixes. The rehearsal should still
+include a new node that joins after the first pruning, and one that joins within seconds of a later one.
 
 ## Afterwards
 
