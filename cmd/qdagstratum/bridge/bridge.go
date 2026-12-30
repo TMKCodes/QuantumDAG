@@ -67,7 +67,21 @@ type Config struct {
 	// MaxConnections caps the open miner connections.
 	MaxConnections int
 
+	// OnBlockFound, when set, is called for every block the node accepted. Calls may be concurrent.
+	OnBlockFound func(FoundBlock)
+
 	Log *logger.Logger
+}
+
+// FoundBlock is a block a miner of the bridge found and the node accepted.
+type FoundBlock struct {
+	// Time is when the miner's share solved the block.
+	Time     time.Time
+	Hash     *externalapi.DomainHash
+	DAAScore uint64
+	// Wallet is the address the block pays.
+	Wallet string
+	Worker string
 }
 
 const (
@@ -419,6 +433,7 @@ func (b *Bridge) pauseForIBD() {
 
 // submitBlock submits the block a share of j with nonce solved. The share was already counted.
 func (b *Bridge) submitBlock(c *client, j *job, nonce uint64, powHash *externalapi.DomainHash) {
+	foundAt := time.Now()
 	b.lock.Lock()
 	w, ok := b.wallets[j.wallet]
 	if ok {
@@ -461,6 +476,14 @@ func (b *Bridge) submitBlock(c *client, j *job, nonce uint64, powHash *externala
 	}
 	c.stats(func(ws *workerStats) { b.stats.block(ws, true) })
 	b.log.Infof("Block %s found by %s (DAA score %d)", blockHash, c, block.Header.DAAScore())
+	if b.cfg.OnBlockFound != nil {
+		c.lock.Lock()
+		worker := c.worker
+		c.lock.Unlock()
+		b.cfg.OnBlockFound(FoundBlock{
+			Time: foundAt, Hash: blockHash, DAAScore: block.Header.DAAScore(), Wallet: j.wallet, Worker: worker,
+		})
+	}
 	// The node announces a new template once it has added the block, but until the jobs build on it
 	// the miners can only find siblings of it.
 	b.NotifyNewTemplate()

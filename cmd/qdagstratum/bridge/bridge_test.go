@@ -17,6 +17,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
@@ -309,7 +310,8 @@ func errorCode(rpcErr []any) int {
 // duplicate, unknown-job and wrong-hash shares must be refused.
 func TestMineBlockThroughBridge(t *testing.T) {
 	node := &fakeNode{bits: easyBits, synced: true}
-	b := startBridge(t, node, nil)
+	found := make(chan FoundBlock, 2)
+	b := startBridge(t, node, func(cfg *Config) { cfg.OnBlockFound = func(block FoundBlock) { found <- block } })
 	address := testAddress(t, 7)
 
 	miner := dialMiner(t, b)
@@ -374,6 +376,16 @@ func TestMineBlockThroughBridge(t *testing.T) {
 	}
 	if blocks := node.submittedBlocks(); len(blocks) != 1 {
 		t.Fatalf("a sibling of our own block was submitted: %d blocks", len(blocks))
+	}
+
+	// Only the submitted block is reported as found.
+	if len(found) != 1 {
+		t.Fatalf("expected one found block, got %d", len(found))
+	}
+	block := <-found
+	if !block.Hash.Equal(consensushashing.BlockHash(blocks[0])) || block.DAAScore != blocks[0].Header.DAAScore() ||
+		block.Wallet != address || block.Worker != "rig1" || block.Time.IsZero() {
+		t.Fatalf("wrong found block %+v", block)
 	}
 }
 

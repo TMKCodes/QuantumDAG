@@ -52,6 +52,26 @@ quantumdag:qr...xyz.rig1
 
 Logs go to `qdagstratum.log` and `qdagstratum_err.log` in the app directory (`--appdir`).
 
+## Found blocks
+
+Every block the node accepted is appended to `<network>_blocks.csv` in the app directory, such as
+`quantumdag-mainnet_blocks.csv`. The file is kept across restarts.
+
+| Column | Meaning |
+|---|---|
+| `time_utc` | When the block was found, in UTC |
+| `block_hash` | The hash of the block |
+| `daa_score` | The DAA score of the block |
+| `wallet` | The address the block pays |
+| `worker` | The rig name. A name that starts with `=`, `+`, `-` or `@` gets a leading `'`, so a spreadsheet does not run it as a formula. |
+| `subsidy_qdag` | The subsidy of the block in QDAG, without transaction fees |
+| `price_usdt` | The price of 1 QDAG in USDT when the block was found. Always `0`, because QuantumDAG is not listed yet. |
+| `value_usdt` | `subsidy_qdag` times `price_usdt` |
+
+The row is written when the node accepts the block, before the coins are paid. The reward is paid
+when a later block merges this one. If the block ends up red, the miner of the merging block gets
+the reward instead, and the row stays in the file.
+
 ## How it works
 
 - For each wallet with miners, the bridge fetches a block template that pays that wallet. It

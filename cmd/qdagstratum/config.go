@@ -28,7 +28,7 @@ type configFlags struct {
 	ShowVersion bool   `short:"V" long:"version" description:"Display version information and exit"`
 	RPCServer   string `short:"s" long:"rpcserver" description:"RPC server of the node to mine on" default:"localhost"`
 	Listen      string `short:"l" long:"listen" description:"Address to listen for stratum miners on" default:":5555"`
-	AppDir      string `short:"b" long:"appdir" description:"Directory for the log files"`
+	AppDir      string `short:"b" long:"appdir" description:"Directory for the log files and the CSV file of found blocks"`
 	LogLevel    string `short:"d" long:"loglevel" description:"Log level: trace, debug, info, warn, error, critical or off" default:"info"`
 
 	StartDiff       float64 `long:"start-diff" description:"Share difficulty a miner starts at (1 = 2^32 hashes per share); without vardiff, the fixed share difficulty" default:"0.0001"`
@@ -47,7 +47,8 @@ type configFlags struct {
 	Profile       string        `long:"profile" description:"Enable HTTP profiling on given port -- NOTE port must be between 1024 and 65536"`
 	config.NetworkFlags
 
-	bigJobRegex *regexp.Regexp
+	bigJobRegex   *regexp.Regexp
+	blocksCSVPath string
 }
 
 func parseConfig() (*configFlags, error) {
@@ -103,6 +104,7 @@ func parseConfig() (*configFlags, error) {
 	if cfg.AppDir != "" {
 		appDir = cfg.AppDir
 	}
+	cfg.blocksCSVPath = filepath.Join(appDir, cfg.NetParams().Name+blocksCSVSuffix)
 	initLog(filepath.Join(appDir, defaultLogFilename), filepath.Join(appDir, defaultErrLogFilename), level)
 
 	return cfg, nil

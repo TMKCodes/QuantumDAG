@@ -50,6 +50,13 @@ func main() {
 	client.SetLogger(backendLog, logger.LevelTrace)
 	log.Infof("Connected to the node at %s", rpcAddress)
 
+	blocks, err := openBlockCSV(cfg.blocksCSVPath, cfg.NetParams())
+	if err != nil {
+		printErrorAndExit(err)
+	}
+	defer func() { _ = blocks.close() }()
+	log.Infof("Writing found blocks to %s", cfg.blocksCSVPath)
+
 	b, err := bridge.New(bridge.Config{
 		Listen:            cfg.Listen,
 		Prefix:            cfg.NetParams().Prefix,
@@ -63,7 +70,12 @@ func main() {
 		PollInterval:      cfg.PollInterval,
 		MineWhenNotSynced: cfg.MineWhenNotSynced,
 		MaxConnections:    cfg.MaxConnections,
-		Log:               log,
+		OnBlockFound: func(block bridge.FoundBlock) {
+			if err := blocks.add(block); err != nil {
+				log.Errorf("Error writing block %s to %s: %s", block.Hash, cfg.blocksCSVPath, err)
+			}
+		},
+		Log: log,
 	}, client)
 	if err != nil {
 		printErrorAndExit(err)
