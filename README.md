@@ -256,6 +256,11 @@ qdag --testnet --utxoindex --addpeer=87.95.242.9:44413
 > If you run the node on a public server, open TCP port 44413 so other participants can
 > connect to you. Keep the RPC port (44412) on localhost: **RPC has no authentication.**
 
+> [!NOTE]
+> The testnet was restarted with a new genesis on 30 December 2026. If you ran a node before that, update it and
+> delete its old `quantumdag-testnet` data directory first; a node that finds the old chain does not start. Your
+> wallet keys stay valid, but the old testnet coins are gone.
+
 Wait until the node has synced. You can check progress with:
 
 ```bash

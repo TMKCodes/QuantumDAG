@@ -214,10 +214,10 @@ var testnetGenesisCoinbaseTx = transactionhelper.NewSubnetworkTransaction(0,
 // testnetGenesisHash is the hash of the first block in the block DAG for the test
 // network (genesis block).
 var testnetGenesisHash = externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{
-	0xf3, 0xf4, 0xeb, 0x11, 0xfd, 0xba, 0x5a, 0x16,
-	0xbf, 0x38, 0xd9, 0x39, 0xed, 0x6d, 0xaa, 0x90,
-	0xe1, 0xa2, 0x94, 0x7e, 0xf9, 0xf5, 0x53, 0x54,
-	0x04, 0x49, 0x63, 0xb8, 0x3c, 0x32, 0x03, 0xe0,
+	0xe8, 0x2e, 0xb2, 0x16, 0x86, 0x0c, 0x07, 0x48,
+	0x24, 0xdd, 0x3a, 0xa1, 0x00, 0xe9, 0x30, 0x5b,
+	0xd4, 0xe9, 0x69, 0x19, 0x05, 0x90, 0xed, 0x06,
+	0x89, 0x03, 0x06, 0xef, 0x9a, 0xe0, 0x37, 0x7a,
 })
 
 // testnetGenesisMerkleRoot is the hash of the first transaction in the genesis block
@@ -231,6 +231,9 @@ var testnetGenesisMerkleRoot = externalapi.NewDomainHashFromByteArray(&[external
 
 // testnetGenesisBlock defines the genesis block of the block DAG which serves as the
 // public transaction ledger for testnet.
+//
+// It dates from 2026-12-30, when testnet was restarted because its chain held blocks that pay the reward of a
+// red block to its own miner, which the consensus rules no longer allow.
 var testnetGenesisBlock = externalapi.DomainBlock{
 	Header: blockheader.NewImmutableBlockHeader(
 		0,
@@ -238,9 +241,9 @@ var testnetGenesisBlock = externalapi.DomainBlock{
 		testnetGenesisMerkleRoot,
 		&externalapi.DomainHash{},
 		externalapi.NewDomainHashFromByteArray(muhash.EmptyMuHashHash.AsArray()),
-		0x17c5f62fbb6,
+		1798627368528,
 		0x1f0346dc,
-		0x14582,
+		37531,
 		0,
 		0,
 		big.NewInt(0),
