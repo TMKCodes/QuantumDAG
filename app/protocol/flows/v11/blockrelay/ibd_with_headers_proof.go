@@ -432,6 +432,7 @@ func (flow *handleIBDFlow) processBlockWithTrustedData(
 		}
 		return err
 	}
+	flow.markProgress()
 	return nil
 }
 

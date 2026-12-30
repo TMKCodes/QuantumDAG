@@ -1,6 +1,7 @@
 package blockrelay
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
@@ -59,6 +60,11 @@ type handleIBDFlow struct {
 	slowIBDTicks                 int
 	headersProcessedSinceLast    int64 // Track since last check
 	blocksProcessedSinceLast     int64
+
+	// lastProgress is when the running IBD last moved forward, in Unix nanoseconds. See waitForIBD.
+	lastProgress atomic.Int64
+	// stopped is set when the running IBD timed out, so that it ends without working off what it already received.
+	stopped atomic.Bool
 }
 
 // HandleIBD handles IBD
@@ -115,58 +121,103 @@ func (flow *handleIBDFlow) runIBDIfNotRunning(block *externalapi.DomainBlock) er
 		err = flow.logIBDFinished(isFinishedSuccessfully, err)
 	}()
 
-	// Determine timeout based on sync status
-	timeout := flow.getIBDTimeout()
+	stallTimeout, totalTimeout := flow.ibdTimeouts(isNearlySynced)
+	flow.stopped.Store(false)
+	flow.markProgress()
 
 	// Channel to receive the IBD result
 	ibdDone := make(chan error, 1)
 
 	// Run IBD in a goroutine
-	go func() {
+	spawn("handleIBDFlow.runIBD", func() {
 		ibdDone <- flow.runIBD(block)
-	}()
+	})
 
-	// Wait for IBD to complete or timeout
-	select {
-	case err = <-ibdDone:
-		if err == nil {
-			isFinishedSuccessfully = true
-		}
-	case <-time.After(timeout):
-		if !flow.Config().DisableIBDTimeout || timeout == 0 {
-			log.Warnf("IBD with peer %s timed out after %v, disconnecting and trying to ban the peer depending on --enablebanning setting", flow.peer, timeout)
-			// Disconnect & Remove the peer from address manager to prevent immediate reconnection
-			if err := flow.logIBDFinished(false, protocolerrors.Errorf(false, "IBD timed out")); err != nil {
-				log.Warnf("logIBDFinished returned error: %v", err)
-			}
-			netAddress := flow.peer.Connection().NetAddress()
-			if err := flow.AddressManager().RemoveAddress(netAddress); err != nil {
-				log.Warnf("Failed to remove address %s from address manager: %v", netAddress, err)
-			}
-			flow.peer.Connection().Disconnect()
-			return protocolerrors.Errorf(true, "IBD timed out, nothing to worry, we will find another peer soon!")
-		}
+	var timeoutReason string
+	err, timeoutReason = flow.waitForIBD(ibdDone, stallTimeout, totalTimeout)
+	if timeoutReason == "" {
+		isFinishedSuccessfully = err == nil
+		return err
 	}
 
-	return err
+	log.Warnf("IBD with peer %s timed out: %s. Disconnecting and trying to ban the peer depending on "+
+		"--enablebanning setting", flow.peer, timeoutReason)
+	// Disconnect & Remove the peer from address manager to prevent immediate reconnection
+	netAddress := flow.peer.Connection().NetAddress()
+	if err := flow.AddressManager().RemoveAddress(netAddress); err != nil {
+		log.Warnf("Failed to remove address %s from address manager: %v", netAddress, err)
+	}
+	flow.stopped.Store(true)
+	flow.peer.Connection().Disconnect()
+	// The IBD slot is released when this function returns. Until runIBD has ended it still inserts headers and may
+	// delete the staging consensus, which by then could be the one of the next IBD.
+	<-ibdDone
+	return protocolerrors.Errorf(true, "IBD timed out (%s), nothing to worry, we will find another peer soon!",
+		timeoutReason)
 }
 
-func (flow *handleIBDFlow) getIBDTimeout() time.Duration {
-	if !flow.Config().DisableIBDTimeout {
-		isNearlySynced, err := flow.Domain().Consensus().IsNearlySynced()
-		if err != nil {
-			log.Warnf("Failed to check if nearly synced, using default timeout: %v", err)
-			return flow.Config().IBDTimeout
-		}
-
-		if isNearlySynced {
-			// If nearly synced, IBD should be faster, use shorter timeout
-			return flow.Config().NearlySyncedIBDTimeout
-		}
-		// If not nearly synced, allow more time for IBD
-		return flow.Config().IBDTimeout
+// ibdTimeouts returns how long an IBD may go without progress and how long it may take in total. Zero is no limit.
+//
+// A nearly synced node expects a short IBD and gives up early on a peer that stalls, but not on one that delivers.
+// The node may be nearly synced only by its own blocks, mined apart from the network, and then has as much to download
+// as any other node. NearlySyncedIBDTimeout used to limit the whole IBD, so one that needed longer was cut off every
+// time, and an IBD with a headers proof started over from nothing because its staging consensus was deleted.
+func (flow *handleIBDFlow) ibdTimeouts(isNearlySynced bool) (stall, total time.Duration) {
+	if flow.Config().DisableIBDTimeout {
+		return 0, 0
 	}
-	return 0
+	if isNearlySynced {
+		return flow.Config().NearlySyncedIBDTimeout, flow.Config().IBDTimeout
+	}
+	return 0, flow.Config().IBDTimeout
+}
+
+// markProgress records that the running IBD moved forward.
+func (flow *handleIBDFlow) markProgress() {
+	flow.lastProgress.Store(time.Now().UnixNano())
+}
+
+// errIfStopped returns an error once the running IBD timed out. It is the error the closed connection gives.
+func (flow *handleIBDFlow) errIfStopped() error {
+	if flow.stopped.Load() {
+		return errors.Wrap(router.ErrRouteClosed, "IBD timed out")
+	}
+	return nil
+}
+
+// waitForIBD waits for the result of an IBD. It returns a non-empty timeoutReason instead when the IBD made no progress
+// for stallTimeout or has not ended after totalTimeout. A timeout of zero is no limit.
+func (flow *handleIBDFlow) waitForIBD(ibdDone <-chan error, stallTimeout, totalTimeout time.Duration) (
+	err error, timeoutReason string,
+) {
+	// A nil channel never fires
+	var stalled, expired <-chan time.Time
+	var stallTimer *time.Timer
+	if stallTimeout > 0 {
+		stallTimer = time.NewTimer(stallTimeout)
+		defer stallTimer.Stop()
+		stalled = stallTimer.C
+	}
+	if totalTimeout > 0 {
+		totalTimer := time.NewTimer(totalTimeout)
+		defer totalTimer.Stop()
+		expired = totalTimer.C
+	}
+
+	for {
+		select {
+		case err := <-ibdDone:
+			return err, ""
+		case <-stalled:
+			remaining := stallTimeout - time.Since(time.Unix(0, flow.lastProgress.Load()))
+			if remaining <= 0 {
+				return nil, "no progress for " + stallTimeout.String()
+			}
+			stallTimer.Reset(remaining)
+		case <-expired:
+			return nil, "not finished after " + totalTimeout.String()
+		}
+	}
 }
 
 func (flow *handleIBDFlow) runIBD(block *externalapi.DomainBlock) error {
@@ -762,6 +813,9 @@ func (flow *handleIBDFlow) receiveHeaders() (msgIBDBlock *appmessage.BlockHeader
 }
 
 func (flow *handleIBDFlow) processHeader(consensus externalapi.Consensus, msgBlockHeader *appmessage.MsgBlockHeader) error {
+	if err := flow.errIfStopped(); err != nil {
+		return err
+	}
 	header := appmessage.BlockHeaderToDomainBlockHeader(msgBlockHeader)
 	block := &externalapi.DomainBlock{
 		Header:       header,
@@ -785,6 +839,8 @@ func (flow *handleIBDFlow) processHeader(consensus externalapi.Consensus, msgBlo
 		log.Errorf("Rejected block header %s from %s during IBD: %+v", blockHash, flow.peer, errors.WithStack(err))
 		return err
 	}
+	// A header this node already has is not progress, or a peer could repeat one to keep the IBD going.
+	flow.markProgress()
 
 	return nil
 }
@@ -857,6 +913,8 @@ func (flow *handleIBDFlow) receiveAndInsertPruningPointUTXOSet(
 			if err != nil {
 				return false, err
 			}
+
+			flow.markProgress()
 
 			receivedChunkCount++
 			if receivedChunkCount%getIBDBatchSize() == 0 {
@@ -944,6 +1002,9 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 			if !exists {
 				continue
 			}
+			if err := flow.errIfStopped(); err != nil {
+				return err
+			}
 			err := flow.Domain().Consensus().ValidateAndInsertBlock(block, false, false)
 			if err != nil {
 				if errors.Is(err, ruleerrors.ErrDuplicateBlock) {
@@ -952,6 +1013,7 @@ func (flow *handleIBDFlow) syncMissingBlockBodies(highHash *externalapi.DomainHa
 				log.Infof("Rejected block %s from %s during IBD", expectedHash, flow.peer)
 				return err
 			}
+			flow.markProgress()
 			virtualBehind, keptOrphans = true, true
 			err = flow.OnNewBlockKeepingOrphans(block)
 			if err != nil {
@@ -1215,6 +1277,7 @@ func (flow *handleIBDFlow) resolveVirtual(estimatedVirtualDAAScoreTarget uint64)
 
 func (flow *handleIBDFlow) resolveVirtualOnce(estimatedVirtualDAAScoreTarget uint64) error {
 	return flow.Domain().Consensus().ResolveVirtual(func(virtualDAAScoreStart uint64, virtualDAAScore uint64) {
+		flow.markProgress()
 		var percents int
 		if estimatedVirtualDAAScoreTarget <= virtualDAAScoreStart {
 			percents = 100

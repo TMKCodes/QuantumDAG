@@ -208,7 +208,7 @@ type Flags struct {
 	UTXODefaultMaxLimit uint32 `long:"utxo-default-max-limit" description:"Default max limit for UTXO pull requests"`
 
 	DisableIBDTimeout      bool          `long:"disable-ibd-timeout" description:"Disable IBD timeout"`
-	NearlySyncedIBDTimeout time.Duration `long:"nearly-synced-ibd-timeout" description:"Maximum time to allow IBD to run when the node is nearly synced before disconnecting the peer and trying another"`
+	NearlySyncedIBDTimeout time.Duration `long:"nearly-synced-ibd-timeout" description:"Maximum time an IBD may go without progress when the node is nearly synced before disconnecting the peer and trying another; --ibd-timeout still limits the whole IBD"`
 	IBDTimeout             time.Duration `long:"ibd-timeout" description:"Maximum time to allow IBD to run before disconnecting the peer and trying another"`
 	IBDDequeueTimeout      time.Duration `long:"ibd-dequeue-timeout" description:"Maximum time to wait for a block to be dequeued during IBD before disconnecting the peer and trying another"`
 	MinHeadersPerSecond    int           `long:"min-headers-per-second" description:"Minimum headers per second required from IBD peer before disconnecting"`
