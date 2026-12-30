@@ -32,6 +32,8 @@ func (flow *handleRelayInvsFlow) receiveBlockLocator() (blockLocatorHashes []*ex
 			}
 			if len(flow.invsQueue) < maxInvQueueLen {
 				flow.invsQueue = append(flow.invsQueue, inv)
+			} else {
+				flow.requests.release(inv.request)
 			}
 		case locator, ok := <-flow.locatorChan:
 			if !ok {

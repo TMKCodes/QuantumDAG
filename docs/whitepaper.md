@@ -776,6 +776,12 @@ release made after the network is well past its first pruning can close this by 
 `--allow-submit-block-when-not-synced`, since a node that holds only genesis does not
 consider itself synced.
 
+**Relay.** A node announces a block by its hash, and a peer that misses the block requests it.
+The peer sends the request as soon as the announcement arrives, also while it still waits for
+or validates earlier blocks, and processes the blocks in the order they were announced. Up to
+32 blocks per peer can be under way at a time, so the round trip delays each block, by about
+1.5 round trips, but does not limit how many blocks per second get through.
+
 **Catching up.** A node that is nearly synced (virtual's selected parent is younger than one
 DAA window) also downloads missing blocks this way when relay falls behind, headers first.
 It inserts the blocks without updating virtual and resolves virtual once per batch of 495
@@ -1029,6 +1035,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-30 | 2.19.3 | **Consensus change.** The reward of a red block goes to the miner of the block that merges it, as in kaspad. Before, it went to the red block's own miner. The rewards of all red blocks a block merges are in one last coinbase output; blue blocks are still paid to their own miners, and the total issued is the same. Nodes without this change refuse the coinbase of a block that merges red blocks, and nodes with it refuse the old one, so a chain with such blocks is not valid under the new rule. Network definitions have format version 4, and files of version 3 are refused (sections 5.3, 9.1 and 12.3). |
 | 2026-12-30 | 2.19.3 | **New testnet genesis**, dated 2026-12-30, with hash `e82eb216860c074824dd3aa100e9305bd4e969190590ed06890306ef9ae0377a`. The old testnet chain holds blocks that pay red rewards under the old rule. Every node has to start with an empty testnet data directory; one that finds the old chain refuses to start. The other testnet parameters and the mainnet genesis are unchanged. |
 | 2026-12-30 | 2.19.3 | **Consensus change.** A header's expected pruning point is calculated from the block's own selected chain when that chain misses the node's pruning point or its candidate. Before, a syncing node could refuse a valid header, in side chains of about 25,500 blocks or more. A node that catches up over several finality intervals in one step stores every pruning point instead of the last one. A sync that starts just as the peer's pruning point moves stops before the UTXO set is downloaded and does not ban the peer (sections 5.6 and 10). |
+| 2026-12-30 | 2.19.3 | A node requests announced blocks from a peer without waiting for the blocks before them, and answers block requests without a limit per second. Before, relay between two nodes could not exceed one block per round trip, about 19 blocks per second at 50 ms before the time to validate them, or four requests per second for each CPU of the serving node. Not consensus: no rule changes (section 10). |
 
 ---
 

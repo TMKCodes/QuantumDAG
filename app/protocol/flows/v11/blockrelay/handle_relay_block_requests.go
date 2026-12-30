@@ -4,7 +4,6 @@ import (
 	"runtime"
 	"sync"
 	"sync/atomic"
-	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
@@ -25,14 +24,12 @@ type RelayBlockRequestsContext interface {
 func HandleRelayBlockRequests(context RelayBlockRequestsContext, incomingRoute *router.Route,
 	outgoingRoute *router.Route, peer *peerpkg.Peer,
 ) error {
-	threadcount := runtime.NumCPU() * 2
-	semaphore := make(chan struct{}, threadcount)
-
-	rateLimit := time.NewTicker(time.Second / time.Duration(threadcount*2))
-	defer rateLimit.Stop()
+	// Requests are not limited per second. They used to be, to four times the number of CPUs, which on a machine
+	// with two CPUs is fewer than the blocks the network makes. A peer that asks for a lot is held back by
+	// EnqueueWithTimeout below, which waits for it to read what it asked for.
+	semaphore := make(chan struct{}, runtime.NumCPU()*2)
 
 	for {
-		<-rateLimit.C // wait for rate limiter
 		message, err := incomingRoute.Dequeue()
 		if err != nil {
 			return err

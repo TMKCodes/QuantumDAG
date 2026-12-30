@@ -2,7 +2,6 @@ package blockrelay
 
 import (
 	"sync"
-	"sync/atomic"
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
@@ -52,6 +51,9 @@ type RelayInvsContext interface {
 type invRelayBlock struct {
 	Hash         *externalapi.DomainHash
 	IsOrphanRoot bool
+
+	// request is the block's request if it was sent ahead of time, nil otherwise. See prefetchBlock.
+	request *blockRequest
 }
 
 type handleRelayInvsFlow struct {
@@ -63,15 +65,14 @@ type handleRelayInvsFlow struct {
 	invsQueue                    []invRelayBlock
 
 	invChan       chan invRelayBlock
-	blockChan     chan *appmessage.MsgBlock
 	locatorChan   chan *appmessage.MsgBlockLocator
 	incomingDone  chan struct{}
 	incomingErrMu sync.Mutex
 	incomingErr   error
 
-	// requestedBlocks counts blocks asked for with RequestRelayBlocks and not yet received. The incoming
-	// reader takes one per MsgBlock and refuses a block that no request accounts for.
-	requestedBlocks atomic.Int64
+	// requests holds the blocks asked for with RequestRelayBlocks. The incoming reader refuses a block that no
+	// request accounts for.
+	requests *blockRequests
 }
 
 // HandleRelayInvs listens to appmessage.MsgInvRelayBlock messages, requests their corresponding blocks if they
@@ -88,10 +89,11 @@ func HandleRelayInvs(context RelayInvsContext, connectionManager *connmanager.Co
 		netConnection:     netConnection,
 		invsQueue:         make([]invRelayBlock, 0, 1000),
 		invChan:           make(chan invRelayBlock, 2048),
-		blockChan:         make(chan *appmessage.MsgBlock, 2048),        // Increased from 8 to prevent blocking
 		locatorChan:       make(chan *appmessage.MsgBlockLocator, 2048), // Increased from 8 to prevent blocking
 		incomingDone:      make(chan struct{}),
+		requests:          newBlockRequests(context.SharedRequestedBlocks()),
 	}
+	defer flow.requests.close()
 
 	// Clean up offenseTracker entry when the connection ends, regardless of how it exits
 	defer func() {
@@ -112,7 +114,6 @@ func (flow *handleRelayInvsFlow) startIncomingReader() {
 		defer func() {
 			close(flow.incomingDone)
 			close(flow.invChan)
-			close(flow.blockChan)
 			close(flow.locatorChan)
 		}()
 
@@ -126,24 +127,23 @@ func (flow *handleRelayInvsFlow) startIncomingReader() {
 			switch m := msg.(type) {
 			case *appmessage.MsgInvRelayBlock:
 				inv := invRelayBlock{Hash: m.Hash, IsOrphanRoot: false}
+				// Request the block here rather than when the flow gets to its inv: the flow may be
+				// busy with earlier blocks, and this block can travel meanwhile.
+				flow.prefetchBlock(&inv)
 				select {
 				case flow.invChan <- inv:
 				default:
+					flow.requests.release(inv.request)
 					// Best-effort: invs are advisory. If we are overwhelmed, drop.
 					// (Reader keeps draining the router route so it won't saturate.)
 				}
 			case *appmessage.MsgBlock:
-				// Honest peers only send a block in answer to RequestRelayBlocks. Anything else would sit in
-				// blockChan - up to its capacity, each block as large as the P2P message ceiling - until
-				// the next request read it, so it is refused here instead.
-				if flow.requestedBlocks.Add(-1) < 0 {
-					flow.setIncomingErr(protocolerrors.Errorf(true, "received a block that was not requested"))
-					return
-				}
-				select {
-				case flow.blockChan <- m:
-				default:
-					flow.setIncomingErr(protocolerrors.Errorf(true, "HandleRelayInvs internal block queue is full"))
+				// Honest peers only send a block in answer to RequestRelayBlocks. Anything else is refused
+				// here instead of being held in memory.
+				block := appmessage.MsgBlockToDomainBlock(m)
+				blockHash := consensushashing.BlockHash(block)
+				if !flow.requests.receive(blockHash, block) {
+					flow.setIncomingErr(protocolerrors.Errorf(true, "received block %s that was not requested", blockHash))
 					return
 				}
 			case *appmessage.MsgBlockLocator:
@@ -248,222 +248,241 @@ func (flow *handleRelayInvsFlow) start() error {
 			return err
 		}
 		inv = flow.skipStaleInvs(inv, relayBacklogLimit(flow.Config().NetParams().TargetTimePerBlock))
-		if inv.Hash.Equal(model.VirtualGenesisBlockHash) || inv.Hash.Equal(model.VirtualBlockHash) {
-			log.Debugf("Ignoring inv for virtual sentinel hash %s", inv.Hash)
-			continue
-		}
-
-		log.Debugf("Got relay inv for block %s", inv.Hash)
-		exists, err := flow.Domain().Consensus().HasBlock(inv.Hash)
+		err = flow.handleInv(inv)
 		if err != nil {
 			return err
 		}
-		if exists {
-			log.Debugf("Don't process, Ignoring duplicate block %s, from %s", inv.Hash, flow.netConnection.Address())
-			continue
+	}
+}
+
+// handleInv gets the announced block if it is missing, adds it to the DAG and relays it. It releases inv's request.
+func (flow *handleRelayInvsFlow) handleInv(inv invRelayBlock) error {
+	defer func() { flow.requests.release(inv.request) }()
+
+	if inv.Hash.Equal(model.VirtualGenesisBlockHash) || inv.Hash.Equal(model.VirtualBlockHash) {
+		log.Debugf("Ignoring inv for virtual sentinel hash %s", inv.Hash)
+		return nil
+	}
+
+	log.Debugf("Got relay inv for block %s", inv.Hash)
+	exists, err := flow.Domain().Consensus().HasBlock(inv.Hash)
+	if err != nil {
+		return err
+	}
+	if exists {
+		log.Debugf("Don't process, Ignoring duplicate block %s, from %s", inv.Hash, flow.netConnection.Address())
+		return nil
+	}
+	blockInfo, err := flow.Domain().Consensus().GetBlockInfo(inv.Hash)
+	if err != nil {
+		// Treat database not-found as "block doesn't exist" rather than a fatal flow error.
+		// Returning database not-found here would bubble up and cause FlowContext.HandleError
+		// to panic (since it's not a protocol error). It's safer to proceed as if the
+		// block does not exist and continue processing.
+		if database.IsNotFoundError(err) {
+			log.Debugf("GetBlockInfo returned not-found for %s; treating as non-existing block", inv.Hash)
+			return nil
 		}
-		blockInfo, err := flow.Domain().Consensus().GetBlockInfo(inv.Hash)
-		if err != nil {
-			// Treat database not-found as "block doesn't exist" rather than a fatal flow error.
-			// Returning database not-found here would bubble up and cause FlowContext.HandleError
-			// to panic (since it's not a protocol error). It's safer to proceed as if the
-			// block does not exist and continue processing.
-			if database.IsNotFoundError(err) {
-				log.Debugf("GetBlockInfo returned not-found for %s; treating as non-existing block", inv.Hash)
-				continue
-			}
-			return err
+		return err
+	}
+	if blockInfo.Exists && blockInfo.BlockStatus != externalapi.StatusHeaderOnly {
+		if blockInfo.BlockStatus == externalapi.StatusInvalid {
+			log.Debugf("Sent inv of an invalid block %s", inv.Hash)
+			flow.banConnection(false)
+			return nil
 		}
-		if blockInfo.Exists && blockInfo.BlockStatus != externalapi.StatusHeaderOnly {
-			if blockInfo.BlockStatus == externalapi.StatusInvalid {
-				log.Debugf("Sent inv of an invalid block %s", inv.Hash)
-				flow.banConnection(false)
-				continue
-			}
-			log.Debugf("Block %s already exists. continuing...", inv.Hash)
-			continue
+		log.Debugf("Block %s already exists. continuing...", inv.Hash)
+		return nil
+	}
+
+	isGenesisVirtualSelectedParent, err := flow.isGenesisVirtualSelectedParent()
+	if err != nil {
+		return err
+	}
+
+	if flow.IsOrphan(inv.Hash) {
+		if flow.Config().NetParams().DisallowDirectBlocksOnTopOfGenesis && !flow.Config().AllowSubmitBlockWhenNotSynced && isGenesisVirtualSelectedParent {
+			log.Infof("Cannot process orphan %s for a node with only the genesis block. The node needs to IBD to the recent pruning point before normal operation can resume.", inv.Hash)
+			return nil
 		}
 
-		isGenesisVirtualSelectedParent, err := flow.isGenesisVirtualSelectedParent()
-		if err != nil {
-			return err
-		}
-
-		if flow.IsOrphan(inv.Hash) {
-			if flow.Config().NetParams().DisallowDirectBlocksOnTopOfGenesis && !flow.Config().AllowSubmitBlockWhenNotSynced && isGenesisVirtualSelectedParent {
-				log.Infof("Cannot process orphan %s for a node with only the genesis block. The node needs to IBD to the recent pruning point before normal operation can resume.", inv.Hash)
-				continue
-			}
-
-			log.Debugf("Block %s is a known orphan. Requesting its missing ancestors", inv.Hash)
-			err := flow.AddOrphanRootsToQueue(inv.Hash)
-			if err != nil {
-				return err
-			}
-			continue
-		}
-
-		if flow.IsIBDRunning() {
-			isNearlySynced, err := flow.IsNearlySynced()
-			if err != nil {
-				return err
-			}
-			if !isNearlySynced {
-				// flow.unreadInv(inv)
-				log.Debugf("Skipping inv hash %s while IBD is in progress.", inv.Hash)
-				continue // Removed 250ms sleep to improve IBD performance
-			}
-		}
-
-		log.Debugf("Requesting block %s", inv.Hash)
-		block, exists, err := flow.requestBlock(inv.Hash)
+		log.Debugf("Block %s is a known orphan. Requesting its missing ancestors", inv.Hash)
+		err := flow.AddOrphanRootsToQueue(inv.Hash)
 		if err != nil {
 			return err
 		}
-		if exists {
-			log.Debugf("Aborting requesting block %s because it already exists", inv.Hash)
-			continue
+		return nil
+	}
+
+	if flow.IsIBDRunning() {
+		isNearlySynced, err := flow.IsNearlySynced()
+		if err != nil {
+			return err
 		}
-		if block.PoWHash == "" && block.Header.Version() >= constants.BlockVersion {
+		if !isNearlySynced {
+			// flow.unreadInv(inv)
+			log.Debugf("Skipping inv hash %s while IBD is in progress.", inv.Hash)
+			return nil // Removed 250ms sleep to improve IBD performance
+		}
+	}
+
+	log.Debugf("Requesting block %s", inv.Hash)
+	if inv.request == nil {
+		inv.request, err = flow.requestBlock(inv.Hash, 0)
+		if err != nil {
+			return err
+		}
+		if inv.request == nil {
+			log.Debugf("Aborting requesting block %s because it is already requested", inv.Hash)
+			return nil
+		}
+	}
+	// The next blocks travel while this one is awaited and processed.
+	flow.prefetchQueuedBlocks()
+	block, err := flow.awaitBlock(inv.request)
+	if err != nil {
+		return err
+	}
+	if block.PoWHash == "" && block.Header.Version() >= constants.BlockVersion {
+		flow.banConnection(false)
+	}
+	version := constants.BlockVersion
+	if block.Header.Version() != version {
+		log.Infof("Cannot process %s, Wrong block version %d, it should be %d", consensushashing.BlockHash(block), block.Header.Version(), version)
+		log.Infof("Unprocessable block relayed by %s", flow.netConnection.NetAddress().String())
+		if block.Header.Version() >= constants.BlockVersion {
 			flow.banConnection(false)
 		}
-		version := constants.BlockVersion
-		if block.Header.Version() != version {
-			log.Infof("Cannot process %s, Wrong block version %d, it should be %d", consensushashing.BlockHash(block), block.Header.Version(), version)
-			log.Infof("Unprocessable block relayed by %s", flow.netConnection.NetAddress().String())
-			if block.Header.Version() >= constants.BlockVersion {
-				flow.banConnection(false)
-			}
-			continue
-		}
-
-		err = flow.banIfBlockIsHeaderOnly(block)
-		if err != nil {
-			return err
-		}
-
-		if flow.Config().NetParams().DisallowDirectBlocksOnTopOfGenesis && !flow.Config().AllowSubmitBlockWhenNotSynced && !flow.Config().Devnet && flow.isChildOfGenesis(block) {
-			log.Infof("Cannot process %s because it's a direct child of genesis.", consensushashing.BlockHash(block))
-			continue
-		}
-
-		// Note we do not apply the heuristic below if inv was queued as an orphan root, since
-		// that means the process started by a proper and relevant relay block
-		if !inv.IsOrphanRoot {
-			// Check bounded merge depth to avoid requesting irrelevant data which cannot be merged under virtual
-			virtualMergeDepthRoot, err := flow.Domain().Consensus().VirtualMergeDepthRoot()
-			if err != nil {
-				return err
-			}
-			if !virtualMergeDepthRoot.Equal(model.VirtualGenesisBlockHash) {
-				mergeDepthRootHeader, err := flow.Domain().Consensus().GetBlockHeader(virtualMergeDepthRoot)
-				if err != nil {
-					return err
-				}
-				// DAA score is the block count of a block's past, so it grows strictly along every DAG
-				// edge: a block in the future of virtual's merge depth root has a higher DAA score than
-				// the root. One that does not is outside the root's future and cannot be merged unless
-				// other valid blocks Kosherize it; it will be obtained once a merger of it is relayed. Blue
-				// work, compared here before, is monotone only along a selected chain once DAGKnight picks
-				// chain parents by rank, so it could skip a block that is in the root's future.
-				if block.Header.DAAScore() <= mergeDepthRootHeader.DAAScore() {
-					log.Debugf("Block %s has a DAA score not above virtual's merge root %s (%d <= %d), hence we are skipping it", inv.Hash, virtualMergeDepthRoot, block.Header.DAAScore(), mergeDepthRootHeader.DAAScore())
-					continue
-				}
-			}
-		}
-		log.Debugf("Processing block %s", inv.Hash)
-		oldVirtualInfo, err := flow.Domain().Consensus().GetVirtualState()
-		if err != nil {
-			// If virtual info is missing in the DB, treat it as a transient/missing data
-			// and skip processing this inv rather than returning an error that will
-			// bubble up and cause the flow to panic.
-			if database.IsNotFoundError(err) {
-				log.Infof("GetVirtualState returned not-found while processing inv %s; skipping inv", inv.Hash)
-				continue
-			}
-			return err
-		}
-		// We need the PoW hash for processBlock from P2P.
-		err = flow.processBlock(inv.Hash, block, false)
-		if err != nil {
-			missingParentsError := &ruleerrors.ErrMissingParents{}
-			switch {
-			case errors.As(err, missingParentsError):
-				if len(missingParentsError.MissingParentHashes) > 0 {
-					parentsArrived, err := flow.processOrphan(block)
-					if err != nil {
-						log.Infof("Error processing orphan block %s from %s: %s", inv.Hash, flow.netConnection.Address(), err)
-					}
-					if err != nil || !parentsArrived {
-						continue
-					}
-					// The missing parents were added while processOrphan waited for the peer's block locator,
-					// so the block is processed now instead of waiting in the orphan set for an IBD.
-					err = flow.processBlock(inv.Hash, block, false)
-					if err != nil {
-						if !errors.Is(err, ruleerrors.ErrDuplicateBlock) {
-							log.Infof("Error processing block %s from %s: %s", inv.Hash, flow.netConnection.Address(), err)
-						}
-						continue
-					}
-				}
-			case errors.Is(err, ruleerrors.ErrDuplicateBlock):
-				continue
-			case database.IsNotFoundError(err):
-				flow.addToRelayInv(inv.Hash)
-				continue
-			default:
-				log.Infof("Error processing block %s from %s: %s", inv.Hash, flow.netConnection.Address(), err)
-				continue
-			}
-		}
-
-		oldVirtualParents := hashset.New()
-		for _, parent := range oldVirtualInfo.ParentHashes {
-			oldVirtualParents.Add(parent)
-		}
-
-		// Only re-read virtual info if the block advanced virtual's DAA score.
-		// If DAA score didn't change, virtual's parents cannot have changed,
-		// so announceNewVirtualParents would be a no-op. This avoids a consensus
-		// lock acquisition on the common case of sequential blocks.
-		newVirtualDAAScore, err := flow.Domain().Consensus().GetVirtualDAAScore()
-		if err != nil {
-			return err
-		}
-		var newVirtualInfo *externalapi.VirtualInfo
-		if newVirtualDAAScore > oldVirtualInfo.DAAScore {
-			newVirtualInfo, err = flow.Domain().Consensus().GetVirtualState()
-			if err != nil {
-				if database.IsNotFoundError(err) {
-					log.Infof("GetVirtualState returned not-found while processing inv %s (newVirtualInfo); skipping inv", inv.Hash)
-					continue
-				}
-				return err
-			}
-			err = flow.announceNewVirtualParents(oldVirtualParents, newVirtualInfo, inv.Hash)
-			if err != nil {
-				return err
-			}
-		}
-		txslen := len(block.Transactions)
-		acceptedBlockInfo, err := flow.Domain().Consensus().GetBlockInfo(inv.Hash)
-		if err != nil {
-			log.Warnf("Accepted block %s from node %s with %d tx, but failed to get block info: %v",
-				inv.Hash, flow.netConnection.Address(), txslen, err)
-		} else {
-			log.Infof("Accepted block %s from node %s with %d tx (dynamic K: %d) Status %s",
-				inv.Hash, flow.netConnection.Address(), txslen, acceptedBlockInfo.DynamicK, acceptedBlockInfo.BlockStatus)
-		}
-		err = flow.OnNewBlock(block)
-		if err != nil {
-			return err
-		}
-
-		// Only after the attempt to announce the block: if it moved the pruning point, the update holds the consensus lock.
-		flow.UpdatePruningPointIfRequired()
+		return nil
 	}
+
+	err = flow.banIfBlockIsHeaderOnly(block)
+	if err != nil {
+		return err
+	}
+
+	if flow.Config().NetParams().DisallowDirectBlocksOnTopOfGenesis && !flow.Config().AllowSubmitBlockWhenNotSynced && !flow.Config().Devnet && flow.isChildOfGenesis(block) {
+		log.Infof("Cannot process %s because it's a direct child of genesis.", consensushashing.BlockHash(block))
+		return nil
+	}
+
+	// Note we do not apply the heuristic below if inv was queued as an orphan root, since
+	// that means the process started by a proper and relevant relay block
+	if !inv.IsOrphanRoot {
+		// Check bounded merge depth to avoid requesting irrelevant data which cannot be merged under virtual
+		virtualMergeDepthRoot, err := flow.Domain().Consensus().VirtualMergeDepthRoot()
+		if err != nil {
+			return err
+		}
+		if !virtualMergeDepthRoot.Equal(model.VirtualGenesisBlockHash) {
+			mergeDepthRootHeader, err := flow.Domain().Consensus().GetBlockHeader(virtualMergeDepthRoot)
+			if err != nil {
+				return err
+			}
+			// DAA score is the block count of a block's past, so it grows strictly along every DAG
+			// edge: a block in the future of virtual's merge depth root has a higher DAA score than
+			// the root. One that does not is outside the root's future and cannot be merged unless
+			// other valid blocks Kosherize it; it will be obtained once a merger of it is relayed. Blue
+			// work, compared here before, is monotone only along a selected chain once DAGKnight picks
+			// chain parents by rank, so it could skip a block that is in the root's future.
+			if block.Header.DAAScore() <= mergeDepthRootHeader.DAAScore() {
+				log.Debugf("Block %s has a DAA score not above virtual's merge root %s (%d <= %d), hence we are skipping it", inv.Hash, virtualMergeDepthRoot, block.Header.DAAScore(), mergeDepthRootHeader.DAAScore())
+				return nil
+			}
+		}
+	}
+	log.Debugf("Processing block %s", inv.Hash)
+	oldVirtualInfo, err := flow.Domain().Consensus().GetVirtualState()
+	if err != nil {
+		// If virtual info is missing in the DB, treat it as a transient/missing data
+		// and skip processing this inv rather than returning an error that will
+		// bubble up and cause the flow to panic.
+		if database.IsNotFoundError(err) {
+			log.Infof("GetVirtualState returned not-found while processing inv %s; skipping inv", inv.Hash)
+			return nil
+		}
+		return err
+	}
+	// We need the PoW hash for processBlock from P2P.
+	err = flow.processBlock(inv.Hash, block, false)
+	if err != nil {
+		missingParentsError := &ruleerrors.ErrMissingParents{}
+		switch {
+		case errors.As(err, missingParentsError):
+			if len(missingParentsError.MissingParentHashes) > 0 {
+				parentsArrived, err := flow.processOrphan(block)
+				if err != nil {
+					log.Infof("Error processing orphan block %s from %s: %s", inv.Hash, flow.netConnection.Address(), err)
+				}
+				if err != nil || !parentsArrived {
+					return nil
+				}
+				// The missing parents were added while processOrphan waited for the peer's block locator,
+				// so the block is processed now instead of waiting in the orphan set for an IBD.
+				err = flow.processBlock(inv.Hash, block, false)
+				if err != nil {
+					if !errors.Is(err, ruleerrors.ErrDuplicateBlock) {
+						log.Infof("Error processing block %s from %s: %s", inv.Hash, flow.netConnection.Address(), err)
+					}
+					return nil
+				}
+			}
+		case errors.Is(err, ruleerrors.ErrDuplicateBlock):
+			return nil
+		case database.IsNotFoundError(err):
+			flow.addToRelayInv(inv.Hash)
+			return nil
+		default:
+			log.Infof("Error processing block %s from %s: %s", inv.Hash, flow.netConnection.Address(), err)
+			return nil
+		}
+	}
+
+	oldVirtualParents := hashset.New()
+	for _, parent := range oldVirtualInfo.ParentHashes {
+		oldVirtualParents.Add(parent)
+	}
+
+	// Only re-read virtual info if the block advanced virtual's DAA score.
+	// If DAA score didn't change, virtual's parents cannot have changed,
+	// so announceNewVirtualParents would be a no-op. This avoids a consensus
+	// lock acquisition on the common case of sequential blocks.
+	newVirtualDAAScore, err := flow.Domain().Consensus().GetVirtualDAAScore()
+	if err != nil {
+		return err
+	}
+	var newVirtualInfo *externalapi.VirtualInfo
+	if newVirtualDAAScore > oldVirtualInfo.DAAScore {
+		newVirtualInfo, err = flow.Domain().Consensus().GetVirtualState()
+		if err != nil {
+			if database.IsNotFoundError(err) {
+				log.Infof("GetVirtualState returned not-found while processing inv %s (newVirtualInfo); skipping inv", inv.Hash)
+				return nil
+			}
+			return err
+		}
+		err = flow.announceNewVirtualParents(oldVirtualParents, newVirtualInfo, inv.Hash)
+		if err != nil {
+			return err
+		}
+	}
+	txslen := len(block.Transactions)
+	acceptedBlockInfo, err := flow.Domain().Consensus().GetBlockInfo(inv.Hash)
+	if err != nil {
+		log.Warnf("Accepted block %s from node %s with %d tx, but failed to get block info: %v",
+			inv.Hash, flow.netConnection.Address(), txslen, err)
+	} else {
+		log.Infof("Accepted block %s from node %s with %d tx (dynamic K: %d) Status %s",
+			inv.Hash, flow.netConnection.Address(), txslen, acceptedBlockInfo.DynamicK, acceptedBlockInfo.BlockStatus)
+	}
+	err = flow.OnNewBlock(block)
+	if err != nil {
+		return err
+	}
+
+	// Only after the attempt to announce the block: if it moved the pruning point, the update holds the consensus lock.
+	flow.UpdatePruningPointIfRequired()
+	return nil
 }
 
 func (flow *handleRelayInvsFlow) banIfBlockIsHeaderOnly(block *externalapi.DomainBlock) error {
@@ -519,6 +538,7 @@ func (flow *handleRelayInvsFlow) skipStaleInvs(inv invRelayBlock, limit int) inv
 		if queued.IsOrphanRoot {
 			kept = append(kept, queued)
 		} else {
+			flow.requests.release(newest.request)
 			newest = queued
 		}
 	}
@@ -527,6 +547,7 @@ func (flow *handleRelayInvsFlow) skipStaleInvs(inv invRelayBlock, limit int) inv
 		select {
 		case announcement, ok := <-flow.invChan:
 			if ok {
+				flow.requests.release(newest.request)
 				newest = announcement
 			} else {
 				drained = true
@@ -564,69 +585,74 @@ func (flow *handleRelayInvsFlow) readInv() (invRelayBlock, error) {
 // 	flow.invsQueue = append([]invRelayBlock{inv}, flow.invsQueue...)
 // }
 
-func (flow *handleRelayInvsFlow) requestBlock(requestHash *externalapi.DomainHash) (*externalapi.DomainBlock, bool, error) {
-	exists := flow.SharedRequestedBlocks().AddIfNotExists(requestHash)
-	if exists {
-		return nil, true, nil
-	}
-
-	// In case the function returns earlier than expected, we want to make sure flow.SharedRequestedBlocks() is
-	// clean from any pending blocks.
-	defer flow.SharedRequestedBlocks().Remove(requestHash)
-
-	getRelayBlocksMsg := appmessage.NewMsgRequestRelayBlocks([]*externalapi.DomainHash{requestHash})
-	flow.requestedBlocks.Add(1)
-	err := flow.outgoingRoute.Enqueue(getRelayBlocksMsg)
-	if err != nil {
-		return nil, false, err
-	}
-
-	msgBlock, err := flow.readMsgBlock()
-	if err != nil {
-		return nil, false, err
-	}
-	block := appmessage.MsgBlockToDomainBlock(msgBlock)
-	blockHash := consensushashing.BlockHash(block)
-	if !blockHash.Equal(requestHash) {
-		return nil, false, protocolerrors.Errorf(true, "got unrequested block %s", blockHash)
-	}
-
-	return block, false, nil
+// requestBlock asks the peer for the block, unless blockRequests.open finds a reason not to; then it returns nil.
+func (flow *handleRelayInvsFlow) requestBlock(hash *externalapi.DomainHash, limit int) (*blockRequest, error) {
+	return flow.requests.open(hash, limit, func() error {
+		return flow.outgoingRoute.Enqueue(appmessage.NewMsgRequestRelayBlocks([]*externalapi.DomainHash{hash}))
+	})
 }
 
-// readMsgBlock returns the next msgBlock in msgChan, and populates invsQueue with any inv messages that meanwhile arrive.
+// prefetchBlock requests the announced block before the flow gets to it, if it is missing. Requesting each block
+// only after the one before it was received and processed limits relay to one block per round trip to the peer,
+// less the time spent on the blocks themselves.
 //
-// Note: this function assumes msgChan can contain only appmessage.MsgInvRelayBlock and appmessage.MsgBlock messages.
-func (flow *handleRelayInvsFlow) readMsgBlock() (msgBlock *appmessage.MsgBlock, err error) {
+// This is best effort. An inv left without a request gets one when the flow handles it, and errors are left for the
+// flow to meet there. It takes no consensus or orphan lock, since the incoming reader must not wait for a block
+// that is being validated; so a block that waits in the orphan set may be downloaded again.
+func (flow *handleRelayInvsFlow) prefetchBlock(inv *invRelayBlock) {
+	if inv.request != nil || flow.IsIBDRunning() ||
+		inv.Hash.Equal(model.VirtualGenesisBlockHash) || inv.Hash.Equal(model.VirtualBlockHash) {
+		return
+	}
+	exists, err := flow.Domain().Consensus().HasBlock(inv.Hash)
+	if err != nil || exists {
+		return
+	}
+	request, err := flow.requestBlock(inv.Hash, maxPrefetchedBlocks)
+	if err != nil {
+		log.Debugf("Could not request block %s ahead of time: %s", inv.Hash, err)
+		return
+	}
+	inv.request = request
+}
+
+// prefetchQueuedBlocks requests the next queued blocks that have no request yet: orphan roots, and blocks that were
+// announced while IBD ran or while maxPrefetchedBlocks requests were open.
+func (flow *handleRelayInvsFlow) prefetchQueuedBlocks() {
+	for drained := false; !drained && len(flow.invsQueue) < maxPrefetchedBlocks; {
+		select {
+		case inv, ok := <-flow.invChan:
+			if ok {
+				flow.invsQueue = append(flow.invsQueue, inv)
+			} else {
+				drained = true
+			}
+		default:
+			drained = true
+		}
+	}
+	for i := range min(len(flow.invsQueue), maxPrefetchedBlocks) {
+		flow.prefetchBlock(&flow.invsQueue[i])
+	}
+}
+
+// awaitBlock waits for the requested block. invChan is not read meanwhile; it has room for the invs that arrive.
+func (flow *handleRelayInvsFlow) awaitBlock(request *blockRequest) (*externalapi.DomainBlock, error) {
 	timer := time.NewTimer(common.DefaultTimeout)
 	defer timer.Stop()
 
-	const maxInvQueueLen = 5000
-	for {
-		select {
-		case <-timer.C:
-			return nil, errors.Wrapf(router.ErrTimeout, "timed out waiting for block")
-		case <-flow.incomingDone:
-			return nil, flow.getIncomingErr()
-		case inv, ok := <-flow.invChan:
-			if !ok {
-				return nil, flow.getIncomingErr()
-			}
-			if len(flow.invsQueue) < maxInvQueueLen {
-				flow.invsQueue = append(flow.invsQueue, inv)
-			}
-		case blk, ok := <-flow.blockChan:
-			if !ok {
-				return nil, flow.getIncomingErr()
-			}
-			return blk, nil
-		}
+	select {
+	case block := <-request.block:
+		return block, nil
+	case <-timer.C:
+		return nil, errors.Wrapf(router.ErrTimeout, "timed out waiting for block %s", request.hash)
+	case <-flow.incomingDone:
+		return nil, flow.getIncomingErr()
 	}
 }
 
 func (flow *handleRelayInvsFlow) addToRelayInv(hash *externalapi.DomainHash) {
 	flow.invsQueue = append([]invRelayBlock{{Hash: hash, IsOrphanRoot: false}}, flow.invsQueue...)
-	flow.SharedRequestedBlocks().Remove(hash)
 	log.Debugf("Re-queued block %s to relay INV queue (missing data in DB)", hash)
 }
 

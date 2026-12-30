@@ -23,19 +23,20 @@ func (c requestedBlocksContext) SharedRequestedBlocks() *flowcontext.SharedReque
 }
 
 func newRelayInvsReaderTestFlow() *handleRelayInvsFlow {
+	shared := flowcontext.NewSharedRequestedBlocks()
 	return &handleRelayInvsFlow{
-		RelayInvsContext: requestedBlocksContext{shared: flowcontext.NewSharedRequestedBlocks()},
+		RelayInvsContext: requestedBlocksContext{shared: shared},
+		requests:         newBlockRequests(shared),
 		incomingRoute:    router.NewRoute("incoming"),
 		outgoingRoute:    router.NewRoute("outgoing"),
 		invChan:          make(chan invRelayBlock, 2048),
-		blockChan:        make(chan *appmessage.MsgBlock, 2048),
 		locatorChan:      make(chan *appmessage.MsgBlockLocator, 2048),
 		incomingDone:     make(chan struct{}),
 	}
 }
 
 // TestRelayInvsRefusesUnsolicitedBlocks: a peer sends blocks this node never asked for. The incoming
-// reader used to queue every one of them in blockChan (2048 deep, each up to the P2P message ceiling)
+// reader used to queue every one of them (2048 deep, each up to the P2P message ceiling)
 // and keep the connection, holding them in memory until a later request happened to read one. It must
 // drop the peer at the first unsolicited block and keep none.
 func TestRelayInvsRefusesUnsolicitedBlocks(t *testing.T) {
@@ -54,15 +55,11 @@ func TestRelayInvsRefusesUnsolicitedBlocks(t *testing.T) {
 	select {
 	case <-flow.incomingDone:
 	case <-time.After(5 * time.Second):
-		t.Fatalf("the peer was kept after sending %d unsolicited blocks; %d of them are buffered",
-			unsolicited, len(flow.blockChan))
+		t.Fatalf("the peer was kept after sending %d unsolicited blocks", unsolicited)
 	}
 	var protocolErr protocolerrors.ProtocolError
 	if err := flow.getIncomingErr(); !errors.As(err, &protocolErr) || !protocolErr.ShouldBan {
 		t.Errorf("expected a banning protocol error, got: %v", err)
-	}
-	if buffered := len(flow.blockChan); buffered != 0 {
-		t.Errorf("%d unsolicited blocks are still buffered", buffered)
 	}
 }
 
@@ -77,9 +74,14 @@ func TestRelayInvsAcceptsRequestedBlock(t *testing.T) {
 	hash := consensushashing.BlockHash(domainBlock)
 	done := make(chan error, 1)
 	go func() {
-		block, _, err := flow.requestBlock(hash)
+		request, err := flow.requestBlock(hash, 0)
+		if err != nil {
+			done <- err
+			return
+		}
+		block, err := flow.awaitBlock(request)
 		if err == nil && !consensushashing.BlockHash(block).Equal(hash) {
-			err = errors.New("requestBlock returned a different block")
+			err = errors.New("awaitBlock returned a different block")
 		}
 		done <- err
 	}()
@@ -93,9 +95,9 @@ func TestRelayInvsAcceptsRequestedBlock(t *testing.T) {
 	select {
 	case err := <-done:
 		if err != nil {
-			t.Fatalf("requestBlock: %+v", err)
+			t.Fatalf("requesting the block: %+v", err)
 		}
 	case <-time.After(5 * time.Second):
-		t.Fatal("the requested block never reached requestBlock")
+		t.Fatal("the requested block never reached awaitBlock")
 	}
 }
