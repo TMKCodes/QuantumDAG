@@ -25,11 +25,15 @@ keep it short, but long enough for miners to download the release.
 | Decision | Recommendation | By |
 |---|---|---|
 | Starting difficulty | Match the hashrate expected in the first minutes, see below | 5 January |
-| Seed nodes | At least three nodes with fixed addresses, run by different people, in `SeedNodes` | 5 January |
-| DNS seeders | At least two (`cmd/qdagseeder`), in `DNSSeeds`. The old names did not exist and are removed | 5 January |
+| Seed nodes | At least three, better five, nodes with fixed addresses, run by different people, in `SeedNodes`. The founder runs one; the others are open. **The list is empty now** | 5 January |
+| DNS seeders | Decided: the project runs none, because of NIS2 (whitepaper, Appendix C.7). `DNSSeeds` stays empty | Done |
 | Who can publish the release | Two people, so that one can be away | 5 January |
+| MiCA and CRA | Go through the list in [Appendix C.9](whitepaper.md#c9-before-the-launch) of the whitepaper | 5 January |
 
-**Without seed nodes or DNS seeders a new node finds nobody**, and has to be given a peer with `--addpeer`.
+**Without seed nodes a new node finds nobody**, and has to be given a peer with `--addpeer`. There are no DNS seeders to
+fall back on, and the list is part of the release, so a seed node that moves needs a new release. A host name in
+`SeedNodes` avoids that: its ordinary address record can be changed. Seed nodes are normal nodes with their P2P port
+(44411) open to the internet; they tell a new node about the others. `--nodnsseed` turns the seed nodes off too.
 
 ### Starting difficulty
 
@@ -52,7 +56,7 @@ If GPUs will mine from the start, the present value is probably too low.
 |---|---|
 | By 2 January | Merge freeze for consensus code. Explain or fix the open problem with pruning point lists (below) |
 | 2-4 January | Rehearsal with outside miners, below |
-| 5 January | Decisions above are made and in `params.go`. Seed servers are up |
+| 5 January | Decisions above are made and in `params.go`. Seed nodes are up and reachable from outside |
 | 6 January | Publish a **release candidate** (marked pre-release) to test the release build on every system. Announce the Bitcoin block rule, the time, the flags below, and that the candidate cannot mine on the final network |
 | 8 January, 17:00 (19:00) | Final genesis, below |
 | By 18:15 (20:15) | Final release is published, with its genesis hash in every channel |

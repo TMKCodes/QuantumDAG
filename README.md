@@ -34,7 +34,7 @@ QuantumDAG (QDAG) is a research project on quantum safety in proof-of-work Block
 networks. It studies what a cryptocurrency needs to stay secure once large-scale quantum
 computers exist, and it tests the answers on a running full node and a public testnet. 
 
-I believe we have achieved a truly safe quantum-secure network when it delivers exceptional 
+I believe we have achieved a safe quantum-secure network when it delivers exceptional 
 speed without compromising resilience, remaining robust against both classical and quantum 
 computational attacks, while incorporating unexpected layers of adaptive encryption and 
 dynamic routing that make interception or prediction extraordinarily difficult.
@@ -243,7 +243,7 @@ transactions.
 qdag --testnet --utxoindex --addpeer=87.95.242.9:44413
 ```
 
-`--utxoindex` is needed by the wallet. The testnet has no DNS seeders yet, so tell the
+`--utxoindex` is needed by the wallet. The testnet has no DNS seeders, so tell the
 node about at least one peer. My peer is 87.95.242.9 or hoosat.fi or in future Ask the maintainers for a current peer address by opening
 an issue, then add it:
 
@@ -355,6 +355,11 @@ and the relevant log lines. Logs are in the `logs` folder of the node's data dir
 A new node does not know any other nodes yet. A DNS seeder solves that: it keeps a list of
 nodes that are online, and gives a new node some of their addresses.
 
+The QuantumDAG project does not run DNS seeders. Nodes start from the seed nodes listed for their network in
+[`params.go`](domain/dagconfig/params.go), if there are any, or from the peers you give with `--addpeer`.
+The seeder below is for others who want to run one, for example for their own network. Check first whether rules
+for DNS providers, such as the EU's NIS2, apply to you.
+
 ### Use a seeder with your node
 
 Start the node with the seeder's host name:
@@ -366,7 +371,7 @@ qdag --testnet --dnsseed=testnet-seed.example.com
 
 Replace the example names with a real seeder for the same network. Without `--dnsseed` the node asks
 the seeders listed for its network in [`params.go`](domain/dagconfig/params.go). Seeding does
-nothing when you use `--connect` or `--nodnsseed`. If no seeder is available, use
+nothing when you use `--connect` or `--nodnsseed`, which also turn the seed nodes off. If no seeder is available, use
 `--addpeer=<node address>` instead.
 
 To check that a seeder answers, look up its name with `n.` in front:

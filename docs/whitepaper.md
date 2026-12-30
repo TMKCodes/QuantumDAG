@@ -13,6 +13,12 @@
 > can change without notice, and have done so: the current rules are a chain restart
 > from genesis (section 2). Don't use it to hold value you can't afford to lose.
 
+> [!IMPORTANT]
+> This is a technical paper. It is **not** a crypto-asset white paper under the EU's
+> Markets in Crypto-Assets Regulation (MiCA), it has not been notified to or approved by
+> any authority, and it is not an offer or an invitation to buy anything. See
+> [Appendix C](#appendix-c-regulatory-considerations-eu-and-finland).
+
 ## Abstract
 
 Most cryptocurrencies rely on elliptic-curve signatures (Schnorr and ECDSA over
@@ -58,7 +64,8 @@ questions it leaves open.
 15. [References](#15-references)
 
 Appendix A: [Network parameters](#appendix-a-network-parameters) ·
-Appendix B: [Revision history](#appendix-b-revision-history)
+Appendix B: [Revision history](#appendix-b-revision-history) ·
+Appendix C: [Regulatory considerations](#appendix-c-regulatory-considerations-eu-and-finland)
 
 ---
 
@@ -127,7 +134,9 @@ the future is a launch time: no block on top of it is valid before, except that 
 of the clock by the timestamp tolerance (13.2 seconds).
 
 Mainnet launches the same way, at the time of its genesis: 2027-01-08 19:27:40 UTC. How the final
-genesis is made is in [`mainnet-launch.md`](mainnet-launch.md).
+genesis is made is in [`mainnet-launch.md`](mainnet-launch.md). The network is launched from
+Finland; the EU and Finnish rules that matter for that are in
+[Appendix C](#appendix-c-regulatory-considerations-eu-and-finland).
 
 *Source:* [`domain/dagconfig/network_definition.go`](../domain/dagconfig/network_definition.go).
 
@@ -997,4 +1006,230 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-29 | 2.19.3 | **Consensus change.** Mainnet has no launch phase: its 360 blocks of 278,400 coins (about 100 million) are removed, and the emission table applies from the first block. The mainnet genesis is new, with the launch time 2027-01-08 19:27:40 UTC, so no chain made on the old one is valid. The other networks are unchanged (sections 2 and 9.2). |
 | 2026-12-30 | 2.19.3 | The 10-minute limit on the download of a nearly synced node applies to time without progress instead of the whole download. A longer download was cut off every time and, with a pruning proof, started over from nothing. Not consensus (section 10). |
 | 2026-12-30 | 2.19.3 | States that DAGKnight is implemented as far as it goes on top of GHOSTDAG, what stays on GHOSTDAG and why, and that the project considers this satisfactory for the mainnet launch. Wording only, no rule changes (sections 5.3 and 13). |
+| 2026-12-30 | 2.19.3 | New Appendix C on EU and Finnish rules: MiCA, the Cyber Resilience Act, data protection, money laundering, tax and product liability. States that this paper is not a MiCA white paper. No rule changes. |
 | 2026-12-30 | 2.19.3 | Pruned history is deleted in the order of DAA score instead of blue work, so parents go before children. A node that stopped partway through a deletion could keep some old blocks forever. Not consensus: no rule changes (section 10). |
+
+---
+
+## Appendix C: Regulatory considerations (EU and Finland)
+
+*Checked on 2026-12-30.* QuantumDAG's mainnet is launched from Finland, so EU and Finnish law
+is the starting point. This appendix records how the project reads the rules, what the
+software already does, and what is still open. **It is not legal advice and no authority has
+confirmed it.** Points marked *open* need an answer from a lawyer or the authority named.
+
+The rules attach to people and companies and what they do, not to a protocol. Running a node, mining,
+publishing the code, running an exchange and promoting the coin are different activities
+with different duties. Everyone who does one of them is responsible for their own.
+
+### C.1 Overview
+
+| Rules | Matter to | Finnish authority | State |
+|---|---|---|---|
+| MiCA, Regulation (EU) 2023/1114, with Act 402/2024 | Anyone who offers the coin, seeks its admission to trading, or provides services for it | Financial Supervisory Authority (FIN-FSA) | Applies in full since 2024-12-30 |
+| Cyber Resilience Act (CRA), Regulation (EU) 2024/2847, with Act 439/2026 | Whoever publishes the software, depending on their role | Traficom (NCSC-FI) | Reporting since 2026-09-11, everything else from 2027-12-11 |
+| GDPR, Regulation (EU) 2016/679 | Operators of explorers, seeders, pools and services | Data Protection Ombudsman | Applies |
+| Money laundering rules and the transfer of funds rules, Regulation (EU) 2023/1113 | Exchanges, custodians and other crypto-asset service providers | FIN-FSA | Apply; Regulation (EU) 2024/1624 follows on 2027-07-10 |
+| Tax and DAC8 reporting | Miners, holders and service providers | Tax Administration | Apply; DAC8 covers 2026 onward |
+| Product liability, Directive (EU) 2024/2853 | Whoever supplies software commercially | Courts | For products placed on the market from 2026-12-09 |
+
+### C.2 MiCA
+
+**What the coin is.** The coin gives no claim on anyone, promises no yield and no
+redemption, and is not pegged to anything. The project therefore reads it as a
+crypto-asset *other than* an asset-referenced token or e-money token (Title II).
+*Open:* no authority or lawyer has confirmed that classification, including that the coin is not a financial
+instrument.
+
+**Why the launch itself should need no MiCA white paper.** Title II does not apply where
+the crypto-asset "is automatically created as a reward for the maintenance of the
+distributed ledger or the validation of transactions" (Article 4(3)(b)). Every coin comes into
+being that way: there is no premine, no sale, no developer fee, and genesis pays nobody
+(section 9).
+
+**What would change that.**
+
+- **Announcing a listing.** The exemption is lost when the offeror, or someone acting for
+  them, makes known in any communication an intention to seek admission to trading (Article 4(4)).
+  ESMA reads this as trading on a platform run by a provider established in the EU. A
+  post or a roadmap line can be enough.
+- **Seeking admission to trading.** Only a legal person may do it, after drawing up,
+  notifying and publishing a white paper (Article 5(1)). A platform that lists the coin on its own
+  initiative carries that duty itself if no white paper has been published (Article 5(2)).
+- **Selling coins to the public.** A sale of coins, for example by a founder, is not a
+  mining reward. Whether it is an offer to the public, and whether the exemption or the thresholds of
+  Article 4(2) cover it, is *open*.
+- **Publishing a MiCA white paper voluntarily.** That brings Title II into application
+  (Article 4(8)). This paper is not one, and should not be presented as one.
+
+**If a MiCA white paper is needed,** it goes to the FIN-FSA at least 20 working days
+before publication (Article 8(5)), with an explanation of why the coin is not excluded from MiCA, an e-money
+token or an asset-referenced token. The FIN-FSA does not approve it. The format is machine-readable iXBRL under
+Implementing Regulation (EU) 2024/2984. Those who publish it are liable for incomplete, unfair, unclear or
+misleading information (Article 15). Only a legal person can file it, or the trading platform.
+This paper covers part of the required content:
+
+| Content (Article 6(1)) | Here |
+|---|---|
+| Offeror, person seeking admission, issuer | Missing: none has been named |
+| The project, the crypto-asset, its supply | Sections 2 and 9 |
+| Offer or admission to trading | None planned in this paper |
+| Rights and obligations | The coin carries none |
+| Underlying technology | Sections 3-8 and 10 |
+| Risks | Sections 12 and C.8, technical side only |
+| Climate and environmental impact of the consensus mechanism | Missing: see below |
+
+**Energy.** QuantumDAG uses proof of work, so its electricity use grows with the hashrate
+and the price of the coin. A MiCA white paper must state the principal adverse impacts on
+the climate, and service providers must publish them for every coin they serve (Article 66(5)),
+with indicators from Delegated Regulation (EU) 2025/422. No figure can be given before
+launch. An estimate afterwards needs the network hashrate, which nodes report (section 6.3),
+and the measured power per hash of the hardware in use.
+
+**Market abuse.** Title VI applies to anyone, in or outside the EU, once the coin is admitted to trading or
+a request for admission has been made (Article 86). It bans insider dealing, unlawful
+disclosure of inside information and market manipulation. An unpublished vulnerability or a planned consensus
+change can be information of that kind, so people who know of one should not trade on it.
+
+**Services.** Custody, exchange, trading platforms and the other services of MiCA need
+an authorisation; Finland's transition period ended on 2025-06-30. The programs here are not
+such services by themselves: the wallet keeps keys on the user's own machine, and the stratum
+bridge pays each miner's own address directly and holds no coins. Someone who builds a custodial
+service on them can need one.
+
+**Forks.** Every network made from a network definition (section 2) has its own operator and
+its own coin, and its launch has to be assessed on its own. A definition with a premine or a sale does not
+fit the reasoning above.
+
+### C.3 Cyber Resilience Act
+
+The duties depend on who publishes the software and whether they monetise it:
+
+| Role | When | Duties |
+|---|---|---|
+| Outside the CRA | A natural person publishes free and open-source software without monetising it | None. Donations alone do not change this, if access does not depend on them |
+| Open-source software steward | A *legal* person that systematically supports software intended for commercial activities, without being its manufacturer | A documented cybersecurity policy, cooperation with authorities, reporting (Article 24). No administrative fines (Article 64(10)) |
+| Manufacturer | Whoever places the software on the market commercially: sells it or its binaries, or uses it to monetise other products or services | All of it: risk assessment, secure design, vulnerability handling, a support period of normally at least five years, CE marking from 2027-12-11, and reporting already now |
+
+QDAG is published by a private person, free of charge, under the ISC license. There is no paid
+edition, and the publisher has no income from the software (as of 2026-12-30). The project
+therefore reads itself as outside the CRA. Founding a company or association for the
+project, selling support or packages, or paid services around the software can change the
+role, and this section has to be updated before any of them starts.
+
+**Reporting.** Since 2026-09-11 a manufacturer must report actively exploited
+vulnerabilities and severe incidents through ENISA's Single Reporting Platform: an early
+warning within 24 hours, a notification within 72 hours, and a final report within 14
+days of a fix for a vulnerability, or a month after the notification for an incident. It covers products already on
+the market. According to the Commission, the same duty starts for stewards on 2027-12-11.
+
+The project aims at the CRA's practices whichever role applies:
+
+| Practice | State |
+|---|---|
+| Private channel for vulnerability reports | Done: [`SECURITY.md`](../.github/SECURITY.md) |
+| Secure defaults | RPC listens on loopback only; automatic updates and crash reports are off |
+| Signed updates | The updater installs only releases signed with a key the operator configures. The release build publishes SHA-512 checksums (`SHA512SUMS`), but does not sign them yet |
+| Dependency updates | Dependabot, monthly. No automatic vulnerability scan |
+| Software bill of materials | Missing. `go.mod` lists the Go dependencies |
+| Support period | Not stated. Only the latest release and `master` receive fixes |
+| Incident plan: who reports, to whom, within 24 hours | Missing |
+| Authentication on RPC | None, so it must not be exposed (section 12.2) |
+
+### C.4 Data protection
+
+Public keys and addresses are personal data when a person can be identified from them by
+means reasonably likely to be used, according to the European Data Protection Board's
+Guidelines 02/2025 (final version, July 2026). The same guidelines
+treat erasure from a blockchain as technically difficult, and nodes of public networks as
+possible controllers, depending on what they decide.
+
+- The ledger is public and pseudonymous, not anonymous. **Don't put personal data in
+  transactions.** Nobody can delete it on request. A data transaction can carry up to
+  10,000 bytes of JSON that its sender writes, and the protocol cannot tell what is in it.
+- A default node deletes block bodies below the pruning point, after about 2.7 hours (section 5.5).
+  That limits what most nodes store, but is not erasure: archival nodes and
+  explorers keep history, and unspent outputs stay in every node.
+- Nodes, seeders and explorers handle IP addresses. Whoever operates a public one needs a
+  legal basis, a retention time and a privacy notice of their own.
+- *Open:* who, if anyone, is a controller for the network as a whole.
+
+### C.5 Money laundering and sanctions
+
+Exchanges, custodians and other crypto-asset service providers must identify customers and
+pass on information about the sender and recipient of transfers. The protocol does neither. Its
+transactions are transparent: amounts and addresses are public, and there is no mixing or
+hiding feature. `protect` (section 8) moves coins to ML-DSA keys visibly.
+
+From 2027-07-10 Regulation (EU) 2024/1624 bans providers from keeping anonymous accounts and accounts that
+allow anonymity-enhancing coins (Article 79). The project does not regard QDAG as such a coin. Software and hardware
+wallets without control over the user's coins are reported to be outside that ban. *Open:* both points should
+be checked against the final text.
+
+EU sanctions bind everyone in the EU. Address freezing in a node (section 11) is each
+operator's own choice, and does not make a transaction invalid.
+
+### C.6 Tax in Finland
+
+The Tax Administration treats income from mining as earned income, valued when the miner
+receives the coins. Selling or spending them is a separate taxable event. Miners should
+record the time, amount and value of each reward. At 10 blocks per second these can be
+many, and a default node prunes the history, so records have to be kept outside the node.
+
+Service providers report their customers' 2026 transactions to the Tax Administration by the end of
+January 2027 (DAC8, and a wider national duty). A node, miner or self-custody wallet reports nothing. *Open:*
+the value of a coin that has no market price yet.
+
+### C.7 Other rules
+
+- **Product liability.** Software is a product under Directive (EU) 2024/2853. Free and
+  open-source software supplied outside a commercial activity is excluded. Finland's bill
+  (HE 190/2026) was proposed to apply from 2026-12-09. *Open:* confirm the enacted text in Finlex.
+- **Marketing.** Claims about the coin and its security must be accurate, whoever makes them. "Quantum-safe"
+  applies to coins on ML-DSA addresses, not to the whole network (section 12.2). There is no
+  promise of value, return or listing.
+- **Donations.** Asking the public for donations in Finland can need a permit under the
+  Money Collection Act (863/2019). *Open*, if the project starts to ask for them.
+- **Export control.** Strong cryptography is covered by Regulation (EU) 2021/821. *Open:*
+  how its exceptions apply to published source code and to binaries.
+- **Network security.** NIS2, Directive (EU) 2022/2555, covers some providers of DNS services. Whether
+  a public DNS seeder counts as one is unclear, so the project runs none: new nodes start from the seed
+  nodes listed in the software. Someone who runs a `qdagseeder` has to assess this for themselves.
+- **Outside the EU.** Other countries have rules of their own. This appendix does not cover them.
+
+### C.8 Risks to users
+
+- The coin can lose all of its value. It may never have a market, and may be impossible to sell or transfer.
+- No investor compensation or deposit guarantee scheme covers it.
+- Nobody can restore lost keys, reverse a transaction or freeze coins in consensus.
+- The software is experimental and comes without warranty. Section 12.3 lists its known
+  limitations.
+- Rules can change, and can restrict the use of the coin.
+
+### C.9 Before the launch
+
+1. Check that the publisher is still a private person without income from the software (C.3).
+2. Have the reading of MiCA in C.2 checked by a lawyer. The FIN-FSA can be asked too.
+3. Agree that nobody speaking for the project announces or hints at a listing before the
+   Title II duties are settled.
+4. Decide who handles a vulnerability or incident report, and practise the 24-hour path.
+5. Sign the `SHA512SUMS` of the final release and publish the key.
+6. Put a privacy notice on the public explorer.
+
+### C.10 Sources
+
+- MiCA: [Regulation (EU) 2023/1114](https://eur-lex.europa.eu/eli/reg/2023/1114/oj/eng),
+  [ESMA on Article 4](https://www.esma.europa.eu/publications-and-data/interactive-single-rulebook/mica/article-4-offers-public-crypto-assets-other),
+  [ESMA Q&A 2671](https://www.esma.europa.eu/publications-data/questions-answers/2671),
+  [FIN-FSA](https://www.finanssivalvonta.fi/en/financial-market-participants/capital-markets/crypto-asset-activities/)
+- CRA: [Regulation (EU) 2024/2847](https://eur-lex.europa.eu/eli/reg/2024/2847/oj/eng),
+  Commission on [reporting](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting) and
+  [open source](https://digital-strategy.ec.europa.eu/en/policies/cra-open-source),
+  [NCSC-FI](https://www.kyberturvallisuuskeskus.fi/en/cyber-resilience-act-cra/cyber-resilience-act-cra)
+- Data protection:
+  [EDPB Guidelines 02/2025](https://www.edpb.europa.eu/documents/guidelines/guidelines-022025-on-processing-of-personal-data-through-blockchain_en)
+- Money laundering: [Regulation (EU) 2024/1624](https://eur-lex.europa.eu/eli/reg/2024/1624/oj/eng)
+- Tax: Tax Administration on
+  [crypto-assets](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/48411/kryptovarojen-verotus/) and
+  [provider reporting](https://www.vero.fi/syventavat-vero-ohjeet/ohje-hakusivu/387630/raportoivan-kryptovarapalvelun-tarjoajan-tiedonantovelvollisuus-carfdac8-ja-ficarf/)
+- Product liability: [HE 190/2026](https://www.stuklex.fi/fi/he/2026/20260190)
