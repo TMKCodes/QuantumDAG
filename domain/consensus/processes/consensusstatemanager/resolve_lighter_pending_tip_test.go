@@ -10,7 +10,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTip pins that ResolveVirtual does not move virtual to a
@@ -55,7 +55,7 @@ func TestResolveVirtualKeepsValidSelectedParentOverLighterPendingTipShortChain(t
 // maxBlocksToResolve is passed straight to ResolveVirtualWithMaxParam, so the caller controls whether
 // the lighter chain is resolved in chunks or in one pass.
 func lighterPendingTipScenario(t *testing.T, attempt int, maxBlocksToResolve uint64) bool {
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	factory := consensus.NewFactory()
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true

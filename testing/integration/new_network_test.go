@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
@@ -13,7 +14,7 @@ import (
 // young has no headers proof to sync from instead, so nobody but the first miner could follow it.
 func TestJoinNewNetwork(t *testing.T) {
 	for name, params := range map[string]dagconfig.Params{
-		"mainnet": dagconfig.MainnetParams,
+		"mainnet": dagtest.MainnetParams(),
 		"testnet": dagconfig.TestnetParams,
 		"devnet":  dagconfig.DevnetParams,
 	} {

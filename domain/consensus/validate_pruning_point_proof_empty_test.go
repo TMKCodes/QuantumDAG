@@ -6,7 +6,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/pkg/errors"
 )
 
@@ -14,7 +14,7 @@ import (
 // no headers is rejected with ErrPruningProofEmpty. It used to index that level's last header anyway,
 // and the panic - raised on a proof straight from an IBD peer - took the node down.
 func TestValidatePruningPointProofRejectsEmptyLevel(t *testing.T) {
-	config := &Config{Params: dagconfig.MainnetParams}
+	config := &Config{Params: dagtest.MainnetParams()}
 	config.SkipProofOfWork = true
 	tc, teardown, err := NewFactory().NewTestConsensus(config, "TestValidatePruningPointProofRejectsEmptyLevel")
 	if err != nil {

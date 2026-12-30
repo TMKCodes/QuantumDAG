@@ -6,7 +6,7 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/pkg/errors"
 )
 
@@ -15,7 +15,7 @@ import (
 // of work being computed (pow.BlockLevel treats it as genesis), so it could stand in for a header at
 // every level, including the pruning point itself.
 func TestValidatePruningPointProofRejectsParentlessHeader(t *testing.T) {
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	config := &Config{Params: params}
 	tc, teardown, err := NewFactory().NewTestConsensus(config, "TestValidatePruningPointProofRejectsParentlessHeader")
 	if err != nil {

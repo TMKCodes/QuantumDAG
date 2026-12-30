@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestGetVirtualUTXOEntries pins the two things the UTXO RPCs rely on. Answers line up with the
@@ -19,7 +19,7 @@ import (
 func TestGetVirtualUTXOEntries(t *testing.T) {
 
 	func() {
-		config := &Config{Params: dagconfig.MainnetParams}
+		config := &Config{Params: dagtest.MainnetParams()}
 		config.SkipProofOfWork = true
 		tc, teardown, err := NewFactory().NewTestConsensus(config, "TestGetVirtualUTXOEntries")
 		if err != nil {

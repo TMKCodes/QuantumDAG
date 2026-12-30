@@ -12,7 +12,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestVirtualTableRestampsATransactionVirtualMergedEarly reproduces the testnet halt on block b454a38d (DAA 9219).
@@ -35,7 +35,7 @@ func TestVirtualTableRestampsATransactionVirtualMergedEarly(t *testing.T) {
 }
 
 func virtualMergedEarlyScenario(t *testing.T, deferC bool) {
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	params.BlockCoinbaseMaturity = 0
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true

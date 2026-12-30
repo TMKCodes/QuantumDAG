@@ -13,7 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestPastUTXOReconstructionDoesNotDependOnReorgHistory is the QDAG-004 repro attempt: nodes holding the same blocks,
@@ -34,7 +34,7 @@ func TestPastUTXOReconstructionDoesNotDependOnReorgHistory(t *testing.T) {
 }
 
 func reorgReconstructionScenario(t *testing.T, attempt int) []string {
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	params.BlockCoinbaseMaturity = 0
 	factory := consensus.NewFactory()
 	newNode := func(name string) testapi.TestConsensus {

@@ -303,7 +303,7 @@ var MainnetParams = Params{
 	PowMax:                          mainPowMax,
 	BlockCoinbaseMaturity:           tenBPSBlockCoinbaseMaturity,
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
-	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
+	PreDeflationaryPhaseBaseSubsidy: 0, // no launch phase: see DeflationaryPhaseDaaScore
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseCurveFactor:    defaultDeflationaryPhaseCurveFactor,
 	TargetTimePerBlock:              tenBPSTargetTimePerBlock,
@@ -346,7 +346,7 @@ var MainnetParams = Params{
 	MergeSetSizeLimit:                       tenBPSMergeSetSizeLimit,
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
-	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
+	DeflationaryPhaseDaaScore:               0,     // the emission table applies from the first block
 	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
 	MaxBlockLevel: startDifficultyMaxBlockLevel,

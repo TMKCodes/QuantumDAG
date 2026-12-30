@@ -12,7 +12,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
 	"github.com/pkg/errors"
 )
@@ -91,7 +91,7 @@ func TestValidatePruningPointProofRequiresProofWork(t *testing.T) {
 // depth 2m fell short on about one pruning point in five here, and a new node refused to sync from it.
 func TestHonestPruningPointProofOfWideDAGIsAccepted(t *testing.T) {
 	for seed := int64(1); seed <= 2; seed++ {
-		cfg := &consensus.Config{Params: dagconfig.MainnetParams}
+		cfg := &consensus.Config{Params: dagtest.MainnetParams()}
 		cfg.SkipProofOfWork = true
 		cfg.FinalityDuration = 60 * cfg.TargetTimePerBlock
 		cfg.MergeDepth = 60

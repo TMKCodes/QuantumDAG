@@ -6,7 +6,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
 )
 
@@ -16,7 +16,7 @@ import (
 // node's own pruning manager returns on the same data, the list check must pass the untouched list and fail the
 // shallow one, and so must the ungated header walk.
 func TestPruningListCheck(t *testing.T) {
-	config := &consensus.Config{Params: dagconfig.MainnetParams}
+	config := &consensus.Config{Params: dagtest.MainnetParams()}
 	config.SkipProofOfWork = true
 	config.DisableDifficultyAdjustment = true
 	targetTime := config.TargetTimePerBlock

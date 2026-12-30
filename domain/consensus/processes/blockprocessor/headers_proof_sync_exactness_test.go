@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // QDAG-196: a node that syncs through the pruning point proof rebuilds GHOSTDAG for every header above
@@ -27,8 +28,12 @@ import (
 // missed the pruning point entirely ("only share virtual genesis"). On mainnet the same thing showed
 // up as a group of miners whose headers claimed blue scores exactly 5 higher than everyone else's.
 
-// headersProofTestConfig is mainnet with depths small enough to prune quickly.
+// headersProofTestConfig is mainnet with depths small enough to prune quickly, and with the launch phase of the
+// test networks. The seeds of these tests were chosen for the DAGs they give, those depend on block hashes, and
+// each block's hash depends on its reward.
 func headersProofTestConfig(cfg *consensus.Config) {
+	cfg.DeflationaryPhaseDaaScore = dagconfig.TestnetParams.DeflationaryPhaseDaaScore
+	cfg.PreDeflationaryPhaseBaseSubsidy = dagconfig.TestnetParams.PreDeflationaryPhaseBaseSubsidy
 	const finalityDepth = 15
 	cfg.FinalityDuration = time.Duration(finalityDepth) * cfg.TargetTimePerBlock
 	cfg.K = 6
@@ -287,7 +292,7 @@ func TestHeadersProofSyncReproducesSyncerGHOSTDAGWithSmallK(t *testing.T) {
 		seed          int64
 	}{{15, 1}, {120, 5}} {
 		t.Run(fmt.Sprintf("finality%d_seed%d", test.finalityDepth, test.seed), func(t *testing.T) {
-			cfg := &consensus.Config{Params: dagconfig.MainnetParams}
+			cfg := &consensus.Config{Params: dagtest.MainnetParams()}
 			cfg.SkipProofOfWork = true
 			headersProofTestConfig(cfg)
 			cfg.FinalityDuration = time.Duration(test.finalityDepth) * cfg.TargetTimePerBlock
@@ -368,7 +373,7 @@ func TestPruningPointAnticoneIsServedInTopologicalOrder(t *testing.T) {
 // its pruning point can build a proof from them that other nodes accept. The levels of a proof reach back to
 // blocks of the level above, so the headers a node got have to be enough to link them again.
 func TestSyncedNodeServesTheProofItSyncedFrom(t *testing.T) {
-	cfg := &consensus.Config{Params: dagconfig.MainnetParams}
+	cfg := &consensus.Config{Params: dagtest.MainnetParams()}
 	cfg.SkipProofOfWork = true
 	headersProofTestConfig(cfg)
 	cfg.PruningProofM = 10

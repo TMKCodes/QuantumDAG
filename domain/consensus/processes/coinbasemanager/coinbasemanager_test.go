@@ -255,6 +255,7 @@ func TestCalcMergedBlockRewardReadsTheCoinbaseFromAcceptanceData(t *testing.T) {
 func TestNextBlockSubsidyChange(t *testing.T) {
 	custom := dagconfig.MainnetParams
 	custom.SubsidyPerSecondByYear = []uint64{500, 500, 300, 0}
+	custom.DeflationaryPhaseDaaScore, custom.PreDeflationaryPhaseBaseSubsidy = 360, 1000
 	for _, test := range []struct {
 		name    string
 		params  dagconfig.Params
@@ -278,6 +279,23 @@ func TestNextBlockSubsidyChange(t *testing.T) {
 		}
 		if changes < 3 || test.changes > 0 && changes != test.changes {
 			t.Errorf("%s: %d changes", test.name, changes)
+		}
+	}
+}
+
+// TestMainnetHasNoPremine pins mainnet's fair launch: the first blocks pay what every block of year one pays,
+// and genesis pays nobody.
+func TestMainnetHasNoPremine(t *testing.T) {
+	params := &dagconfig.MainnetParams
+	const firstYearSubsidy = 10 * constants.SompiPerQuantumDAG
+	for _, daaScore := range []uint64{0, 1, 2, 359, 360, 361, 1_000_000} {
+		if subsidy := BlockSubsidy(params, daaScore); subsidy != firstYearSubsidy {
+			t.Errorf("a block with DAA score %d pays %d, want %d", daaScore, subsidy, uint64(firstYearSubsidy))
+		}
+	}
+	for _, transaction := range params.GenesisBlock.Transactions {
+		if len(transaction.Outputs) != 0 {
+			t.Errorf("genesis has %d outputs", len(transaction.Outputs))
 		}
 	}
 }

@@ -8,7 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/blocktemplatebuilder"
 )
 
@@ -18,7 +18,7 @@ import (
 func BenchmarkPoolGrowth(b *testing.B) {
 	const blockTransactions = 431
 	for _, poolSize := range []int{1_000, 10_000, 40_000} {
-		consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+		consensusConfig := &consensus.Config{Params: dagtest.MainnetParams()}
 		consensusConfig.SkipProofOfWork = true
 		tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkPoolGrowth")
 		if err != nil {

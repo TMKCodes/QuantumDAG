@@ -123,7 +123,8 @@ Anyone can run a separate network with the same software from a network definiti
 (`--network-file`): its own genesis, ledger, address prefix and emission, and mainnet's other
 rules. The genesis commits to every field that is consensus, and the network name nodes compare in the
 handshake holds part of the genesis hash, so networks with different rules do not connect. A genesis time in
-the future is a launch time: no block on top of it is valid before.
+the future is a launch time: no block on top of it is valid before, except that a block's time may be ahead
+of the clock by the timestamp tolerance (13.2 seconds).
 
 *Source:* [`domain/dagconfig/network_definition.go`](../domain/dagconfig/network_definition.go).
 
@@ -656,11 +657,8 @@ Newly mined coins can be spent after **200 blocks** (coinbase maturity, about 20
 The subsidy depends only on a block's DAA score:
 
 - **Genesis** has a subsidy of 1 coin, and genesis has no outputs.
-- **Launch phase:** each block with a DAA score below 360 (the first ~36 seconds at the
-  target rate) has a subsidy of **278,400 coins**. At one block per DAA score that is
-  about 100 million coins in total; parallel blocks at the same DAA score are each paid.
-- **Deflationary phase:** from DAA score 360 on, emission follows a table of coins per
-  **second**, paid at one tenth per block at 10 blocks per second. The table starts at
+- **Every other block:** from the first one after genesis, emission follows a table of coins
+  per **second**, paid at one tenth per block at 10 blocks per second. The table starts at
   100 coins per second and divides by 1.5 every two years:
 
   ```
@@ -682,8 +680,10 @@ The subsidy depends only on a block's DAA score:
 | 30 | 0.28 | 0.028 | 17.16 billion |
 | 104 on | < 0.0000001 | 0 | 17.20 billion |
 
-The deflationary phase emits about **17.2 billion coins** in total, plus about 0.1 billion
-from the launch phase. The table assumes the network keeps its target rate of 10 blocks
+The schedule emits about **17.2 billion coins** in total. There is no premine and no launch
+phase with a higher reward: the first mined block pays the same 10 coins as every other block
+of year one. (Testnet, devnet and simnet still have the launch phase mainnet had before: 360
+blocks of 278,400 coins.) The table assumes the network keeps its target rate of 10 blocks
 per second; the actual emission per second tracks the actual block rate.
 
 There is no separate hard-coded supply cap: the supply is whatever the schedule emits.
@@ -936,8 +936,8 @@ checked against the code by `TestWhitepaperParameters`.
 | `PruningProofM` | 1000 | The *m* constant of the pruning proof |
 | `MaxBlockLevel` | 242 | Maximum block level |
 | `SubsidyGenesisReward` | 100000000 | Genesis subsidy in sompi (1 coin) |
-| `PreDeflationaryPhaseBaseSubsidy` | 27840000000000 | Launch-phase subsidy per block in sompi (278,400 coins) |
-| `DeflationaryPhaseDaaScore` | 360 | DAA score at which the deflationary phase starts |
+| `PreDeflationaryPhaseBaseSubsidy` | 0 | Launch-phase subsidy per block in sompi (mainnet has no launch phase) |
+| `DeflationaryPhaseDaaScore` | 0 | DAA score at which the deflationary phase starts |
 | `DeflationaryPhaseBaseSubsidy` | 10000000000 | Year-one emission per second in sompi (100 coins) |
 | `DeflationaryPhaseCurveFactor` | 2 | Years per division by 1.5 |
 <!-- whitepaper-params:end -->
@@ -979,4 +979,5 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-27 | 2.19.3 | **Consensus change.** ML-DSA-65 and ML-DSA-87 signatures are valid beside ML-DSA-44, with opcodes `0xa7` and `0xb2`, address versions `0x05` and `0x06`, and signature hash domains of their own. A signature script can have 80,000 bytes instead of 10,000, so an ML-DSA multisig can require all of its up to 11 keys instead of 2. There is no activation height: every node has to run this version before the first such spend, which older nodes refuse (sections 4, 7, 8 and 11). |
 | 2026-12-27 | 2.19.3 | **Consensus change.** The maximum block level is 242 instead of 225 on mainnet, testnet and testnet-b5, and 247 on devnet. At 225 nearly every block was level 0 at the starting difficulty, so a pruning proof covered only the last minutes of the chain, and a node that was offline for longer than the pruning depth refused every proof. Each level of a proof again reaches back to the block at depth *m* of the level above, and a proof without that link is refused. Headers commit to their parents on every level, so a chain made under the old value is not valid under the new one. Network definitions have format version 2, and files of version 1 are refused, because their networks follow the old value (sections 6.4 and 10). |
 | 2026-12-29 | 2.19.3 | **Consensus change.** Bounded merge depth is enforced from genesis. Before, a block that broke it was refused only from DAA score 44,334,184, a height left over from the old chain. Nodes without this change accept blocks that nodes with it refuse. Virtual's parents are checked again after one is left out, so a node does not build a block it then refuses. Network definitions have format version 3, and files of version 2 are refused (section 5.5). |
+| 2026-12-29 | 2.19.3 | **Consensus change.** Mainnet has no launch phase: its 360 blocks of 278,400 coins (about 100 million) are removed, and the emission table applies from the first block. A mainnet chain made with the old emission is not valid. The other networks are unchanged (section 9.2). |
 | 2026-12-30 | 2.19.3 | The 10-minute limit on the download of a nearly synced node applies to time without progress instead of the whole download. A longer download was cut off every time and, with a pruning proof, started over from nothing. Not consensus (section 10). |

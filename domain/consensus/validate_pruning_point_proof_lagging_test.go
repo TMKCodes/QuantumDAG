@@ -9,14 +9,14 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/pkg/errors"
 )
 
 // laggingProofConfig is mainnet with depths small enough to prune quickly. Test blocks have random proof of work
 // values instead of ones below a target, so blocks spread over the levels at MaxBlockLevel 255.
 func laggingProofConfig() *consensus.Config {
-	cfg := &consensus.Config{Params: dagconfig.MainnetParams}
+	cfg := &consensus.Config{Params: dagtest.MainnetParams()}
 	cfg.SkipProofOfWork = true
 	cfg.FinalityDuration = 60 * cfg.TargetTimePerBlock
 	cfg.MergeDepth = 60
@@ -67,7 +67,7 @@ func movedPruningPoint(t *testing.T, tc testapi.TestConsensus) *externalapi.Doma
 	if err != nil {
 		t.Fatalf("PruningPoint: %+v", err)
 	}
-	if pruningPoint.Equal(dagconfig.MainnetParams.GenesisHash) {
+	if pruningPoint.Equal(tc.DAGParams().GenesisHash) {
 		t.Fatalf("the pruning point did not move")
 	}
 	return pruningPoint

@@ -8,7 +8,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // BenchmarkBuildBlockTemplate measures one consensus template build over a set of mempool transactions,
@@ -17,7 +17,7 @@ import (
 func BenchmarkBuildBlockTemplate(b *testing.B) {
 	for _, transactionCount := range []int{250, 1000} {
 		b.Run(fmt.Sprintf("schnorr-1in-%d", transactionCount), func(b *testing.B) {
-			consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+			consensusConfig := &consensus.Config{Params: dagtest.MainnetParams()}
 			consensusConfig.SkipProofOfWork = true
 			tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkBuildBlockTemplate")
 			if err != nil {

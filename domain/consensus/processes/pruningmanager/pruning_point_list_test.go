@@ -8,14 +8,14 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // pruningListTestChain builds a 200-block chain on mainnet parameters shrunk so the pruning point advances every 10
 // blocks with a pruning depth of 42 blocks, which makes each pruning point's header commit to the one 5 indices back.
 func pruningListTestChain(t *testing.T, name string,
 ) (tc testapi.TestConsensus, chain []*externalapi.DomainHash, teardown func(bool)) {
-	config := &consensus.Config{Params: dagconfig.MainnetParams}
+	config := &consensus.Config{Params: dagtest.MainnetParams()}
 	config.SkipProofOfWork = true
 	config.DisableDifficultyAdjustment = true
 	config.FinalityDuration = 10 * config.TargetTimePerBlock

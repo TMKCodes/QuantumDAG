@@ -12,7 +12,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestReceiverAcceptsBlocksBuiltOnATipItReorganisedAway is the relayed-block disqualification,
@@ -44,7 +44,7 @@ func TestReceiverAcceptsBlocksBuiltOnATipItReorganisedAway(t *testing.T) {
 // P2 on length, and the hash decides the tie: if R2 takes the tip on its own, T's output never holds
 // two stamps at a switch, and the attempt says nothing about the bug.
 func siblingTipSwitchScenario(t *testing.T, attempt int) bool {
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	params.BlockCoinbaseMaturity = 0
 	factory := consensus.NewFactory()
 	newNode := func(name string) testapi.TestConsensus {

@@ -80,7 +80,7 @@ export const networkArticles: Article[] = [
               }))} />
           )}
           <p>A year here is the number of blocks that {plural(network.blocksPerSecond, 'block')} a second make in one. If blocks come faster or slower for a time, the dates move with them.</p>
-          {!network.isFork && <p>The first {formatNumber(360)} blocks, the launch phase, had a reward of <Coins amount="27840000000000" decimals={0} /> each. That is about 100 million coins in all, and included in the table. After that the reward is divided by 1.5 every two years, in yearly steps. No part of it goes to developers.</p>}
+          {!network.isFork && <p>The reward is divided by 1.5 every two years, in yearly steps. No part of it goes to developers.</p>}
         </>
       );
     },

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestDroppedVirtualChangeSetIsReported pins that a change set lost to a full events channel is
@@ -24,7 +24,7 @@ func TestDroppedVirtualChangeSetIsReported(t *testing.T) {
 		{name: "block added event does not fit", prefill: 2},
 	} {
 		t.Run(test.name, func(t *testing.T) {
-			config := &Config{Params: dagconfig.MainnetParams}
+			config := &Config{Params: dagtest.MainnetParams()}
 			config.SkipProofOfWork = true
 			tc, teardown, err := NewFactory().NewTestConsensus(config, "TestDroppedVirtualChangeSetIsReported")
 			if err != nil {

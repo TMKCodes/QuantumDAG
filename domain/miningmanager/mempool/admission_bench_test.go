@@ -16,6 +16,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 )
@@ -142,7 +143,7 @@ func BenchmarkValidateAndInsertTransaction(b *testing.B) {
 		{"mldsa44-10in", mldsa44AdmissionSigner, 10},
 	} {
 		b.Run(bc.name, func(b *testing.B) {
-			consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+			consensusConfig := &consensus.Config{Params: dagtest.MainnetParams()}
 			consensusConfig.SkipProofOfWork = true
 			tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkValidateAndInsertTransaction")
 			if err != nil {
@@ -182,7 +183,7 @@ func BenchmarkValidateAndInsertTransaction(b *testing.B) {
 // ready one-input ML-DSA-44 transactions.
 func BenchmarkBlockTransactions(b *testing.B) {
 	const poolSize = 10_000
-	consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+	consensusConfig := &consensus.Config{Params: dagtest.MainnetParams()}
 	consensusConfig.SkipProofOfWork = true
 	tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkBlockTransactions")
 	if err != nil {
@@ -220,7 +221,7 @@ func BenchmarkBlockTransactions(b *testing.B) {
 func BenchmarkRevalidationAfterAdmission(b *testing.B) {
 	for _, poolSize := range []int{5_000, 20_000} {
 		b.Run(fmt.Sprintf("schnorr-pool%d", poolSize), func(b *testing.B) {
-			consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+			consensusConfig := &consensus.Config{Params: dagtest.MainnetParams()}
 			consensusConfig.SkipProofOfWork = true
 			tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkRevalidationAfterAdmission")
 			if err != nil {
@@ -258,7 +259,7 @@ func BenchmarkRevalidationAfterAdmission(b *testing.B) {
 // pending spends.
 func BenchmarkTransactionsByAddress(b *testing.B) {
 	const poolSize = 10_000
-	consensusConfig := &consensus.Config{Params: dagconfig.MainnetParams}
+	consensusConfig := &consensus.Config{Params: dagtest.MainnetParams()}
 	consensusConfig.SkipProofOfWork = true
 	tc, teardown, err := consensus.NewFactory().NewTestConsensus(consensusConfig, "BenchmarkTransactionsByAddress")
 	if err != nil {

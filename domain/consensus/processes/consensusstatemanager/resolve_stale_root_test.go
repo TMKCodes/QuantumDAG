@@ -19,7 +19,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/util/staging"
 )
 
@@ -49,7 +49,7 @@ type staleRootHarness struct {
 func newStaleRootHarness(t *testing.T, name string) *staleRootHarness {
 	t.Helper()
 
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	factory := consensus.NewFactory()
 	newConsensus := func(name string) testapi.TestConsensus {
 		config := &consensus.Config{Params: params}

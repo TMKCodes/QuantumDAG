@@ -19,7 +19,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
 )
 
@@ -287,7 +287,7 @@ func (node *simNode) insertHeaders(round int, ignoreDue bool) {
 func runRelaySimulation(t *testing.T, seed int64, rounds int) []string {
 	rng := rand.New(rand.NewSource(seed))
 
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	params.BlockCoinbaseMaturity = 10
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true

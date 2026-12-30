@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/v2/util"
 )
 
@@ -107,7 +108,7 @@ func newLevelMultiSig(t *testing.T, params *dagconfig.Params, level mldsa.Level,
 // TestMLDSALevelWalletSpendEndToEnd walks a coin of every ML-DSA level and kind through the wallet path,
 // mempool admission and consensus acceptance, up to the largest multisig the wallet makes.
 func TestMLDSALevelWalletSpendEndToEnd(t *testing.T) {
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	params.SkipProofOfWork = true
 	params.BlockCoinbaseMaturity = 0
 

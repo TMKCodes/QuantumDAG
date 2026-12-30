@@ -7,7 +7,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
 )
 
 // TestResolveVirtualDoesNotStopAtLowerHashLighterTip pins that DAGKnight sub-DAG ordering and ResolveVirtual
@@ -19,7 +19,7 @@ import (
 // ResolveVirtual resolves H and moves virtual onto H.
 func TestResolveVirtualDoesNotStopAtLowerHashLighterTip(t *testing.T) {
 
-	params := dagconfig.MainnetParams
+	params := dagtest.MainnetParams()
 	factory := consensus.NewFactory()
 	config := &consensus.Config{Params: params}
 	config.SkipProofOfWork = true
