@@ -21,7 +21,7 @@
 
 [Unit]
 Description=QuantumDAG full node (qdag)
-Documentation=https://github.com/QuantumDAG/QDAG
+Documentation=https://github.com/TMKCodes/QuantumDAG
 After=network-online.target
 Wants=network-online.target
 

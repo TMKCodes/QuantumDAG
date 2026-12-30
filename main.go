@@ -271,7 +271,7 @@ func main() {
 	autoUpdateCfg.AutoReportIssues = bool(cfg.AutoReportIssues)
 
 	// Initialize GitHub client for error reporting
-	githubClient := autoupdate.NewGitHubClient("QuantumDAG", "QDAG")
+	githubClient := autoupdate.NewGitHubClient(autoupdate.RepositoryOwner, autoupdate.RepositoryName)
 	if autoUpdateCfg.GitHubToken != "" {
 		githubClient.SetToken(autoUpdateCfg.GitHubToken)
 	}

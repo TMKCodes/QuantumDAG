@@ -8,6 +8,13 @@ import (
 	"time"
 )
 
+// The GitHub repository that releases are published in and issues are reported to. It is not the Go module path,
+// which is github.com/QuantumDAG/QDAG.
+const (
+	RepositoryOwner = "TMKCodes"
+	RepositoryName  = "QuantumDAG"
+)
+
 // Config holds the configuration for the auto-updater
 type Config struct {
 	// Enabled determines if auto-update is active
@@ -16,10 +23,10 @@ type Config struct {
 	// CheckInterval is how often to check for updates
 	CheckInterval time.Duration
 
-	// GitHubOwner is the GitHub repository owner (default: QuantumDAG)
+	// GitHubOwner is the GitHub repository owner (default: RepositoryOwner)
 	GitHubOwner string
 
-	// GitHubRepo is the GitHub repository name (default: QDAG)
+	// GitHubRepo is the GitHub repository name (default: RepositoryName)
 	GitHubRepo string
 
 	// UpdateChannel determines which releases to consider:
@@ -72,8 +79,8 @@ func DefaultConfig() *Config {
 	return &Config{
 		Enabled:          false,
 		CheckInterval:    24 * time.Hour,
-		GitHubOwner:      "QuantumDAG",
-		GitHubRepo:       "QDAG",
+		GitHubOwner:      RepositoryOwner,
+		GitHubRepo:       RepositoryName,
 		UpdateChannel:    "stable",
 		AutoDownload:     false,
 		AutoInstall:      false,

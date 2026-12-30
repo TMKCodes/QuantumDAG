@@ -22,8 +22,8 @@ $ go version
 - Run the following commands to obtain and install qdag including all dependencies:
 
 ```bash
-$ git clone https://github.com/QuantumDAG/QDAG
-$ cd qdag/cmd/qdagctl
+$ git clone https://github.com/TMKCodes/QuantumDAG
+$ cd QuantumDAG/cmd/qdagctl
 $ go install .
 ```
 

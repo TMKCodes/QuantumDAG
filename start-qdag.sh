@@ -11,7 +11,7 @@ set -euo pipefail
 # Designed to work both when run normally:
 #   bash start-qdag.sh
 # and when piped from the internet (prompts use /dev/tty):
-#   curl -fsSL https://raw.githubusercontent.com/QuantumDAG/QDAG/master/start-qdag.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/TMKCodes/QuantumDAG/master/start-qdag.sh | bash
 #
 # This script can DOWNLOAD+INSTALL QDAG (optional), then start it.
 
@@ -83,36 +83,32 @@ install_qdag_release() {
   local install_dir="$4"
   local platform_arch="$5"
 
-  need_cmd tar
+  need_cmd unzip
   need_cmd mktemp
 
   mkdir -p "$install_dir" || die "Failed to create install dir: $install_dir"
   [[ -w "$install_dir" ]] || die "Install dir is not writable: $install_dir"
 
-  local version="$tag"
-  version="${version#v}"
-
-  local asset="QDAG-${version}-linux-${platform_arch}.tar.gz"
+  # Messages go to stderr: the caller reads the path of the installed binary from stdout.
+  # The name that .github/workflows/deploy.yaml gives the archive: the tag as it is, with its "v".
+  local asset="QDAG-${tag}-linux-${platform_arch}.zip"
   local url="https://github.com/${owner}/${repo}/releases/download/${tag}/${asset}"
 
-  local tmpdir tarball
+  local tmpdir archive
   tmpdir="$(mktemp -d)"
-  tarball="$tmpdir/$asset"
+  archive="$tmpdir/$asset"
 
-  say "Downloading: $url"
-  if ! download_to_file "$url" "$tarball"; then
-    # Some release processes might omit the leading 'v' in the tag.
-    if [[ "$tag" == v* ]]; then
-      local tag_no_v="${tag#v}"
-      url="https://github.com/${owner}/${repo}/releases/download/${tag_no_v}/${asset}"
-      say "Retrying: $url"
-      download_to_file "$url" "$tarball" || die "Failed to download release asset"
-    else
-      die "Failed to download release asset"
-    fi
+  say "Downloading: $url" >&2
+  if ! download_to_file "$url" "$archive"; then
+    # The tag might have no leading 'v'.
+    [[ "$tag" == v* ]] || die "Failed to download release asset"
+    asset="QDAG-${tag#v}-linux-${platform_arch}.zip"
+    url="https://github.com/${owner}/${repo}/releases/download/${tag#v}/${asset}"
+    say "Retrying: $url" >&2
+    download_to_file "$url" "$archive" || die "Failed to download release asset"
   fi
 
-  (cd "$tmpdir" && tar -xzf "$tarball") || die "Failed to extract release tarball"
+  unzip -q "$archive" -d "$tmpdir" || die "Failed to extract the release archive"
 
   local extracted_bin=""
   if [[ -x "$tmpdir/QDAG" ]]; then
@@ -130,7 +126,7 @@ install_qdag_release() {
   cp -f "$extracted_bin" "$dest" || die "Failed to install QDAG to $dest"
   chmod +x "$dest" || true
 
-  say "Installed QDAG to: $dest"
+  say "Installed QDAG to: $dest" >&2
   printf '%s' "$dest"
 }
 
@@ -238,18 +234,18 @@ Usage:
 Optional environment variables:
   QDAG_BIN       Path to QDAG binary (e.g. /home/qdag/bin/QDAG)
   QDAG_INSTALL_DIR  Install directory for QDAG if downloading (default: ~/bin)
-  QDAG_GH_OWNER  GitHub owner/org for releases (default: QuantumDAG)
-  QDAG_GH_REPO   GitHub repo name for releases (default: QDAG)
+  QDAG_GH_OWNER  GitHub owner/org for releases (default: TMKCodes)
+  QDAG_GH_REPO   GitHub repo name for releases (default: QuantumDAG)
   QDAG_VERSION   Version to download (e.g. 1.7.0) OR 'latest'
   QDAG_APPDIR    App directory for QDAG data (e.g. ~/.qdag)
   QDAG_NETWORK   mainnet|testnet|testnet-b5|testnet-b10|simnet|devnet
-  QDAG_ADDPEER   Add a peer on startup (default on mainnet: mainnet-node-1.quantumdag.fi; set to 'none' to disable)
+  QDAG_ADDPEER   Add a peer on startup (default: none)
   QDAG_DETACH    yes|no (default: no)
   QDAG_LOGLEVEL  trace|debug|info|warn|error|critical
   QDAG_UTXOINDEX  yes|no (default: yes)
 
 One-liner (runs interactively):
-  curl -fsSL https://raw.githubusercontent.com/QuantumDAG/QDAG/master/start-qdag.sh | bash
+  curl -fsSL https://raw.githubusercontent.com/TMKCodes/QuantumDAG/master/start-qdag.sh | bash
 USAGE
 }
 
@@ -263,11 +259,11 @@ say "-----------------------"
 
 gh_owner="${QDAG_GH_OWNER-}"
 if [[ -z "$gh_owner" ]]; then
-  gh_owner="QuantumDAG"
+  gh_owner="TMKCodes"
 fi
 gh_repo="${QDAG_GH_REPO-}"
 if [[ -z "$gh_repo" ]]; then
-  gh_repo="QDAG"
+  gh_repo="QuantumDAG"
 fi
 
 install_dir="${QDAG_INSTALL_DIR-}"
@@ -364,9 +360,6 @@ network="$(trim "$network")"
 
 addpeer="${QDAG_ADDPEER-}"
 addpeer="$(trim "$addpeer")"
-if [[ -z "$addpeer" && "${network,,}" == "mainnet" ]]; then
-  addpeer="qdag.foztor.net"
-fi
 if [[ "${addpeer,,}" == "none" ]]; then
   addpeer=""
 fi
