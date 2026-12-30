@@ -49,6 +49,7 @@ func TestGetWalletUTXOs(t *testing.T) {
 		}
 	}
 
+	waitForUTXOIndex(t, qdag)
 	response, err := qdag.rpcClient.GetWalletUTXOs([]string{extendedPublicKey}, 0, false, 0, 0)
 	if err != nil {
 		t.Fatalf("GetWalletUTXOs: %+v", err)

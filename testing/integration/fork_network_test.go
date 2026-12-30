@@ -77,6 +77,7 @@ func TestForkNetwork(t *testing.T) {
 		}
 	}
 
+	waitForUTXOIndex(t, founder)
 	utxos, err := founder.rpcClient.GetUTXOsByAddresses([]string{miningAddress1}, 0)
 	if err != nil {
 		t.Fatalf("GetUTXOsByAddresses: %+v", err)

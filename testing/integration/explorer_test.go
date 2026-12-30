@@ -135,6 +135,7 @@ func (h *explorerHarness) coins(address string) map[string]uint64 {
 // explorer's index ends at the last chain block, so it has what the node's had just before that block.
 func (h *explorerHarness) checkAgainstNode(node *appHarness, mine func() *externalapi.DomainBlock) {
 	h.t.Helper()
+	waitForUTXOIndex(h.t, node)
 	addresses := []string{miningAddress1, miningAddress2, miningAddress3}
 	expected := make(map[string]map[string]uint64)
 	for _, address := range addresses {

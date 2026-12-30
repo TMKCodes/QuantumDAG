@@ -60,6 +60,7 @@ func TestUTXOIndex(t *testing.T) {
 		mineNextBlock(t, qdag)
 	}
 
+	waitForUTXOIndex(t, qdag)
 	coinSupplyAfter, err := qdag.rpcClient.GetCoinSupply()
 	if err != nil {
 		t.Fatalf("Error retrieving coin supply after mining: %s", err)
