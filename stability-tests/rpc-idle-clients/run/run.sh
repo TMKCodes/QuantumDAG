@@ -12,7 +12,7 @@ function killQDAGIfNotKilled() {
 }
 trap "killQDAGIfNotKilled" EXIT
 
-sleep 1
+sleep 5
 
 rpc-idle-clients --devnet --profile=7000 -n=$NUM_CLIENTS
 TEST_EXIT_CODE=$?

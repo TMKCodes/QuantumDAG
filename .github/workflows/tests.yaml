@@ -5,10 +5,19 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+permissions:
+  contents: read
+
+# A newer push to the same branch replaces the run of the older one.
+concurrency:
+  group: tests-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
 
+  # Formatting, staticcheck, the build and every Go test except the long ones (ci.SkipLongTest).
   build:
-    timeout-minutes: 90
+    timeout-minutes: 60
     runs-on: ${{ matrix.os }}
     env:
       GOFLAGS: -tags=ci
@@ -34,14 +43,41 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.26
+          go-version-file: go.mod
           cache: true
           cache-dependency-path: go.sum
 
       - name: Test
         shell: bash
-        run: ./build_and_test.sh -v
+        run: ./build_and_test.sh
 
+  explorer-site:
+    timeout-minutes: 15
+    runs-on: ubuntu-latest
+    name: Explorer website
+    defaults:
+      run:
+        working-directory: cmd/qdagexplorer/site
+    steps:
+
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: cmd/qdagexplorer/site/package-lock.json
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Check types
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
 
   # A check that the main Tests job does not give us.
   #
@@ -62,7 +98,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: 1.26
+          go-version-file: go.mod
           cache: true
           cache-dependency-path: go.sum
 
@@ -77,23 +113,20 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GOFLAGS: -tags=ci
-    name: Fast stability tests, ${{ github.head_ref }}
+    name: Fast stability tests
     steps:
-
-      - name: Setup Go
-        uses: actions/setup-go@v5
-        with:
-          go-version: 1.26
-          cache: true
-          cache-dependency-path: go.sum
 
       - name: Checkout
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
-      - name: Install qdag
-        run: go install ./...
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
 
       - name: Run fast stability tests
         working-directory: stability-tests

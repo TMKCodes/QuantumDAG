@@ -119,7 +119,7 @@ func TestGetVirtualInfoReadsSnapshotWithoutConsensusLock(t *testing.T) {
 		t.Fatal("GetVirtualInfo waited for the consensus lock despite a published snapshot")
 	}
 
-	tip, _, err = tc.AddBlock([]*externalapi.DomainHash{tip}, nil, nil)
+	_, _, err = tc.AddBlock([]*externalapi.DomainHash{tip}, nil, nil)
 	if err != nil {
 		t.Fatalf("AddBlock after snapshot: %+v", err)
 	}

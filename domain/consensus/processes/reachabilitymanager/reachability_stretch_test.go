@@ -262,6 +262,7 @@ func TestNoAttackFuzzy(t *testing.T) {
 }
 
 func TestAttackFuzzy(t *testing.T) {
+	ci.SkipLongTest(t, "Skipping TestAttackFuzzy in CI, which runs TestNoAttackFuzzy")
 	tc, teardown := initializeTest(t, "TestAttackFuzzy")
 	defer teardown(false)
 	tc.ReachabilityManager().SetReachabilityReindexSlack(10)
@@ -270,6 +271,7 @@ func TestAttackFuzzy(t *testing.T) {
 }
 
 func TestAttackAlternateReorg(t *testing.T) {
+	ci.SkipLongTest(t, "Skipping TestAttackAlternateReorg (takes too long in CI)")
 	tc, teardown := initializeTest(t, "TestAttackAlternateReorg")
 	defer teardown(false)
 	tc.ReachabilityManager().SetReachabilityReindexSlack(256)

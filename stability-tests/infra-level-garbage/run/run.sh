@@ -4,7 +4,7 @@ rm -rf /tmp/qdag-temp
 QDAG --devnet --appdir=/tmp/qdag-temp --rpclisten localhost:44410 --listen localhost:44411 --profile=6061 &
 QDAG_PID=$!
 
-sleep 1
+sleep 5
 
 infra-level-garbage --devnet -alocalhost:44411 -m messages.dat --profile=7000
 TEST_EXIT_CODE=$?

@@ -20,6 +20,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/v2/internal/ci"
 )
 
 // TestBlockVerdictIsIndependentOfArrivalOrder is the multi-node regression test for a block that the
@@ -45,7 +46,6 @@ import (
 // Everything else is seeded, so a failure names the DAG seed, arrival order and mode that reproduce it.
 func TestBlockVerdictIsIndependentOfArrivalOrder(t *testing.T) {
 	const (
-		dagSeeds        = 12
 		ordersPerDAG    = 3
 		blocksPerDAG    = 150
 		maxRoundWidth   = 8
@@ -53,6 +53,10 @@ func TestBlockVerdictIsIndependentOfArrivalOrder(t *testing.T) {
 		maxParents      = 10
 		forkProbability = 0.2
 	)
+	dagSeeds := int64(12)
+	if ci.SkipLongTests {
+		dagSeeds = 3 // each DAG takes 5 to 20 seconds
+	}
 
 	for dagSeed := int64(1); dagSeed <= dagSeeds; dagSeed++ {
 		t.Run(fmt.Sprintf("dag-seed-%d", dagSeed), func(t *testing.T) {

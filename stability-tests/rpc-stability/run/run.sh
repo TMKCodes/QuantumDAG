@@ -4,7 +4,7 @@ rm -rf /tmp/qdag-temp
 QDAG --devnet --appdir=/tmp/qdag-temp --profile=6061 --loglevel=debug &
 QDAG_PID=$!
 
-sleep 1
+sleep 5
 
 rpc-stability --devnet -p commands.json --profile=7000
 TEST_EXIT_CODE=$?

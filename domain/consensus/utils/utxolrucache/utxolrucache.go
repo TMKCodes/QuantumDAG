@@ -8,7 +8,7 @@ import (
 )
 
 const (
-	maxCacheShards     = 32
+	maxCacheShards = 32
 	// Keep small caches from losing usable capacity to uneven shard distribution.
 	minEntriesPerShard = 512
 )

@@ -7,7 +7,8 @@ go version
 export PATH="$(go env GOPATH)/bin:$PATH"
 
 go mod download
-GOTOOLCHAIN=go1.27.2 go install $FLAGS honnef.co/go/tools/cmd/staticcheck@latest
+# staticcheck refuses a module that needs a newer Go than the one it was built with.
+GOTOOLCHAIN="$(go env GOVERSION)" go install $FLAGS honnef.co/go/tools/cmd/staticcheck@latest
 
 UNFORMATTED=$(find . -type f -name '*.go' -not -path './vendor/*' -exec gofmt -l {} +)
 test -z "${UNFORMATTED}"
@@ -16,11 +17,11 @@ staticcheck -checks SA4006,SA4008,SA4009,SA4010,SA5003,SA1004,SA1014,SA1021,SA10
 
 go build $FLAGS -o qdag .
 
-# Foztor - it's going to take a while to fix the tests up...
-# if [ -n "${NO_PARALLEL}" ]
-# then
-  # go test -timeout 40m -p 1 -parallel=1 $FLAGS ./...
-# else
-  # # Cap package parallelism to keep memory under control on GHA runners
-  # go test -timeout 40m -p 4 $FLAGS ./...
-# fi
+# With GOFLAGS=-tags=ci, as CI sets it, this skips the tests that call ci.SkipLongTest.
+# -p caps how many packages run at once: several of them hold a full DAG in memory.
+if [ -n "${NO_PARALLEL}" ]
+then
+  go test -timeout 20m -p 1 -parallel=1 $FLAGS ./...
+else
+  go test -timeout 20m -p 4 $FLAGS ./...
+fi

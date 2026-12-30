@@ -15,13 +15,14 @@ go test ./domain/consensus/processes/pruningmanager/ -run TestName -v
 go test -tags=ci ./...                      # what CI runs; skips tests guarded by ci.SkipLongTest
 ```
 
-- **Go version:** `go.mod` requires Go 1.27. The CI workflows still pin `setup-go` to 1.26 and depend on toolchain auto-download.
+- **Go version:** the CI workflows install the version that `go.mod` names.
+- **Repository:** `github.com/TMKCodes/QuantumDAG`. The Go module path, `github.com/QuantumDAG/QDAG/v2`, is not a repository. Releases and issue reports use `autoupdate.RepositoryOwner` and `RepositoryName`.
 - **Release and Docker builds** set `GOEXPERIMENT=simd,jsonv2`. Docker also uses `CGO_ENABLED=1 -tags "deadlock pebblegozstd"`. A plain `go build` works without any of these.
 - **Formatting and lint:** code must be `gofmt`-clean. `.hooks/pre-commit`, wired up through `lefthook.yml`, runs gofmt and staticcheck on staged packages. `build_and_test.sh` runs staticcheck with an explicit list of checks; `.golangci.yml` exists but CI doesn't use it.
 - **Long tests:** call `ci.SkipLongTest(t, reason)` from `internal/ci`. It only skips when the `ci` build tag is set.
 - **Race job:** `.github/workflows/race.yaml` runs nightly with `-race -p 2` on master and on the newest `vX.Y.Z-dev` branch. Race binaries use roughly 10x the memory, so keep package parallelism low.
 - **Test output:** `NewTestConsensus` creates its data dirs under `./.tmp/` inside the package being tested. These are gitignored and can be deleted.
-- **Stability tests** live in `stability-tests/`. They are separate binaries driven by `install_and_test.sh` (`SLOW=1` runs everything, which takes hours), or run a single one with `<test>/run/run.sh`.
+- **Stability tests** live in `stability-tests/`. They are separate binaries driven by `install_and_test.sh` (`SLOW=1` runs everything, which takes hours), or run a single one with `<test>/run/run.sh`. CI sets `SKIP_LONG_STABILITY_TESTS=1`, which leaves the four short ones.
 - **Integration tests** in `testing/integration` start real in-process nodes.
 - **Protobuf:** `go generate` inside a `pb`/`protowire`/`serialization` package runs `protoc` with `--go_out` and `--go-vtproto_out`. `*.pb.go` files are generated; don't hand-edit them.
 
