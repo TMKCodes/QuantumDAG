@@ -10,6 +10,10 @@ where the code deliberately differs:
 Algorithm and definition numbers below are the paper's. The note describes the code as it is. Change it in
 the same commit as any change to `dagknight.go`, `ghostdag.go`, `compare.go` or `mergeset.go`.
 
+In short: this is DAGKnight on top of GHOSTDAG, taken as far as the paper's rules reach. The project considers
+it satisfactory for the mainnet launch. See
+[How far DAGKnight goes on top of GHOSTDAG](#how-far-dagknight-goes-on-top-of-ghostdag).
+
 ## How each decision is made
 
 The paper's output is a selected tip and an ordering (Algorithm 2). It has no per-block blue/red coloring
@@ -148,61 +152,49 @@ truncated at |G| tied such a tip with genuine winners and left the choice to the
 - With more than 24 tips, virtual showed DAGKnight the 24 with the most blue work.
 - AddBlock verified a new block only if it beat virtual's selected parent pairwise. The block can lose that
   pair and still be DAGKnight's choice among all the tips, which is the choice the virtual update then makes;
-  left unverified it was skipped as pending. It is now also verified when it is the choice among the tips
-  (`isCandidateToBeNextVirtualSelectedParent`). Still open: a pending tip on another branch, inserted
-  without a virtual update, can be DAGKnight's choice after an AddBlock; only ResolveVirtual verifies it.
+  left unverified it was skipped as pending. The same happened to a pending tip on another branch, inserted
+  without a virtual update. AddBlock now verifies DAGKnight's choice among the tips for as long as that choice
+  is pending, whichever block it is (`resolvePendingDAGKnightChoice`).
 - ResolveVirtual accepted a pending tip only if it beat virtual's selected parent in a pairwise DAGKnight
   comparison. Pairwise choices are not transitive: three tips can each beat another, and the resolve cycled
   forever. It now verifies the first usable tip in a DAGKnight total order over the tips.
+- `planHistoryDeletion` deleted pruned history in blue-work order, on the assumption that it rises from parent
+  to child. A non-selected parent can have more. It now uses the DAA score, which rises along every edge.
 
-## Progress toward pure DAGKnight
+## How far DAGKnight goes on top of GHOSTDAG
 
-The project's goal is a pure DAGKnight node before mainnet: no consensus decision taken by blue work or blue
-score. Status as of 2026-12-12 (commits `870b1dfbb` and `48c289ebd`):
+Status as of 2026-12-30. The goal before mainnet was to let DAGKnight decide everything the paper gives a rule
+for. The project considers that reached, and the implementation satisfactory for the mainnet launch. What is
+left on GHOSTDAG is left because the paper has no practical rule for it. Replacing it would mean inventing new
+consensus rules, with a security analysis of their own, not implementing more of DAGKnight.
 
-**Done.** Rank alone chooses every block's chain parent, virtual's selected parent and the tip order, with a
-tournament above 24 tips. Merge sets follow the paper's hash-based topological order. Every block is colored
-with its own rank as k. The DAA score is the past size, and the DAA window is the top N of the past by DAA
-score. Finality, merge depth and pruning measure depth in DAA score. Header batches and anticones are sorted
-topologically. `checkBlueWork` validates every header again.
+**DAGKnight or block count decides:**
 
-**Still decided by the coloring.** These are QDAG rules the paper does not have:
+- Rank alone chooses every block's chain parent, virtual's selected parent and the tip order, for every conflict
+  that fits the rank window, with a tournament above 24 tips.
+- Merge sets follow the paper's hash-based topological order.
+- Every block is colored with its own rank as k.
+- The DAA score is the past size, and the DAA window is the top N of the past by DAA score. Finality, merge depth
+  and pruning measure depth in DAA score.
 
-- The merge-depth kosherizing rule for red blocks (`mergedepthmanager`, and `boundedMergeBreakingParents` in
-  `consensusstatemanager/pick_virtual_parents.go`).
-- The header's blue score and blue work, which `checkBlueWork` checks, and the blue score in the coinbase
-  payload. They decide nothing apart from the blue-work uses below.
+**GHOSTDAG still decides:**
 
-**Still decided by blue work:**
+| What | Why it stays | What replacing it would take |
+|---|---|---|
+| Conflicts deeper than the 100-block rank window, by blue work (`deepConflictChainParent`, deviation 1) | The paper ranks the whole DAG. That costs about the cube of the conflict's size, and any block could force it on every node | A much cheaper rank computation, or a new rule for deep conflicts |
+| Pruning-proof comparison and the headers-proof IBD trigger, by blue work (deviation 7) | The paper does not define pruning proofs, and a syncing node does not hold the blocks a rank needs | A new proof system based on rank |
+| The merge-depth rule for red blocks, by coloring (`mergedepthmanager`, and `boundedMergeBreakingParents` in `consensusstatemanager/pick_virtual_parents.go`) | It is a rule of the pruning design inherited from kaspad. The paper has neither the rule nor a stored coloring | A new merge rule that does not use coloring |
 
-- Conflicts deeper than the 100-block rank window (`deepConflictChainParent`). This is the documented last
-  resort, kept on purpose (deviation 1).
-- Pruning-proof comparison and the headers-proof IBD trigger (deviation 7).
-- History deletion order. `planHistoryDeletion` (`pruningmanager/history_deletion.go`) sorts by blue work on
-  the assumption that it rises from parent to child. That no longer holds: a non-selected parent can carry
-  more blue work than its child. The DAA score does rise along every edge. This is open and not yet fixed,
-  and its impact has not been assessed.
+The header's blue score and blue work, and the blue score in the coinbase payload, stay because of these uses.
+They are checked against the node's own coloring.
 
 **Blue score used without deciding consensus.** The block locator steps along the selected chain by blue
 score, which still rises strictly there because the selected parent is always blue. Blue score is also used
 in reachability heuristics, pruning-proof levels, traversal heaps and RPC output. The pruning-depth formula
 still uses the configured K.
 
-**Open gaps:**
-
-- Seed 17 of `TestVirtualSelectedParentIsDAGKnightsValidChoiceOnRandomDAGs` fails. A pending tip on another
-  branch can be DAGKnight's choice until `ResolveVirtual` runs (see "Bugs fixed").
-- `TestConsensusStateManager_pickVirtualParents` takes about 10 minutes, over Go's default test timeout,
-  because of the extra tips choice in AddBlock.
-- Deviations 4, 6 and 7 have not been analyzed.
-
-**What full purity would still need:**
-
-- A rank computation cheap enough for deep conflicts, or another DAGKnight-based rule for them.
-- DAGKnight-based pruning-proof comparison and IBD trigger.
-- A merge rule that does not use the coloring.
-
-Only then could blue score and blue work leave the header.
+**Known limits.** Being satisfactory for launch does not mean proven: deviations 4, 6 and 7, and the boundary
+between rank and blue work, have not been analyzed formally.
 
 ## Tests
 

@@ -293,8 +293,16 @@ in DAGKnight's hash-based topological order: every block after its ancestors, sm
 hash first among the blocks that are ready.
 
 DAGKnight counts blocks, not work. The difficulty adjustment keeps blocks comparable,
-which is the condition the paper relies on (its section 5.2). The deviations from the
-paper are listed in
+which is the condition the paper relies on (its section 5.2).
+
+This is as far as DAGKnight goes on top of GHOSTDAG. Three things still rest on GHOSTDAG:
+forks deeper than the rank window and the comparison of pruning proofs use blue work, and
+the merge-depth rule for red blocks (section 5.5) uses the coloring. The DAGKnight paper
+has no practical rule for any of them: it ranks the whole DAG at a cost a node cannot
+bear, and defines neither pruning proofs nor a merge-depth rule. Replacing them would
+mean inventing new consensus rules. The project considers the present state satisfactory
+for the mainnet launch, with the limits in section 12.3. The deviations from the paper,
+and what going further would take, are listed in
 [`dagknight-faithfulness.md`](../domain/consensus/processes/ghostdagmanager/dagknight-faithfulness.md).
 
 *Source:* [`domain/consensus/processes/ghostdagmanager/ghostdag.go`](../domain/consensus/processes/ghostdagmanager/ghostdag.go),
@@ -870,7 +878,9 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
    rank-based coloring behave on the live network as block sizes grow with post-quantum
    transactions, and under deliberate attacks? Should blocks be weighted by work in the
    rank vote? Can a cheaper rank computation widen the 100-block window, so that fewer
-   forks fall back to blue work?
+   forks fall back to blue work? Can new rules replace GHOSTDAG in deep forks, pruning
+   proofs and the merge-depth rule? These are research beyond the DAGKnight paper, not
+   conditions for the mainnet launch.
 7. **Post-quantum transport.** When should P2P and RPC move to post-quantum key exchange?
 
 Contributions, analysis and testnet reports on any of these are welcome; see
@@ -986,4 +996,5 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-29 | 2.19.3 | **Consensus change.** Bounded merge depth is enforced from genesis. Before, a block that broke it was refused only from DAA score 44,334,184, a height left over from the old chain. Nodes without this change accept blocks that nodes with it refuse. Virtual's parents are checked again after one is left out, so a node does not build a block it then refuses. Network definitions have format version 3, and files of version 2 are refused (section 5.5). |
 | 2026-12-29 | 2.19.3 | **Consensus change.** Mainnet has no launch phase: its 360 blocks of 278,400 coins (about 100 million) are removed, and the emission table applies from the first block. The mainnet genesis is new, with the launch time 2027-01-08 19:27:40 UTC, so no chain made on the old one is valid. The other networks are unchanged (sections 2 and 9.2). |
 | 2026-12-30 | 2.19.3 | The 10-minute limit on the download of a nearly synced node applies to time without progress instead of the whole download. A longer download was cut off every time and, with a pruning proof, started over from nothing. Not consensus (section 10). |
+| 2026-12-30 | 2.19.3 | States that DAGKnight is implemented as far as it goes on top of GHOSTDAG, what stays on GHOSTDAG and why, and that the project considers this satisfactory for the mainnet launch. Wording only, no rule changes (sections 5.3 and 13). |
 | 2026-12-30 | 2.19.3 | Pruned history is deleted in the order of DAA score instead of blue work, so parents go before children. A node that stopped partway through a deletion could keep some old blocks forever. Not consensus: no rule changes (section 10). |

@@ -39,21 +39,20 @@ speed without compromising resilience, remaining robust against both classical a
 computational attacks, while incorporating unexpected layers of adaptive encryption and 
 dynamic routing that make interception or prediction extraordinarily difficult.
 
-QuantumDAG (QDAG) has also a secondary goal: Reaching pure DAGknight implementation 
-before launching mainnet. Because there won't be any historical block's that need blue work. 
+QuantumDAG (QDAG) also has a secondary goal: to take DAGKnight as far as it goes on top of GHOSTDAG before
+mainnet launches, while there are no historical blocks that need the old rules.
 
-**Progress (2026-12-12):**
+**Status (2026-12-30): reached.** We consider the DAGKnight implementation satisfactory for the mainnet launch.
+Going further would mean inventing new consensus rules that the DAGKnight paper does not define.
 
-- **What DAGKnight decides now:** the DAGKnight rank alone chooses every chain parent, virtual's selected
-  parent and the tip order. Each block is colored with its own rank.
-- **Measured in DAA score:** difficulty, finality, merge depth and pruning use the DAA score (the number of
-  blocks in a block's past), not blue score.
-- **Still on blue work:** forks deeper than DAGKnight's 100-block rank window, pruning-proof comparison and
-  the headers-proof sync trigger.
-- **Still using the blue/red coloring:** the merge-depth rule for red blocks.
+- **DAGKnight decides:** its rank chooses every chain parent, virtual's selected parent and the tip order, for
+  every conflict that fits its 100-block rank window. Each block is colored with its own rank as k.
+- **Block count (DAA score) decides:** difficulty, finality, merge depth and pruning depth.
+- **GHOSTDAG remains underneath:** blue work decides forks deeper than the rank window, pruning-proof comparison
+  and the headers-proof sync trigger, and the blue/red coloring feeds the merge-depth rule for red blocks.
 
-What is left, and why, is tracked in
-[dagknight-faithfulness.md](domain/consensus/processes/ghostdagmanager/dagknight-faithfulness.md#progress-toward-pure-dagknight).
+Why each GHOSTDAG part stays, and what replacing it would take, is in
+[dagknight-faithfulness.md](domain/consensus/processes/ghostdagmanager/dagknight-faithfulness.md#how-far-dagknight-goes-on-top-of-ghostdag).
 
 The code base is **QDAG**, a full node written in Go. It is a fork of
 [Hoosat Network](https://github.com/HoosatNetwork/HTND) (which I founded and implemented partial DAGKnight/GhostDAG and ML-DSA-44 signatures) which is a fork of [Kaspa (kaspad)](https://github.com/kaspanet/kaspad) and, further back,
@@ -99,7 +98,8 @@ how they hold up against quantum adversaries.
 The node runs **DAGKnight** ([paper](https://eprint.iacr.org/2022/1494.pdf)), the
 successor to GHOSTDAG, at 10 blocks per second. Every block takes its chain parent
 from DAGKnight's rank and is colored with that rank as its k, pending tips are resolved
-in DAGKnight order, and difficulty and depths count blocks (DAA score). Research
+in DAGKnight order, and difficulty and depths count blocks (DAA score). GHOSTDAG's blue
+work remains only for forks too deep for DAGKnight to rank and for pruning proofs. Research
 covers how post-quantum data sizes affect block propagation, pruning and sync.
 
 </td>
