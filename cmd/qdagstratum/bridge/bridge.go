@@ -475,7 +475,6 @@ func (b *Bridge) submitBlock(c *client, j *job, nonce uint64, powHash *externala
 		return
 	}
 	c.stats(func(ws *workerStats) { b.stats.block(ws, true) })
-	b.log.Infof("Block %s found by %s (DAA score %d)", blockHash, c, block.Header.DAAScore())
 	if b.cfg.OnBlockFound != nil {
 		c.lock.Lock()
 		worker := c.worker
