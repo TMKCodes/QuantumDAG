@@ -229,114 +229,74 @@ func (gc *GitHubClient) isReleaseValidForChannel(release *GitHubRelease, channel
 	}
 }
 
-// GetAssetForPlatform returns the download URL for the asset matching the current platform
+// GetAssetForPlatform returns the name and download URL of the archive for the platform this node runs on.
 func (release *GitHubRelease) GetAssetForPlatform() (string, string, error) {
-	platform := runtime.GOOS
-	arch := runtime.GOARCH
+	return release.assetFor(runtime.GOOS, runtime.GOARCH)
+}
 
-	// Map GOOS and GOARCH to the naming convention used in releases
-	// QDAG releases use: linux, osx, windows for OS and amd64, aarch64 for architecture
-	osName := platform
-	archName := arch
-
-	// Map darwin to osx
-	if platform == "darwin" {
+// assetFor returns the name and download URL of the release's archive for goos and goarch. Archives are named
+// QDAG-{version}-{os}-{arch}, or QDAG-{version}-{os} for macOS. A release without an archive for the platform is
+// an error: another platform's archive is never a substitute.
+func (release *GitHubRelease) assetFor(goos, goarch string) (string, string, error) {
+	osName := goos
+	if goos == "darwin" {
 		osName = "osx"
 	}
-
-	// Map windows to lowercase for pattern matching
-	if platform == "windows" {
-		osName = "windows"
+	// The release build names 64-bit ARM as uname does, aarch64, where Go says arm64.
+	archNames := []string{goarch}
+	if goarch == "arm64" {
+		archNames = []string{"aarch64", "arm64"}
 	}
 
-	// Map linux stays as linux
-	if platform == "linux" {
-		osName = "linux"
+	platforms := make([]string, 0, len(archNames)+1)
+	for _, archName := range archNames {
+		platforms = append(platforms, osName+"-"+archName)
 	}
+	platforms = append(platforms, osName) // e.g. QDAG-v2.12.0-osx.zip
 
-	// Architecture names match directly: amd64, aarch64, arm64, etc.
-	// No need to map amd64 to x86_64 or arm64 to aarch64 since releases use amd64/aarch64
-
-	// Extract version from tag name (preserve leading 'v' for pattern matching)
-	version := release.TagName
-
-	// Try different naming patterns with full version (including v prefix)
-	// Pattern: QDAG-{version}-{os}-{arch}.zip or .tar.gz
-	patterns := []string{
-		fmt.Sprintf("QDAG-%%s-%s-%s.zip", osName, archName),
-		fmt.Sprintf("QDAG-%%s-%s-%s.tar.gz", osName, archName),
-		fmt.Sprintf("qdag-%%s-%s-%s.zip", osName, archName),
-		fmt.Sprintf("qdag-%%s-%s-%s.tar.gz", osName, archName),
-	}
-
-	for _, pattern := range patterns {
-		assetName := fmt.Sprintf(pattern, version)
-		for _, asset := range release.Assets {
-			if asset.Name == assetName {
-				return asset.Name, asset.DownloadURL, nil
+	for _, platform := range platforms {
+		for _, version := range []string{release.TagName, strings.TrimPrefix(release.TagName, "v")} {
+			for _, prefix := range []string{"QDAG", "qdag"} {
+				for _, extension := range archiveExtensions {
+					name := fmt.Sprintf("%s-%s-%s%s", prefix, version, platform, extension)
+					for _, asset := range release.Assets {
+						if asset.Name == name {
+							return asset.Name, asset.DownloadURL, nil
+						}
+					}
+				}
 			}
 		}
 	}
 
-	// Try with version without leading 'v'
-	versionNoV := strings.TrimPrefix(version, "v")
-	for _, pattern := range patterns {
-		assetName := fmt.Sprintf(pattern, versionNoV)
-		for _, asset := range release.Assets {
-			if asset.Name == assetName {
-				return asset.Name, asset.DownloadURL, nil
-			}
-		}
-	}
-
-	// Try patterns without architecture (e.g., QDAG-v2.12.0-osx.zip)
-	osOnlyPatterns := []string{
-		fmt.Sprintf("QDAG-%%s-%s.zip", osName),
-		fmt.Sprintf("QDAG-%%s-%s.tar.gz", osName),
-		fmt.Sprintf("qdag-%%s-%s.zip", osName),
-		fmt.Sprintf("qdag-%%s-%s.tar.gz", osName),
-	}
-
-	for _, pattern := range osOnlyPatterns {
-		assetName := fmt.Sprintf(pattern, version)
-		for _, asset := range release.Assets {
-			if asset.Name == assetName {
-				return asset.Name, asset.DownloadURL, nil
-			}
-		}
-	}
-
-	for _, pattern := range osOnlyPatterns {
-		assetName := fmt.Sprintf(pattern, versionNoV)
-		for _, asset := range release.Assets {
-			if asset.Name == assetName {
-				return asset.Name, asset.DownloadURL, nil
-			}
-		}
-	}
-
-	// Fallback: try to find any asset that matches the OS
-	osLower := strings.ToLower(osName)
-	archLower := strings.ToLower(archName)
-
+	// Fallback: an archive with another name that still mentions both the OS and the architecture.
 	for _, asset := range release.Assets {
-		nameLower := strings.ToLower(asset.Name)
-		if strings.Contains(nameLower, osLower) {
-			// If we have an architecture, prefer assets that match both
-			if strings.Contains(nameLower, archLower) {
+		name := strings.ToLower(asset.Name)
+		if !strings.Contains(name, osName) || !hasArchiveExtension(name) {
+			continue
+		}
+		for _, archName := range archNames {
+			if strings.Contains(name, archName) {
 				log.Warnf("Using heuristic match for asset: %s", asset.Name)
 				return asset.Name, asset.DownloadURL, nil
 			}
 		}
 	}
 
-	// Last resort: try to find any asset (should not happen)
-	if len(release.Assets) > 0 {
-		log.Warnf("Using first available asset as fallback: %s", release.Assets[0].Name)
-		return release.Assets[0].Name, release.Assets[0].DownloadURL, nil
-	}
+	return "", "", errors.Errorf("no asset found for platform %s/%s in release %s", goos, goarch, release.TagName)
+}
 
-	return "", "", errors.Errorf("no asset found for platform %s/%s in release %s", platform, arch, release.TagName)
+// archiveExtensions are the archive formats a release asset can have.
+var archiveExtensions = []string{".zip", ".tar.gz"}
+
+// hasArchiveExtension tells an archive from its checksum file, such as QDAG-v1-linux-amd64.zip.sha512sum.
+func hasArchiveExtension(name string) bool {
+	for _, extension := range archiveExtensions {
+		if strings.HasSuffix(name, extension) {
+			return true
+		}
+	}
+	return false
 }
 
 // GetCurrentVersion returns the current version from the running binary
