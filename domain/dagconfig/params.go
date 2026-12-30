@@ -277,25 +277,7 @@ var MainnetParams = Params{
 	Net:         appmessage.Mainnet,
 	RPCPort:     "44410",
 	DefaultPort: "44411",
-	DNSSeeds: []string{
-		// This DNS seeder is run by Toni Lukkaroinen
-		// "mainnet-dnsseed.quantumdag.fi",
-		// These DNS seeders are run by Cryptonoob
-		// "mainnet-node-1.quantumdag.org",
-		// "mainnet-node-2.quantumdag.org",
-		// "mainnet-node-3.quantumdag.org",
-		// "mainnet-node-4.quantumdag.org",
-		// These DNS seeders are ran by Evern00b
-		// "quantumdag.seed-fi.evern00b.com",
-		"quantumdag.seed-eu.evern00b.com",
-		"quantumdag.seed-in.evern00b.com",
-		// Seeder run by Foztor in the UK
-		"qdag-mainnet-seed.qdag.foztor.net",
-		// Seeder ran by QbaWr in the EU
-		"qdag-mainnet-seed.qbawr.eu",
-		// Seeder ran by Chargn in NZ
-		"qdag-mainnet-seed.quantumdagworld.net",
-	},
+	DNSSeeds:    []string{},
 
 	// DAG parameters
 	GenesisBlock:                    &genesisBlock,
@@ -360,15 +342,7 @@ var TestnetParams = Params{
 	Net:         appmessage.Testnet,
 	RPCPort:     "44412",
 	DefaultPort: "44413",
-	DNSSeeds:    []string{
-		// This DNS seeder is run by Toni Lukkaroinen
-		// "mainnet-dnsseed.quantumdag.fi",
-		// These DNS seeders are run by Cryptonoob
-		// "mainnet-node-1.quantumdag.org",
-		// "mainnet-node-2.quantumdag.org",
-		// "mainnet-node-3.quantumdag.org",
-		// "mainnet-node-4.quantumdag.org",
-	},
+	DNSSeeds:    []string{},
 
 	// DAG parameters
 	GenesisBlock:                    &testnetGenesisBlock,
@@ -435,15 +409,7 @@ var TestnetParamsB5 = Params{
 	Net:         appmessage.Testnet,
 	RPCPort:     "44412",
 	DefaultPort: "44413",
-	DNSSeeds: []string{
-		// This DNS seeder is ran by Toni Lukkaroinen
-		"mainnet-dnsseed.quantumdag.fi",
-		// These DNS seeders are ran by Cryptonoob
-		"mainnet-node-1.quantumdag.org",
-		"mainnet-node-2.quantumdag.org",
-		"mainnet-node-3.quantumdag.org",
-		"mainnet-node-4.quantumdag.org",
-	},
+	DNSSeeds:    []string{},
 
 	// DAG parameters
 	GenesisBlock:                    &testnetGenesisBlock,
@@ -508,15 +474,7 @@ var TestnetParamsB10 = Params{
 	Net:         appmessage.Testnet,
 	RPCPort:     "44412",
 	DefaultPort: "44413",
-	DNSSeeds: []string{
-		// This DNS seeder is run by Toni Lukkaroinen
-		"mainnet-dnsseed.quantumdag.fi",
-		// These DNS seeders are run by Cryptonoob
-		"mainnet-node-1.quantumdag.org",
-		"mainnet-node-2.quantumdag.org",
-		"mainnet-node-3.quantumdag.org",
-		"mainnet-node-4.quantumdag.org",
-	},
+	DNSSeeds:    []string{},
 
 	// DAG parameters
 	GenesisBlock:                    &testnetGenesisBlock,
