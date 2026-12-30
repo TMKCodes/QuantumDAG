@@ -15,8 +15,20 @@ concurrency:
 
 jobs:
 
+  # Waits before anything else starts. A push in this time cancels the run (concurrency, above), so a burst of
+  # pushes runs the tests once, for the last one.
+  settle:
+    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    name: Wait for more pushes
+    steps:
+
+      - name: Wait 5 minutes
+        run: sleep 300
+
   # Formatting, staticcheck, the build and every Go test except the long ones (ci.SkipLongTest).
   build:
+    needs: settle
     timeout-minutes: 60
     runs-on: ${{ matrix.os }}
     env:
@@ -52,6 +64,7 @@ jobs:
         run: ./build_and_test.sh
 
   explorer-site:
+    needs: settle
     timeout-minutes: 15
     runs-on: ubuntu-latest
     name: Explorer website
@@ -85,6 +98,7 @@ jobs:
   # racing an in-flight send on the same gRPC stream) is invisible without -race, and the main Tests
   # job does not use it because a race build costs roughly 10x the memory.
   targeted:
+    needs: settle
     timeout-minutes: 45
     runs-on: ubuntu-latest
     env:
@@ -109,6 +123,7 @@ jobs:
           go test -race -p 2 -count=1 ./infrastructure/network/rpcclient/...
 
   stability-test-fast:
+    needs: settle
     timeout-minutes: 30
     runs-on: ubuntu-latest
     env:
