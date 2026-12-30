@@ -37,7 +37,7 @@ export function Stats({ data, query }: { data: StatsPoint[]; query: URLSearchPar
         <Chart title={`Blocks in an ${unit}`.replace('an day', 'a day')} kind="bars" step={step} points={points(({ blocks }) => blocks)} format={formatCompact} note={soFar} />
         <Chart title={`Coins in circulation, ${network.ticker}`} kind="line" step={step} points={points(({ supply }) => toCoins(supply))} format={(value, digits) => (digits ? formatCompact(value, digits) : formatNumber(value))} />
         <Chart title="Share of red blocks" kind="line" step={step} points={points(({ blocks, redBlocks }) => (blocks ? (redBlocks / blocks) * 100 : 0))} format={(value, digits) => `${formatCompact(value, digits)}%`}
-          note="Red blocks were not connected well with the others when they were mined. Their miners are paid all the same." />
+          note="Red blocks were not connected well with the others when they were mined. Their rewards go to the miners of the blocks that merged them." />
         <Chart title={`Fees in an ${unit}, ${network.ticker}`.replace('an day', 'a day')} kind="bars" step={step} points={points(({ fees }) => toCoins(fees))} format={formatCompact} note={soFar} />
       </div>
     </main>

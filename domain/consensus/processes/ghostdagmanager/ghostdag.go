@@ -46,7 +46,8 @@ func (bg *blockGHOSTDAGData) toModel() *externalapi.BlockGHOSTDAGData {
 //   - Blue score and blue work follow from the colouring. Neither decides parent selection, the DAA,
 //     finality, merge depth or pruning, which measure in DAA score. Blue work is the deep-conflict
 //     measure (deepConflictChainParent, pruning-proof comparison, headers-proof IBD trigger), and
-//     the colouring decides which merged reds bounded merge depth must see kosherized.
+//     the colouring decides which merged reds bounded merge depth must see kosherized and whether
+//     a merged block's reward goes to its own miner (blue) or to the merging block's (red).
 //
 // The blue anticone sizes are tracked incrementally: BluesAnticoneSizes holds, per block, the sizes it
 // changed, and the size of a blue in a block's view is the first entry found walking down its chain.

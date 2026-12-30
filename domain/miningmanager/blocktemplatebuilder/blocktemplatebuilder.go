@@ -91,8 +91,11 @@ func (btb *blockTemplateBuilder) ModifyBlockTemplate(newCoinbaseData *consensuse
 		return nil, err
 	}
 	coinbaseTx.Payload = newPayload
-	// Every merge-set block is paid in its own output to its own miner, so no output script changes
-	// with the new pay address: only the payload does.
+	// The blue outputs pay the merged blocks' own miners. The red reward, always the last output, pays the
+	// miner of this block, so it follows the new pay address.
+	if blockTemplateToModify.CoinbaseHasRedReward {
+		coinbaseTx.Outputs[len(coinbaseTx.Outputs)-1].ScriptPublicKey = newCoinbaseData.ScriptPublicKey
+	}
 
 	// Update the hash merkle root according to the modified transactions
 	mutableHeader := blockTemplateToModify.Block.Header.ToMutable()

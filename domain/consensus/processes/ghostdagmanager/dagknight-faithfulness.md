@@ -113,9 +113,10 @@ truncated at |G| tied such a tip with genuine winners and left the choice to the
    virtual with.
 5. **Coloring.** The paper does not store a per-block coloring. QDAG colors each block with its own rank
    as k (see above). The coloring feeds blue score and blue work (header fields, the coinbase payload's
-   blue score and the deep-conflict fallback) and the merge-depth rule, under which a red block from outside
-   the merge-depth root's future must be kosherized by a blue one. The DAA, the depths of finality, merge
-   depth and pruning, and the rewards (blue and red blocks are paid alike) do not depend on it.
+   blue score and the deep-conflict fallback), the merge-depth rule, under which a red block from outside
+   the merge-depth root's future must be kosherized by a blue one, and the rewards: a blue block's goes to
+   its own miner, a red block's to the miner who merges it. The DAA and the depths of finality, merge depth
+   and pruning do not depend on it.
 6. **Block weight.** DAGKnight counts blocks. The paper (section 5.2) relies on the difficulty adjustment
    to keep blocks comparable, and notes that variable difficulty would need explicit weights. QDAG
    validates every header's difficulty against the DAA from genesis, but a private chain whose own DAA
@@ -184,6 +185,7 @@ consensus rules, with a security analysis of their own, not implementing more of
 | Conflicts deeper than the 100-block rank window, by blue work (`deepConflictChainParent`, deviation 1) | The paper ranks the whole DAG. That costs about the cube of the conflict's size, and any block could force it on every node | A much cheaper rank computation, or a new rule for deep conflicts |
 | Pruning-proof comparison and the headers-proof IBD trigger, by blue work (deviation 7) | The paper does not define pruning proofs, and a syncing node does not hold the blocks a rank needs | A new proof system based on rank |
 | The merge-depth rule for red blocks, by coloring (`mergedepthmanager`, and `boundedMergeBreakingParents` in `consensusstatemanager/pick_virtual_parents.go`) | It is a rule of the pruning design inherited from kaspad. The paper has neither the rule nor a stored coloring | A new merge rule that does not use coloring |
+| Who gets a block's reward, by coloring (`coinbasemanager`): its own miner if blue, the merging miner if red | It is kaspad's rule. The paper has no rewards | A reward rule that does not use coloring, such as paying every block's own miner |
 
 The header's blue score and blue work, and the blue score in the coinbase payload, stay because of these uses.
 They are checked against the node's own coloring.

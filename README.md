@@ -49,7 +49,8 @@ Going further would mean inventing new consensus rules that the DAGKnight paper 
   every conflict that fits its 100-block rank window. Each block is colored with its own rank as k.
 - **Block count (DAA score) decides:** difficulty, finality, merge depth and pruning depth.
 - **GHOSTDAG remains underneath:** blue work decides forks deeper than the rank window, pruning-proof comparison
-  and the headers-proof sync trigger, and the blue/red coloring feeds the merge-depth rule for red blocks.
+  and the headers-proof sync trigger, and the blue/red coloring feeds the merge-depth rule for red blocks
+  and decides who gets a block's reward: its own miner if it is blue, the miner who merges it if it is red.
 
 Why each GHOSTDAG part stays, and what replacing it would take, is in
 [dagknight-faithfulness.md](domain/consensus/processes/ghostdagmanager/dagknight-faithfulness.md#how-far-dagknight-goes-on-top-of-ghostdag).

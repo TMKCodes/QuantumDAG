@@ -295,20 +295,22 @@ in its anticone already has k or more. Only when the rank saturated (255) is the
 configured K (40) used instead. The blue set a block inherits
 along its selected chain was colored with its ancestors' ranks, so the result is not a
 k-cluster for any single k. On an honest network ranks are small, so many merged blocks
-are red. They are still ordered, counted in the DAA score and paid (section 9.1). The
-DAGKnight paper defines no stored per-block coloring; its k-colouring recolors a whole
-past with one k, which QDAG does only inside the rank window. Each merge set is ordered
+are red. They are still ordered and counted in the DAA score, but their rewards go to the
+miner who merges them (section 9.1). The DAGKnight paper defines no stored per-block
+coloring; its k-colouring recolors a whole past with one k, which QDAG does only inside
+the rank window. Each merge set is ordered
 in DAGKnight's hash-based topological order: every block after its ancestors, smallest
 hash first among the blocks that are ready.
 
 DAGKnight counts blocks, not work. The difficulty adjustment keeps blocks comparable,
 which is the condition the paper relies on (its section 5.2).
 
-This is as far as DAGKnight goes on top of GHOSTDAG. Three things still rest on GHOSTDAG:
+This is as far as DAGKnight goes on top of GHOSTDAG. Four things still rest on GHOSTDAG:
 forks deeper than the rank window and the comparison of pruning proofs use blue work, and
-the merge-depth rule for red blocks (section 5.5) uses the coloring. The DAGKnight paper
-has no practical rule for any of them: it ranks the whole DAG at a cost a node cannot
-bear, and defines neither pruning proofs nor a merge-depth rule. Replacing them would
+the merge-depth rule for red blocks (section 5.5) and the split of mining rewards (section
+9.1) use the coloring. The DAGKnight paper has no practical rule for any of them: it ranks
+the whole DAG at a cost a node cannot bear, and defines no pruning proofs, no merge-depth
+rule and no rewards. Replacing them would
 mean inventing new consensus rules. The project considers the present state satisfactory
 for the mainnet launch, with the limits in section 12.3. The deviations from the paper,
 and what going further would take, are listed in
@@ -662,11 +664,16 @@ them. These are listed in section 13.
 
 ### 9.1 Who is paid
 
-Every block in a block's merge set, **blue or red**, is paid its own subsidy plus the fees
-of its accepted transactions, in a separate output to that block's own miner. Payments
-are made by the coinbase of the block that merges it, in hash order, so every node
-builds the same coinbase. This differs from kaspad, where the reward of a red block goes
-to the merging block: in QDAG, mining a block that ends up red still pays.
+A block does not pay itself. The coinbase of the block that merges it pays its reward: its
+own subsidy plus the fees of its accepted transactions. Who receives it depends on the
+color the merging block gives it (section 5.2), as in kaspad:
+
+- **Blue:** the block's own miner, in a separate output for each block, in hash order.
+- **Red:** the miner of the **merging** block. The rewards of all red blocks in the merge
+  set are added up in one last output.
+
+Every node builds the same coinbase from the merge set. The color changes who is paid, not
+how much is issued. A miner whose block ends up red gets nothing for it (section 12.3).
 
 Newly mined coins can be spent after **200 blocks** (coinbase maturity, about 20 seconds).
 
@@ -862,6 +869,11 @@ improvement over GHOSTDAG is that this delay need not be known in advance.
 - Blue work is computed over the rank-based coloring (section 5.3), which is not a
   k-cluster for any single k. Its strength as a deep-fork measure under that coloring has
   not been analyzed.
+- The same coloring decides who gets a block's reward (section 9.1). On an honest network
+  ranks are small, so honest blocks are often red, more often than under kaspad's fixed K,
+  and their rewards go to the miners who merge them. Slow connections make it more likely.
+  A miner chooses the parents of a block, which set its rank and the colors in its merge
+  set. Whether choosing parents to turn other blocks red can pay has not been analyzed.
 - DAGKnight counts blocks. A private chain whose own difficulty window has adapted to a
   smaller hashrate produces blocks at the full rate, and inside the rank window they
   weigh as much as honest blocks.
@@ -1008,6 +1020,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-30 | 2.19.3 | States that DAGKnight is implemented as far as it goes on top of GHOSTDAG, what stays on GHOSTDAG and why, and that the project considers this satisfactory for the mainnet launch. Wording only, no rule changes (sections 5.3 and 13). |
 | 2026-12-30 | 2.19.3 | New Appendix C on EU and Finnish rules: MiCA, the Cyber Resilience Act, data protection, money laundering, tax and product liability. States that this paper is not a MiCA white paper. No rule changes. |
 | 2026-12-30 | 2.19.3 | Pruned history is deleted in the order of DAA score instead of blue work, so parents go before children. A node that stopped partway through a deletion could keep some old blocks forever. Not consensus: no rule changes (section 10). |
+| 2026-12-30 | 2.19.3 | **Consensus change.** The reward of a red block goes to the miner of the block that merges it, as in kaspad. Before, it went to the red block's own miner. The rewards of all red blocks a block merges are in one last coinbase output; blue blocks are still paid to their own miners, and the total issued is the same. Nodes without this change refuse the coinbase of a block that merges red blocks, and nodes with it refuse the old one, so a chain with such blocks is not valid under the new rule. Network definitions have format version 4, and files of version 3 are refused (sections 5.3, 9.1 and 12.3). |
 
 ---
 

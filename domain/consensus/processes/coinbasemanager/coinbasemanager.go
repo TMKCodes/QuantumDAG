@@ -3,6 +3,7 @@ package coinbasemanager
 import (
 	"fmt"
 	"math"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -98,26 +99,20 @@ func (c *coinbaseManager) ExpectedCoinbaseTransactionInternal(stagingArea *model
 	}
 	log.Tracef("Filtered acceptance data from %d blocks to %d blocks (merge set only)", len(acceptanceData), len(filteredAcceptanceData))
 
-	// Each merge set block, blue or red, is paid to its own miner in its own output, in hash order so
-	// that every node builds the same coinbase.
+	// Each blue merge set block is paid to its own miner in its own output, in hash order so that every
+	// node builds the same coinbase. The rewards of all red blocks go to the miner of the block that merges
+	// them, in one output after the blue ones, as in kaspad. ModifyBlockTemplate relies on it being last.
 	//
-	// MergeSetBlues()/MergeSetReds() return the GHOSTDAGData's own slices, not copies (and that data is
-	// a cached/staged pointer shared with the rest of this block's processing pipeline, and later
-	// persisted to disk and the LRU cache as-is). Appending directly onto MergeSetBlues() here would,
-	// whenever it has spare capacity, write MergeSetReds() into its backing array in place, and the sort
-	// below would then reorder that shared array - corrupting the block's persisted merge set for every
-	// future reader. Build a fresh slice instead so this function never mutates GHOSTDAGData's own
-	// storage.
-	blues := ghostdagData.MergeSetBlues()
+	// MergeSetBlues() returns the GHOSTDAGData's own slice, not a copy, and that data is shared with the
+	// rest of this block's processing and later persisted as is. Sorting it in place would corrupt the
+	// block's persisted merge set for every future reader, so a copy is sorted.
 	reds := ghostdagData.MergeSetReds()
-	allMergeBlocks := make([]*externalapi.DomainHash, 0, len(blues)+len(reds))
-	allMergeBlocks = append(allMergeBlocks, blues...)
-	allMergeBlocks = append(allMergeBlocks, reds...)
-	sort.Slice(allMergeBlocks, func(i, j int) bool {
-		return allMergeBlocks[i].Less(allMergeBlocks[j])
+	blues := slices.Clone(ghostdagData.MergeSetBlues())
+	sort.Slice(blues, func(i, j int) bool {
+		return blues[i].Less(blues[j])
 	})
 	acceptanceDataMap := acceptanceDataFromArrayToMap(filteredAcceptanceData)
-	txOuts := make([]*externalapi.DomainTransactionOutput, 0, len(allMergeBlocks))
+	txOuts := make([]*externalapi.DomainTransactionOutput, 0, len(blues)+1)
 
 	// Which merge set blocks the coinbase pays is consensus, and the two sides answer it about
 	// different blocks: the builder asks it of virtual, the validator asks it of the block in front of
@@ -125,49 +120,74 @@ func (c *coinbaseManager) ExpectedCoinbaseTransactionInternal(stagingArea *model
 	// differs" rejection, and every path below that drops one is silent or traced, so the block and the
 	// reason that dropped it are collected and reported together.
 	var droppedMergeSetBlocks []string
-	for i, mergeSetBlockHash := range allMergeBlocks {
+	// mergeSetBlockReward returns 0 for a block that is not paid, after noting why.
+	mergeSetBlockReward := func(mergeSetBlockHash *externalapi.DomainHash) (uint64, error) {
 		blockAcc := acceptanceDataMap[*mergeSetBlockHash]
 		if blockAcc == nil {
-			log.Warnf("No acceptance data found for merge set block %d: %s", i, mergeSetBlockHash)
+			log.Warnf("No acceptance data found for merge set block %s", mergeSetBlockHash)
 			droppedMergeSetBlocks = append(droppedMergeSetBlocks,
 				fmt.Sprintf("%s (no acceptance data)", mergeSetBlockHash))
-			continue
+			return 0, nil
 		}
-
 		blockReward, err := c.calcMergedBlockReward(stagingArea, mergeSetBlockHash, blockAcc)
 		if err != nil {
-			return nil, false, err
+			return 0, err
 		}
-		if blockReward <= 0 {
-			droppedMergeSetBlocks = append(droppedMergeSetBlocks, fmt.Sprintf("%s (no reward)", mergeSetBlockHash))
-			continue
-		}
-
-		// The reward goes to the merge set block's own miner, read from that block's coinbase.
-		if len(blockAcc.TransactionAcceptanceData) == 0 || blockAcc.TransactionAcceptanceData[0].Transaction == nil {
-			log.Warnf("No coinbase transaction found for merge set block %d: %s", i, mergeSetBlockHash)
+		// calcMergedBlockReward falls back to the block body for the subsidy, but acceptance data without
+		// the block's coinbase pays nothing, for a red block as for a blue one.
+		if len(blockAcc.TransactionAcceptanceData) == 0 || blockAcc.TransactionAcceptanceData[transactionhelper.CoinbaseTransactionIndex].Transaction == nil {
+			log.Warnf("No coinbase transaction found for merge set block %s", mergeSetBlockHash)
 			droppedMergeSetBlocks = append(droppedMergeSetBlocks,
 				fmt.Sprintf("%s (no coinbase transaction in its acceptance data)", mergeSetBlockHash))
-			continue
+			return 0, nil
 		}
-		_, blockCoinbaseData, _, err := c.extractCoinbaseOf(mergeSetBlockHash, blockAcc.TransactionAcceptanceData[0].Transaction)
+		if blockReward == 0 {
+			droppedMergeSetBlocks = append(droppedMergeSetBlocks, fmt.Sprintf("%s (no reward)", mergeSetBlockHash))
+		}
+		return blockReward, nil
+	}
+
+	for _, blue := range blues {
+		blockReward, err := mergeSetBlockReward(blue)
 		if err != nil {
 			return nil, false, err
 		}
-
+		if blockReward == 0 {
+			continue
+		}
+		// The miner is read from the blue block's own coinbase.
+		_, blockCoinbaseData, _, err := c.extractCoinbaseOf(blue,
+			acceptanceDataMap[*blue].TransactionAcceptanceData[transactionhelper.CoinbaseTransactionIndex].Transaction)
+		if err != nil {
+			return nil, false, err
+		}
 		txOuts = append(txOuts, &externalapi.DomainTransactionOutput{
 			Value:           blockReward,
 			ScriptPublicKey: blockCoinbaseData.ScriptPublicKey,
 		})
 	}
 
-	if len(droppedMergeSetBlocks) > 0 {
-		log.Infof("Coinbase being built for %s pays nothing to %d of its %d merge set blocks: %s",
-			blockHash, len(droppedMergeSetBlocks), len(allMergeBlocks),
-			strings.Join(droppedMergeSetBlocks, ", "))
+	redReward := uint64(0)
+	for _, red := range reds {
+		blockReward, err := mergeSetBlockReward(red)
+		if err != nil {
+			return nil, false, err
+		}
+		redReward += blockReward
+	}
+	hasRedReward = redReward > 0
+	if hasRedReward {
+		txOuts = append(txOuts, &externalapi.DomainTransactionOutput{
+			Value:           redReward,
+			ScriptPublicKey: coinbaseData.ScriptPublicKey,
+		})
 	}
 
-	hasRedReward = len(reds) > 0
+	if len(droppedMergeSetBlocks) > 0 {
+		log.Infof("Coinbase being built for %s pays nothing for %d of its %d merge set blocks: %s",
+			blockHash, len(droppedMergeSetBlocks), len(blues)+len(reds),
+			strings.Join(droppedMergeSetBlocks, ", "))
+	}
 
 	subsidy, err := c.CalcBlockSubsidy(stagingArea, blockHash)
 	if err != nil {

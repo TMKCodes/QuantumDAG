@@ -37,8 +37,9 @@ const (
 	// networkDefinitionFormatVersion is part of the consensus commitment. Raise it when a rule that custom
 	// networks take from mainnet changes: a network made before then keeps its old programs instead of being
 	// split by new ones. Version 2 has MaxBlockLevel 242 instead of 225. Version 3 enforces
-	// bounded merge depth from genesis instead of from DAA score 44,334,184.
-	networkDefinitionFormatVersion = 3
+	// bounded merge depth from genesis instead of from DAA score 44,334,184. Version 4 pays the rewards of
+	// red blocks to the miner of the block that merges them instead of to their own miners.
+	networkDefinitionFormatVersion = 4
 	maxNetworkDefinitionSize       = 64 * 1024
 
 	// customGenesisBits is the difficulty a custom network starts at, until its difficulty window has

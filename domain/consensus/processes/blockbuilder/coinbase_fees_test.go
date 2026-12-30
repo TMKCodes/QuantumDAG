@@ -1,12 +1,17 @@
 package blockbuilder_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
 )
 
 // TestBuiltCoinbasePaysTheFeesOfTheMergeSet pins the one property that connects block creation to
@@ -96,69 +101,124 @@ func TestBuiltCoinbasePaysTheFeesOfTheMergeSet(t *testing.T) {
 	})
 }
 
-// TestBuiltCoinbasePaysEveryMergedBlock pins that a built block's coinbase pays every block its own
-// merge set contains, when that merge set holds more than the selected parent.
+// TestBuiltCoinbasePaysBluesToTheirMinersAndRedsToTheMerger pins who is paid for a merge set: each blue
+// block's own miner in its own output, in hash order, and the miner of the merging block for all red
+// blocks together, in one last output.
 //
-// The coinbase owes an output to each merged block, and which blocks those are was answered about
-// virtual while the validator answers it about the block itself. The two can disagree - the reward
-// is only paid to a merge set block that is in the DAA added blocks set of whichever block the
-// question was asked about - and a merged block that falls out on one side and not the other is an
-// "Output count differs: actual=2, expected=4" rejection of a block this node built itself. Every
-// other builder test merges a single block, where nothing can differ.
-func TestBuiltCoinbasePaysEveryMergedBlock(t *testing.T) {
+// Which blocks those are was once answered about virtual by the builder and about the block itself by the
+// validator, and the two can disagree, which rejects a block this node built. So the built block must also
+// be accepted, and the same block with the red reward paid to anybody else must not be.
+func TestBuiltCoinbasePaysBluesToTheirMinersAndRedsToTheMerger(t *testing.T) {
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		factory := consensus.NewFactory()
-		tc, teardown, err := factory.NewTestConsensus(consensusConfig, "TestBuiltCoinbasePaysEveryMergedBlock")
+		tc, teardown, err := factory.NewTestConsensus(consensusConfig,
+			"TestBuiltCoinbasePaysBluesToTheirMinersAndRedsToTheMerger")
 		if err != nil {
 			t.Fatalf("Error setting up consensus: %+v", err)
 		}
 		defer teardown(false)
 
-		// Two siblings over genesis, each mined to its own address, so virtual merges both and the
-		// coinbase owes an output to each - plus a dev fee output per merged block.
-		const siblings = 2
-		for i := range siblings {
-			_, _, err := tc.AddBlock([]*externalapi.DomainHash{consensusConfig.GenesisHash},
-				&externalapi.DomainCoinbaseData{
-					ScriptPublicKey: &externalapi.ScriptPublicKey{Script: []byte{byte(i)}, Version: 0},
-					ExtraData:       []byte{byte(i)},
-				}, nil)
+		// Every block has its own miner.
+		miners := make(map[externalapi.DomainHash]*externalapi.ScriptPublicKey)
+		addBlock := func(parent *externalapi.DomainHash) *externalapi.DomainHash {
+			miner := &externalapi.ScriptPublicKey{Script: []byte{byte(len(miners))}, Version: 0}
+			hash, _, err := tc.AddBlock([]*externalapi.DomainHash{parent},
+				&externalapi.DomainCoinbaseData{ScriptPublicKey: miner}, nil)
 			if err != nil {
-				t.Fatalf("Error adding sibling %d: %+v", i, err)
+				t.Fatalf("Error adding block %d: %+v", len(miners), err)
 			}
+			miners[*hash] = miner
+			return hash
 		}
 
-		stagingArea := model.NewStagingArea()
-		virtualGHOSTDAGData, err := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), stagingArea,
+		// A long chain that ends in two siblings, and a short branch from genesis that it leaves red.
+		tip := consensusConfig.GenesisHash
+		for range 10 {
+			tip = addBlock(tip)
+		}
+		addBlock(tip)
+		addBlock(tip)
+		branch := consensusConfig.GenesisHash
+		for range 3 {
+			branch = addBlock(branch)
+		}
+
+		virtualGHOSTDAGData, err := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), model.NewStagingArea(),
 			model.VirtualBlockHash, false)
 		if err != nil {
 			t.Fatalf("Error getting virtual's GHOSTDAG data: %+v", err)
 		}
-		mergeSetSize := len(virtualGHOSTDAGData.MergeSetBlues()) + len(virtualGHOSTDAGData.MergeSetReds())
-		if mergeSetSize != siblings {
-			t.Fatalf("virtual merges %d blocks, want %d - the case this test is about did not happen",
-				mergeSetSize, siblings)
+		blues := slices.Clone(virtualGHOSTDAGData.MergeSetBlues())
+		reds := virtualGHOSTDAGData.MergeSetReds()
+		if len(blues) < 2 || len(reds) < 2 {
+			t.Fatalf("virtual merges %d blues and %d reds, want at least 2 of each - the case this test is about "+
+				"did not happen", len(blues), len(reds))
 		}
+		slices.SortFunc(blues, func(a, b *externalapi.DomainHash) int {
+			if a.Less(b) {
+				return -1
+			}
+			return 1
+		})
 
-		block, err := tc.BuildBlock(&externalapi.DomainCoinbaseData{
-			ScriptPublicKey: &externalapi.ScriptPublicKey{Script: nil, Version: 0},
-			ExtraData:       nil,
-		}, nil)
+		// None of these blocks carries a transaction, so each is worth its subsidy.
+		subsidy := func(hash *externalapi.DomainHash) uint64 {
+			subsidy, err := tc.CoinbaseManager().CalcBlockSubsidy(model.NewStagingArea(), hash)
+			if err != nil {
+				t.Fatalf("CalcBlockSubsidy: %+v", err)
+			}
+			return subsidy
+		}
+		merger := &externalapi.ScriptPublicKey{Script: []byte{0xff}, Version: 0}
+		var want []*externalapi.DomainTransactionOutput
+		for _, blue := range blues {
+			want = append(want, &externalapi.DomainTransactionOutput{Value: subsidy(blue), ScriptPublicKey: miners[*blue]})
+		}
+		redReward := uint64(0)
+		for _, red := range reds {
+			redReward += subsidy(red)
+		}
+		want = append(want, &externalapi.DomainTransactionOutput{Value: redReward, ScriptPublicKey: merger})
+
+		block, err := tc.BuildBlock(&externalapi.DomainCoinbaseData{ScriptPublicKey: merger}, nil)
 		if err != nil {
 			t.Fatalf("Error building the block: %+v", err)
 		}
-
-		// Only from block version 2 does the coinbase pay each merged block separately; version 1
-		// buckets the rewards, so the output count says nothing there.
-		coinbase := block.Transactions[0]
-		if block.Header.Version() >= 2 && len(coinbase.Outputs) != 2*siblings {
-			t.Fatalf("the built coinbase has %d outputs, want %d - one reward and one dev fee per merged block",
-				len(coinbase.Outputs), 2*siblings)
+		got := block.Transactions[transactionhelper.CoinbaseTransactionIndex].Outputs
+		if !slices.EqualFunc(got, want, (*externalapi.DomainTransactionOutput).Equal) {
+			t.Fatalf("the built coinbase pays %v, want %v", got, want)
 		}
+
+		// The old rule: the red reward goes to a red block's own miner.
+		stolen := block.Clone()
+		outputs := stolen.Transactions[transactionhelper.CoinbaseTransactionIndex].Outputs
+		outputs[len(outputs)-1].ScriptPublicKey = miners[*reds[0]]
+		header := stolen.Header.ToMutable()
+		header.SetHashMerkleRoot(merkle.CalculateHashMerkleRoot(stolen.Transactions))
+		stolen.Header = header.ToImmutable()
+		err = tc.ValidateAndInsertBlock(stolen, true, true)
+		if err != nil {
+			t.Fatalf("ValidateAndInsertBlock: %+v", err)
+		}
+		requireStatus(t, tc, stolen, externalapi.StatusDisqualifiedFromChain)
 
 		err = tc.ValidateAndInsertBlock(block, true, true)
 		if err != nil {
 			t.Fatalf("The block this node built was rejected by this node: %+v", err)
 		}
+		requireStatus(t, tc, block, externalapi.StatusUTXOValid)
 	})
+}
+
+func requireStatus(t *testing.T, tc testapi.TestConsensus, block *externalapi.DomainBlock,
+	want externalapi.BlockStatus,
+) {
+	t.Helper()
+	got, err := tc.BlockStatusStore().Get(tc.DatabaseContext(), model.NewStagingArea(), consensushashing.BlockHash(block))
+	if err != nil {
+		t.Fatalf("Error getting the block's status: %+v", err)
+	}
+	if got != want {
+		t.Fatalf("the block has status %s, want %s", got, want)
+	}
 }

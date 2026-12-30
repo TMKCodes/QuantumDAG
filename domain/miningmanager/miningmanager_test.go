@@ -846,6 +846,35 @@ func TestModifyBlockTemplate(t *testing.T) {
 		}
 		// Modifying the pay address of a template with a red reward must still match one built directly.
 		sweepCompareModifiedTemplateToBuilt(t, consensusConfig, miningManager.GetBlockTemplateBuilder())
+
+		// The sweep changes the address back before it compares, so it does not notice an output that never
+		// changes. A template modified for another miner has to pay the red reward to that miner and be valid.
+		modifiedTemplate, err := miningManager.GetBlockTemplateBuilder().ModifyBlockTemplate(coinbaseUsual, blockTemplate.Clone())
+		if err != nil {
+			t.Fatalf("ModifyBlockTemplate: %v", err)
+		}
+		modifiedBlock := modifiedTemplate.Block
+		outputs := modifiedBlock.Transactions[transactionhelper.CoinbaseTransactionIndex].Outputs
+		if !outputs[len(outputs)-1].ScriptPublicKey.Equal(coinbaseUsual.ScriptPublicKey) {
+			t.Fatalf("The red reward of the modified template does not pay the new miner")
+		}
+		// The mempool filled in the UTXO entries; a mined block arrives without them.
+		for _, transaction := range modifiedBlock.Transactions {
+			for _, input := range transaction.Inputs {
+				input.UTXOEntry = nil
+			}
+		}
+		err = tc.ValidateAndInsertBlock(modifiedBlock, true, true)
+		if err != nil {
+			t.Fatalf("ValidateAndInsertBlock: %v", err)
+		}
+		blockInfo, err := tc.GetBlockInfo(consensushashing.BlockHash(modifiedBlock))
+		if err != nil {
+			t.Fatalf("GetBlockInfo: %v", err)
+		}
+		if blockInfo.BlockStatus != externalapi.StatusUTXOValid {
+			t.Fatalf("The modified template has status %s, want %s", blockInfo.BlockStatus, externalapi.StatusUTXOValid)
+		}
 	})
 }
 
