@@ -275,14 +275,7 @@ func (x *indexer) importBalances(ctx context.Context, state *State) (*State, err
 	if isNew {
 		state = &State{Schema: schemaVersion, Network: x.params.Name, Genesis: x.params.GenesisHash.String()}
 	} else {
-		if state.Importing {
-			// The last try did not finish. Its gap starts where this one does.
-			last := state.Gaps[len(state.Gaps)-1]
-			gap.FromBlock, gap.FromTime, gap.FromDAAScore = last.FromBlock, last.FromTime, last.FromDAAScore
-			state.Gaps = state.Gaps[:len(state.Gaps)-1]
-		} else {
-			gap.FromBlock, gap.FromTime, gap.FromDAAScore = state.Cursor, state.CursorTime, state.CursorDAAScore
-		}
+		state.Gaps = startGap(state, &gap)
 		if gap.FromBlock != "" && header.DAAScore() <= gap.FromDAAScore {
 			return nil, errors.Errorf("the node's pruning point is older than the index and its chain another one. " +
 				"It is on a branch of the network or was started anew; the index waits for it to come back")
@@ -349,6 +342,21 @@ func (x *indexer) importBalances(ctx context.Context, state *State) (*State, err
 	}
 	log.Infof("Read %d coins of %d addresses", coins, state.Addresses)
 	return state, nil
+}
+
+// startGap sets where the gap begins that a new import of the balances leaves, and returns the gaps before it. An
+// import that did not finish, or whose pruning point the node pruned before a block after it was applied, left no
+// history behind its gap: the new gap takes that one's place and starts where it did.
+func startGap(state *State, gap *Gap) []Gap {
+	if count := len(state.Gaps); count > 0 {
+		last := state.Gaps[count-1]
+		if state.Importing || last.ToBlock == state.Cursor {
+			gap.FromBlock, gap.FromTime, gap.FromDAAScore = last.FromBlock, last.FromTime, last.FromDAAScore
+			return state.Gaps[:count-1]
+		}
+	}
+	gap.FromBlock, gap.FromTime, gap.FromDAAScore = state.Cursor, state.CursorTime, state.CursorDAAScore
+	return state.Gaps
 }
 
 func (x *indexer) applyUpdates(state *State, updates *appmessage.GetChainUpdatesResponseMessage) (*State, error) {

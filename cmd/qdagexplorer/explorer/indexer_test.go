@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/hex"
 	"math/rand"
+	"slices"
 	"testing"
 	"time"
 
@@ -275,4 +276,31 @@ func TestIndexFollowsReorgs(t *testing.T) {
 		t.Fatalf("%d chain blocks were undone and %d payments accepted, so this tested nothing", reorgs, spends)
 	}
 	t.Logf("%d chain blocks undone, %d payments accepted", reorgs, spends)
+}
+
+// TestStartGap requires two gaps with no history between them to become one.
+func TestStartGap(t *testing.T) {
+	first := Gap{ToBlock: "a", ToTime: 10, ToDAAScore: 1}
+	second := Gap{FromBlock: "b", FromTime: 20, FromDAAScore: 2, ToBlock: "c", ToTime: 30, ToDAAScore: 3}
+	tests := []struct {
+		name  string
+		state State
+		from  Gap
+		kept  []Gap
+	}{
+		{"history since the last gap", State{Cursor: "d", CursorTime: 40, CursorDAAScore: 4, Gaps: []Gap{first, second}},
+			Gap{FromBlock: "d", FromTime: 40, FromDAAScore: 4}, []Gap{first, second}},
+		{"nothing applied since the last gap", State{Cursor: "c", CursorTime: 30, CursorDAAScore: 3, Gaps: []Gap{first, second}},
+			Gap{FromBlock: "b", FromTime: 20, FromDAAScore: 2}, []Gap{first}},
+		{"nothing applied since the index was made", State{Cursor: "a", CursorTime: 10, CursorDAAScore: 1, Gaps: []Gap{first}},
+			Gap{}, []Gap{}},
+		{"the last import did not finish", State{Cursor: "c", Importing: true, Gaps: []Gap{first, second}},
+			Gap{FromBlock: "b", FromTime: 20, FromDAAScore: 2}, []Gap{first}},
+	}
+	for _, test := range tests {
+		var gap Gap
+		if kept := startGap(&test.state, &gap); !slices.Equal(kept, test.kept) || gap != test.from {
+			t.Errorf("%s: the gap starts at %+v after %+v", test.name, gap, kept)
+		}
+	}
 }
