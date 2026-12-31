@@ -10,7 +10,7 @@ import (
 	"github.com/jessevdk/go-flags"
 )
 
-const testNetworkFile = `{"formatVersion": 4, "name": "Config Test", "id": "configtest", "ticker": "CFG",
+const testNetworkFile = `{"formatVersion": 5, "name": "Config Test", "id": "configtest", "ticker": "CFG",
 	"addressPrefix": "configtest", "p2pPort": 20001, "rpcPort": 20000, "genesisTimestamp": 1800000000000,
 	"genesisMessage": "Hello", "blockReward": 100000000, "yearlyReductionPermille": 200}`
 

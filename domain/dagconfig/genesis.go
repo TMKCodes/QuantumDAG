@@ -214,10 +214,10 @@ var testnetGenesisCoinbaseTx = transactionhelper.NewSubnetworkTransaction(0,
 // testnetGenesisHash is the hash of the first block in the block DAG for the test
 // network (genesis block).
 var testnetGenesisHash = externalapi.NewDomainHashFromByteArray(&[externalapi.DomainHashSize]byte{
-	0xe8, 0x2e, 0xb2, 0x16, 0x86, 0x0c, 0x07, 0x48,
-	0x24, 0xdd, 0x3a, 0xa1, 0x00, 0xe9, 0x30, 0x5b,
-	0xd4, 0xe9, 0x69, 0x19, 0x05, 0x90, 0xed, 0x06,
-	0x89, 0x03, 0x06, 0xef, 0x9a, 0xe0, 0x37, 0x7a,
+	0x7d, 0xee, 0xb4, 0x12, 0xbe, 0x6d, 0x47, 0xcb,
+	0xde, 0x73, 0x73, 0x01, 0x9b, 0x09, 0xc8, 0xef,
+	0x6c, 0xea, 0x01, 0x94, 0x6c, 0x0b, 0x2e, 0xf2,
+	0x16, 0x68, 0xfa, 0x7c, 0x65, 0x04, 0x7c, 0x0f,
 })
 
 // testnetGenesisMerkleRoot is the hash of the first transaction in the genesis block
@@ -232,8 +232,8 @@ var testnetGenesisMerkleRoot = externalapi.NewDomainHashFromByteArray(&[external
 // testnetGenesisBlock defines the genesis block of the block DAG which serves as the
 // public transaction ledger for testnet.
 //
-// It dates from 2026-12-30, when testnet was restarted because its chain held blocks that pay the reward of a
-// red block to its own miner, which the consensus rules no longer allow.
+// It dates from 2026-12-31, when testnet was restarted because the difficulty window became 2,640 blocks instead
+// of 5,280, so the difficulty of the blocks on its old chain is not what the consensus rules require.
 var testnetGenesisBlock = externalapi.DomainBlock{
 	Header: blockheader.NewImmutableBlockHeader(
 		0,
@@ -241,9 +241,9 @@ var testnetGenesisBlock = externalapi.DomainBlock{
 		testnetGenesisMerkleRoot,
 		&externalapi.DomainHash{},
 		externalapi.NewDomainHashFromByteArray(muhash.EmptyMuHashHash.AsArray()),
-		1798627368528,
+		1798727926000,
 		0x1f0346dc,
-		37531,
+		30890,
 		0,
 		0,
 		big.NewInt(0),

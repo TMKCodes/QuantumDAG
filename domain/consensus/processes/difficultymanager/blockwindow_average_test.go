@@ -53,7 +53,7 @@ func TestAverageTargetMatchesPerBlockSum(t *testing.T) {
 }
 
 func BenchmarkAverageTarget(b *testing.B) {
-	window := blockWindow{blocks: make([]difficultyBlock, 5280)}
+	window := blockWindow{blocks: make([]difficultyBlock, 2640)}
 	for i := range window.blocks {
 		window.blocks[i].bits = 0x1e00ffff - uint32(i)
 	}

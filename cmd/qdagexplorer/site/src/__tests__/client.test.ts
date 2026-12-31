@@ -181,7 +181,7 @@ it('weighs payments as the node does', () => {
 });
 
 it('tells how long blocks take, and which option a network needs', () => {
-  expect([200, 5280, 36_000, 97_682].map((blocks) => timeFor(blocks, 10))).toEqual(['20 seconds', '8.8 minutes', '1 hour', '2.7 hours']);
+  expect([200, 2640, 36_000, 97_682].map((blocks) => timeFor(blocks, 10))).toEqual(['20 seconds', '4.4 minutes', '1 hour', '2.7 hours']);
   expect(['quantumdag-mainnet', 'quantumdag-testnet'].map(networkOption)).toEqual(['', ' --testnet']);
 });
 

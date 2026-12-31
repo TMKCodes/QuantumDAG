@@ -245,8 +245,9 @@ func (p *Params) PruningDepth() uint64 {
 }
 
 // The 10 BPS consensus parameters of mainnet, testnet and devnet. Every value that counts blocks is
-// sized so it spans the same wall-clock time as the 5 BPS parameters it replaced: the DAA window, merge
-// depth and coinbase maturity are doubled. K, the merge set limit and the finality duration are not:
+// sized so it spans the same wall-clock time as the 5 BPS parameters it replaced: merge depth and coinbase
+// maturity are doubled. The DAA window is not: 2,640 blocks are 264 seconds, half the time of before, so a
+// wrong starting difficulty and a change in hashrate are corrected in half the time. K, the merge set limit and the finality duration are not:
 // they set the pruning depth, and with it how many full blocks a node stores (see PruningDepth).
 //
 // K is the 5 BPS value. A block is colored with its own DAGKnight rank, and K only stands in when the
@@ -258,7 +259,7 @@ const (
 	tenBPSGHOSTDAGK                      = 40
 	tenBPSMaxBlockParents                = 16
 	tenBPSMergeSetSizeLimit              = 4 * tenBPSGHOSTDAGK
-	tenBPSDifficultyAdjustmentWindowSize = 5280
+	tenBPSDifficultyAdjustmentWindowSize = 2640
 	tenBPSFinalityDuration               = time.Hour
 	tenBPSMergeDepth                     = 7200
 	tenBPSBlockCoinbaseMaturity          = 200

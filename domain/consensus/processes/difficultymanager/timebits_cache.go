@@ -16,7 +16,7 @@ const timeBitsCacheShardCount = 64
 // The cache is therefore safe to fill from a staging area that is later discarded, and to read without
 // the consensus lock.
 //
-// Every block's DAA window is difficultyAdjustmentWindowSize blocks (5280 at 10 blocks per second), and
+// Every block's DAA window is difficultyAdjustmentWindowSize blocks (2640 at 10 blocks per second), and
 // a window is built for each validated block, for each virtual update, for each block template and for
 // GetVirtualInfo. Reading those fields through the block header store cost an LRU lookup (which reorders
 // the list, so it needs the consensus lock) and, whenever the header cache had been churned by other

@@ -38,8 +38,9 @@ const (
 	// networks take from mainnet changes: a network made before then keeps its old programs instead of being
 	// split by new ones. Version 2 has MaxBlockLevel 242 instead of 225. Version 3 enforces
 	// bounded merge depth from genesis instead of from DAA score 44,334,184. Version 4 pays the rewards of
-	// red blocks to the miner of the block that merges them instead of to their own miners.
-	networkDefinitionFormatVersion = 4
+	// red blocks to the miner of the block that merges them instead of to their own miners. Version 5 has a
+	// difficulty window of 2,640 blocks instead of 5,280, and limits how much harder a block can get.
+	networkDefinitionFormatVersion = 5
 	maxNetworkDefinitionSize       = 64 * 1024
 
 	// customGenesisBits is the difficulty a custom network starts at, until its difficulty window has

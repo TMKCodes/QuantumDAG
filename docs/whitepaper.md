@@ -455,16 +455,20 @@ low-precision fixed-point arithmetic and still find valid hashes. HoohashV2 fold
 
 ### 6.3 Difficulty adjustment
 
-Difficulty is recalculated for every block from a window of the 5,280 blocks in its past
-(about 8.8 minutes at the target rate) with the highest DAA score, ties to the larger
+Difficulty is recalculated for every block from a window of the 2,640 blocks in its past
+(about 4.4 minutes at the target rate) with the highest DAA score, ties to the larger
 hash:
 
 ```
 new target = average target of the window × (actual time span / (target block time × window size))
 ```
 
-The actual time span is clamped to at most four times the expected span, so that one long
-gap (an outage, clock skew) cannot push the target to its maximum in a single step. The
+The actual time span is clamped to between a quarter and four times the expected span. The
+upper limit keeps one long gap (an outage, clock skew) from pushing the target to its
+maximum in a single step. The lower one keeps a miner who fills a window with timestamps
+milliseconds apart from making the next block thousands of times harder: no block is more
+than four times harder than the average of its window, up to rounding, so difficulty beyond
+that has to be paid for with work. The
 target never exceeds the network's maximum (2<sup>255</sup> − 1). Until the window is
 full, blocks use the genesis difficulty.
 
@@ -979,7 +983,7 @@ checked against the code by `TestWhitepaperParameters`.
 | `MergeDepth` | 7200 | Merge depth in blocks |
 | `FinalityDuration` | 1h0m0s | Finality window (finality depth 36,000 blocks) |
 | `PruningMultiplier` | 1 | Multiplier of the finality share of the pruning depth |
-| `DifficultyAdjustmentWindowSize` | 5280 | Blocks in the difficulty window |
+| `DifficultyAdjustmentWindowSize` | 2640 | Blocks in the difficulty window |
 | `TimestampDeviationTolerance` | 132 | Timestamp tolerance, in blocks |
 | `BlockCoinbaseMaturity` | 200 | Blocks before a coinbase output can be spent |
 | `MaxBlockMass` | 700000 | Maximum block mass in grams |
@@ -1043,10 +1047,12 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-30 | 2.19.3 | **Consensus change.** A header's expected pruning point is calculated from the block's own selected chain when that chain misses the node's pruning point or its candidate. Before, a syncing node could refuse a valid header, in side chains of about 25,500 blocks or more. A node that catches up over several finality intervals in one step stores every pruning point instead of the last one. A sync that starts just as the peer's pruning point moves stops before the UTXO set is downloaded and does not ban the peer (sections 5.6 and 10). |
 | 2026-12-30 | 2.19.3 | A node requests announced blocks from a peer without waiting for the blocks before them, and answers block requests without a limit per second. Before, relay between two nodes could not exceed one block per round trip, about 19 blocks per second at 50 ms before the time to validate them, or four requests per second for each CPU of the serving node. Not consensus: no rule changes (section 10). |
 | 2026-12-31 | 2.19.3 | The wallet's `new-address`, `show-addresses` and `sweep` commands use ML-DSA-87 unless the user names another address type. Before, they used Schnorr or ECDSA pay-to-public-key. Not consensus, and wallet RPC requests without an address type are unchanged (sections 7.1 and 7.5). |
-
----
 | 2026-12-31 | 2.19.3 | Address freezing is removed from the mempool, with the `--freeze-address` flag. The built-in list was described as empty, but held one address inherited from the old chain, whose transactions every node refused to accept and relay. Node policy, not a consensus rule change (section 11, Appendix C.5). |
 | 2026-12-31 | 2.19.3 | States how many coins one payment can spend with each signature type. No rule changes (section 7.4). |
+| 2026-12-31 | 2.19.3 | **Consensus change.** The difficulty window has 2,640 blocks (264 seconds) instead of 5,280 on mainnet, testnet, simnet and devnet, so a wrong starting difficulty and a change in hashrate are corrected in half the time. On every network the time span of the window counts as at least a quarter of the expected one, so no block is more than about four times harder than the average of its window. Before, a first window filled with timestamps milliseconds apart made the next block about 11,000 times harder. A node counts as nearly synced while its selected parent is younger than 264 seconds instead of 528. Nodes with and without this change refuse each other's blocks. Network definitions have format version 5, and files of version 4 are refused (sections 6.3 and 10, Appendix A). |
+| 2026-12-31 | 2.19.3 | **New testnet genesis**, dated 2026-12-31, with hash `7deeb412be6d47cbde7373019b09c8ef6cea01946c0b2ef21668fa7c65047c0f`, because the blocks of the old testnet chain have the difficulty of the old window. Every node has to start with an empty testnet data directory. The other testnet parameters and the mainnet genesis are unchanged. |
+
+---
 
 ## Appendix C: Regulatory considerations (EU and Finland)
 

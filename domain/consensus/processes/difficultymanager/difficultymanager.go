@@ -252,10 +252,19 @@ func (dm *difficultyManager) requiredDifficultyFromTargetsWindow(targetsWindow b
 	// the point where the outage gap had long since left the window. A floor difficulty under those
 	// conditions is this algorithm working, not failing to recover; it lifts only when block
 	// production actually outpaces targetTimePerBlock.
+	//
+	// The same bound applies to a span that is too short. The blocks that fill the first window all have
+	// genesis's difficulty, whatever their timestamps, and a timestamp only has to pass the past median time.
+	// A miner could fill that window with blocks a few milliseconds apart, and the block after it had to be
+	// about 11,000 times harder than genesis (measured with a window of 5,280 blocks), which stalls everyone
+	// else. With the bound no block is more than timeSpanMultiple times harder than its window's average, so
+	// raising the difficulty further takes blocks mined at the higher difficulty, not timestamps. A real rise
+	// in hashrate is not held up much: the harder blocks enter the window and the next ones build on them.
 	expectedTimeSpanMs := targetTimePerBlockMs * int64(targetsWindow.len())
-	const maxTimeSpanMultiple = 4
-	if maxTimeSpanMs := expectedTimeSpanMs * maxTimeSpanMultiple; expectedTimeSpanMs > 0 && actualTimeSpan > maxTimeSpanMs {
-		actualTimeSpan = maxTimeSpanMs
+	const timeSpanMultiple = 4
+	if expectedTimeSpanMs > 0 {
+		actualTimeSpan = min(actualTimeSpan, expectedTimeSpanMs*timeSpanMultiple)
+		actualTimeSpan = max(actualTimeSpan, expectedTimeSpanMs/timeSpanMultiple, 1)
 	}
 
 	// Calculate new target difficulty as:

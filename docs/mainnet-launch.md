@@ -37,9 +37,10 @@ fall back on, and the list is part of the release, so a seed node that moves nee
 
 ### Starting difficulty
 
-The first 5,280 blocks all have the genesis difficulty; only then does it adjust. At the right hashrate they take 8.8
+The first 2,640 blocks all have the genesis difficulty; only then does it adjust. At the right hashrate they take 4.4
 minutes. With ten times more they come at 100 blocks a second, which can be more than nodes can process and merge.
-With ten times less they take 88 minutes. They pay about 52,800 coins in all.
+With ten times less they take 44 minutes. They pay about 26,400 coins in all. After them, no block is more than four
+times harder or easier than the average of the 2,640 blocks before it.
 
 | Bits | Hashrate that gives 10 blocks a second |
 |---|---|
@@ -125,7 +126,7 @@ reduction 200 permille, no launch blocks. Watch for:
 - the first block about 13 seconds before the start, and none before
 - every node on the same tip a minute after the miners stop
 - nodes with default settings joining before, at and after the start
-- the block rate returning to 10 a second after block 5,280
+- the block rate returning to 10 a second after block 2,640
 - a new node joining after the first pruning, about 2.7 hours in, which then syncs through a headers proof
 
 A small one ran on one computer on 29 December 2026: two nodes, two processor miners, 45 seconds. The first block came

@@ -844,7 +844,7 @@ const defaultBlockCacheMB = 256
 // is built from its selected parent's cached slice (see dagTraversalManager.calculateBlockWindowHeap),
 // which in block order is one cached moments earlier; each block caches two, its difficulty window and
 // its past median time window, so this covers the last 1,000 blocks, 100 seconds at 10 blocks per
-// second. It was 50,000. A difficulty window slice is 5,280 pointers, 42 KB, so a full cache held
+// second. It was 50,000. A difficulty window slice was 5,280 pointers, 42 KB (it is half that now), so a full cache held
 // about 2.1 GB of pointer arrays - 1.1 GB on a node under load - that the garbage collector walked on
 // every cycle, for slices nothing reads again. A block whose selected parent's slice has been evicted
 // rebuilds its window from its selected parent's parent, or by walking down the selected chain; that
