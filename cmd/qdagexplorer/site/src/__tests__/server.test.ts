@@ -129,7 +129,8 @@ it.each([
   ['/wiki/signatures', 200, '2,592'], ['/wiki/mass', 200, '8,817 g'], ['/wiki/scripts', 200, 'script analyzer'], ['/wiki/network', 200, '36,000 blocks, about 1 hour'], ['/wiki/mining', 200, 'about 8.8 minutes'], ['/wiki/supply', 200, '5,832,460,000 MOON'],
   ['/wiki/finality', 200, 'about 2.7 hours'], ['/wiki/quantum', 200, 'Shor’s algorithm'], ['/wiki/node', 200, 'open TCP port 44413'], ['/wiki/forks', 200, 'create a fork'], ['/wiki/no', 404, 'The wiki has no such article.'],
   ['/privacy', 200, 'Command line wallet'], ['/privacy/mobile-wallet', 200, 'never leave your device'], ['/privacy/cli-wallet', 200, 'The keys file'],
-  ['/privacy/explorer', 200, 'It sets no cookies'], ['/privacy/network/', 200, 'If you run a node'], ['/privacy/no', 404, 'There is no page at this address.'],
+  ['/privacy/explorer', 200, 'It sets no cookies'], ['/privacy/explorer', 200, 'after one year at the latest'], ['/privacy/network/', 200, 'If you run a node'], ['/privacy/no', 404, 'There is no page at this address.'],
+  ['/terms', 200, 'The law of Finland applies'], ['/risks', 200, 'A transaction is final.'], ['/security/', 200, 'Report a vulnerability'], ['/terms/no', 404, 'There is no page at this address.'],
   ['/fork', 200, 'Opening the fork'], ['/', 200, 'Create a fork'],
 ])('renders %s', async (url, status, text) => {
   const response = await fetch(new URL(url, site));
@@ -227,7 +228,7 @@ it('takes no bodies on pages, which the core would store', async () => {
   expect(await status('GET')).toBe(400);
 });
 
-it('shows the privacy policies without a backend, but not on the site of a fork', async () => {
+it('shows the policies without a backend, but not on the site of a fork', async () => {
   const overviewIs = async (status: number, body: string) => listen(createHandler(publicDir, await listen((_, res) => { res.writeHead(status).end(body); })));
   const down = await overviewIs(503, '{"detail":"no"}');
   const preparing = await overviewIs(200, answers['/info/overview'].replace('"isReady":true', '"isReady":false'));
@@ -235,6 +236,7 @@ it('shows the privacy policies without a backend, but not on the site of a fork'
     const response = await fetch(new URL('/privacy/mobile-wallet', base));
     expect(response.status).toBe(200);
     expect(await response.text()).toContain('never leave your device');
+    for (const path of ['/terms', '/risks', '/security']) expect((await fetch(new URL(path, base))).status).toBe(200);
   }
   expect((await fetch(new URL('/blocks', down))).status).toBe(503);
 
@@ -242,4 +244,9 @@ it('shows the privacy policies without a backend, but not on the site of a fork'
   const response = await fetch(new URL('/privacy/mobile-wallet', fork));
   expect(response.status).toBe(404);
   expect(await response.text()).not.toContain('href="/privacy"');
+  for (const path of ['/terms', '/risks', '/security']) {
+    const refused = await fetch(new URL(path, fork));
+    expect(refused.status).toBe(404);
+    expect(await refused.text()).not.toContain(`href="${path}"`);
+  }
 });

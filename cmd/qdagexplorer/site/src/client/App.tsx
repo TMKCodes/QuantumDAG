@@ -7,6 +7,7 @@ import { isForkPage } from "./fork/fork";
 import { ForkPages } from "./fork/ForkPages";
 import { formatDay } from "./format";
 import { loadPage, Shown, viewOf } from "./pages";
+import { isPolicyPage, Policies } from "./routes/Policies";
 import { isPrivacyPage, Privacy } from "./routes/Privacy";
 import { browserGet, SiteProvider, useNow } from "./site";
 
@@ -60,7 +61,7 @@ function Footer({ overview }: { overview: Overview | null }) {
       )}
       <p>
         <a href="/api/docs">API</a>
-        {!overview?.network.isFork && <> <Link to="/privacy">Privacy</Link></>}
+        {!overview?.network.isFork && <> <Link to="/terms">Terms</Link> <Link to="/privacy">Privacy</Link> <Link to="/risks">Risks</Link> <Link to="/security">Security</Link></>}
         {overview && /^https?:\/\//.test(overview.network.website) && <> <a href={overview.network.website} rel="noopener">{overview.network.title}’s website</a></>}
       </p>
     </footer>
@@ -102,7 +103,8 @@ export default function App({ first }: { first: Shown }) {
   const isForkShown = isFork || (canFork && isForkPage(new URL(shown.url, 'http://site').pathname));
   const shownPath = new URL(shown.url, 'http://site').pathname;
   const isPrivacyShown = !isForkShown && !shown.problem && isPrivacyPage(shownPath);
-  const isPreparing = !isForkShown && !isPrivacyShown && !!shown.overview && !shown.overview.index.isReady && shown.problem?.status !== 404;
+  const isPolicyShown = !isForkShown && !shown.problem && isPolicyPage(shownPath);
+  const isPreparing = !isForkShown && !isPrivacyShown && !isPolicyShown && !!shown.overview && !shown.overview.index.isReady && shown.problem?.status !== 404;
   useEffect(() => {
     if (!isPreparing) return undefined;
     const timer = setInterval(() => setAttempt((count) => count + 1), 5000);
@@ -111,7 +113,7 @@ export default function App({ first }: { first: Shown }) {
   return (
     <div aria-busy={isLoading} className={isLoading ? 'loading' : undefined}>
       <Header overview={shown.overview} />
-      {isForkShown ? <AnswersProvider><ForkPages location={forkLocation.current} /></AnswersProvider> : isPrivacyShown ? <Privacy pathname={shownPath} /> : isPreparing ? (
+      {isForkShown ? <AnswersProvider><ForkPages location={forkLocation.current} /></AnswersProvider> : isPrivacyShown ? <Privacy pathname={shownPath} /> : isPolicyShown ? <Policies pathname={shownPath} /> : isPreparing ? (
         <main className="message">
           <Helmet><title>Not ready yet</title></Helmet>
           <h1>Not ready yet</h1>

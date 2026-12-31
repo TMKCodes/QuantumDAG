@@ -5,7 +5,7 @@ import { PageHead } from "../parts";
 
 /** Raise it whenever a policy changes. */
 const changed = '31 December 2026';
-const email = 'toni.lukkaroinen@hoosat.fi';
+export const email = 'toni.lukkaroinen@hoosat.fi';
 
 interface Policy { path: string; title: string; summary: string; View: () => ReactNode }
 
@@ -33,7 +33,7 @@ const policies: Policy[] = [
           <li><strong>To a node:</strong> the addresses of your wallet, to look up balances and history, and the transactions you send. The app starts with a node at hoosat.fi, which is run by the maintainer. You can choose another one, or your own, under Settings, Network.</li>
           <li><strong>To a block explorer:</strong> the addresses and transactions whose history it looks up. On the test network that is explorer.hoosat.fi unless you choose another one or none. See <Link to="/privacy/explorer">the explorer’s policy</Link>.</li>
         </ul>
-        <p>Like every server you connect to, these also see your IP address, and could tell that the addresses asked about together belong to one wallet. The connection to the built-in node at hoosat.fi is not encrypted, so your internet provider, or others on the same network, could read those addresses and transactions too. They cannot spend your coins. Your own node avoids this. Nodes and explorers that others run follow their own policies.</p>
+        <p>Like every server you connect to, these also see your IP address, and could tell that the addresses asked about together belong to one wallet. The connection to the built-in node at hoosat.fi is not encrypted, so your internet provider, or others on the same network, could read those addresses and transactions too. They cannot spend your coins. Your own node avoids this. The logs of the node at hoosat.fi and of explorer.hoosat.fi can contain this, and are deleted after one year at the latest. Nodes and explorers that others run follow their own policies.</p>
         <p>The web version reaches its node through the website that serves it, so that website sees the same.</p>
         <h2>Permissions</h2>
         <dl className="terms">
@@ -76,7 +76,7 @@ const policies: Policy[] = [
         <p>The explorer shows what is public on the network. You need no account. It sets no cookies, and has no advertising, analytics or content from other websites.</p>
         <h2>When you visit</h2>
         <p>A web server has to know your IP address to answer you. It can write a log with the IP address, the time, the page you asked for and the name of your browser. A page’s address can contain what you searched for, such as a wallet address or a script. The same goes for programs that use the API, such as wallets.</p>
-        <p>The logs serve only to keep the website working and safe from abuse, which is the legitimate interest that the law asks for. They are kept no longer than that needs, and are not sold or used to find out who you are.</p>
+        <p>The logs serve only to keep the website working and safe from abuse, which is the legitimate interest that the law asks for. They are deleted after one year at the latest, and are not sold or used to find out who you are.</p>
         <h2>What your browser keeps</h2>
         <p>If you fill in the form that creates a fork, your browser remembers the answers until you close the tab. They are sent to this website to check them and to make the package you download, and are not stored there.</p>
         <h2>What the explorer shows</h2>
@@ -101,7 +101,7 @@ const policies: Policy[] = [
         </ul>
         <p>The node has no analytics. Two features contact GitHub, and both are off unless you turn them on: <code>--autoupdate</code> looks for new versions, and <code>--autoreport-issues</code> is meant to report update errors with your version and operating system. <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub’s privacy statement</a> applies to what it receives.</p>
         <h2>If you use somebody’s node</h2>
-        <p>A node that your wallet connects to sees your IP address, the addresses you ask about and the transactions you send. That includes the public node at hoosat.fi, which the maintainer runs. Its logs serve only to keep it working and safe from abuse, and are kept no longer than that needs.</p>
+        <p>A node that your wallet connects to sees your IP address, the addresses you ask about and the transactions you send. That includes the public node at hoosat.fi, which the maintainer runs. Its logs serve only to keep it working and safe from abuse, and are deleted after one year at the latest.</p>
         <h2>Forks</h2>
         <p>Anyone can start a network of their own with this software. This policy does not cover those.</p>
       </>

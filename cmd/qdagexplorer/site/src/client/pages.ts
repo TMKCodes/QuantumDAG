@@ -8,6 +8,7 @@ import { Block, loadBlock } from "./routes/Block";
 import { Blocks, loadBlocks } from "./routes/Blocks";
 import { Home, loadHome } from "./routes/Home";
 import { InputScript, loadInputScript } from "./routes/InputScript";
+import { isPolicyPage } from "./routes/Policies";
 import { isPrivacyPage } from "./routes/Privacy";
 import { loadScripts, Scripts } from "./routes/Scripts";
 import { loadSearch, Search } from "./routes/Search";
@@ -72,9 +73,10 @@ export async function loadPage(get: Get, url: string): Promise<Shown> {
     found?.page.load(get, found.params, found.query).catch((error) => { problem ??= failed(error); return undefined; }),
   ]);
   // The policies are QuantumDAG's, not those of whoever runs a fork
-  if (isPrivacyPage(new URL(url, 'http://site').pathname) && !overview?.network.isFork) return { url, time: Date.now(), overview };
+  const { pathname } = new URL(url, 'http://site');
+  if ((isPrivacyPage(pathname) || isPolicyPage(pathname)) && !overview?.network.isFork) return { url, time: Date.now(), overview };
   // The pages about forks load nothing here, see ForkPages.tsx
-  const isKnown = found || (overview?.makesForks && isForkPage(new URL(url, 'http://site').pathname));
+  const isKnown = found || (overview?.makesForks && isForkPage(pathname));
   if (!isKnown) problem ??= { status: 404, message: 'There is no page at this address.' };
   return { url, time: Date.now(), overview, data, problem };
 }
