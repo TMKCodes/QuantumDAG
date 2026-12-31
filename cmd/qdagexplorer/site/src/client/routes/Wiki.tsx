@@ -26,6 +26,15 @@ export const sizeOf = ({ signatureScript, outputScript }: Scripts, outputs = 1) 
 /** The mass of the same payment. */
 export const massOf = (scripts: Scripts, outputs = 1) => sizeOf(scripts, outputs) + outputs * 10 * (2 + scripts.outputScript) + 1000;
 
+/** The most mass that nodes accept and pass on in one transaction: mempool.MaximumStandardTransactionMass. */
+const maxPaymentMass = 100_000;
+
+/** How many coins one payment can spend. TestCoinsPerPayment in cmd/qdagwallet/daemon/server checks the same numbers. */
+export const coinsPerPayment = (outputs: number) => schemes.map((scheme) => {
+  const oneCoin = 52 + scheme.signatureScript + 1000;
+  return Math.floor((maxPaymentMass - (massOf(scheme, outputs) - oneCoin)) / oneCoin);
+});
+
 export const paymentsPerBlock = (maxBlockMass: number, outputs = 1) => (
   schemes.map((scheme) => {
     const [size, mass] = [sizeOf(scheme, outputs), massOf(scheme, outputs)];
@@ -128,6 +137,7 @@ const explorerArticles: Article[] = [
       const payments = paymentsPerBlock(network.maxBlockMass);
       const change = paymentsPerBlock(network.maxBlockMass, 2);
       const [schnorr, largest] = [payments[0], payments[4]];
+      const [withChange, withoutChange] = [coinsPerPayment(2), coinsPerPayment(1)];
       return (
         <>
           <p>The room in a block is counted in mass, in grams, and not only in bytes. A block has room for {formatNumber(network.maxBlockMass)} grams. A transaction’s mass is the sum of:</p>
@@ -142,6 +152,13 @@ const explorerArticles: Article[] = [
             }))} />
           <p>These are for one input, paid to an address of the same kind. An ordinary payment has two outputs: one for the receiver and one for the change. The mining reward has no mass, so a full block shows one transaction more.</p>
           <p>Times {formatNumber(network.blocksPerSecond, 2)} blocks a second, that is the most the network can carry. In practice it is less: not every block is full, and parallel blocks can have the same transactions.</p>
+          <h2>Coins in one payment</h2>
+          <p>Nodes pass on a transaction only up to {formatNumber(maxPaymentMass)} grams. Every coin it spends needs a signature of its own, so the kind of signature decides how many coins fit:</p>
+          <Table caption="Most coins that one payment can spend" empty="" columns={['Signature', '#With change', '#Without change']}
+            rows={schemes.map(({ name }, index) => ({
+              key: name, cells: [name, formatNumber(withChange[index]), formatNumber(withoutChange[index])],
+            }))} />
+          <p>A coin here is one amount that you received, such as one payment or one mining reward. If you have many small ones, a large payment can need more of them than fit, and the wallet refuses it. Pay in several smaller payments, or first join the coins with <code>qdagwallet auto-compound</code>. A joined coin can be spent after {formatNumber(network.inputMinAge)} blocks. Multisig coins take more room, so fewer fit.</p>
           <h2>Full blocks in bytes</h2>
           <p>Two blocks can be equally full by mass and still differ in bytes. Filled with one-output payments, a block with ML-DSA-87 is {formatNumber(largest.blockSize / schnorr.blockSize, 1)} times as large as one with Schnorr, although it has fewer transactions:</p>
           <Table caption="Size of a block full of one-output payments" empty="" columns={['Signature', '#Payments', '#Bytes each', '#Block', '#Each second']}

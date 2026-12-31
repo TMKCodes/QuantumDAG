@@ -12,6 +12,24 @@ cannot have these keys.
 This is the default of the commands only. An RPC request without `addressType`
 still means P2PK.
 
+## Coins per payment
+
+A payment has one signature per coin and at most 100,000 grams of mass:
+
+| Signature | Coins with change | Coins without change | In 10-coin mining rewards, with change |
+|---|---|---|---|
+| Schnorr (`p2pk`) | 88 | 88 | 880 QDAG |
+| ECDSA (`p2pk`) | 88 | 88 | 880 QDAG |
+| ML-DSA-44 | 20 | 20 | 200 QDAG |
+| ML-DSA-65 | 15 | 15 | 150 QDAG |
+| ML-DSA-87 (default) | 11 | 12 | 110 QDAG |
+
+These are for single-signature coins sent to the same address type. `p2pkh`,
+`p2sh` and multisig coins take more mass, so fewer can fit. A payment that needs
+more coins is refused before anything is sent: use `auto-compound` first, and
+wait until the new coins are 1,000 blocks old. `TestCoinsPerPayment` checks the
+coin counts.
+
 ## Listing receive addresses
 
 For a derived single-signature wallet, the daemon's `ShowAddresses` RPC

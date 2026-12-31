@@ -593,6 +593,11 @@ With the mass formula of section 4.2, one P2PKH input weighs:
 | Mass, about | 1,100 grams | 4,800 grams | 6,300 grams | 8,300 grams |
 | Compared with Schnorr | 1 | 4.3 | 5.7 | 7.5 |
 | Inputs in a 700,000-gram block, about | 620 | 140 | 110 | 80 |
+| Inputs in one relayed payment with change | 88 (pay-to-public-key) | 20 | 15 | 11 |
+
+The last row follows from the largest transaction that nodes accept and relay, 100,000 grams.
+This is node policy, not a consensus rule. ECDSA has the same limit as Schnorr. A miner with
+many small rewards has to consolidate them before a larger payment.
 
 Mass per byte, per script byte and per signature operation are the same for every scheme;
 ML-DSA pays more only because it is larger. Whether this is the right price is an open
@@ -1041,6 +1046,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 
 ---
 | 2026-12-31 | 2.19.3 | Address freezing is removed from the mempool, with the `--freeze-address` flag. The built-in list was described as empty, but held one address inherited from the old chain, whose transactions every node refused to accept and relay. Node policy, not a consensus rule change (section 11, Appendix C.5). |
+| 2026-12-31 | 2.19.3 | States how many coins one payment can spend with each signature type. No rule changes (section 7.4). |
 
 ## Appendix C: Regulatory considerations (EU and Finland)
 

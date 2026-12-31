@@ -4,7 +4,7 @@ import { labelsFor, ticksFor } from "../client/Chart";
 import { formatAge, formatCoins, formatCompact, formatHashrate, formatShare, shorten } from "../client/format";
 import { DagPicture } from "../client/LiveDag";
 import { everyDay } from "../client/routes/Address";
-import { massOf, paymentsPerBlock } from "../client/routes/Wiki";
+import { coinsPerPayment, massOf, paymentsPerBlock } from "../client/routes/Wiki";
 import { cleanHex, numberOf, stacksOf } from "../client/scripts";
 import { networkOption, timeFor } from "../client/wikiNetwork";
 
@@ -183,4 +183,9 @@ it('weighs payments as the node does', () => {
 it('tells how long blocks take, and which option a network needs', () => {
   expect([200, 5280, 36_000, 97_682].map((blocks) => timeFor(blocks, 10))).toEqual(['20 seconds', '8.8 minutes', '1 hour', '2.7 hours']);
   expect(['quantumdag-mainnet', 'quantumdag-testnet'].map(networkOption)).toEqual(['', ' --testnet']);
+});
+
+test('the wiki knows how many coins one payment can spend', () => {
+  expect(coinsPerPayment(2)).toEqual([88, 88, 20, 15, 11]);
+  expect(coinsPerPayment(1)).toEqual([88, 88, 20, 15, 12]);
 });

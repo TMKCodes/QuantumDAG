@@ -299,6 +299,27 @@ with the daemon stopped. Older `qdagwallet` versions cannot open a keys file tha
 ML-DSA-65 or ML-DSA-87 keys.
 Run `qdagwallet <command> --help` for each command's options.
 
+#### How many coins one payment can spend
+
+A node passes on transactions of up to 100,000 grams, and every coin a payment spends needs its
+own signature. So the address type limits how many coins fit in one payment:
+
+| Signature | Coins with change | Coins without change | In 10-coin mining rewards, with change |
+|---|---|---|---|
+| Schnorr (`p2pk`) | 88 | 88 | 880 QDAG |
+| ECDSA (`p2pk`) | 88 | 88 | 880 QDAG |
+| ML-DSA-44 | 20 | 20 | 200 QDAG |
+| ML-DSA-65 | 15 | 15 | 150 QDAG |
+| ML-DSA-87 (default) | 11 | 12 | 110 QDAG |
+
+A coin is one amount you received, for example one mining reward. The amounts are before the fee. If
+a payment needs more coins, the wallet refuses it. Send a smaller amount, or join the coins first and
+wait until the joined coins are 1,000 blocks old, about 100 seconds:
+
+```bash
+qdagwallet auto-compound --testnet --to-address=<your-address>
+```
+
 #### Using Schnorr or ECDSA and ML-DSA in one wallet
 
 > [!WARNING]
