@@ -97,9 +97,9 @@ const explorerArticles: Article[] = [
         <h2>Get an address in the wallet</h2>
         <p>With the wallet’s daemon running, its command <code>new-address</code> makes an address, and <code>--address-type</code> chooses the kind:</p>
         <dl className="terms">
-          <dt><code>p2pk</code></dt><dd>Schnorr, the default. In a wallet that was created with <code>--ecdsa</code> it is ECDSA.</dd>
+          <dt><code>p2pk</code></dt><dd>Schnorr. In a wallet that was created with <code>--ecdsa</code> it is ECDSA.</dd>
           <dt><code>p2pkh</code></dt><dd>The same signature, with the hash of the key.</dd>
-          <dt><code>mldsa44</code>, <code>mldsa65</code>, <code>mldsa87</code></dt><dd>ML-DSA of that level.</dd>
+          <dt><code>mldsa44</code>, <code>mldsa65</code>, <code>mldsa87</code></dt><dd>ML-DSA of that level. <code>mldsa87</code> is the default.</dd>
         </dl>
       </>
     ),

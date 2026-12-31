@@ -277,8 +277,11 @@ qdagwallet start-daemon --testnet
 In a second terminal, create a post-quantum address:
 
 ```bash
-qdagwallet new-address --testnet --address-type=mldsa44
+qdagwallet new-address --testnet
 ```
+
+This is an ML-DSA-87 address, the strongest type and the default. Schnorr and ECDSA
+addresses are only created when you ask for them, for example with `--address-type=p2pk`.
 
 ML-DSA comes in three levels. A higher one keeps a larger margin against future attacks and
 makes larger transactions, so its fees are higher:
@@ -287,7 +290,7 @@ makes larger transactions, so its fees are higher:
 |---|---|---|
 | `mldsa44` | 2 | 4,800 grams |
 | `mldsa65` | 3 | 6,300 grams |
-| `mldsa87` | 5 | 8,300 grams |
+| `mldsa87` (default) | 5 | 8,300 grams |
 
 Other address types are `p2pkh`, `p2pk`, `p2sh`, and `mldsa44-p2sh`, `mldsa65-p2sh` and
 `mldsa87-p2sh`. New wallets have keys for all of them. A wallet from an older version needs

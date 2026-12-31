@@ -1,5 +1,17 @@
 # qdagwallet compatibility notes
 
+## Default address type
+
+`new-address`, `show-addresses` and `sweep` use ML-DSA-87 (`mldsa87`) unless
+`--address-type` names another type. Schnorr and ECDSA addresses need
+`--address-type p2pk`, `p2pkh` or `p2sh`, or `--include-all`. A wallet without
+ML-DSA-87 keys gets an error, not a weaker address: run
+`generate-mldsa87-keys` for a wallet from an older version. An imported wallet
+cannot have these keys.
+
+This is the default of the commands only. An RPC request without `addressType`
+still means P2PK.
+
 ## Listing receive addresses
 
 For a derived single-signature wallet, the daemon's `ShowAddresses` RPC

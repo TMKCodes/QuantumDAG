@@ -501,8 +501,9 @@ A header commits to its parents on every level, so this number is a consensus ru
 ML-DSA (Module-Lattice Digital Signature Algorithm) is standardized by NIST as FIPS 204.
 Its security rests on lattice problems (Module-LWE and Module-SIS) for which no efficient
 quantum algorithm is known. QDAG verifies all three of its parameter sets. ML-DSA-44 is
-the smallest and the wallet's default. ML-DSA-65 and ML-DSA-87 keep a larger margin
-against better attacks on lattices, and cost more space for it.
+the smallest. ML-DSA-65 and ML-DSA-87 keep a larger margin against better attacks on
+lattices, and cost more space for it. The wallet's commands create ML-DSA-87 addresses
+unless the user names another type (section 7.5).
 
 | | Schnorr (secp256k1) | ML-DSA-44 | ML-DSA-65 | ML-DSA-87 |
 |---|---|---|---|---|
@@ -615,11 +616,16 @@ have `65` or `87` in place of `44`, so the keys of one level say nothing about t
 another. The BIP39 seed is a PBKDF2 output of the mnemonic and is not recoverable from any
 public key, so the derivation is hash-only from end to end.
 
+The `new-address`, `show-addresses` and `sweep` commands use ML-DSA-87 by default. A Schnorr or
+ECDSA address has to be asked for with `--address-type` or `--include-all`, and a wallet without
+ML-DSA-87 keys gets an error instead of a weaker address.
+
 A send that spends ML-DSA coins pays its change to the highest level among them, and a
 compound leaves out coins that its destination would protect less, unless the user names
 their addresses.
 
 *Source:* [`cmd/qdagwallet/libqdagwallet/mldsa.go`](../cmd/qdagwallet/libqdagwallet/mldsa.go),
+[`cmd/qdagwallet/address_type_flag.go`](../cmd/qdagwallet/address_type_flag.go),
 [`cmd/qdagwallet/daemon/server/create_unsigned_transaction.go`](../cmd/qdagwallet/daemon/server/create_unsigned_transaction.go).
 
 ## 8. Migration from classical keys
@@ -1036,6 +1042,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-30 | 2.19.3 | **New testnet genesis**, dated 2026-12-30, with hash `e82eb216860c074824dd3aa100e9305bd4e969190590ed06890306ef9ae0377a`. The old testnet chain holds blocks that pay red rewards under the old rule. Every node has to start with an empty testnet data directory; one that finds the old chain refuses to start. The other testnet parameters and the mainnet genesis are unchanged. |
 | 2026-12-30 | 2.19.3 | **Consensus change.** A header's expected pruning point is calculated from the block's own selected chain when that chain misses the node's pruning point or its candidate. Before, a syncing node could refuse a valid header, in side chains of about 25,500 blocks or more. A node that catches up over several finality intervals in one step stores every pruning point instead of the last one. A sync that starts just as the peer's pruning point moves stops before the UTXO set is downloaded and does not ban the peer (sections 5.6 and 10). |
 | 2026-12-30 | 2.19.3 | A node requests announced blocks from a peer without waiting for the blocks before them, and answers block requests without a limit per second. Before, relay between two nodes could not exceed one block per round trip, about 19 blocks per second at 50 ms before the time to validate them, or four requests per second for each CPU of the serving node. Not consensus: no rule changes (section 10). |
+| 2026-12-31 | 2.19.3 | The wallet's `new-address`, `show-addresses` and `sweep` commands use ML-DSA-87 unless the user names another address type. Before, they used Schnorr or ECDSA pay-to-public-key. Not consensus, and wallet RPC requests without an address type are unchanged (sections 7.1 and 7.5). |
 
 ---
 

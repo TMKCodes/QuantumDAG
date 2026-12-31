@@ -138,7 +138,7 @@ export const networkArticles: Article[] = [
               <dl className="terms">
                 <dt>1. Start a node</dt><dd><code>qdag{option} --utxoindex</code><br />The wallet needs the index. Add <code>--addpeer=</code> and the address of another node if yours finds none.</dd>
                 <dt>2. Create a wallet and start it</dt><dd><code>qdagwallet create{option}</code><br /><code>qdagwallet start-daemon{option}</code><br />The wallet’s recovery words are not shown by themselves. See them with <code>qdagwallet dump-unencrypted-data{option}</code>, write them down and keep them secret: whoever has them has the coins.</dd>
-                <dt>3. Get an address, in another terminal</dt><dd><code>qdagwallet new-address{option} --address-type=mldsa44</code></dd>
+                <dt>3. Get an address, in another terminal</dt><dd><code>qdagwallet new-address{option}</code></dd>
                 <dt>4. Mine to it</dt><dd><code>qdagminer{option} --miningaddr=</code>, followed by your address</dd>
               </dl>
             </>

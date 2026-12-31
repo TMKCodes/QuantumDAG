@@ -27,6 +27,11 @@ import (
 const feePerInput = 10000
 
 func sweep(conf *sweepConfig) error {
+	addressType, err := requestedAddressType(conf.AddressType, false)
+	if err != nil {
+		return err
+	}
+
 	privateKeyBytes, err := hex.DecodeString(conf.PrivateKey)
 	if err != nil {
 		return err
@@ -78,9 +83,9 @@ func sweep(conf *sweepConfig) error {
 		paymentAmount += UTXO.UTXOEntry.Amount()
 	}
 
-	newAddressResponse, err := daemonClient.NewAddress(ctx, &pb.NewAddressRequest{})
+	newAddressResponse, err := daemonClient.NewAddress(ctx, &pb.NewAddressRequest{AddressType: addressType})
 	if err != nil {
-		return err
+		return explainDefaultAddressType(err, conf.AddressType)
 	}
 
 	toAddress, err := util.DecodeAddress(newAddressResponse.Address, conf.ActiveNetParams.Prefix)

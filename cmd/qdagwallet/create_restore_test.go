@@ -26,10 +26,10 @@ func TestMultisigRestoreExplainsMLDSA44RecoveryRange(t *testing.T) {
 	for _, want := range []string{
 		"initially cover address indexes below 500",
 		"ML-DSA-only history",
-		"generate-mldsa44-keys --count <n>",
+		"generate-mldsa87-keys --count <n>",
 		"longer pools from backup",
-		"export-mldsa44-keys",
-		"import-mldsa44-keys",
+		"export-mldsa87-keys",
+		"import-mldsa87-keys",
 	} {
 		if !strings.Contains(output, want) {
 			t.Errorf("restore advice missing %q", want)
@@ -46,12 +46,12 @@ func TestUnsupportedMultisigRestoreOmitsMLDSA44RecoveryAdvice(t *testing.T) {
 		t.Fatal("restore did not write keys")
 	}
 	t.Run("restore guidance", func(t *testing.T) {
-		if strings.Contains(output, generateMLDSAKeysSubCmd(mldsa.Level44)) {
+		if strings.Contains(output, generateMLDSAKeysSubCmd(mldsa.Level87)) {
 			t.Error("unsupported multisig restore advertised key generation")
 		}
 	})
 	t.Run("exchange guidance", func(t *testing.T) {
-		if strings.Contains(output, exportMLDSAKeysSubCmd(mldsa.Level44)) || strings.Contains(output, importMLDSAKeysSubCmd(mldsa.Level44)) {
+		if strings.Contains(output, exportMLDSAKeysSubCmd(mldsa.Level87)) || strings.Contains(output, importMLDSAKeysSubCmd(mldsa.Level87)) {
 			t.Error("unsupported multisig restore advertised key exchange")
 		}
 	})

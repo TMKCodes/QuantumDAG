@@ -18,14 +18,14 @@ func newAddress(conf *newAddressConfig) error {
 	ctx, cancel := context.WithTimeout(context.Background(), daemonTimeout)
 	defer cancel()
 
-	addressType, err := parseAddressTypeFlag(conf.AddressType)
+	addressType, err := requestedAddressType(conf.AddressType, conf.IncludaAll)
 	if err != nil {
 		return err
 	}
 
 	response, err := daemonClient.NewAddress(ctx, &pb.NewAddressRequest{AddressType: addressType})
 	if err != nil {
-		return err
+		return explainDefaultAddressType(err, conf.AddressType)
 	}
 
 	fmt.Printf("New address:\n%s\n", response.Address)

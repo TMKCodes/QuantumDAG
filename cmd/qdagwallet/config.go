@@ -121,6 +121,7 @@ type voteConfig struct {
 type sweepConfig struct {
 	PrivateKey    string `long:"private-key" short:"k" description:"Private key in hex format"`
 	DaemonAddress string `long:"daemonaddress" short:"d" description:"Wallet daemon server to connect to"`
+	AddressType   string `long:"address-type" description:"Type of the new address to sweep to: mldsa87 (default) or any other type new-address accepts"`
 	config.NetworkFlags
 }
 
@@ -158,15 +159,15 @@ type parseConfig struct {
 
 type showAddressesConfig struct {
 	DaemonAddress string `long:"daemonaddress" short:"d" description:"Wallet daemon server to connect to"`
-	AddressType   string `long:"address-type" description:"Address type to show: p2pk (default), p2pkh, p2sh, or for ML-DSA level 44, 65 or 87: mldsa<level> (same as mldsa<level>-p2pkh) or mldsa<level>-p2sh"`
+	AddressType   string `long:"address-type" description:"Address type to show: mldsa87 (default), mldsa65 or mldsa44 (same as mldsa<level>-p2pkh), mldsa<level>-p2sh, or p2pk, p2pkh or p2sh for Schnorr or ECDSA"`
 	IncludaAll    bool   `long:"include-all" description:"Include all single-sig forms (p2pk, p2pkh, p2sh). Overrides --address-type"`
 	config.NetworkFlags
 }
 
 type newAddressConfig struct {
 	DaemonAddress string `long:"daemonaddress" short:"d" description:"Wallet daemon server to connect to"`
-	AddressType   string `long:"address-type" description:"Address type to create as primary: p2pk (default), p2pkh, p2sh, or post-quantum mldsa44, mldsa65 or mldsa87 (same as mldsa<level>-p2pkh) or mldsa44-p2sh, mldsa65-p2sh or mldsa87-p2sh"`
-	IncludaAll    bool   `long:"include-all" description:"Also print all single-sig forms (p2pk, p2pkh, p2sh) when available"`
+	AddressType   string `long:"address-type" description:"Address type to create: post-quantum mldsa87 (default), mldsa65 or mldsa44 (same as mldsa<level>-p2pkh) or mldsa<level>-p2sh, or p2pk, p2pkh or p2sh for Schnorr or ECDSA"`
+	IncludaAll    bool   `long:"include-all" description:"Print all Schnorr or ECDSA single-sig forms (p2pk, p2pkh, p2sh). Without --address-type the new address is p2pk"`
 	config.NetworkFlags
 }
 

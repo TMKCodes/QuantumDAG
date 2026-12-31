@@ -18,7 +18,7 @@ func showAddresses(conf *showAddressesConfig) error {
 	ctx, cancel := context.WithTimeout(context.Background(), daemonTimeout)
 	defer cancel()
 
-	addressType, err := parseAddressTypeFlag(conf.AddressType)
+	addressType, err := requestedAddressType(conf.AddressType, conf.IncludaAll)
 	if err != nil {
 		return err
 	}
@@ -42,6 +42,10 @@ func showAddresses(conf *showAddressesConfig) error {
 		fmt.Println(address)
 	}
 
+	if conf.AddressType == "" && !conf.IncludaAll {
+		fmt.Printf("\nThese are the wallet's ML-DSA-87 addresses, the default type. For others pass --address-type, " +
+			"or --include-all for every Schnorr or ECDSA form. An imported wallet has only Schnorr addresses, shown above.\n")
+	}
 	fmt.Printf("\nNote: the above are only addresses that were manually created by the 'new-address' command. If you want to see a list of all addresses, including change addresses, " +
 		"that have a positive balance, use the command 'balance -v'\n")
 	return nil

@@ -82,9 +82,9 @@ func create(conf *createConfig) error {
 	file.SetMLDSAKeys(mldsaKeyPools, isMultisig)
 	if supportsMLDSAMultisig {
 		fmt.Printf("For ML-DSA multisig addresses, every cosigner has to import the others' ML-DSA keys: "+
-			"run \"qdagwallet %s\" here and \"qdagwallet %s\" with the other cosigners' files. ML-DSA-65 and "+
-			"ML-DSA-87 have the same commands, and need them only for addresses of their level\n\n",
-			exportMLDSAKeysSubCmd(mldsa.Level44), importMLDSAKeysSubCmd(mldsa.Level44))
+			"run \"qdagwallet %s\" here and \"qdagwallet %s\" with the other cosigners' files. ML-DSA-44 and "+
+			"ML-DSA-65 have the same commands, and need them only for addresses of their level\n\n",
+			exportMLDSAKeysSubCmd(mldsa.Level87), importMLDSAKeysSubCmd(mldsa.Level87))
 	}
 
 	err = file.SetPath(conf.NetParams(), conf.KeysFile, conf.Yes)
@@ -108,13 +108,13 @@ func create(conf *createConfig) error {
 			"beyond the imported pools cannot reveal the missing indexes. Use longer pools from backup, or have "+
 			"each cosigner run \"qdagwallet %s --count <n>\" with n above the highest index used and exchange the "+
 			"longer pools with \"qdagwallet %s\" and \"qdagwallet %s\". Do the same for each other ML-DSA level used.\n",
-			libqdagwallet.DefaultMLDSAKeyPoolSize, generateMLDSAKeysSubCmd(mldsa.Level44),
-			exportMLDSAKeysSubCmd(mldsa.Level44), importMLDSAKeysSubCmd(mldsa.Level44))
-	} else if conf.Import && file.MLDSA44 != nil {
+			libqdagwallet.DefaultMLDSAKeyPoolSize, generateMLDSAKeysSubCmd(mldsa.Level87),
+			exportMLDSAKeysSubCmd(mldsa.Level87), importMLDSAKeysSubCmd(mldsa.Level87))
+	} else if conf.Import && file.MLDSA87 != nil {
 		fmt.Printf("The wallet holds keys of every ML-DSA level for address indexes below %d. If it used ML-DSA addresses at "+
 			"higher indexes before, run \"qdagwallet %s --count <n>\" with n above the highest index it used, or the "+
 			"same command of the level it used: coins on those addresses are not shown until then.\n",
-			file.MLDSA44.Size(), generateMLDSAKeysSubCmd(mldsa.Level44))
+			file.MLDSA87.Size(), generateMLDSAKeysSubCmd(mldsa.Level87))
 	}
 	return nil
 }
