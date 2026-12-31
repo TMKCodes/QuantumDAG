@@ -18,12 +18,14 @@ export const networkOption = (name: string) => (name.endsWith('-mainnet') ? '' :
 const shownYears = [1, 2, 3, 5, 10, 20];
 const repository = 'https://github.com/TMKCodes/QuantumDAG';
 
+const blocksAndTime = (blocks: number, blocksPerSecond: number) => `${formatNumber(blocks)} blocks, about ${timeFor(blocks, blocksPerSecond)}`;
+
 /** The articles about the network as a whole. */
 export const networkArticles: Article[] = [
   {
     path: 'network', title: 'The network in numbers', summary: 'Speed, limits, waiting times and ports.',
     View: ({ network }) => {
-      const time = (blocks: number) => `${formatNumber(blocks)} blocks, about ${timeFor(blocks, network.blocksPerSecond)}`;
+      const time = (blocks: number) => blocksAndTime(blocks, network.blocksPerSecond);
       return (
         <>
           <p>{network.title} is a cryptocurrency network without a central operator. Its blocks form a DAG instead of a single chain, miners secure it with proof of work, and its coins can be locked with signatures that are made to withstand quantum computers.{network.isFork && ' It is a fork of QuantumDAG: it has its own ledger and coins, and QuantumDAG’s rules.'}</p>
@@ -34,7 +36,8 @@ export const networkArticles: Article[] = [
           ]} />
           <h2>Waiting times</h2>
           <dl className="terms">
-            <dt>Mining rewards can be spent</dt><dd>after {time(network.coinbaseMaturity)}</dd>
+            <dt>Mining rewards can be spent</dt><dd>after {time(network.coinbaseMaturity + network.inputMinAge)}</dd>
+            <dt>Received coins can be spent</dt><dd>after {time(network.inputMinAge)}</dd>
             <dt>The order of blocks is final</dt><dd>after {time(network.finalityDepth)}</dd>
             <dt>Nodes may delete old blocks</dt><dd>after {time(network.pruningDepth)}</dd>
           </dl>
@@ -57,8 +60,8 @@ export const networkArticles: Article[] = [
         <h2>Difficulty</h2>
         <p>Every block sets the difficulty anew from the last {formatNumber(network.difficultyWindow)} blocks before it, about {timeFor(network.difficultyWindow, network.blocksPerSecond)}. If they came faster than {plural(network.blocksPerSecond, 'block')} a second it rises, and if they came slower it falls.</p>
         <h2>Rewards</h2>
-        <p>A block pays its miner new coins and the fees of its transactions. The next block in the selected chain makes the payment when it merges the block. Blocks merged as red are paid too, so a block that was found at the same time as another one is not lost.</p>
-        <p>The coins can be spent after {formatNumber(network.coinbaseMaturity)} blocks. How many new coins a block makes is in <Link to="/wiki/supply">Coin supply</Link>.</p>
+        <p>A block is worth new coins and the fees of its transactions. The next block in the selected chain makes the payment when it merges the block. If it merges the block as blue, the block’s own miner is paid, also when other blocks were found at the same time. If it merges the block as red, the reward goes to the miner of the merging block, and the red block’s miner gets nothing. A fast connection to other nodes makes red blocks less likely.</p>
+        <p>The coins can be spent after {blocksAndTime(network.coinbaseMaturity + network.inputMinAge, network.blocksPerSecond)}. The rules for blocks ask for only {formatNumber(network.coinbaseMaturity)}, but nodes accept and pass on a payment only when its coins are {formatNumber(network.inputMinAge)} blocks older than that, and the wallet waits as long. This protects payments from a change in the order of the newest blocks. How many new coins a block makes is in <Link to="/wiki/supply">Coin supply</Link>.</p>
         <h2>Start mining</h2>
         <p>You need a node, an address and a miner. See <Link to="/wiki/node">Run a node</Link>. The CPU miner is part of the software. For graphics cards and other stratum miners there is a stratum bridge, which runs next to the node and pays each miner’s own address.</p>
       </>

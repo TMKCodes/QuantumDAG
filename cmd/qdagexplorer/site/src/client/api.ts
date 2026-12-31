@@ -3,7 +3,7 @@ export type Amount = number | string;
 
 export interface Network {
   name: string; title: string; ticker: string; website: string; addressPrefix: string; genesisHash: string;
-  blocksPerSecond: number; maxSupply: Amount; maxBlockMass: number; coinbaseMaturity: number; isFork: boolean;
+  blocksPerSecond: number; maxSupply: Amount; maxBlockMass: number; coinbaseMaturity: number; inputMinAge: number; isFork: boolean;
   finalityDepth: number; pruningDepth: number; difficultyWindow: number; maxBlockParents: number; p2pPort: string; rpcPort: string;
 }
 /** What a block pays in a year of the plan, and all coins at the end of that year. */

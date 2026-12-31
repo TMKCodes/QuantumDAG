@@ -13,6 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/coinbasemanager"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
 	"github.com/QuantumDAG/QDAG/v2/version"
 	"github.com/pkg/errors"
@@ -422,8 +423,11 @@ type networkJSON struct {
 	SompiPerCoin    uint64  `json:"sompiPerCoin"`
 	MaxSupply       uint64  `json:"maxSupply"`
 	MaxBlockMass    uint64  `json:"maxBlockMass"`
-	// CoinbaseMaturity is how many blocks a mining reward waits until it can be spent.
+	// CoinbaseMaturity is how many blocks a mining reward waits until a block may spend it.
 	CoinbaseMaturity uint64 `json:"coinbaseMaturity"`
+	// InputMinAge is how many blocks old coins must be before nodes with default settings accept and relay
+	// a transaction that spends them. For mining rewards it counts after CoinbaseMaturity.
+	InputMinAge      uint64 `json:"inputMinAge"`
 	FinalityDepth    uint64 `json:"finalityDepth"`
 	PruningDepth     uint64 `json:"pruningDepth"`
 	DifficultyWindow int    `json:"difficultyWindow"`
@@ -439,6 +443,7 @@ func (e *Explorer) network() *networkJSON {
 		GenesisHash: e.params.GenesisHash.String(), BlocksPerSecond: e.blocksPerSecond(),
 		SompiPerCoin: constants.SompiPerQuantumDAG, MaxSupply: maxSupply(e.params, e.blocksPerYear()),
 		MaxBlockMass: e.params.MaxBlockMass, CoinbaseMaturity: e.params.BlockCoinbaseMaturity,
+		InputMinAge:   mempool.DefaultConfig(e.params).InputMinAgeDAAScore,
 		FinalityDepth: e.params.FinalityDepth(), PruningDepth: e.params.PruningDepth(),
 		DifficultyWindow: e.params.DifficultyAdjustmentWindowSize, MaxBlockParents: int(e.params.MaxBlockParents),
 		P2PPort: e.params.DefaultPort, RPCPort: e.params.RPCPort,

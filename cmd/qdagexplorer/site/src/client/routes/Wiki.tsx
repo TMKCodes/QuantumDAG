@@ -50,7 +50,7 @@ const explorerArticles: Article[] = [
         <dl className="terms">
           <dt><State state="chain" /></dt><dd>The block is part of the selected chain.</dd>
           <dt><State state="merged" /></dt><dd>A parallel block that a chain block merged. It is also called blue.</dd>
-          <dt><State state="red" /></dt><dd>A merged block that is less well connected to the others than the rules allow for a blue one. This is common and no error: its transactions count, and its miner is paid.</dd>
+          <dt><State state="red" /></dt><dd>A merged block that is less well connected to the others than the rules allow for a blue one. This is common and no error: its transactions count, but its reward goes to the miner of the block that merged it.</dd>
           <dt><State state="new" /></dt><dd>No chain block has merged it yet. That usually takes less than a second.</dd>
         </dl>
         <h2>The picture on the front page</h2>
@@ -78,7 +78,7 @@ const explorerArticles: Article[] = [
         <h2>Confirmations</h2>
         <p>They count the blue blocks in the selected chain’s past since it accepted a transaction, so they say how much work is on top of it. The more there are, the harder it is to undo. With {plural(network.blocksPerSecond, 'block')} a second they grow fast, so compare the time that has passed and not their number with those of slower networks.</p>
         <h2>Mining rewards</h2>
-        <p>The first transaction of every block pays the miners of the blocks it merges, and has no inputs. Coins from it can be spent after {formatNumber(network.coinbaseMaturity)} more blocks.</p>
+        <p>The first transaction of every block pays the miners of the blocks it merges, and has no inputs. Coins from it can be spent after {formatNumber(network.coinbaseMaturity + network.inputMinAge)} more blocks.</p>
         <h2>Units</h2>
         <p>One {network.ticker} is 100,000,000 sompi. The API gives all amounts in sompi.</p>
       </>
