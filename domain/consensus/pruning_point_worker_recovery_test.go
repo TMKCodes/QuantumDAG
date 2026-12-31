@@ -137,12 +137,19 @@ func compareWorkerState(t *testing.T, n *pruningMoveNode) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := n.node.GetSyncInfo()
-	if err != nil {
-		t.Fatal(err)
-	}
-	if a.BlockCount != b.BlockCount {
-		t.Fatalf("block counts %d != %d", a.BlockCount, b.BlockCount)
+	// History deletion takes the deleted blocks off the count right after the commit that
+	// removes its job, which is what waitUntilUpdated waits for, so the count may follow it.
+	for deadline := time.Now().Add(30 * time.Second); ; time.Sleep(time.Millisecond) {
+		b, err := n.node.GetSyncInfo()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if a.BlockCount == b.BlockCount {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("block counts %d != %d", a.BlockCount, b.BlockCount)
+		}
 	}
 }
 
