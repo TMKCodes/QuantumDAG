@@ -118,7 +118,18 @@ func validateVoteConfig(conf *voteConfig) error {
 	return nil
 }
 
+// votingAddress receives the 1 QDAG that carries a vote. It is empty because QuantumDAG has no voting platform
+// yet, and that disables the command. The address that was here belongs to the platform of the network this
+// wallet was forked from. To enable voting, set the new platform's address here, and its URL in CreateVote.
+const votingAddress = ""
+
+var errVotingDisabled = errors.New("voting is disabled: QuantumDAG has no voting platform yet. Nothing was sent")
+
 func vote(conf *voteConfig) error {
+	if votingAddress == "" {
+		return errVotingDisabled
+	}
+
 	err := validateVoteConfig(conf)
 	if err != nil {
 		return err
@@ -144,9 +155,6 @@ func vote(conf *voteConfig) error {
 func voteWithClient(conf *voteConfig, keysFile *keys.File, daemonClient pb.QdagwalletdClient) error {
 	ctx, cancel := context.WithTimeout(context.Background(), daemonTimeout)
 	defer cancel()
-
-	// Fixed voting address
-	votingAddress := "quantumdag:qz8hek32xdryqstk6ptvvfzmrsrns95h7nd2r9f55epnxx7eummegqn9v7j3c"
 
 	// Create vote payload
 	votePayload := map[string]any{

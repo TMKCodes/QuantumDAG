@@ -1,6 +1,22 @@
 package main
 
-import "testing"
+import (
+	"path/filepath"
+	"testing"
+
+	"github.com/pkg/errors"
+)
+
+// TestVoteIsDisabled pins that vote stops before it reads the keys file or connects to the daemon.
+func TestVoteIsDisabled(t *testing.T) {
+	err := vote(&voteConfig{
+		FromAddresses: []string{"quantumdag:addr"}, PollID: "poll", Votes: []int{0},
+		KeysFile: filepath.Join(t.TempDir(), "missing.json"), DaemonAddress: "127.0.0.1:1",
+	})
+	if !errors.Is(err, errVotingDisabled) {
+		t.Fatalf("vote returned %v, want %v", err, errVotingDisabled)
+	}
+}
 
 // TestValidateVoteConfig pins that invalid vote flags are errors. A missing --from-address used to be indexed
 // before any check and panicked, and the checks returned errors.Wrap of a nil error - nil - so an invalid vote

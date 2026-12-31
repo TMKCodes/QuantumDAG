@@ -306,8 +306,11 @@ func parseCommandLine() (subCommand string, config any) {
 			"inputs may stay reserved until a refresh after 60 minutes, or a daemon restart.", protectConf)
 
 	voteConf := &voteConfig{DaemonAddress: defaultListen}
-	_, _ = parser.AddCommand(voteSubCmd, "Votes on a poll by sending QDAG with vote payload",
-		"Votes on a poll by sending QDAG with vote payload to the voting platform", voteConf)
+	voteCommand, _ := parser.AddCommand(voteSubCmd, "Votes on a poll by sending QDAG with vote payload (disabled)",
+		"Votes on a poll by sending QDAG with vote payload to the voting platform. Disabled until QuantumDAG has one", voteConf)
+	if voteCommand != nil {
+		voteCommand.Hidden = votingAddress == ""
+	}
 
 	sweepConf := &sweepConfig{DaemonAddress: defaultListen}
 	_, _ = parser.AddCommand(sweepSubCmd, "Sends all funds associated with the given schnorr private key to a new address of the current wallet",
