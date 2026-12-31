@@ -42,7 +42,6 @@ const policies: Policy[] = [
           <dt>Fingerprint or face</dt><dd>Unlocks the app. The system does the check, and the app only learns whether it succeeded.</dd>
           <dt>Internet</dt><dd>Connects to the node and explorer.</dd>
           <dt>Vibration</dt><dd>Gives feedback when you touch something.</dd>
-          <dt>NFC</dt><dd>Is declared, but the app does not use it.</dd>
         </dl>
         <h2>Sharing</h2>
         <p>Addresses, reports, contacts and cosigner keys leave the app only when you copy, share or export them, and go where you send them.</p>
