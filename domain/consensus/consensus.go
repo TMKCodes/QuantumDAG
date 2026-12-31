@@ -1701,7 +1701,16 @@ func (s *consensus) ResolveVirtual(progressReportCallback func(uint64, uint64)) 
 		}
 	}
 
-	// After the resolve loop, before return nil
+	return s.checkResolvedVirtualWithLock()
+}
+
+// checkResolvedVirtualWithLock verifies that a completed ResolveVirtual left a usable virtual. It
+// reads through the stores' caches, which are not safe for concurrent use: even a cache hit relinks
+// the LRU list. So it needs the lock, like GetVirtualInfo.
+func (s *consensus) checkResolvedVirtualWithLock() error {
+	s.lock.Lock()
+	defer s.lock.Unlock()
+
 	stagingArea := model.NewStagingArea()
 	tips, err := s.consensusStateStore.Tips(stagingArea, s.databaseContext)
 	if err != nil {
@@ -1734,7 +1743,8 @@ func (s *consensus) ResolveVirtual(progressReportCallback func(uint64, uint64)) 
 		return errors.Errorf("ResolveVirtual finished but virtual parents are still VirtualGenesis")
 	}
 
-	daa, err := s.GetVirtualDAAScore()
+	// Not GetVirtualDAAScore, which takes the lock when the score is not cached.
+	daa, err := s.daaBlocksStore.DAAScore(s.databaseContext, stagingArea, model.VirtualBlockHash)
 	if err != nil {
 		return err
 	}
