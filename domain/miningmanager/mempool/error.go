@@ -52,7 +52,6 @@ const (
 	RejectImmatureSpend   RejectCode = 0x45
 	RejectBadOrphan       RejectCode = 0x64
 	RejectSpamTx          RejectCode = 0x65
-	RejectFreezedWallet   RejectCode = 0x66
 	RejectRateLimit       RejectCode = 0x67
 )
 
@@ -71,7 +70,6 @@ var rejectCodeStrings = map[RejectCode]string{
 	RejectImmatureSpend:   "REJECT_IMMATURE_SPEND",
 	RejectBadOrphan:       "REJECT_BAD_ORPHAN",
 	RejectSpamTx:          "REJECT_SPAM_TX",
-	RejectFreezedWallet:   "REJECT_FREEZED_WALLET",
 	RejectRateLimit:       "REJECT_RATE_LIMIT",
 }
 

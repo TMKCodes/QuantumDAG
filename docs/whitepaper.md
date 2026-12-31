@@ -844,11 +844,6 @@ what is valid in a block, so nodes with different settings still agree on consen
 | Compound-transaction rate limit | 10 per sender address per minute, for transactions with 21+ inputs or unusually high mass | Keeps a single wallet consolidating many coins from crowding out others |
 | Transaction expiry | 600 seconds | Long enough for chained compounding transactions |
 | Standard signature script size | 79,985 bytes | The largest ML-DSA multisig spend, 11-of-11 ML-DSA-87 |
-| Frozen addresses | Empty | An operator may configure addresses whose transactions their own node will not accept or relay |
-
-Address freezing is a per-node setting with an empty default. It does not make any
-transaction invalid in a block, and a frozen address on one node is not frozen on any
-other.
 
 *Source:* [`domain/miningmanager/mempool/`](../domain/miningmanager/mempool/).
 
@@ -1045,6 +1040,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-31 | 2.19.3 | The wallet's `new-address`, `show-addresses` and `sweep` commands use ML-DSA-87 unless the user names another address type. Before, they used Schnorr or ECDSA pay-to-public-key. Not consensus, and wallet RPC requests without an address type are unchanged (sections 7.1 and 7.5). |
 
 ---
+| 2026-12-31 | 2.19.3 | Address freezing is removed from the mempool, with the `--freeze-address` flag. The built-in list was described as empty, but held one address inherited from the old chain, whose transactions every node refused to accept and relay. Node policy, not a consensus rule change (section 11, Appendix C.5). |
 
 ## Appendix C: Regulatory considerations (EU and Finland)
 
@@ -1201,8 +1197,7 @@ allow anonymity-enhancing coins (Article 79). The project does not regard QDAG a
 wallets without control over the user's coins are reported to be outside that ban. *Open:* both points should
 be checked against the final text.
 
-EU sanctions bind everyone in the EU. Address freezing in a node (section 11) is each
-operator's own choice, and does not make a transaction invalid.
+EU sanctions bind everyone in the EU. The node has no setting to freeze or block addresses.
 
 ### C.6 Tax in Finland
 

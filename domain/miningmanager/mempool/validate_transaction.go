@@ -60,15 +60,6 @@ func (mp *mempool) validateTransactionInContext(transaction *externalapi.DomainT
 func (mp *mempool) validateTransactionInContextAt(transaction *externalapi.DomainTransaction,
 	isLocalSubmission bool, virtualDAAScore uint64,
 ) error {
-	// Check wallet freezing
-	if isFrozen, frozenAddresses := mp.walletFreezingManager.isWalletFrozen(transaction); isFrozen {
-		txID := consensushashing.TransactionID(transaction)
-		log.Debugf("Rejected transaction %s from frozen wallet(s) (addresses: %v, outputs: %d)",
-			txID, frozenAddresses, len(transaction.Outputs))
-		return transactionRuleError(RejectFreezedWallet,
-			fmt.Sprintf("Transaction rejected from frozen wallet addresses: %v", frozenAddresses))
-	}
-
 	// Check compound transaction rate limiting.
 	//
 	// Only for transactions submitted through this node's own RPC. This is node-local anti-spam

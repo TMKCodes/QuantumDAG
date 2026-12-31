@@ -86,10 +86,6 @@ type Config struct {
 
 	// DAG/network parameters used for address encoding/decoding and script parsing
 	DAGParams *dagconfig.Params
-
-	// Wallet freezing configuration
-	WalletFreezingEnabled bool
-	FrozenAddresses       []string
 }
 
 // DefaultConfig returns the default mempool configuration
@@ -117,12 +113,6 @@ func DefaultConfig(dagParams *dagconfig.Params) *Config {
 
 		// DAG params
 		DAGParams: dagParams,
-
-		// Wallet freezing
-		WalletFreezingEnabled: true,
-		FrozenAddresses: []string{
-			"quantumdag:qpkcfshjeazmwex3t7x7qlctmhhratqauhkd5j254vfnmnuec7k6q336nkt6y", // Frozen wallet address
-		},
 	}
 }
 

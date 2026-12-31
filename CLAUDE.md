@@ -38,7 +38,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 | `domain/domain.go` | Wraps consensus, the staging consensus used for pruning-point IBD (swapped in atomically by `CommitStagingConsensus`), and the mining manager. |
 | `domain/consensus/` | The consensus engine. See the next section. |
 | `domain/dagconfig/` | Network `Params` (mainnet `quantumdag-mainnet` P2P 44411 / RPC 44410; testnets use 44413 / 44412) and genesis blocks. The block-rate parameters (K, target time, finality, pruning, DAA window, mass, parents, merge depth) are single values: 10 blocks per second from genesis. |
-| `domain/miningmanager/` | Mempool, including QuantumDAG additions: compound-tx rate limiting and priority, and wallet freezing. Also the block template builder. |
+| `domain/miningmanager/` | Mempool, including QuantumDAG additions: compound-tx rate limiting and priority. Also the block template builder. |
 | `domain/utxoindex/` | Optional (`--utxoindex`) address→UTXO index. It's secondary state; RPC filters its results against virtual's UTXO set. |
 | `domain/prefixmanager/` | DB key prefixes that separate the active consensus from the staging one. |
 | `infrastructure/config/` | All CLI flags (`go-flags` struct tags) and defaults. `sample-qdag.conf`. |

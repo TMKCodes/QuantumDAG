@@ -202,9 +202,6 @@ type Flags struct {
 	InputMinAgeDAA            uint64  `long:"input-min-age-daa" description:"Refuse to accept or relay transactions with an input younger than this many DAA score units (counted after coinbase maturity for coinbase outputs), or spending outputs of unconfirmed transactions (0 = consensus rules only)" default:"1000"`
 	CoinbaseReorgSafetyMargin *uint64 `long:"coinbase-reorg-safety-margin" hidden:"true" description:"Deprecated alias of --input-min-age-daa; when given, it overrides it"`
 
-	// Wallet freezing flags
-	FrozenAddresses []string `long:"freeze-address" description:"Address to freeze (can be specified multiple times)"`
-
 	UTXODefaultMaxLimit uint32 `long:"utxo-default-max-limit" description:"Default max limit for UTXO pull requests"`
 
 	DisableIBDTimeout      bool          `long:"disable-ibd-timeout" description:"Disable IBD timeout"`

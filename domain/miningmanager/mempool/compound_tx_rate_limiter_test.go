@@ -12,6 +12,21 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
+type testUTXOEntry struct {
+	scriptPublicKey *externalapi.ScriptPublicKey
+}
+
+func (tue *testUTXOEntry) Amount() uint64 { return 0 }
+func (tue *testUTXOEntry) ScriptPublicKey() *externalapi.ScriptPublicKey {
+	return tue.scriptPublicKey
+}
+func (tue *testUTXOEntry) BlockDAAScore() uint64 { return 0 }
+func (tue *testUTXOEntry) IsCoinbase() bool      { return false }
+func (tue *testUTXOEntry) Equal(other externalapi.UTXOEntry) bool {
+	_, ok := other.(*testUTXOEntry)
+	return ok
+}
+
 func checkedIntFromUint64(value uint64) int {
 	parsedValue, err := strconv.ParseInt(strconv.FormatUint(value, 10), 10, 64)
 	if err != nil {

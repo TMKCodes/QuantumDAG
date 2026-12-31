@@ -24,9 +24,7 @@ import (
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
 	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
-	"github.com/QuantumDAG/QDAG/v2/util"
 	"github.com/QuantumDAG/QDAG/v2/util/panics"
-	"github.com/pkg/errors"
 )
 
 func checkedDurationFromHours(value uint64) (time.Duration, error) {
@@ -62,25 +60,6 @@ func warnAboutPersistentRepairFlags(cfg *config.Config) {
 			"from this node's launch command after the run that reports how many blocks it marked " +
 			"for re-verification.")
 	}
-}
-
-// mergedAndValidatedFrozenAddresses combines the mempool's built-in frozen addresses with the ones
-// given via --freeze-address.
-//
-// --freeze-address is documented as "can be specified multiple times", which reads as adding to the
-// built-in frozen list, not replacing it - assigning cfg.FrozenAddresses outright used to silently
-// drop the built-in frozen address the moment an operator froze one more. Addresses are matched later
-// by exact string equality against EncodeAddress() (wallet_freezing_manager.go), so a mistyped,
-// differently cased, or wrong-network address froze nothing with no warning; validating here with the
-// same util.DecodeAddress every other address-taking flag uses catches that at startup instead of
-// silently freezing nothing.
-func mergedAndValidatedFrozenAddresses(defaults, extra []string, prefix util.Bech32Prefix) ([]string, error) {
-	for _, address := range extra {
-		if _, err := util.DecodeAddress(address, prefix); err != nil {
-			return nil, errors.Wrapf(err, "invalid --freeze-address %s", address)
-		}
-	}
-	return append(defaults, extra...), nil
 }
 
 // ComponentManager is a wrapper for all the qdag services
@@ -267,14 +246,6 @@ func NewComponentManager(cfg *config.Config, db infrastructuredatabase.Database,
 	}
 	if cfg.CompoundTxInputsThreshold > 0 {
 		mempoolConfig.CompoundTxMinInputsThreshold = cfg.CompoundTxInputsThreshold
-	}
-
-	// Configure wallet freezing (always enabled).
-	mempoolConfig.WalletFreezingEnabled = true
-	mempoolConfig.FrozenAddresses, err = mergedAndValidatedFrozenAddresses(
-		mempoolConfig.FrozenAddresses, cfg.FrozenAddresses, cfg.ActiveNetParams.Prefix)
-	if err != nil {
-		return nil, err
 	}
 
 	domain, err := domain.New(consensusConfig, mempoolConfig, db)
