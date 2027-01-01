@@ -11,7 +11,7 @@ import (
 	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/pruningstore"
 	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
 	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
 )
@@ -25,7 +25,7 @@ func TestPP42CreateLegacyUpgradeFixture(t *testing.T) {
 	}
 	t.Setenv("QDAG_TEST_MODE", "0")
 	t.Setenv("QDAG_PEBBLE_DISABLE_WAL", "0")
-	cfg := &consensus.Config{Params: dagconfig.TestnetParams, DeferPruningPointUTXOSetUpdate: true}
+	cfg := &consensus.Config{Params: dagtest.TestnetParams(), DeferPruningPointUTXOSetUpdate: true}
 	cfg.SkipProofOfWork = true
 	cfg.DisableDifficultyAdjustment = true
 	cfg.K = 0

@@ -243,23 +243,19 @@ transactions.
 ### 1️⃣ Run a testnet node
 
 ```bash
-qdag --testnet --utxoindex --addpeer=87.95.242.9:44413
+qdag --testnet --utxoindex
 ```
 
-`--utxoindex` is needed by the wallet. The testnet has no DNS seeders, so tell the
-node about at least one peer. My peer is 87.95.242.9 or hoosat.fi or in future Ask the maintainers for a current peer address by opening
-an issue, then add it:
-
-```bash
-qdag --testnet --utxoindex --addpeer=87.95.242.9:44413
-```
+`--utxoindex` is needed by the wallet. The node finds the network through its seed node, `hoosat.fi:44413`. If it
+warns that it has no peers, give it another node's address with `--addpeer=<address>:44413`.
 
 > [!IMPORTANT]
 > If you run the node on a public server, open TCP port 44413 so other participants can
 > connect to you. Keep the RPC port (44412) on localhost: **RPC has no authentication.**
 
 > [!NOTE]
-> The testnet was restarted with a new genesis on 31 December 2026. If you ran a node before that, update it and
+> The testnet restarts with a new genesis on 2 January 2027 at 12:00 UTC, as a rehearsal of
+> [mainnet's launch](docs/mainnet-launch.md). Nobody can mine before that. If you ran a node before, update it and
 > delete its old `quantumdag-testnet` data directory first; a node that finds the old chain does not start. Your
 > wallet keys stay valid, but the old testnet coins are gone.
 

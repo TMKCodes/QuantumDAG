@@ -4,7 +4,7 @@
 // It asks for:
 //   - the coinbase message: text, or raw bytes as hex:<hex>
 //   - the timestamp in milliseconds (default: now)
-//   - the difficulty bits (default: 0x1e7fffff, mainnet's)
+//   - the difficulty bits (default: 0x1e0ccccc, mainnet's)
 //   - the subsidy recorded in the payload, in sompi (default: 100000000)
 //   - the variable prefix ("" gives genesisBlock, "testnet" gives testnetGenesisBlock, ...)
 //
@@ -40,7 +40,7 @@ type config struct {
 }
 
 const (
-	defaultBits    = 0x1e7fffff
+	defaultBits    = 0x1e0ccccc
 	defaultSubsidy = 100_000_000
 )
 

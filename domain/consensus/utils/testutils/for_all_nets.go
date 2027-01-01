@@ -20,7 +20,7 @@ func cloneParams(params dagconfig.Params) dagconfig.Params {
 func ForAllNets(t *testing.T, skipPow bool, testFunc func(*testing.T, *consensus.Config)) {
 	allParams := []dagconfig.Params{
 		dagtest.MainnetParams(),
-		dagconfig.TestnetParams,
+		dagtest.TestnetParams(),
 	}
 
 	for _, params := range allParams {

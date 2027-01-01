@@ -15,7 +15,7 @@ import (
 func TestJoinNewNetwork(t *testing.T) {
 	for name, params := range map[string]dagconfig.Params{
 		"mainnet": dagtest.MainnetParams(),
-		"testnet": dagconfig.TestnetParams,
+		"testnet": dagtest.TestnetParams(),
 		"devnet":  dagconfig.DevnetParams,
 	} {
 		t.Run(name, func(t *testing.T) {

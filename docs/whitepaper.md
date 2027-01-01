@@ -495,7 +495,7 @@ A block's **level** is derived from how far its proof-of-work value falls below 
 maximum: 242 minus the bit length of the value, and at least 0. Each level holds about half
 of the blocks of the level below it, and the pruning proof (section 10) uses the higher ones
 to prove accumulated work with a small number of headers. 242 is the bit length of the
-target testnet and custom networks start at, so blocks spread over the levels from the start.
+target custom networks start at, so blocks there spread over the levels from the start.
 A header commits to its parents on every level, so this number is a consensus rule.
 
 ## 7. Post-quantum signatures: ML-DSA
@@ -736,8 +736,8 @@ The subsidy depends only on a block's DAA score:
 
 The schedule emits about **17.2 billion coins** in total. There is no premine and no launch
 phase with a higher reward: the first mined block pays the same 10 coins as every other block
-of year one. (Testnet, devnet and simnet still have the launch phase mainnet had before: 360
-blocks of 278,400 coins.) The table assumes the network keeps its target rate of 10 blocks
+of year one. Testnet does the same. (Devnet and simnet still have the launch phase mainnet had
+before: 360 blocks of 278,400 coins.) The table assumes the network keeps its target rate of 10 blocks
 per second; the actual emission per second tracks the actual block rate.
 
 There is no separate hard-coded supply cap: the supply is whatever the schedule emits.
@@ -1064,6 +1064,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2027-01-01 | 1.0.0 | The software is numbered 1.0.0, the first release of QuantumDAG, instead of 2.19.3, a number carried on from the chain its code was forked from. Nothing was released under the old number, so every row of this table has the new one. No rule changes. |
 | 2027-01-01 | 1.0.0 | The CIRCL version is pinned, and ML-DSA is tested with Wycheproof and CCTV vectors on every release platform and fuzzed against `crypto/mldsa`. The wallet verifies each ML-DSA signature it makes before using it. No rule changes (sections 7.1, 7.5). |
 | 2027-01-01 | 1.0.0 | The release build can sign `SHA512SUMS` with an ed25519 key, in the form that the updater verifies. No key exists yet, so releases stay unsigned until one is made. No rule changes (Appendix C). |
+| 2027-01-01 | 1.0.0 | **New testnet genesis**, dated 2027-01-02 12:00 UTC, with hash `06013643f095737ba86fed4218977e1274bbdfb8c97d5f72b053d598ec0343c2`. Testnet restarts as the rehearsal of mainnet's launch: it has no launch phase any more, and mainnet's starting difficulty. Every node has to start with an empty testnet data directory. testnet-b5 and testnet-b10 share the genesis. Mainnet's starting difficulty is `0x1e0ccccc` instead of `0x1e7fffff`, which suits 13 MH/s instead of 1.3, so its genesis, which is still not the final one, is new too (sections 6.4, 9.2). |
 | 2027-01-01 | 1.0.0 | The project has a release key. Its public half is built into the node, so the updater accepts only releases signed with it unless the operator sets another key. No rule changes (Appendix C). |
 
 ---

@@ -24,7 +24,7 @@ keep it short, but long enough for miners to download the release.
 
 | Decision | Recommendation | By |
 |---|---|---|
-| Starting difficulty | Match the hashrate expected in the first minutes, see below | 5 January |
+| Starting difficulty | Decided on 1 January: `0x1e0ccccc`, for 13 MH/s, see below | Done |
 | Seed nodes | `SeedNodes` has one, the founder's `hoosat.fi:44411`. While it is the only one, new nodes find nobody when it is down. More are welcome: nodes with fixed addresses, run by different people | 5 January |
 | DNS seeders | Decided: the project runs none, because of NIS2 (whitepaper, Appendix C.7). `DNSSeeds` stays empty | Done |
 | Who can publish the release | Two people, so that one can be away | 5 January |
@@ -44,19 +44,21 @@ times harder or easier than the average of the 2,640 blocks before it.
 
 | Bits | Hashrate that gives 10 blocks a second |
 |---|---|
-| `0x1e7fffff` (now) | 1.3 MH/s, about nine 12-thread desktop processors |
-| `0x1e0ccccc` | 13 MH/s |
+| `0x1e7fffff` | 1.3 MH/s, about nine 12-thread desktop processors |
+| `0x1e0ccccc` (chosen) | 13 MH/s |
 | `0x1e0147ae` | 131 MH/s |
 | `0x1d20c49b` | 1.3 GH/s |
 
-If GPUs will mine from the start, the present value is probably too low.
+Too hard is only slow, while too easy can be more than the nodes keep up with, so the choice is on the hard side. One
+GPU at 1.5 MH/s alone takes about 37 minutes for the first 2,640 blocks. The same GPU could mine all of them in secret
+in that time, which is why the final genesis has to be published late.
 
 ## Schedule
 
 | When | What |
 |---|---|
 | By 2 January | Merge freeze for consensus code. The problem with pruning point lists is explained and fixed (below) |
-| 2-4 January | Rehearsal with outside miners, below |
+| 2 January, 12:00 (14:00) | Testnet restarts with mainnet's launch settings, and runs until the 4th at least: the rehearsal, below |
 | 5 January | Decisions above are made and in `params.go`. Seed nodes are up and reachable from outside |
 | 6 January | Publish a **release candidate** (marked pre-release) to test the release build on every system. Announce the Bitcoin block rule, the time, the flags below, and that the candidate cannot mine on the final network |
 | 8 January, 17:00 (19:00) | Final genesis, below |
@@ -83,12 +85,12 @@ top of it if there is time; a replaced block would make the rule point at anothe
    ```sh
    HASH=<64 hex digits>
    MSG=$(printf '%s' 'QuantumDAG is there for you, decentralized open low entry crypto in the world, you are there for QuantumDAG.' | xxd -p | tr -d '\n')
-   BITS=0x1e7fffff   # the decided starting difficulty
+   BITS=0x1e0ccccc   # the decided starting difficulty
    printf 'hex:%s%s\n1799436460000\n%s\n100000000\n\n' "$HASH" "$MSG" "$BITS" | go run ./tools/genesisminer -o genesis.txt
    ```
 
-   Consensus does not check the proof of work of genesis. With harder bits than `0x1e0147ae` mining it on a processor
-   takes many minutes, so try the chosen bits in advance.
+   Consensus does not check the proof of work of genesis. With these bits mining it takes about 20 seconds
+   on a processor.
 3. In `domain/dagconfig/genesis.go` replace everything from `var genesisTxOuts` up to `var devnetGenesisTxOuts` with
    `genesis.txt`.
 4. Check it. The tests cover the hash, the merkle root, the launch time and the rewards:
@@ -119,12 +121,14 @@ top of it if there is time; a replaced block would make the rule point at anothe
 
 ## Rehearsal
 
-Use a network definition with a start time an hour ahead (`--network-file`, see section 2 of the
-[whitepaper](whitepaper.md)). [`rehearsal-network.json`](../deploy/rehearsal-network.json) is one that starts on
-2 January 2027 at 12:00 UTC (14:00). Everyone needs the same file; to rehearse at another time, change
-`genesisTimestamp` (milliseconds). It has mainnet's rules, except that its starting difficulty is fixed at `0x1f03ffff`,
-eight times easier than mainnet's present one, which makes the first minutes harder on the nodes. Reward 10 coins, yearly
-reduction 200 permille, no launch blocks. Watch for:
+Testnet is the rehearsal. It restarts on **2 January 2027 at 12:00 UTC (14:00)** with everything mainnet starts with: the
+same rules and emission, no launch blocks, starting difficulty `0x1e0ccccc`, a seed node (`hoosat.fi:44413`), and a
+genesis that holds a recent Bitcoin block hash and is dated at the start. `TestTestnetStartsLikeMainnet` checks this. Two
+things differ: names, ports and addresses, and that a testnet node stops when it finds a wrong UTXO commitment.
+
+Follow "Running nodes and miners" above, with `--testnet`. The new genesis is
+`06013643f095737ba86fed4218977e1274bbdfb8c97d5f72b053d598ec0343c2`. Every node needs the new version and an empty testnet
+data directory. Nodes of the old testnet can still connect, but not follow, so stop them. Watch for:
 
 - the first block about 13 seconds before the start, and none before
 - every node on the same tip a minute after the miners stop

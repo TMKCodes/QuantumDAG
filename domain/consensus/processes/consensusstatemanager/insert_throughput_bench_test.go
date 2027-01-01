@@ -13,7 +13,7 @@ import (
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 )
 
 // BenchmarkInsertBlocksWithTransactions measures how fast a node inserts blocks full of transactions,
@@ -78,7 +78,7 @@ func BenchmarkInsertBlocksWithTransactions(b *testing.B) {
 
 func newInsertThroughputConsensus(b testing.TB, name string) (testapi.TestConsensus, func(keepDataDir bool)) {
 	b.Helper()
-	config := &consensus.Config{Params: dagconfig.TestnetParams}
+	config := &consensus.Config{Params: dagtest.TestnetParams()}
 	config.SkipProofOfWork = true
 	config.BlockCoinbaseMaturity = 0
 	tc, teardown, err := consensus.NewFactory().NewTestConsensus(config, strings.ReplaceAll(b.Name(), "/", "_")+"_"+name)

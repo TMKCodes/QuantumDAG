@@ -19,7 +19,7 @@ import (
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/internal/ci"
 )
 
@@ -319,7 +319,7 @@ func newArrivalOrderConsensus(t *testing.T, name string) (testapi.TestConsensus,
 
 func newArrivalOrderConsensusInDir(t *testing.T, name, dataDir string) (testapi.TestConsensus, func(keepDataDir bool)) {
 	t.Helper()
-	config := &consensus.Config{Params: dagconfig.TestnetParams}
+	config := &consensus.Config{Params: dagtest.TestnetParams()}
 	config.SkipProofOfWork = true
 	// Coinbase outputs are what the generated transactions spend first; maturity would only make
 	// the generator wait, and the stamp it compares against is exercised by the UTXO commitment.

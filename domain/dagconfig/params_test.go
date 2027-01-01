@@ -7,6 +7,7 @@ package dagconfig
 import (
 	"math"
 	"net"
+	"reflect"
 	"testing"
 	"time"
 
@@ -202,13 +203,34 @@ func TestTenBPSDepths(t *testing.T) {
 	}
 }
 
-// TestSeedNodes checks that the seed nodes of the built-in networks have a port, without which the node skips them,
-// and that mainnet has one: a new node has no other way to find the network.
-func TestSeedNodes(t *testing.T) {
-	if len(MainnetParams.SeedNodes) == 0 {
-		t.Errorf("mainnet has no seed nodes")
+// TestTestnetStartsLikeMainnet checks that testnet has mainnet's rules, emission and starting difficulty, so that its
+// start is a rehearsal of mainnet's launch.
+func TestTestnetStartsLikeMainnet(t *testing.T) {
+	if got, want := TestnetParams.GenesisBlock.Header.Bits(), MainnetParams.GenesisBlock.Header.Bits(); got != want {
+		t.Errorf("testnet starts at difficulty bits %#x, mainnet at %#x", got, want)
 	}
-	for _, params := range []Params{MainnetParams, TestnetParams, SimnetParams, DevnetParams} {
+
+	params := TestnetParams
+	params.Name, params.Net, params.Prefix = MainnetParams.Name, MainnetParams.Net, MainnetParams.Prefix
+	params.DefaultPort, params.RPCPort, params.SeedNodes = MainnetParams.DefaultPort, MainnetParams.RPCPort, MainnetParams.SeedNodes
+	params.GenesisBlock, params.GenesisHash = MainnetParams.GenesisBlock, MainnetParams.GenesisHash
+	// Testnet stops at a wrong UTXO commitment, so that it is noticed.
+	params.HaltOnUTXOCommitmentMismatch = MainnetParams.HaltOnUTXOCommitmentMismatch
+	got, want := reflect.ValueOf(params), reflect.ValueOf(MainnetParams)
+	for i := range got.NumField() {
+		if !reflect.DeepEqual(got.Field(i).Interface(), want.Field(i).Interface()) {
+			t.Errorf("%s is %v on testnet and %v on mainnet", got.Type().Field(i).Name, got.Field(i), want.Field(i))
+		}
+	}
+}
+
+// TestSeedNodes checks that the seed nodes of the built-in networks have a port, without which the node skips them,
+// and that the public networks have one: a new node has no other way to find them.
+func TestSeedNodes(t *testing.T) {
+	for _, params := range []Params{MainnetParams, TestnetParams} {
+		if len(params.SeedNodes) == 0 {
+			t.Errorf("%s has no seed nodes", params.Name)
+		}
 		for _, seedNode := range params.SeedNodes {
 			host, port, err := net.SplitHostPort(seedNode)
 			if err != nil || host == "" || port != params.DefaultPort {

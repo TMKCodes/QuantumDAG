@@ -10,7 +10,7 @@ import (
 	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool"
 	"github.com/QuantumDAG/QDAG/infrastructure/config"
 	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
@@ -49,7 +49,7 @@ type nearlySyncedContext struct {
 func (c *nearlySyncedContext) Domain() domain.Domain { return c.domain }
 
 func ibdTestConfig() *consensus.Config {
-	config := &consensus.Config{Params: dagconfig.TestnetParams}
+	config := &consensus.Config{Params: dagtest.TestnetParams()}
 	config.SkipProofOfWork = true
 	return config
 }

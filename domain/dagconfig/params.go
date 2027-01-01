@@ -267,7 +267,7 @@ const (
 )
 
 // startDifficultyMaxBlockLevel is the MaxBlockLevel of mainnet, testnet and custom networks: the bit length of
-// the easiest target one of them starts at (testnet's and customGenesisBits). About half of the blocks mined at
+// the easiest target one of them starts at (customGenesisBits). About half of the blocks mined at
 // that difficulty are above level 0.
 const startDifficultyMaxBlockLevel = 242
 
@@ -338,6 +338,8 @@ var MainnetParams = Params{
 }
 
 // TestnetParams defines the network parameters for the test QuantumDAG network.
+// They are mainnet's, so that testnet's start rehearses mainnet's launch. Only the network's identity and
+// HaltOnUTXOCommitmentMismatch differ (TestTestnetStartsLikeMainnet).
 var TestnetParams = Params{
 	K:           tenBPSGHOSTDAGK,
 	Name:        "quantumdag-testnet",
@@ -345,6 +347,7 @@ var TestnetParams = Params{
 	RPCPort:     "44412",
 	DefaultPort: "44413",
 	DNSSeeds:    []string{},
+	SeedNodes:   []string{"hoosat.fi:44413"},
 
 	// DAG parameters
 	GenesisBlock:                    &testnetGenesisBlock,
@@ -352,7 +355,7 @@ var TestnetParams = Params{
 	PowMax:                          testnetPowMax,
 	BlockCoinbaseMaturity:           tenBPSBlockCoinbaseMaturity,
 	SubsidyGenesisReward:            defaultSubsidyGenesisReward,
-	PreDeflationaryPhaseBaseSubsidy: defaultPreDeflationaryPhaseBaseSubsidy,
+	PreDeflationaryPhaseBaseSubsidy: 0, // no launch phase, as on mainnet
 	DeflationaryPhaseBaseSubsidy:    defaultDeflationaryPhaseBaseSubsidy,
 	DeflationaryPhaseCurveFactor:    defaultDeflationaryPhaseCurveFactor,
 	TargetTimePerBlock:              tenBPSTargetTimePerBlock,
@@ -395,7 +398,7 @@ var TestnetParams = Params{
 	MergeSetSizeLimit:                       tenBPSMergeSetSizeLimit,
 	CoinbasePayloadScriptPublicKeyMaxLength: defaultCoinbasePayloadScriptPublicKeyMaxLength,
 	PruningProofM:                           defaultPruningProofM,
-	DeflationaryPhaseDaaScore:               defaultDeflationaryPhaseDaaScore,
+	DeflationaryPhaseDaaScore:               0,     // the emission table applies from the first block
 	DisallowDirectBlocksOnTopOfGenesis:      false, // turn on once the network is past its first pruning
 
 	MaxBlockLevel: startDifficultyMaxBlockLevel,

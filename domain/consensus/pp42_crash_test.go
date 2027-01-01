@@ -25,7 +25,7 @@ import (
 	"github.com/QuantumDAG/QDAG/domain/consensus/processes/pruningmanager"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
 	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
@@ -37,7 +37,7 @@ type pp42Expected struct {
 }
 
 func pp42CrashConfig() *consensus.Config {
-	c := &consensus.Config{Params: dagconfig.TestnetParams, DeferPruningPointUTXOSetUpdate: true}
+	c := &consensus.Config{Params: dagtest.TestnetParams(), DeferPruningPointUTXOSetUpdate: true}
 	// The crash child inherits this, so the killed node and its reopen agree.
 	c.IsArchival = os.Getenv("PP42_ARCHIVAL") == "1"
 	c.SkipProofOfWork = true

@@ -32,8 +32,8 @@ import (
 // test networks. The seeds of these tests were chosen for the DAGs they give, those depend on block hashes, and
 // each block's hash depends on its reward.
 func headersProofTestConfig(cfg *consensus.Config) {
-	cfg.DeflationaryPhaseDaaScore = dagconfig.TestnetParams.DeflationaryPhaseDaaScore
-	cfg.PreDeflationaryPhaseBaseSubsidy = dagconfig.TestnetParams.PreDeflationaryPhaseBaseSubsidy
+	cfg.DeflationaryPhaseDaaScore = dagconfig.SimnetParams.DeflationaryPhaseDaaScore
+	cfg.PreDeflationaryPhaseBaseSubsidy = dagconfig.SimnetParams.PreDeflationaryPhaseBaseSubsidy
 	const finalityDepth = 15
 	cfg.FinalityDuration = time.Duration(finalityDepth) * cfg.TargetTimePerBlock
 	cfg.K = 6

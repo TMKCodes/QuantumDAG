@@ -77,8 +77,8 @@ const (
 
 	defaultPruningProofM = 1000
 
-	// defaultDeflationaryPhaseDaaScore and defaultPreDeflationaryPhaseBaseSubsidy are the launch phase of the
-	// test networks. Mainnet has none.
+	// defaultDeflationaryPhaseDaaScore and defaultPreDeflationaryPhaseBaseSubsidy are the launch phase of
+	// simnet, devnet, testnet-b5 and testnet-b10. Mainnet and testnet have none.
 	// defaultDeflationaryPhaseDaaScore is the DAA score after which the pre-deflationary period
 	// switches to the deflationary period. This number is calculated as follows:
 	// We define a day in seconds for premine = 60 * 60 = 3600
