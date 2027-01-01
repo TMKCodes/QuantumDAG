@@ -10,7 +10,7 @@ require (
 	github.com/btcsuite/go-socks v0.0.0-20170105172521-4720035b7bfd
 	github.com/btcsuite/winsvc v1.0.0
 	github.com/cespare/xxhash/v2 v2.3.0
-	github.com/cloudflare/circl v1.6.5
+	github.com/cloudflare/circl v1.6.5 // pinned: another version is a consensus change, see TestCIRCLIsPinned
 	github.com/cockroachdb/errors v1.14.0
 	github.com/cockroachdb/pebble v0.0.0-20261207182135-7eb98293e01a
 	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc

@@ -150,7 +150,7 @@ QDAG supports three kinds of public key + signature verification:
    | P2PKH signature script | 3739 bytes | 5268 bytes | 7226 bytes |
 
    - Uses `consensushashing.CalculateSignatureHashMLDSA` as the message, with a hash domain per level and an empty ML-DSA context string
-   - Verified with Cloudflare CIRCL through `domain/consensus/utils/mldsa`; a test pins that it agrees with Go's `crypto/mldsa`
+   - Verified with Cloudflare CIRCL through `domain/consensus/utils/mldsa`; tests check it against the Wycheproof and CCTV vectors and Go's `crypto/mldsa`, and pin the CIRCL version, because another one is a consensus change
    - Two single-sig forms, both standard:
      - P2PKH `OP_DUP OP_BLAKE2B <32-byte hash> OP_EQUALVERIFY OP_CHECKSIGMLDSA<level>`, spent with `<sig||hashtype> <pubkey>`. The output is the size of any other P2PKH.
      - P2SH of the P2PKH script, as the wallet's Schnorr and ECDSA single-sig P2SH addresses wrap theirs, spent with `<sig||hashtype> <pubkey> <redeem script>`. No new script class; the redeem script counts 1 sigop.

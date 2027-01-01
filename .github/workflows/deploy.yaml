@@ -33,6 +33,14 @@ jobs:
           cache: true
           cache-dependency-path: go.sum
 
+      # CIRCL has separate code for each architecture, and platforms that disagree about one ML-DSA
+      # signature split the chain. A platform that fails gets no archive.
+      - name: Test ML-DSA
+        shell: bash
+        env:
+          GOEXPERIMENT: "simd,jsonv2"
+        run: go test -count=1 ./domain/consensus/utils/mldsa
+
       - name: Build on Linux
         if: runner.os == 'Linux'
         env:

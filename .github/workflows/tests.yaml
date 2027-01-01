@@ -63,6 +63,49 @@ jobs:
         shell: bash
         run: ./build_and_test.sh
 
+  # The platforms of deploy.yaml. CIRCL has separate code for amd64 with AVX2, amd64 without it, arm64 and
+  # everything else (purego), and nodes that disagree about one ML-DSA signature split the chain.
+  mldsa:
+    needs: settle
+    timeout-minutes: 20
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest ]
+    name: ML-DSA, ${{ matrix.os }}
+    env:
+      # As the release builds set it.
+      GOEXPERIMENT: "simd,jsonv2"
+    defaults:
+      run:
+        shell: bash
+    steps:
+
+      - name: Check out code into the Go module directory
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Test with this platform's assembly
+        run: |
+          go version
+          go test -count=1 ./domain/consensus/utils/mldsa
+
+      - name: Test without AVX2
+        if: runner.arch == 'X64'
+        env:
+          GODEBUG: cpu.avx2=off
+        run: go test -count=1 ./domain/consensus/utils/mldsa
+
+      - name: Test without assembly
+        run: go test -count=1 -tags purego ./domain/consensus/utils/mldsa
+
   explorer-site:
     needs: settle
     timeout-minutes: 15

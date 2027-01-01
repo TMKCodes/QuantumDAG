@@ -517,8 +517,13 @@ unless the user names another type (section 7.5).
 | Verification on a desktop amd64 | | about 50 µs | about 90 µs | about 140 µs |
 | Secure against Shor's algorithm | No | Yes (as far as known) | Yes (as far as known) | Yes (as far as known) |
 
-QDAG verifies ML-DSA with Cloudflare's CIRCL library. A test pins that CIRCL agrees with
-Go's standard `crypto/mldsa` at every level.
+QDAG implements FIPS 204 with Cloudflare's CIRCL library. Nodes that disagree about one
+signature split the chain, so another CIRCL version is a consensus change, and a test pins
+the version in use. Every level is tested against the Wycheproof verification vectors, the
+accumulated vectors of CCTV, and Go's standard `crypto/mldsa`, which a nightly fuzz job also
+compares it with. CIRCL has separate assembly for amd64 and arm64, so the tests run on every
+platform that gets a release, and without the assembly. Passing them is not a FIPS
+validation or a NIST certification, and QDAG has neither.
 
 *Source:* [`domain/consensus/utils/mldsa/mldsa.go`](../domain/consensus/utils/mldsa/mldsa.go).
 
@@ -633,7 +638,12 @@ A send that spends ML-DSA coins pays its change to the highest level among them,
 compound leaves out coins that its destination would protect less, unless the user names
 their addresses.
 
+The wallet verifies every ML-DSA signature it makes before it uses it. A fault in the
+signer's memory or processor can make a wrong signature that leaks the key if it is
+published, and the wallet discards it with an error.
+
 *Source:* [`cmd/qdagwallet/libqdagwallet/mldsa.go`](../cmd/qdagwallet/libqdagwallet/mldsa.go),
+[`cmd/qdagwallet/libqdagwallet/sign.go`](../cmd/qdagwallet/libqdagwallet/sign.go),
 [`cmd/qdagwallet/address_type_flag.go`](../cmd/qdagwallet/address_type_flag.go),
 [`cmd/qdagwallet/daemon/server/create_unsigned_transaction.go`](../cmd/qdagwallet/daemon/server/create_unsigned_transaction.go).
 
@@ -1052,6 +1062,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-31 | 1.0.0 | **Consensus change.** The difficulty window has 2,640 blocks (264 seconds) instead of 5,280 on mainnet, testnet, simnet and devnet, so a wrong starting difficulty and a change in hashrate are corrected in half the time. On every network the time span of the window counts as at least a quarter of the expected one, so no block is more than about four times harder than the average of its window. Before, a first window filled with timestamps milliseconds apart made the next block about 11,000 times harder. A node counts as nearly synced while its selected parent is younger than 264 seconds instead of 528. Nodes with and without this change refuse each other's blocks. Network definitions have format version 5, and files of version 4 are refused (sections 6.3 and 10, Appendix A). |
 | 2026-12-31 | 1.0.0 | **New testnet genesis**, dated 2026-12-31, with hash `7deeb412be6d47cbde7373019b09c8ef6cea01946c0b2ef21668fa7c65047c0f`, because the blocks of the old testnet chain have the difficulty of the old window. Every node has to start with an empty testnet data directory. The other testnet parameters and the mainnet genesis are unchanged. |
 | 2027-01-01 | 1.0.0 | The software is numbered 1.0.0, the first release of QuantumDAG, instead of 2.19.3, a number carried on from the chain its code was forked from. Nothing was released under the old number, so every row of this table has the new one. No rule changes. |
+| 2027-01-01 | 1.0.0 | The CIRCL version is pinned, and ML-DSA is tested with Wycheproof and CCTV vectors on every release platform and fuzzed against `crypto/mldsa`. The wallet verifies each ML-DSA signature it makes before using it. No rule changes (sections 7.1, 7.5). |
 
 ---
 

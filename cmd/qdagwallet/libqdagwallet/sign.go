@@ -202,13 +202,42 @@ func signMLDSAInput(params *dagconfig.Params, level mldsa.Level, bip39Seed []byt
 		return false, nil
 	}
 
-	signature, err := txscript.RawTxInSignatureMLDSA(partiallySignedTransaction.Tx, idx, consensushashing.SigHashAll,
-		privateKey, sighashReusedValues)
+	signature, err := signAndVerifyMLDSA(partiallySignedTransaction.Tx, idx, level, publicKeyBytes, privateKey, sighashReusedValues)
 	if err != nil {
 		return false, err
 	}
 	partiallySignedInput.PubKeySignaturePairs[0].Signature = append(signature, publicKeyBytes...)
 	return true, nil
+}
+
+// signAndVerifyMLDSA signs input idx and checks the signature before anything else sees it. publicKey is the
+// encoded key the output is locked to.
+//
+// A memory or CPU fault, or one an attacker causes, can make a wrong signature. Publishing that can leak the
+// private key, and the node's refusal comes only after the signature has left this machine.
+func signAndVerifyMLDSA(tx *externalapi.DomainTransaction, idx int, level mldsa.Level, publicKey []byte,
+	privateKey mldsa.PrivateKey, sighashReusedValues *consensushashing.SighashReusedValues,
+) ([]byte, error) {
+	signature, err := txscript.RawTxInSignatureMLDSA(tx, idx, consensushashing.SigHashAll, privateKey, sighashReusedValues)
+	if err != nil {
+		return nil, err
+	}
+	hash, err := consensushashing.CalculateSignatureHashMLDSA(level, tx, idx, consensushashing.SigHashAll, sighashReusedValues)
+	if err != nil {
+		return nil, err
+	}
+	// Parsed from the bytes that go into the signature script, as a node will, rather than taken from the
+	// key pair in memory.
+	parsedPublicKey, err := mldsa.ParsePublicKey(level, publicKey)
+	if err != nil {
+		return nil, err
+	}
+	// The sighash type is the last byte.
+	if !mldsa.Verify(parsedPublicKey, hash.ByteSlice(), signature[:len(signature)-1]) {
+		return nil, errors.Errorf("input %d: the new %s signature does not verify, so it is discarded; "+
+			"check this computer's memory and processor before signing again", idx, level)
+	}
+	return signature, nil
 }
 
 // mldsaSingleSigInputIsLockedTo reports whether input's output is locked to publicKey, in whichever
@@ -298,8 +327,7 @@ func signMLDSAMultiSigInput(_ *dagconfig.Params, level mldsa.Level, bip39Seed []
 		if !bytes.Equal(slotPublicKeyHash, publicKeyHash) {
 			continue
 		}
-		signature, err := txscript.RawTxInSignatureMLDSA(partiallySignedTransaction.Tx, idx, consensushashing.SigHashAll,
-			privateKey, sighashReusedValues)
+		signature, err := signAndVerifyMLDSA(partiallySignedTransaction.Tx, idx, level, publicKeyBytes, privateKey, sighashReusedValues)
 		if err != nil {
 			return false, err
 		}

@@ -1,0 +1,44 @@
+name: ML-DSA fuzz
+
+# Compares CIRCL, which consensus verifies ML-DSA with, against Go's own crypto/mldsa on new inputs every
+# night. The tests of every push only run the seeds.
+on:
+  schedule:
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fuzz:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ ubuntu-latest, ubuntu-24.04-arm ]
+        target: [ FuzzVerify, FuzzSign ]
+    name: ${{ matrix.target }}, ${{ matrix.os }}
+    steps:
+      - name: Check out code into the Go module directory
+        uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+          cache-dependency-path: go.sum
+
+      - name: Fuzz
+        run: go test ./domain/consensus/utils/mldsa -run '^$' -fuzz '^${{ matrix.target }}$' -fuzztime 30m
+
+      # The input that failed. Committed under testdata/fuzz, every later go test runs it.
+      - name: Upload the failing input
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}-${{ matrix.os }}
+          path: domain/consensus/utils/mldsa/testdata/fuzz
+          if-no-files-found: ignore

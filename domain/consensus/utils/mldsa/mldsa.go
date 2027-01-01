@@ -1,5 +1,8 @@
 // Package mldsa puts the three ML-DSA (FIPS 204) parameter sets the script engine verifies behind one
 // API. Each has its own opcode, signature hash domain and address version; see txscript.
+//
+// CIRCL decides here which signatures are valid, so another CIRCL version is a consensus change. See
+// TestCIRCLIsPinned before updating it.
 package mldsa
 
 import (

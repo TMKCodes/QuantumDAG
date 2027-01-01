@@ -85,6 +85,7 @@ testutils.ForAllNets(t, true /*skipPow*/, func(t *testing.T, cfg *consensus.Conf
 - `QDAG_TEST_MODE=true` bypasses the nearly-synced check in some RPC handlers.
 - Regenerate the ghostdag fixture data with `UPDATE_GHOSTDAG_FIXTURES=1 go test ./domain/consensus/processes/ghostdagmanager -run TestUpdateGHOSTDAGFixtures -count=1`.
 - `TXSCRIPT_TRACE` traces script execution.
+- **ML-DSA** (`domain/consensus/utils/mldsa`): the CIRCL version is pinned by `TestCIRCLIsPinned`, and changing it is a consensus change. The `mldsa` job in `tests.yaml` runs the Wycheproof and CCTV vectors on every release platform, with and without assembly. `mldsa-fuzz.yaml` fuzzes CIRCL against `crypto/mldsa` nightly. `QDAG_MLDSA_ACCUMULATED_ITERATIONS=60000000 go test -timeout 0 -run TestAccumulated ./domain/consensus/utils/mldsa` is the long run (hours). Say "implements FIPS 204", never "FIPS validated" or "NIST certified".
 
 ## Adding an RPC command
 

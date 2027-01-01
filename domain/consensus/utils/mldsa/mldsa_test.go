@@ -10,9 +10,6 @@ import (
 
 // TestAgreesWithStandardLibrary checks every level against Go's own ML-DSA, in both directions.
 func TestAgreesWithStandardLibrary(t *testing.T) {
-	standard := map[Level]stdmldsa.Parameters{
-		Level44: stdmldsa.MLDSA44(), Level65: stdmldsa.MLDSA65(), Level87: stdmldsa.MLDSA87(),
-	}
 	message := []byte("quantumdag ML-DSA interop")
 	for _, level := range Levels {
 		seed := [SeedSize]byte{1, 2, 3}
@@ -24,7 +21,7 @@ func TestAgreesWithStandardLibrary(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		standardKey, err := stdmldsa.NewPrivateKey(standard[level], seed[:])
+		standardKey, err := stdmldsa.NewPrivateKey(standardParameters[level], seed[:])
 		if err != nil {
 			t.Fatal(err)
 		}
