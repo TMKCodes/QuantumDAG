@@ -7,6 +7,8 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
+
+	"github.com/shirou/gopsutil/v3/mem"
 )
 
 // TestApplyDefaultMemoryLimit checks that an adaptive limit is selected only when GOMEMLIMIT is unset or empty.
@@ -52,7 +54,19 @@ func TestApplyDefaultMemoryLimit(t *testing.T) {
 			if gotSet && (gotLimit <= 0 || gotLimit > 16<<30) {
 				t.Fatalf("limit=%d, want a positive limit no larger than 16 GiB", gotLimit)
 			}
+			if memory, err := mem.VirtualMemory(); gotSet && err == nil && gotLimit < minimumMemoryLimit(memory.Total) {
+				t.Fatalf("limit=%d is below the minimum of %d", gotLimit, minimumMemoryLimit(memory.Total))
+			}
 		})
+	}
+}
+
+func TestMinimumMemoryLimit(t *testing.T) {
+	const GiB = 1 << 30
+	for totalMemory, want := range map[uint64]int64{2 * GiB: GiB, 4 * GiB: 2 * GiB, 8 * GiB: 4 * GiB, 64 * GiB: 4 * GiB} {
+		if got := minimumMemoryLimit(totalMemory); got != want {
+			t.Errorf("minimumMemoryLimit(%d GiB) = %d, want %d", totalMemory/GiB, got, want)
+		}
 	}
 }
 

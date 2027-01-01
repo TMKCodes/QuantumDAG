@@ -33,6 +33,13 @@ func earlyInfof(format string, args ...any) {
 	)
 }
 
+// minimumMemoryLimit is the lowest limit chosen automatically: 4 GiB, or half of the RAM of a smaller machine. A node
+// uses 3 to 6 GB under full load. A limit far below what it uses does not save memory, it makes the garbage collector
+// run all the time.
+func minimumMemoryLimit(totalMemory uint64) int64 {
+	return int64(min(4<<30, totalMemory/2))
+}
+
 // applyDefaultMemoryLimit sets defaultMemoryLimit unless GOMEMLIMIT is set. The Go runtime has already applied a set
 // GOMEMLIMIT, in every form it accepts ("4GiB", "off", plain bytes); this used to re-parse it as a plain integer and
 // replace anything else with the default, so GOMEMLIMIT=4GiB on a small machine ran with an 8 GB limit. The runtime
@@ -176,6 +183,8 @@ func applyDefaultMemoryLimit(
 		targetLimit = 16 * GiB
 		targetGOGC = 100
 	}
+	// Available memory is what other programs leave at this moment, which can be nothing.
+	targetLimit = max(targetLimit, minimumMemoryLimit(v.Total))
 
 	if !explicitMemoryLimit {
 		setMemoryLimit(targetLimit)
