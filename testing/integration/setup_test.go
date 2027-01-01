@@ -4,13 +4,13 @@ import (
 	"path/filepath"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
 
-	"github.com/QuantumDAG/QDAG/v2/app"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/app"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
 )
 
 type appHarness struct {

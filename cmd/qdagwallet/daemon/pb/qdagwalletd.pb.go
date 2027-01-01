@@ -1844,7 +1844,7 @@ const file_qdagwalletd_proto_rawDesc = "" +
 	"\x04Sign\x12\x18.qdagwalletd.SignRequest\x1a\x19.qdagwalletd.SignResponse\"\x00\x12O\n" +
 	"\n" +
 	"GetVersion\x12\x1e.qdagwalletd.GetVersionRequest\x1a\x1f.qdagwalletd.GetVersionResponse\"\x00\x12\x94\x01\n" +
-	"!CreateUnsignedCompoundTransaction\x125.qdagwalletd.CreateUnsignedCompoundTransactionRequest\x1a6.qdagwalletd.CreateUnsignedCompoundTransactionResponse\"\x00B8Z6github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pbb\x06proto3"
+	"!CreateUnsignedCompoundTransaction\x125.qdagwalletd.CreateUnsignedCompoundTransactionRequest\x1a6.qdagwalletd.CreateUnsignedCompoundTransactionResponse\"\x00B5Z3github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pbb\x06proto3"
 
 var (
 	file_qdagwalletd_proto_rawDescOnce sync.Once

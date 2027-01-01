@@ -4,10 +4,10 @@ import (
 	"encoding/binary"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
 )
 
 // loadSizedUTXODiff builds a diff the size a block's diff reaches at about 2,500 tx/s: 500 created

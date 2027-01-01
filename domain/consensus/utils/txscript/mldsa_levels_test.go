@@ -4,12 +4,12 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 func mldsaLevelKey(t testing.TB, level mldsa.Level, seedByte byte) ([]byte, mldsa.PrivateKey) {

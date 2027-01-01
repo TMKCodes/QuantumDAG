@@ -12,11 +12,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagexplorer/explorer"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagexplorer/explorer"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 	"golang.org/x/net/websocket"
 )
 

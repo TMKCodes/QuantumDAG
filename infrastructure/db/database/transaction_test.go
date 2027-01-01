@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 func TestTransactionPut(t *testing.T) {

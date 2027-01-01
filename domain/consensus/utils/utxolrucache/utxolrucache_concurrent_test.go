@@ -5,7 +5,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 func TestConcurrentAccess(t *testing.T) {

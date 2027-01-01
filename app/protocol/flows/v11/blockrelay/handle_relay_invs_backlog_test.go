@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 func backlogTestInv(i int, isOrphanRoot bool) invRelayBlock {

@@ -16,11 +16,11 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/autoupdate"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/rlimit"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/app"
+	"github.com/QuantumDAG/QDAG/infrastructure/autoupdate"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/rlimit"
+	"github.com/QuantumDAG/QDAG/version"
 	"github.com/shirou/gopsutil/v3/mem"
 )
 

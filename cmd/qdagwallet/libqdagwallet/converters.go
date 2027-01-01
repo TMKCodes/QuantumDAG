@@ -5,11 +5,11 @@ import (
 	"encoding/hex"
 	"math"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
 	"github.com/pkg/errors"
 )
 

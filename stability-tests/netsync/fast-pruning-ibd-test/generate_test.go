@@ -6,11 +6,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/internal/ci"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/internal/ci"
 )
 
 // TestGenerateFastPruningIBDTest generates the json needed for dag-for-fast-pruning-ibd-test.json.gz

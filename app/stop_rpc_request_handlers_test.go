@@ -5,9 +5,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/rpc"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/app/rpc"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
 )
 
 // TestStopWaitsForRunningRPCRequestHandlers pins that ComponentManager.Stop waits for RPC request handlers that are

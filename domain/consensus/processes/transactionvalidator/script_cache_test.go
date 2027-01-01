@@ -7,8 +7,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
 )
 
 func testScriptCacheKey(txid externalapi.DomainTransactionID, inputIndex int, sigScript []byte, scriptVersion uint16, flags txscript.ScriptFlags) scriptCacheKey {

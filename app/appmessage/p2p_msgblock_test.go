@@ -9,12 +9,12 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 	"github.com/davecgh/go-spew/spew"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // TestBlock tests the MsgBlock API.

@@ -5,9 +5,9 @@ import (
 	"math"
 	"net"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 	"github.com/pkg/errors"
 )
 

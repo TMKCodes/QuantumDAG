@@ -12,7 +12,7 @@ package protowire;
 
 import "p2p.proto";
 
-option go_package = "github.com/QuantumDAG/QDAG/v2/protowire";
+option go_package = "github.com/QuantumDAG/QDAG/protowire";
 
 // RPCError represents a generic non-internal error.
 //

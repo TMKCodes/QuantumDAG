@@ -5,14 +5,14 @@ import (
 	"runtime/debug"
 	"strconv"
 
-	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	peerpkg "github.com/QuantumDAG/QDAG/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
 )
 
 // OnNewBlock updates the mempool after a new block arrival, and

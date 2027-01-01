@@ -5,7 +5,7 @@ import (
 	stdmldsa "crypto/mldsa"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 // TestAgreesWithStandardLibrary checks every level against Go's own ML-DSA, in both directions.

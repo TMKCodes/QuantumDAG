@@ -17,7 +17,7 @@ import (
 	"encoding/binary"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // Memo maps window keys to values. It is safe for concurrent use and bounded in two generations: lookups

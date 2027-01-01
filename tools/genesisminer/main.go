@@ -27,9 +27,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 	"github.com/jessevdk/go-flags"
 )
 

@@ -10,7 +10,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/util"
 	"github.com/pkg/errors"
 )
 

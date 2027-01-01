@@ -2,20 +2,20 @@ package main
 
 import (
 	"fmt"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/keys"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
 	"math/rand/v2"
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/QDAG/v2/util/txmass"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/util/txmass"
 )
 
 const testPassword = "rothschild test"

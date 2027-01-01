@@ -6,7 +6,7 @@ import (
 	"math"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // A partial build batch must obey the same reserve as a full batch. In particular,

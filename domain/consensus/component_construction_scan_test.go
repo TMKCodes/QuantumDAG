@@ -5,11 +5,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/app"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 var errComponentConstruction = errors.New("injected address manager construction failure")

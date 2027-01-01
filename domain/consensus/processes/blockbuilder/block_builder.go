@@ -5,17 +5,17 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 )
 
 type blockBuilder struct {

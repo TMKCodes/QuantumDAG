@@ -10,7 +10,7 @@ import (
 	"net"
 	"strconv"
 
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 )
 
 func checkedPortUint16(port int) uint16 {

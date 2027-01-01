@@ -1,9 +1,9 @@
 package mempool
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	miningmanagermodel "github.com/QuantumDAG/QDAG/domain/miningmanager/model"
 	"github.com/pkg/errors"
 )
 

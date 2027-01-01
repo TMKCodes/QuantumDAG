@@ -7,23 +7,23 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/flowcontext"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/flows/v11/transactionrelay"
+	"github.com/QuantumDAG/QDAG/app/protocol/flowcontext"
+	"github.com/QuantumDAG/QDAG/app/protocol/flows/v11/transactionrelay"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/util/panics"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 )
 
 type mocTransactionsRelayContext struct {

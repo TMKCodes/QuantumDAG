@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 // TestJoinNewNetwork pins that a node with default settings can join a network whose pruning point is

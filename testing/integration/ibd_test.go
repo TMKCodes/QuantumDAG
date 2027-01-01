@@ -8,16 +8,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mining"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
-	"github.com/QuantumDAG/QDAG/v2/internal/ci"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mining"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/QDAG/internal/ci"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
 )
 
 func TestIBD(t *testing.T) {

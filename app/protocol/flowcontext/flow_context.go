@@ -4,18 +4,18 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 
-	"github.com/QuantumDAG/QDAG/v2/domain"
+	"github.com/QuantumDAG/QDAG/domain"
 
-	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/connmanager"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
+	peerpkg "github.com/QuantumDAG/QDAG/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/connmanager"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/id"
 )
 
 // OnNewBlockTemplateHandler is a handler function that's triggered when a new block template is available

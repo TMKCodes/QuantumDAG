@@ -3,7 +3,7 @@ package protowire
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
 )
 
 // TestGetInfoResponseRoundTrip pins every field of GetInfo across the wire in both directions.

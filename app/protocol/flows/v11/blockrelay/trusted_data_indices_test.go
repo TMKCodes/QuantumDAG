@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // TestProcessBlockWithTrustedDataRejectsOutOfRangeIndices pins that trusted-data indices pointing past

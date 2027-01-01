@@ -1,7 +1,7 @@
 package model
 
 import (
-	consensusexternalapi "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	consensusexternalapi "github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // BlockTemplateBuilder builds block templates for miners to consume

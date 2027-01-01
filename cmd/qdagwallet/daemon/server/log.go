@@ -5,10 +5,10 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/util"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/util/panics"
 )
 
 var (

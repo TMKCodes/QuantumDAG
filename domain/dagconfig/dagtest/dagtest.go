@@ -5,14 +5,14 @@ import (
 	"encoding/hex"
 	"math/big"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhash"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/muhash"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // genesisPayload is the coinbase payload of the genesis mainnet had before its launch was planned.

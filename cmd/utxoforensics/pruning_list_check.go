@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 // gateVerdict is what one of the gated checks would make of this datadir: PASS and FAIL are the

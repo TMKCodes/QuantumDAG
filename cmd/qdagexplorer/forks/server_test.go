@@ -14,7 +14,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // newTestServer serves packages with stand-ins for the programs of every platform but macOS.

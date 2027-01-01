@@ -4,12 +4,12 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
 	"github.com/pkg/errors"
 )
 

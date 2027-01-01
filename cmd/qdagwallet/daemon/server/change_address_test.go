@@ -7,13 +7,13 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/keys"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 // TestChangeAddressIsTrackedBeforeItHoldsACoin pins that a new change address is read for balances and

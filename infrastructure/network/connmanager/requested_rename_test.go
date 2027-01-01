@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 )
 
 func freeLocalAddress(t *testing.T) string {

@@ -3,8 +3,8 @@ package ghostdagmanager
 import (
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // committedChainParentCacheCapacity bounds the choices ChooseSelectedParentCached keeps. Virtual resolution asks about

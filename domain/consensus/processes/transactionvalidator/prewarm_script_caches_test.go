@@ -3,14 +3,14 @@ package transactionvalidator
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/secp256k1"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 // signedSchnorrSpend returns a one-input transaction spending a P2PK output, signed by a fresh key,

@@ -6,9 +6,9 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool/model"
 )
 
 func candidateTestTransaction(id uint64, fee, mass uint64) *model.MempoolTransaction {

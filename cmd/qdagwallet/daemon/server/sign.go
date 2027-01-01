@@ -3,9 +3,9 @@ package server
 import (
 	"context"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
 )
 
 func (s *server) Sign(_ context.Context, request *pb.SignRequest) (*pb.SignResponse, error) {

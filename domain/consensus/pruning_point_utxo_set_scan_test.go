@@ -6,13 +6,13 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 // The tests below run a node the way the app does (DeferPruningPointUTXOSetUpdate, UpdatePruningPointIfRequired after

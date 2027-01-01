@@ -3,11 +3,11 @@ package main
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
 )
 
 // TestParseNonStandardOutput pins that `qdagwallet parse` prints a transaction whose output script has no

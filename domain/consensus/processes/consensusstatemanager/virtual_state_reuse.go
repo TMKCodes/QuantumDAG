@@ -4,12 +4,12 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhashjournal"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxosurvey"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/muhashjournal"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxosurvey"
 )
 
 // A block whose parents are exactly virtual's parents has virtual's past: the same selected parent,

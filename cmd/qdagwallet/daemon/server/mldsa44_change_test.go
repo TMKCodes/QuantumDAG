@@ -7,14 +7,14 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/keys"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/util"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
 )
 
 // sentTransaction is what a send built: how many of its inputs are ML-DSA-44, and its outputs.

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 func TestPP42JournalAdmissionRejectsDisabledWALBeforeWrites(t *testing.T) {

@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 )
 
 // TestResolveVirtualDoesNotStopAtLowerHashLighterTip pins that DAGKnight sub-DAG ordering and ResolveVirtual

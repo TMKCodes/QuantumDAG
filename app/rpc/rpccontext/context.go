@@ -3,13 +3,13 @@ package rpccontext
 import (
 	"sync/atomic"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol"
-	"github.com/QuantumDAG/QDAG/v2/domain"
-	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/connmanager"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/app/protocol"
+	"github.com/QuantumDAG/QDAG/domain"
+	"github.com/QuantumDAG/QDAG/domain/utxoindex"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/connmanager"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
 )
 
 // Context represents the RPC context

@@ -4,15 +4,15 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/util"
 
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/version"
 
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
-	"github.com/QuantumDAG/QDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/util/panics"
+	"github.com/QuantumDAG/QDAG/util/profiling"
 )
 
 func main() {

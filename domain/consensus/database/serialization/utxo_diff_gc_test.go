@@ -4,9 +4,9 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/util/memory"
 )
 
 // TestUTXODiffItemsInOffHeapBuffersSurviveGC checks that a diff converted into off-heap buffers - the

@@ -3,8 +3,8 @@ package main
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 func main() {

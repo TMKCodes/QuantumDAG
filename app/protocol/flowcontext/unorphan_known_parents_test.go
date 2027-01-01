@@ -3,8 +3,8 @@ package flowcontext
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
 )
 
 // insertingConsensus is knownBlocksConsensus that accepts the blocks inserted into it, recording whether each

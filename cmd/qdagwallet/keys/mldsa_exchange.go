@@ -8,8 +8,8 @@ import (
 
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // mldsaCosignerKeysFileJSON is the file cosigners of an ML-DSA multisig exchange. It holds only

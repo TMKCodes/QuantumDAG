@@ -3,10 +3,10 @@ package server
 import (
 	"context"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 func (s *server) GetExternalSpendableUTXOs(ctx context.Context, request *pb.GetExternalSpendableUTXOsRequest) (*pb.GetExternalSpendableUTXOsResponse, error) {

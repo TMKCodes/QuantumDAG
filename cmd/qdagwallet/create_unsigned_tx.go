@@ -5,9 +5,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/client"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/client"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/utils"
 )
 
 func createUnsignedTransaction(conf *createUnsignedTransactionConfig) error {

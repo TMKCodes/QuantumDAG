@@ -8,7 +8,7 @@ import (
 	"encoding/hex"
 	"fmt"
 
-	"github.com/QuantumDAG/QDAG/v2/util/bech32"
+	"github.com/QuantumDAG/QDAG/util/bech32"
 )
 
 // This example demonstrates how to decode a bech32 encoded string.

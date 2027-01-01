@@ -5,7 +5,7 @@ import (
 	"os"
 	"runtime"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/limits"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/limits"
 )
 
 // Initialize initializes the execution environment required to run qdag

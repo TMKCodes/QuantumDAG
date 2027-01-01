@@ -17,12 +17,12 @@ import (
 
 	"github.com/gofrs/flock"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/utils"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/utils"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/argon2"
 	"golang.org/x/crypto/chacha20poly1305"

@@ -8,14 +8,14 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/mine"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
-	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/stability-tests/common/mine"
+	"github.com/QuantumDAG/QDAG/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/util"
+	"github.com/QuantumDAG/QDAG/util/panics"
 	"github.com/pkg/errors"
 )
 

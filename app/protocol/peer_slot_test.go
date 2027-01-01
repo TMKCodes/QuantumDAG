@@ -4,12 +4,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/flowcontext"
-	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
-	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/protocol/common"
+	"github.com/QuantumDAG/QDAG/app/protocol/flowcontext"
+	peerpkg "github.com/QuantumDAG/QDAG/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/id"
+	routerpkg "github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 

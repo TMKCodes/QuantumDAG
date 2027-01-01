@@ -3,7 +3,7 @@ package lrucachehashandwindowsizetoblockghostdagdatahashpairs
 import (
 	// "sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 type lruKey struct {

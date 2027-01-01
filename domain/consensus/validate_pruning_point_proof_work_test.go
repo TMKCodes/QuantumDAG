@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 	"github.com/pkg/errors"
 )
 

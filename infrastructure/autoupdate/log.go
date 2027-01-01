@@ -5,7 +5,7 @@
 package autoupdate
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
 )
 
 // log is the package logger for the autoupdate subsystem

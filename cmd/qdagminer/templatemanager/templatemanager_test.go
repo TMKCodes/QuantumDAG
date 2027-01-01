@@ -4,9 +4,9 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
 )
 
 func templateWithParent(t *testing.T, parentByte byte, timestamp int64) *appmessage.GetBlockTemplateResponseMessage {

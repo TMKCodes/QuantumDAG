@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 )
 
 // waitForPruningPointCommitment returns once the headers selected tip is the pruning depth above the pruning point, and

@@ -13,8 +13,8 @@ import (
 
 	"golang.org/x/crypto/blake2b"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/QuantumDAG/QDAG/v2/util/bech32"
+	"github.com/QuantumDAG/QDAG/util"
+	"github.com/QuantumDAG/QDAG/util/bech32"
 )
 
 func TestAddresses(t *testing.T) {

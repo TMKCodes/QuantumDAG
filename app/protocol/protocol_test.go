@@ -3,7 +3,7 @@ package protocol
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
 	"github.com/pkg/errors"
 )
 

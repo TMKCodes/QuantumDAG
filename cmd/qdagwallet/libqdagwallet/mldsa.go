@@ -9,10 +9,10 @@ import (
 	"github.com/tyler-smith/go-bip39"
 	"golang.org/x/crypto/blake2b"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 // MLDSASignatureWithPublicKeySize is the size of the PubKeySignaturePair.Signature this wallet

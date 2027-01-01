@@ -8,11 +8,11 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/util/memory"
 	"github.com/pkg/errors"
 )
 

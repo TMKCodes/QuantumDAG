@@ -3,7 +3,7 @@ package explorer
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
 )
 
 // opcodeMeanings says what each opcode does. x is the item on top of the stack, and a and b are the two on top, b the

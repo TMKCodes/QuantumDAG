@@ -1,12 +1,12 @@
 package blockrelay
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 )
 
 // HandleIBDBlockLocatorContext is the interface for the context needed for the HandleIBDBlockLocator flow.

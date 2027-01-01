@@ -10,14 +10,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
-	"github.com/QuantumDAG/QDAG/v2/util"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/util"
+	"github.com/QuantumDAG/QDAG/version"
 	"google.golang.org/grpc"
 )
 

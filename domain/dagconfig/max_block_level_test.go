@@ -3,7 +3,7 @@ package dagconfig
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 )
 
 // TestMaxBlockLevelCoversGenesisDifficulty pins that blocks mined at a network's starting difficulty spread over

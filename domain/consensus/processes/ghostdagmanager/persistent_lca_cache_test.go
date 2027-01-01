@@ -3,7 +3,7 @@ package ghostdagmanager
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // TestPersistentLCACacheFollowsReplacedGHOSTDAGData pins why consensus clears the persistent LCA cache around

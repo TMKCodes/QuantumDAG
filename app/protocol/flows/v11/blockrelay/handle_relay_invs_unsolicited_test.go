@@ -5,12 +5,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/flowcontext"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/protocol/flowcontext"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 )
 
 type requestedBlocksContext struct {

@@ -7,16 +7,16 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/domain"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
 )
 
 // disqualifiedCarrierFixture is a node with a payment - one input, a payment output and a change output -

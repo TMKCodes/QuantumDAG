@@ -4,17 +4,17 @@ import (
 	"encoding/hex"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/internal/ci"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/internal/ci"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 func TestUTXOIndex(t *testing.T) {

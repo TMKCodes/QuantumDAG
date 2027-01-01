@@ -4,12 +4,12 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
-	pebbledb "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
+	pebbledb "github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/util/memory"
 )
 
 func TestHasUTXOsUsesTrackedCounts(t *testing.T) {
@@ -245,8 +245,8 @@ func TestUTXOsReturnsReallocatedBufferForCallerCleanup(t *testing.T) {
 // 	"sync"
 // 	"testing"
 
-// 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-// 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+// 	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+// 	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
 // )
 
 // // Test thread-safety of scriptLRUCache

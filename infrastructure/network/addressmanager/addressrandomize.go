@@ -5,7 +5,7 @@ import (
 	"math/big"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
 )
 
 // AddressRandomize implements addressRandomizer interface

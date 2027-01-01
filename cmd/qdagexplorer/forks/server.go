@@ -10,8 +10,8 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 

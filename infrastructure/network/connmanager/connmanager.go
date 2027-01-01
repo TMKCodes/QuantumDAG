@@ -8,15 +8,15 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/dnsseed"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/dnsseed"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/addressmanager"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/addressmanager"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
 )
 
 // connectionRequest represents a user request (either through CLI or RPC) to connect to a certain node

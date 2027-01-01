@@ -5,7 +5,7 @@ import (
 	"math/rand"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 )
 
 // referenceAverageTarget is the per-block big.Int sum averageTarget replaced.

@@ -3,11 +3,11 @@ package consensusstatemanager
 import (
 	"fmt"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
 )
 
 // maxReportedUnacceptedTransactions caps how many unaccepted merge-set transactions a halt report spells out.

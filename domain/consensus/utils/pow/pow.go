@@ -3,11 +3,11 @@ package pow
 import (
 	"math/big"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/serialization"
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 
 	"github.com/pkg/errors"
 )

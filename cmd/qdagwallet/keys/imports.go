@@ -4,9 +4,9 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/bip32"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet/bip32"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 

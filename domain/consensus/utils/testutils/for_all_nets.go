@@ -4,9 +4,9 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 )
 
 func cloneParams(params dagconfig.Params) dagconfig.Params {

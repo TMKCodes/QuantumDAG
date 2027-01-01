@@ -3,10 +3,10 @@ package serialization
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
 )
 
 // TestAcceptanceDataRoundTripsAnAbsentInputEntry checks that an accepted transaction whose input

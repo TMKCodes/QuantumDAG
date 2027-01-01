@@ -8,18 +8,18 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/pruningmanager"
 
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/util/memory"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/util/staging"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/util/staging"
 	"github.com/pkg/errors"
 )
 

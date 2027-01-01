@@ -11,11 +11,11 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
-	"github.com/QuantumDAG/QDAG/v2/internal/ci"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
-	"github.com/QuantumDAG/QDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/internal/ci"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/util/panics"
+	"github.com/QuantumDAG/QDAG/util/profiling"
 )
 
 type rpcCall func(client *rpcclient.RPCClient) error

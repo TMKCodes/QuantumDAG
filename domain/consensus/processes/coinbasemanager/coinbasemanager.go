@@ -8,14 +8,14 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
 

@@ -4,8 +4,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 )
 
 // TestGetVirtualUTXOEntries pins the two things the UTXO RPCs rely on. Answers line up with the

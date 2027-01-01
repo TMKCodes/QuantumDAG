@@ -8,10 +8,10 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagstratum/bridge"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/cmd/qdagstratum/bridge"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/coinbasemanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 

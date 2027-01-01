@@ -35,7 +35,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
 )
 
 // Operation names as they appear in the journal.

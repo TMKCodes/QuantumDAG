@@ -2821,7 +2821,7 @@ const file_messages_proto_rawDesc = "" +
 	"\x03P2P\x12E\n" +
 	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x012L\n" +
 	"\x03RPC\x12E\n" +
-	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x01B)Z'github.com/QuantumDAG/QDAG/v2/protowireb\x06proto3"
+	"\rMessageStream\x12\x16.protowire.QDAGMessage\x1a\x16.protowire.QDAGMessage\"\x00(\x010\x01B&Z$github.com/QuantumDAG/QDAG/protowireb\x06proto3"
 
 var (
 	file_messages_proto_rawDescOnce sync.Once

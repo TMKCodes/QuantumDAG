@@ -6,10 +6,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/utxoindex"
+	"github.com/QuantumDAG/QDAG/util/memory"
 )
 
 // freshVirtual answers with a newly allocated entry for every outpoint, as consensus does when it

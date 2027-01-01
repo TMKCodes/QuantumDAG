@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // TestExpireIntervalIsAUnitConversion pins that a mempool lifetime expressed in seconds is turned

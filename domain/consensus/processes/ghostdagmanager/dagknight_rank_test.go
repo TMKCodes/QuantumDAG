@@ -5,8 +5,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
 )
 
 // gdTestHardBits is a difficulty about 2^31 times gdTestBits: a block mined at it carries that much

@@ -4,11 +4,11 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
 )
 
 func TestBlockHeaderStoreRoundTripCountAndDelete(t *testing.T) {

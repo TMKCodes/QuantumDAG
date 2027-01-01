@@ -4,8 +4,8 @@ import (
 	"math/bits"
 	"sort"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // windowTopology is the DAG restricted to one complete DAGKnight rank window, read once per

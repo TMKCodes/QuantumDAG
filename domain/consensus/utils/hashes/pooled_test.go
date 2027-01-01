@@ -5,7 +5,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // TestPooledWritersHashLikeFreshWriters checks that a pooled writer, reused across inputs of every

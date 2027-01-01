@@ -5,7 +5,7 @@ import (
 	"net"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/dnsseed/pb"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/dnsseed/pb"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/keepalive"

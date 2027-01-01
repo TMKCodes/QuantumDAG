@@ -8,9 +8,9 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/consensusstatestore"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/consensusstatestore"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 )
 
 // BlockLogger is a type tracking the amount of blocks/headers/transactions to log the time it took to receive them

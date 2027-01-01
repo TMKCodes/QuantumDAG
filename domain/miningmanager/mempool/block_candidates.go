@@ -4,10 +4,10 @@ import (
 	"math"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool/model"
-	"github.com/QuantumDAG/QDAG/v2/util/random"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool/model"
+	"github.com/QuantumDAG/QDAG/util/random"
 )
 
 // selectionAlpha is how strongly transaction selection prefers a high fee rate: a transaction is drawn

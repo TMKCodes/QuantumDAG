@@ -4,9 +4,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // TestWaitForConsensusEventsHandlerDrainsQueuedEvents pins that shutdown can wait for the consensus events handler to

@@ -3,11 +3,11 @@ package pruningstore
 import (
 	"testing"
 
-	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/QDAG/v2/util/staging"
+	consensusdatabase "github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/util/staging"
 )
 
 // TestPruningPointUTXOSetUpdateMethodBelongsToItsPruningPoint pins the contract interrupted pruning point UTXO set

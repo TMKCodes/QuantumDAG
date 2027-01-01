@@ -1,10 +1,10 @@
 package consensusstatemanager
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
 	"github.com/pkg/errors"
 )
 

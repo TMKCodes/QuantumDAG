@@ -4,8 +4,8 @@ import (
 	stderrors "errors"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
 )
 
 func TestWrapResolveVirtualErrorRuleError(t *testing.T) {

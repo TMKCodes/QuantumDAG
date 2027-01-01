@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
 )
 
 // TestVirtualWithMoreTipsThanOneDAGKnightChoice grows a chain beside more stale tips than one DAGKnight choice takes, so

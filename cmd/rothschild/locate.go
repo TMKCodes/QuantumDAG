@@ -1,8 +1,8 @@
 package main
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
 	"github.com/pkg/errors"
 )
 

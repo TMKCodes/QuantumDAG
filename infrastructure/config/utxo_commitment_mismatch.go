@@ -1,6 +1,6 @@
 package config
 
-import "github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+import "github.com/QuantumDAG/QDAG/domain/dagconfig"
 
 // The --utxo-commitment-mismatch choices.
 const (

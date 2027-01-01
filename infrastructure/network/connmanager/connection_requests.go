@@ -3,7 +3,7 @@ package connmanager
 import (
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter"
 )
 
 const (

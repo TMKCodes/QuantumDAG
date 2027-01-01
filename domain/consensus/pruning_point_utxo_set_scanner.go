@@ -5,8 +5,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/pruningmanager"
 	"github.com/pkg/errors"
 )
 

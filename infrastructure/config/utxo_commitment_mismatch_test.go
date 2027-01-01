@@ -3,7 +3,7 @@ package config
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // TestDefaultUTXOCommitmentMismatch pins that one mined block with a wrong UTXO commitment does not stop

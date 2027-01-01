@@ -5,8 +5,8 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
 )
 
 // TestNewPebbleDBLeavesLevelDBDirectoryIntact checks that starting the node's pebble engine on a LevelDB datadir

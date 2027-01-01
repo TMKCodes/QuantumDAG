@@ -3,15 +3,15 @@ package rpc
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/QDAG/v2/domain"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/domain/utxoindex"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/domain"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/utxoindex"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 )
 
 // emptyVirtualConsensus is a consensus whose virtual has one parent and no UTXOs, which is all utxoindex.New asks of it.

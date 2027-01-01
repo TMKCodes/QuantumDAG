@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"io"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionid"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionid"
 	"github.com/pkg/errors"
 )
 

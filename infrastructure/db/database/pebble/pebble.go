@@ -9,7 +9,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 	crdberrors "github.com/cockroachdb/errors"
 	"github.com/cockroachdb/pebble"
 	"github.com/pkg/errors"

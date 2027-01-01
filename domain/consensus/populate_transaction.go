@@ -1,8 +1,8 @@
 package consensus
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // virtualStateSnapshot is virtual's info, without its required difficulty, and the generation of the UTXO

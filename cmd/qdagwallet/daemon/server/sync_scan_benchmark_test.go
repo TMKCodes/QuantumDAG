@@ -3,9 +3,9 @@ package server
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/keys"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 func newScanTestServer(tb testing.TB) *server {

@@ -3,8 +3,8 @@ package blockrelay
 import (
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/flowcontext"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/app/protocol/flowcontext"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // maxPrefetchedBlocks is the number of blocks one peer may have been asked for that the relay flow has not

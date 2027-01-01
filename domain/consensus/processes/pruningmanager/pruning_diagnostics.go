@@ -1,7 +1,7 @@
 package pruningmanager
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
 	"sync"
 	"time"
 )

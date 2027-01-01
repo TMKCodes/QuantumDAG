@@ -9,17 +9,17 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 
-	// "github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/ghostdag2"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/ghostdagmanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	// "github.com/QuantumDAG/QDAG/domain/consensus/processes/ghostdag2"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/ghostdagmanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 	"github.com/pkg/errors"
 )
 

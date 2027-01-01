@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/keys"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/keys"
 )
 
 func TestMLDSA44BackupNotice(t *testing.T) {

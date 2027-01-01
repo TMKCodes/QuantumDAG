@@ -27,8 +27,8 @@ variable (either directly, or hidden in a library call).
 		"fmt"
 		"log"
 
-		"github.com/QuantumDAG/QDAG/v2/util"
-		"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+		"github.com/QuantumDAG/QDAG/util"
+		"github.com/QuantumDAG/QDAG/domain/dagconfig"
 	)
 
 	var testnet = flag.Bool("testnet", false, "operate on the testnet QuantumDAG network")

@@ -4,9 +4,9 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/util/panics"
 )
 
 var (

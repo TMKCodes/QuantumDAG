@@ -3,7 +3,7 @@ package ghostdagmanager
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // TestChooseSelectedParentCached checks that a kept chain-parent choice equals a fresh one, that it is answered for the

@@ -5,14 +5,14 @@ import (
 	"os"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/version"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/server/grpcserver/protowire"
 
 	"github.com/pkg/errors"
 	"google.golang.org/protobuf/encoding/protojson"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient/grpcclient"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient/grpcclient"
 )
 
 func main() {

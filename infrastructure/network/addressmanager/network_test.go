@@ -8,7 +8,7 @@ import (
 	"net"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
 )
 
 // TestIPTypes ensures the various functions which determine the type of an IP

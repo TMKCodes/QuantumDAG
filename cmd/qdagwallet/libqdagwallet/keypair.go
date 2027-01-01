@@ -7,11 +7,11 @@ import (
 	"sort"
 	"strconv"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/libqdagwallet/bip32"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/txscript"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/libqdagwallet/bip32"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/txscript"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/util"
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/blake2b"
 )

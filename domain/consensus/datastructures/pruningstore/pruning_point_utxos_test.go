@@ -3,10 +3,10 @@ package pruningstore
 import (
 	"testing"
 
-	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	consensusdatabase "github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
 )
 
 // TestPruningPointUTXOsPaginationIsComplete pins the contract the pruning-point UTXO transfer

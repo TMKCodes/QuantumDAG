@@ -12,7 +12,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/signal"
 )
 
 // newTestUpdater builds an Updater without touching the network or the running binary's directory.

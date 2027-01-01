@@ -7,18 +7,18 @@ import (
 	"sort"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpccontext"
-	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpchandlers"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/rpc/rpccontext"
+	"github.com/QuantumDAG/QDAG/app/rpc/rpchandlers"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/testapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/testutils"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
 )
 
 type fakeDomain struct {

@@ -3,7 +3,7 @@ package server
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
 )
 
 // TestShutdownTwice pins that a repeated Shutdown request is harmless. The handler closed the shutdown

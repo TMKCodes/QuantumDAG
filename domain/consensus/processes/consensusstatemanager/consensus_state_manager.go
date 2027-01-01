@@ -5,13 +5,13 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashset"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/lrucache"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/multiset"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/util/staging"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/hashset"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/lrucache"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/multiset"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/util/staging"
 )
 
 // resolveBlockStatusCacheEntry stores the cached result of ResolveBlockStatus

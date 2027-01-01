@@ -7,10 +7,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	routerpkg "github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	routerpkg "github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/version"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc"
 )

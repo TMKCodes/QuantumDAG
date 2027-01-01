@@ -5,13 +5,13 @@ import (
 	"sync"
 	"sync/atomic"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server/grpcserver/protowire"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/server/grpcserver/protowire"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/server"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/server"
 	"google.golang.org/grpc"
 )
 

@@ -4,7 +4,7 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
 )
 
 func TestMain(m *testing.M) {

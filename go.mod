@@ -1,4 +1,4 @@
-module github.com/QuantumDAG/QDAG/v2
+module github.com/QuantumDAG/QDAG
 
 go 1.27.5
 

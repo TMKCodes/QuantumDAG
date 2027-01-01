@@ -1,6 +1,6 @@
 package rpcclient
 
-import "github.com/QuantumDAG/QDAG/v2/app/appmessage"
+import "github.com/QuantumDAG/QDAG/app/appmessage"
 
 // GetLatestBlocks sends an RPC request respective to the function's name and returns the RPC server's response
 func (c *RPCClient) GetLatestBlocks(limit uint32, includeTransactions bool) (*appmessage.GetLatestBlocksResponseMessage, error) {

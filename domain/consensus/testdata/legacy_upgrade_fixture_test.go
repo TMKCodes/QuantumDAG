@@ -6,14 +6,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	consensusdb "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	consensusdb "github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
 )
 
 // Copy only this fixture into ff2fac023 to create an actual 2.18.x datadir.

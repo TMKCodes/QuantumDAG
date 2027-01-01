@@ -1,7 +1,7 @@
 package txscript
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
 	"github.com/pkg/errors"
 	"golang.org/x/crypto/blake2b"
 )

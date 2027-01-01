@@ -4,8 +4,8 @@ import (
 	"math/big"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
 )
 
 // TestSortHeadersTopologicallyFollowsParents pins that the anticone headers sent to a peer follow

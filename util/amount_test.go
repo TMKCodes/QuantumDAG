@@ -8,8 +8,8 @@ import (
 	"math"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 func TestAmountCreation(t *testing.T) {

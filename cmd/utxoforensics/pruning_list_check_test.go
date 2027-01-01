@@ -3,11 +3,11 @@ package main
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
 )
 
 // TestPruningListCheck runs -pplistcheck against a TestConsensus that has advanced its pruning point several times,

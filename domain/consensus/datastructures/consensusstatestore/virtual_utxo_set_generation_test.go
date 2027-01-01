@@ -5,9 +5,9 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // hookedDB runs afterGet once, after a read got its answer and before the store sees it.

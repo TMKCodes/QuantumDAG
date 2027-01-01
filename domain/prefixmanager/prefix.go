@@ -1,8 +1,8 @@
 package prefixmanager
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 var (

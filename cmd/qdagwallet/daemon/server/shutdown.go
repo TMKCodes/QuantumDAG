@@ -3,7 +3,7 @@ package server
 import (
 	"context"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
 )
 
 func (s *server) Shutdown(_ context.Context, _ *pb.ShutdownRequest) (*pb.ShutdownResponse, error) {

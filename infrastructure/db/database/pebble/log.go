@@ -1,7 +1,7 @@
 package pebble
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
 )
 
 var log = logger.RegisterSubSystem("QDAGB")

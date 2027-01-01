@@ -7,13 +7,13 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
-	"github.com/QuantumDAG/QDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/util/panics"
+	"github.com/QuantumDAG/QDAG/util/profiling"
 	"github.com/pkg/errors"
 )
 

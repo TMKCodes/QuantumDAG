@@ -4,12 +4,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	peerpkg "github.com/QuantumDAG/QDAG/v2/app/protocol/peer"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	peerpkg "github.com/QuantumDAG/QDAG/app/protocol/peer"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 	"github.com/pkg/errors"
 )
 

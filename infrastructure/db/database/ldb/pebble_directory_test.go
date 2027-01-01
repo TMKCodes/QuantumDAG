@@ -4,8 +4,8 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
 )
 
 // TestNewLevelDBLeavesPebbleDirectoryIntact pins that opening a pebble datadir with the LevelDB engine is refused

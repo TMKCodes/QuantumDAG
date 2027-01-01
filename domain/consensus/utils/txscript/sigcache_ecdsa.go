@@ -7,7 +7,7 @@ package txscript
 import (
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/secp256k1"
 )
 
 // sigCacheEntryECDSA represents an entry in the SigCache. Entries within the

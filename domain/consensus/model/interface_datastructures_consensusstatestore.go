@@ -1,6 +1,6 @@
 package model
 
-import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 
 // OrderedVirtualUTXOKey is one outpoint encoded as a virtual-UTXO-set database key.
 // Index is that outpoint's position in the slice passed to PrepareOrderedVirtualUTXOKeys.

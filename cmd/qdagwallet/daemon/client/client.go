@@ -4,12 +4,12 @@ import (
 	"context"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/server"
+	"github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/server"
 	"github.com/pkg/errors"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
-	pb "github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb"
+	pb "github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb"
 )
 
 // Connect connects to qdagwalletd with a 2-second timeout.

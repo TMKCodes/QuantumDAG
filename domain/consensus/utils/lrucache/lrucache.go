@@ -1,7 +1,7 @@
 package lrucache
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 	"github.com/cespare/xxhash/v2"
 )
 

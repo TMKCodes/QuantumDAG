@@ -10,14 +10,14 @@ import (
 	"sync/atomic"
 	"unicode"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/blockheader"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhash"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/pow"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/subnetworks"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/blockheader"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/muhash"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/pow"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/subnetworks"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
 )
 
 // genesisSpec is what the user chooses about a genesis block. Everything else in the block is fixed:

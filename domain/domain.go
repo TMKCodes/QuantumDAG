@@ -5,15 +5,15 @@ import (
 	"sync/atomic"
 	"unsafe"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/domain/consensusreference"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
-	infrastructuredatabase "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
+	infrastructuredatabase "github.com/QuantumDAG/QDAG/infrastructure/db/database"
 	"github.com/pkg/errors"
 )
 

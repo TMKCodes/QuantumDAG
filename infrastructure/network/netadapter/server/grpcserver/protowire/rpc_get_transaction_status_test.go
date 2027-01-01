@@ -3,7 +3,7 @@ package protowire
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
 )
 
 // TestTransactionStatusRoundTrips is the guard on the conversion that was a raw numeric cast between

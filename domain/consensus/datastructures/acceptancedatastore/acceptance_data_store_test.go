@@ -4,13 +4,13 @@ import (
 	"bytes"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/blockstore"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/blockstore"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 // acceptanceFixture is a stored block with an ML-DSA-44 sized spend, and acceptance data that merges it.

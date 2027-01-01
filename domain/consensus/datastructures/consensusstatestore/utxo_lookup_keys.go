@@ -4,10 +4,10 @@ import (
 	"bytes"
 	"slices"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/serialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/serialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/util/memory"
 	"github.com/pkg/errors"
 )
 

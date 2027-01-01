@@ -4,10 +4,10 @@ import (
 	"os"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 func TestNewConsensus(t *testing.T) {

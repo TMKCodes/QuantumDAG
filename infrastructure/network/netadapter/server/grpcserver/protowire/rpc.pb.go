@@ -9081,7 +9081,7 @@ const file_rpc_proto_rawDesc = "" +
 	"\x19TRANSACTION_STATUS_ORPHAN\x10\x03\x12\x1f\n" +
 	"\x1bTRANSACTION_STATUS_ACCEPTED\x10\x04\x12 \n" +
 	"\x1cTRANSACTION_STATUS_CONFIRMED\x10\x05\x12\x1e\n" +
-	"\x1aTRANSACTION_STATUS_INVALID\x10\x06B)Z'github.com/QuantumDAG/QDAG/v2/protowireb\x06proto3"
+	"\x1aTRANSACTION_STATUS_INVALID\x10\x06B&Z$github.com/QuantumDAG/QDAG/protowireb\x06proto3"
 
 var (
 	file_rpc_proto_rawDescOnce sync.Once

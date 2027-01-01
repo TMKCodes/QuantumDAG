@@ -1,7 +1,7 @@
 package main
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient/grpcclient"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient/grpcclient"
 	"github.com/pkg/errors"
 )
 

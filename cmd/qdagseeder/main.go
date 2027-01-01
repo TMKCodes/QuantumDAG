@@ -6,11 +6,11 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagseeder/seeder"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
-	"github.com/QuantumDAG/QDAG/v2/util/profiling"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/cmd/qdagseeder/seeder"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/util/panics"
+	"github.com/QuantumDAG/QDAG/util/profiling"
+	"github.com/QuantumDAG/QDAG/version"
 	"github.com/pkg/errors"
 )
 

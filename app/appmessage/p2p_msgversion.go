@@ -8,11 +8,11 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/version"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/id"
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/id"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 )
 
 // MaxUserAgentLen is the maximum allowed length for the user agent field in a

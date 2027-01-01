@@ -3,8 +3,8 @@ package consensus
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig/dagtest"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig/dagtest"
 )
 
 // TestDroppedVirtualChangeSetIsReported pins that a change set lost to a full events channel is

@@ -8,7 +8,7 @@ import (
 	"hash/maphash"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/secp256k1"
 )
 
 const (

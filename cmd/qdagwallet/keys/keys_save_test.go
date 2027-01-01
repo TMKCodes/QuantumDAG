@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 )
 
 func newTestFile(t *testing.T, path string, minSignatures uint32) *File {

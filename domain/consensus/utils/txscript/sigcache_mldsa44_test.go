@@ -6,9 +6,9 @@ import (
 
 	"github.com/cloudflare/circl/sign/mldsa/mldsa44"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mldsa"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mldsa"
 )
 
 // mldsa44CacheTestSignature signs a fixed message with the key derived from seedByte.

@@ -11,15 +11,15 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/mining"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/secp256k1"
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/mining"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/secp256k1"
+	"github.com/QuantumDAG/QDAG/util"
 
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
-	"github.com/QuantumDAG/QDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/util/panics"
+	"github.com/QuantumDAG/QDAG/util/profiling"
 	"github.com/pkg/errors"
 )
 

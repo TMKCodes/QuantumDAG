@@ -4,9 +4,9 @@ import (
 	"runtime/debug"
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/domain"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/signal"
 )
 
 // maxConsecutiveDisqualifiedBlocks is how many blocks in a row the node may disqualify from the chain

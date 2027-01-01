@@ -15,8 +15,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/os/signal"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/infrastructure/os/signal"
+	"github.com/QuantumDAG/QDAG/version"
 	"github.com/pkg/errors"
 )
 

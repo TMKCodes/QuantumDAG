@@ -4,11 +4,11 @@ import (
 	"runtime"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/util/memory"
 )
 
 func TestBatchedUTXOReadsSurviveGC(t *testing.T) {

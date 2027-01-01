@@ -3,7 +3,7 @@ package pebble
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 // TestCloseClosesAllCursors pins that closing the database closes every cursor still open on it.

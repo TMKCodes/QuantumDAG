@@ -6,8 +6,8 @@ import (
 	"io"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/cmd/utxoforensics/canonical"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/cmd/utxoforensics/canonical"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
 )
 
 // canonicalArtifact enumerates the pruning-point UTXO bucket and reports the canonical artefact:

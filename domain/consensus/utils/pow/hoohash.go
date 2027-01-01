@@ -4,8 +4,8 @@ import (
 	"math"
 	"math/bits"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/hashes"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/hashes"
 )
 
 // HoohashV2 is the only proof-of-work algorithm, for every block version. It is a port of

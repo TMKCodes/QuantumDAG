@@ -2,7 +2,7 @@
 
 First of all. Don't trust any information in code before 6b423e4514bb95ac944fbcc403e4193a69ac3d7f commit
 
-QDAG is the QuantumDAG full node, written in Go (module `github.com/QuantumDAG/QDAG/v2`). It is a fork of kaspad, which descends from btcd. It is a GHOSTDAG BlockDAG with Hoohash proof-of-work. Many identifiers, comments and patterns still follow kaspad upstream, so kaspad knowledge usually applies.
+QDAG is the QuantumDAG full node, written in Go (module `github.com/QuantumDAG/QDAG`). It is a fork of kaspad, which descends from btcd. It is a GHOSTDAG BlockDAG with Hoohash proof-of-work. Many identifiers, comments and patterns still follow kaspad upstream, so kaspad knowledge usually applies.
 
 ## Build, lint, test
 
@@ -16,7 +16,7 @@ go test -tags=ci ./...                      # what CI runs; skips tests guarded 
 ```
 
 - **Go version:** the CI workflows install the version that `go.mod` names.
-- **Repository:** `github.com/TMKCodes/QuantumDAG`. The Go module path, `github.com/QuantumDAG/QDAG/v2`, is not a repository. Releases and issue reports use `autoupdate.RepositoryOwner` and `RepositoryName`.
+- **Repository:** `github.com/TMKCodes/QuantumDAG`. The Go module path, `github.com/QuantumDAG/QDAG`, is not a repository. Releases and issue reports use `autoupdate.RepositoryOwner` and `RepositoryName`.
 - **Release and Docker builds** set `GOEXPERIMENT=simd,jsonv2`. Docker also uses `CGO_ENABLED=1 -tags "deadlock pebblegozstd"`. A plain `go build` works without any of these.
 - **Formatting and lint:** code must be `gofmt`-clean. `.hooks/pre-commit`, wired up through `lefthook.yml`, runs gofmt and staticcheck on staged packages. `build_and_test.sh` runs staticcheck with an explicit list of checks; `.golangci.yml` exists but CI doesn't use it.
 - **Long tests:** call `ci.SkipLongTest(t, reason)` from `internal/ci`. It only skips when the `ci` build tag is set.

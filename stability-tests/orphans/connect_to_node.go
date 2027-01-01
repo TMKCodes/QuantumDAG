@@ -4,8 +4,8 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/standalone"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/standalone"
 )
 
 func connectToNode() *standalone.Routes {

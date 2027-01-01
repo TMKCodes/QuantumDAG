@@ -1,8 +1,8 @@
 package blockrelay
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/protocolerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/app/protocol/protocolerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // selectedChainReader is the part of a consensus the pruning point chain checks read.

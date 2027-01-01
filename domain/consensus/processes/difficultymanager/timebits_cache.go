@@ -3,7 +3,7 @@ package difficultymanager
 import (
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // timeBitsCacheShardCount spreads the cache over independently locked shards, picked by the block

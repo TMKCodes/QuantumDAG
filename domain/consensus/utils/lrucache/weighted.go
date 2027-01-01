@@ -3,7 +3,7 @@ package lrucache
 import (
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 )
 
 // ConcurrentWeighted is a ConcurrentLRUCache bounded by a weight budget as well as by entry count,

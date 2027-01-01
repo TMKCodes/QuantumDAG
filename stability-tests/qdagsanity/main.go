@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/QDAG/v2/util/profiling"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/util/profiling"
 
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/util/panics"
 	"github.com/pkg/errors"
 )
 

@@ -1,6 +1,6 @@
 package winservice
 
-import "github.com/QuantumDAG/QDAG/v2/infrastructure/config"
+import "github.com/QuantumDAG/QDAG/infrastructure/config"
 
 // ServiceDescription contains information about a service, needed to administer it
 type ServiceDescription struct {

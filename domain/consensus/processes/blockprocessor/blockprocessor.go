@@ -3,10 +3,10 @@ package blockprocessor
 import (
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/blockprocessor/blocklogger"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/blockprocessor/blocklogger"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
 )
 
 // blockProcessor is responsible for processing incoming blocks

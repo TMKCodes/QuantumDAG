@@ -1,7 +1,7 @@
 package protocolerrors
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
 	"github.com/pkg/errors"
 )
 

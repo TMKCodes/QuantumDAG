@@ -1,16 +1,16 @@
 package blocktemplatebuilder
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/merkle"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/coinbasemanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/merkle"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/domain/consensusreference"
 
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 
-	consensusexternalapi "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	miningmanagerapi "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
+	consensusexternalapi "github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	miningmanagerapi "github.com/QuantumDAG/QDAG/domain/miningmanager/model"
 	"github.com/pkg/errors"
 )
 

@@ -3,10 +3,10 @@ package utxoindex
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database/binaryserialization"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	consensusutxo "github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database/binaryserialization"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	consensusutxo "github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 // TestLargeCommitAccountsLikeTheStoredSet pins the per-address count, the supply and the stored coins after a

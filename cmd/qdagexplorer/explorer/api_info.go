@@ -10,12 +10,12 @@ import (
 	"strings"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/coinbasemanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/constants"
-	"github.com/QuantumDAG/QDAG/v2/domain/miningmanager/mempool"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/coinbasemanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
+	"github.com/QuantumDAG/QDAG/domain/miningmanager/mempool"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/version"
 	"github.com/pkg/errors"
 )
 

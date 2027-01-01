@@ -5,16 +5,16 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/version"
+	"github.com/QuantumDAG/QDAG/version"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/cmd/qdagminer/templatemanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
-	"github.com/QuantumDAG/QDAG/v2/util"
-	utilrandom "github.com/QuantumDAG/QDAG/v2/util/random"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/cmd/qdagminer/templatemanager"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/util"
+	utilrandom "github.com/QuantumDAG/QDAG/util/random"
 	"github.com/pkg/errors"
 )
 

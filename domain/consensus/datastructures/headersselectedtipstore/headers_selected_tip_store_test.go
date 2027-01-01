@@ -3,9 +3,9 @@ package headersselectedtipstore
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
 )
 
 func TestHeadersSelectedTipStoreRoundTrip(t *testing.T) {

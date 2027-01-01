@@ -5,8 +5,8 @@ import (
 	"os"
 	"strconv"
 
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/mine"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/stability-tests/common/mine"
 	"github.com/pkg/errors"
 )
 

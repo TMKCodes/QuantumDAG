@@ -3,15 +3,15 @@ package mempool
 import (
 	"sync"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/ruleerrors"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/consensushashing"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/transactionhelper"
+	"github.com/QuantumDAG/QDAG/domain/consensus/ruleerrors"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/consensushashing"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/transactionhelper"
 	"github.com/pkg/errors"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensusreference"
+	"github.com/QuantumDAG/QDAG/domain/consensusreference"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	miningmanagermodel "github.com/QuantumDAG/QDAG/v2/domain/miningmanager/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	miningmanagermodel "github.com/QuantumDAG/QDAG/domain/miningmanager/model"
 )
 
 type mempool struct {

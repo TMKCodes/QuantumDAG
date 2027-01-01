@@ -15,7 +15,7 @@ import (
 	"text/template"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
 	"github.com/pkg/errors"
 )
 

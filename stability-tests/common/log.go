@@ -4,10 +4,10 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/mine"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common/rpc"
-	"github.com/QuantumDAG/QDAG/v2/util/panics"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/stability-tests/common/mine"
+	"github.com/QuantumDAG/QDAG/stability-tests/common/rpc"
+	"github.com/QuantumDAG/QDAG/util/panics"
 )
 
 // log is a logger that is initialized with no output filters. This

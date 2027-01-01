@@ -9,15 +9,15 @@ import (
 	"strconv"
 	"testing"
 
-	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/utxo"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/ldb"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
-	"github.com/QuantumDAG/QDAG/v2/util/memory"
+	consensusdatabase "github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/testutils"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/utxo"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/ldb"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/util/memory"
 )
 
 // newBackendTestDB opens a consensus DBManager on the named engine. The cursor engines differ in

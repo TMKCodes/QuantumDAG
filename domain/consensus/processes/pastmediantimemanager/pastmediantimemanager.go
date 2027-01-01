@@ -3,11 +3,11 @@ package pastmediantimemanager
 import (
 	"sort"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/sorters"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/sorters"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/windowmemo"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model"
+	"github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/windowmemo"
 	"github.com/pkg/errors"
 )
 

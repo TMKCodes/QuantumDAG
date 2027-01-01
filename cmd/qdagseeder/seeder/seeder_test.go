@@ -11,12 +11,12 @@ import (
 	"testing"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app"
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database/pebble"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/dnsseed"
+	"github.com/QuantumDAG/QDAG/app"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/domain/dagconfig"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database/pebble"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/dnsseed"
 )
 
 func freePort(t *testing.T) string {

@@ -26,7 +26,7 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/muhashjournal"
+	"github.com/QuantumDAG/QDAG/domain/consensus/utils/muhashjournal"
 )
 
 func main() {

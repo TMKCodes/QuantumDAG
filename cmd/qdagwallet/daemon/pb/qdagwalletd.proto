@@ -1,6 +1,6 @@
 syntax = "proto3";
 
-option go_package = "github.com/QuantumDAG/QDAG/v2/cmd/qdagwallet/daemon/pb";
+option go_package = "github.com/QuantumDAG/QDAG/cmd/qdagwallet/daemon/pb";
 package qdagwalletd;
 
 service qdagwalletd {

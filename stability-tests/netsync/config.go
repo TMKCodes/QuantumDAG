@@ -3,8 +3,8 @@ package main
 import (
 	"path/filepath"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/config"
-	"github.com/QuantumDAG/QDAG/v2/stability-tests/common"
+	"github.com/QuantumDAG/QDAG/infrastructure/config"
+	"github.com/QuantumDAG/QDAG/stability-tests/common"
 
 	"github.com/jessevdk/go-flags"
 )

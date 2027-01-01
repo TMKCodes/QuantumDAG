@@ -1,6 +1,6 @@
 package model
 
-import "github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+import "github.com/QuantumDAG/QDAG/domain/consensus/model/externalapi"
 
 // SyncManager exposes functions to support sync between qdag nodes
 type SyncManager interface {

@@ -1,9 +1,9 @@
 package transactionrelay
 
 import (
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/protocol/common"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/protocol/common"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 )
 
 type handleRequestedTransactionsFlow struct {

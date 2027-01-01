@@ -4,8 +4,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/app/rpc/rpchandlers"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/app/rpc/rpchandlers"
 )
 
 // dagInfoNotificationInterval is the least time between two DAG info notifications. Virtual changes with every block,

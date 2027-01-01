@@ -3,7 +3,7 @@ package pebble
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	"github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 // TestCloseKeepsWritesWithoutWAL closes a database opened with the write-ahead log disabled

@@ -5,9 +5,9 @@ import (
 	"math"
 	"math/big"
 
-	"github.com/QuantumDAG/QDAG/v2/util/difficulty"
+	"github.com/QuantumDAG/QDAG/util/difficulty"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 func ExampleAmount() {

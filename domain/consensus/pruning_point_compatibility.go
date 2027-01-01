@@ -4,11 +4,11 @@ import (
 	"context"
 	"fmt"
 
-	consensusdatabase "github.com/QuantumDAG/QDAG/v2/domain/consensus/database"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/datastructures/pruningstore"
-	"github.com/QuantumDAG/QDAG/v2/domain/consensus/processes/pruningmanager"
-	"github.com/QuantumDAG/QDAG/v2/domain/prefixmanager/prefix"
-	infrastructuredatabase "github.com/QuantumDAG/QDAG/v2/infrastructure/db/database"
+	consensusdatabase "github.com/QuantumDAG/QDAG/domain/consensus/database"
+	"github.com/QuantumDAG/QDAG/domain/consensus/datastructures/pruningstore"
+	"github.com/QuantumDAG/QDAG/domain/consensus/processes/pruningmanager"
+	"github.com/QuantumDAG/QDAG/domain/prefixmanager/prefix"
+	infrastructuredatabase "github.com/QuantumDAG/QDAG/infrastructure/db/database"
 )
 
 type pruningDowngradeLock struct{}

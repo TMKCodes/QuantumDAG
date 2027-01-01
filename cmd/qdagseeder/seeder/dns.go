@@ -9,8 +9,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/logger"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/dnsseed"
+	"github.com/QuantumDAG/QDAG/infrastructure/logger"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/dnsseed"
 	"github.com/pkg/errors"
 	"golang.org/x/net/dns/dnsmessage"
 )

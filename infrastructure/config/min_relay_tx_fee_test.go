@@ -3,7 +3,7 @@ package config
 import (
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/util"
+	"github.com/QuantumDAG/QDAG/util"
 )
 
 // TestMinRelayTxFeeIsValid pins that --minrelaytxfee must be positive. util.Amount is unsigned, so

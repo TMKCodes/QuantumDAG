@@ -4,8 +4,8 @@ import (
 	"context"
 	"time"
 
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/netadapter/router"
-	"github.com/QuantumDAG/QDAG/v2/infrastructure/network/rpcclient"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
+	"github.com/QuantumDAG/QDAG/infrastructure/network/rpcclient"
 	"github.com/pkg/errors"
 )
 

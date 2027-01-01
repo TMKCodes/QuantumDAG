@@ -4,8 +4,8 @@ import (
 	"net"
 	"testing"
 
-	"github.com/QuantumDAG/QDAG/v2/app/appmessage"
-	"github.com/QuantumDAG/QDAG/v2/util/mstime"
+	"github.com/QuantumDAG/QDAG/app/appmessage"
+	"github.com/QuantumDAG/QDAG/util/mstime"
 )
 
 // TestAddAddressWithNegativeTimestamp pins that an address advertised with a timestamp before the Unix
