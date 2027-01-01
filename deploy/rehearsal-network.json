@@ -1,0 +1,18 @@
+{
+  "formatVersion": 5,
+  "name": "Launch Rehearsal",
+  "id": "rehearsal",
+  "ticker": "RHRSL",
+  "addressPrefix": "rehearsal",
+  "p2pPort": 44431,
+  "rpcPort": 44430,
+  "genesisTimestamp": 1798891200000,
+  "genesisMessage": "Rehearsal of the mainnet launch. These coins have no value.",
+  "blockReward": 1000000000,
+  "yearlyReductionPermille": 200,
+  "launchBlocks": 0,
+  "launchBlockReward": 0,
+  "dnsSeeds": [],
+  "seedNodes": ["hoosat.fi:44431"],
+  "website": ""
+}

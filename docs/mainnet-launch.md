@@ -120,7 +120,9 @@ top of it if there is time; a replaced block would make the rule point at anothe
 ## Rehearsal
 
 Use a network definition with a start time an hour ahead (`--network-file`, see section 2 of the
-[whitepaper](whitepaper.md)). It has mainnet's rules, except that its starting difficulty is fixed at `0x1f03ffff`,
+[whitepaper](whitepaper.md)). [`rehearsal-network.json`](../deploy/rehearsal-network.json) is one that starts on
+2 January 2027 at 12:00 UTC (14:00). Everyone needs the same file; to rehearse at another time, change
+`genesisTimestamp` (milliseconds). It has mainnet's rules, except that its starting difficulty is fixed at `0x1f03ffff`,
 eight times easier than mainnet's present one, which makes the first minutes harder on the nodes. Reward 10 coins, yearly
 reduction 200 permille, no launch blocks. Watch for:
 
