@@ -130,9 +130,8 @@ jobs:
 
   sign:
     # Signs SHA512SUMS, which lets nodes with the release key install the archives. Whoever has the key can run
-    # code on those nodes, so it is a secret of the release-signing environment and not of the repository: only
-    # this job gets it, after a reviewer of the environment approves. The job builds nothing and uses no
-    # third-party actions. docs/release-signing.md has the setup.
+    # code on those nodes, so it is a secret of the release-signing environment, which only v* tags can use, and not
+    # of the repository. Only this job gets it. The job builds nothing and uses no third-party actions. docs/release-signing.md has the setup.
     name: Sign SHA512SUMS
     needs: checksums
     runs-on: ubuntu-latest

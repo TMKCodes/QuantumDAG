@@ -10,10 +10,19 @@ GitHub environment and in an offline backup.
 
 ## Setup, once
 
-1. On GitHub, open Settings → Environments and create `release-signing` **before the next release**. GitHub creates a
-   missing environment by itself, without any protection. Set:
-   - **Required reviewers:** the people who may sign a release.
-   - **Deployment branches and tags:** selected tags only, `v*`.
+1. Create the environment `release-signing` **before the next release**, and let only `v*` tags use it. GitHub creates a
+   missing environment by itself, without that limit. In Settings → Environments, or with an admin's `gh`:
+
+   ```sh
+   gh api -X PUT repos/TMKCodes/QuantumDAG/environments/release-signing \
+     -F "deployment_branch_policy[protected_branches]=false" \
+     -F "deployment_branch_policy[custom_branch_policies]=true"
+   gh api -X POST repos/TMKCodes/QuantumDAG/environments/release-signing/deployment-branch-policies \
+     -f "name=v*" -f type=tag
+   ```
+
+   It has no required reviewers, so a release is signed without anyone approving it. Anyone who can push a `v*` tag
+   and publish a release can therefore get it signed.
 2. Make the key on a computer you trust, outside the repository. This needs OpenSSL 3:
 
    ```sh
@@ -38,9 +47,8 @@ Nodes built before step 5 need `--autoupdate-public-key=<public key>`.
 
 ## Each release
 
-Publish the release. When the archives and `SHA512SUMS` are uploaded, GitHub asks a reviewer to approve
-`release-signing`. Compare the list in the summary of the run with the one on the release page, and approve. Until the
-signature is there, nodes refuse the release and try again at their next check.
+Publish the release. The build uploads the archives and `SHA512SUMS`, then signs the list and uploads
+`SHA512SUMS.sig` by itself. Check that the signature is on the release page. Until it is there, nodes refuse the release and try again at their next check.
 
 If the build runs again, its archives and list change, so the signing job has to run again too.
 
