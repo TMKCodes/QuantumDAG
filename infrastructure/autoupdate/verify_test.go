@@ -130,21 +130,18 @@ func TestVerifyArchiveAcceptsACorrectlySignedRelease(t *testing.T) {
 	}
 }
 
-// TestVerifyArchiveRefusesWithoutAPinnedKey is the default posture of a stock build: this
-// repository ships no signing key, so auto-install must refuse rather than install blindly.
+// TestVerifyArchiveRefusesWithoutAPinnedKey is the posture of a build without a release key:
+// auto-install must refuse rather than install blindly.
 func TestVerifyArchiveRefusesWithoutAPinnedKey(t *testing.T) {
 	fixture, _, archiveName, archivePath, _, _ := signedRelease(t)
 
-	verifier, err := NewReleaseVerifier("", false)
-	if err != nil {
-		t.Fatalf("NewReleaseVerifier: %+v", err)
-	}
+	// Not NewReleaseVerifier(""), which uses pinnedReleasePublicKey once it is set.
+	verifier := &ReleaseVerifier{}
 	if verifier.HasPinnedKey() {
-		t.Fatal("HasPinnedKey is true although this build pins no key - pinnedReleasePublicKey " +
-			"must stay empty until a real release key exists")
+		t.Fatal("HasPinnedKey is true although no key was supplied")
 	}
 
-	err = verifier.VerifyArchive(context.Background(), fixture.fetch, fixture.release,
+	err := verifier.VerifyArchive(context.Background(), fixture.fetch, fixture.release,
 		archiveName, archivePath, t.TempDir())
 	if err == nil {
 		t.Fatal("an unverifiable archive was accepted with no signing key configured")
@@ -155,15 +152,12 @@ func TestVerifyArchiveRefusesWithoutAPinnedKey(t *testing.T) {
 }
 
 // TestVerifyArchiveAllowsUnverifiedOnlyWhenExplicitlyAsked pins the one escape hatch. It has to
-// exist because no key ships here, but it must never be the default.
+// exist for builds without a release key, but it must never be the default.
 func TestVerifyArchiveAllowsUnverifiedOnlyWhenExplicitlyAsked(t *testing.T) {
 	fixture, _, archiveName, archivePath, _, _ := signedRelease(t)
 
-	verifier, err := NewReleaseVerifier("", true)
-	if err != nil {
-		t.Fatalf("NewReleaseVerifier: %+v", err)
-	}
-	err = verifier.VerifyArchive(context.Background(), fixture.fetch, fixture.release,
+	verifier := &ReleaseVerifier{allowUnverified: true}
+	err := verifier.VerifyArchive(context.Background(), fixture.fetch, fixture.release,
 		archiveName, archivePath, t.TempDir())
 	if err != nil {
 		t.Fatalf("explicit allowUnverified still refused: %+v", err)

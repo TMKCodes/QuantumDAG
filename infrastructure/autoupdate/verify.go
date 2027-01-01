@@ -23,11 +23,10 @@ import (
 // pinnedReleasePublicKey is the hex-encoded ed25519 public key that release checksum files are
 // signed with.
 //
-// It is deliberately EMPTY. This repository does not hold the project's release signing key, and a
-// key invented here would be worse than none: it would make every check below appear to pass while
-// verifying against something no release is actually signed with. Setting it is a release-captain
-// task, done either by editing this constant or, for operators running their own builds, by passing
-// --autoupdate-public-key.
+// It is deliberately EMPTY until the project has a release key: a key invented here would be worse than
+// none, because no release is signed with it. Setting it is a release-captain task, described in
+// docs/release-signing.md. Operators can pass --autoupdate-public-key instead. The release build
+// (.github/workflows/deploy.yaml) reads the line below with sed, and refuses to sign with another key.
 //
 // With no key configured, automatic installation refuses to run at all unless the operator
 // explicitly accepts unverified archives - see ReleaseVerifier.VerifyArchive.

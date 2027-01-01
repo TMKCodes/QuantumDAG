@@ -105,12 +105,15 @@ jobs:
 
   checksums:
     # One list of every archive, checked against what the release really serves. The auto-updater reads it
-    # once it is signed (SHA512SUMS.sig), and the signing key does not belong in CI.
+    # once it is signed, which the next job does.
     name: Publish SHA512SUMS
     needs: build
     runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
     steps:
       - name: Check the uploaded archives and upload the list
+        id: list
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -121,3 +124,43 @@ jobs:
           sha512sum --check --strict SHA512SUMS
           test "$(wc -l < SHA512SUMS)" -eq "$(ls QDAG-*.zip | wc -l)"
           gh release upload "${TAG}" SHA512SUMS --clobber
+
+          { echo 'list<<END_OF_LIST'; cat SHA512SUMS; echo 'END_OF_LIST'; } >> "${GITHUB_OUTPUT}"
+          { echo '### SHA512SUMS'; echo '```'; cat SHA512SUMS; echo '```'; } >> "${GITHUB_STEP_SUMMARY}"
+
+  sign:
+    # Signs SHA512SUMS, which lets nodes with the release key install the archives. Whoever has the key can run
+    # code on those nodes, so it is a secret of the release-signing environment and not of the repository: only
+    # this job gets it, after a reviewer of the environment approves. The job builds nothing and uses no
+    # third-party actions. docs/release-signing.md has the setup.
+    name: Sign SHA512SUMS
+    needs: checksums
+    runs-on: ubuntu-latest
+    environment: release-signing
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The list comes from the job that checked it, not from the release, where it could have been replaced.
+      - name: Sign the list
+        env:
+          LIST: ${{ needs.checksums.outputs.list }}
+          RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
+        run: |
+          test -n "${LIST}"
+          printf '%s\n' "${LIST}" > SHA512SUMS
+          pinned="$(sed -n 's/^const pinnedReleasePublicKey = "\(.*\)"$/\1/p' infrastructure/autoupdate/verify.go)"
+          bash .github/workflows/sign-checksums.sh SHA512SUMS "${pinned}"
+
+      - name: Upload the signature
+        if: hashFiles('SHA512SUMS.sig') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release download "${TAG}" --pattern SHA512SUMS --dir published
+          cmp SHA512SUMS published/SHA512SUMS
+          gh release upload "${TAG}" SHA512SUMS.sig --clobber

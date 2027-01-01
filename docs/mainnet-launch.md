@@ -103,7 +103,8 @@ top of it if there is time; a replaced block would make the rule point at anothe
 6. Start a node from the published files, not from your own build, and compare the genesis hash:
    `qdagctl GetBlockDagInfo` shows it as the only tip and the pruning point.
 7. Announce the genesis hash, the Bitcoin block and `SHA512SUMS`. The release build uploads that
-   list last, after checking every archive against it.
+   list after checking every archive against it. Then approve the signing job, which adds `SHA512SUMS.sig`
+   ([release signing](release-signing.md)).
 
 ## Running nodes and miners
 
