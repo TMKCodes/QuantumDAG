@@ -3,8 +3,6 @@ package rpchandlers
 import (
 	"time"
 
-	"os"
-
 	"github.com/QuantumDAG/QDAG/app/appmessage"
 	"github.com/QuantumDAG/QDAG/app/rpc/rpccontext"
 	"github.com/QuantumDAG/QDAG/domain/consensus/database"
@@ -63,17 +61,6 @@ func shouldRetryError(err error) bool {
 // HandleGetBlock handles the respectively named RPC command
 func HandleGetBlock(context *rpccontext.Context, _ *router.Router, request appmessage.Message) (appmessage.Message, error) {
 	getBlockRequest := request.(*appmessage.GetBlockRequestMessage)
-
-	// Skip the nearly synced check if QDAG_TEST_MODE is set to true (for testing)
-	if os.Getenv("QDAG_TEST_MODE") != "true" {
-		isNearlySynced, err := context.Domain.Consensus().IsNearlySynced()
-		if err != nil {
-			return nil, err
-		}
-		if !isNearlySynced {
-			return appmessage.NewGetBlockResponseMessage(), nil
-		}
-	}
 
 	// Load the raw block bytes from the database.
 	hash, err := externalapi.NewDomainHashFromString(getBlockRequest.Hash)
