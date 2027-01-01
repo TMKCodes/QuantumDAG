@@ -6,6 +6,7 @@ package dagconfig
 
 import (
 	"math"
+	"net"
 	"testing"
 	"time"
 
@@ -198,5 +199,21 @@ func TestTenBPSDepths(t *testing.T) {
 	}
 	if got := params.PruningDepth(); got != 97682 {
 		t.Fatalf("PruningDepth = %d, want 97682", got)
+	}
+}
+
+// TestSeedNodes checks that the seed nodes of the built-in networks have a port, without which the node skips them,
+// and that mainnet has one: a new node has no other way to find the network.
+func TestSeedNodes(t *testing.T) {
+	if len(MainnetParams.SeedNodes) == 0 {
+		t.Errorf("mainnet has no seed nodes")
+	}
+	for _, params := range []Params{MainnetParams, TestnetParams, SimnetParams, DevnetParams} {
+		for _, seedNode := range params.SeedNodes {
+			host, port, err := net.SplitHostPort(seedNode)
+			if err != nil || host == "" || port != params.DefaultPort {
+				t.Errorf("%s: seed node %q is not host:%s", params.Name, seedNode, params.DefaultPort)
+			}
+		}
 	}
 }

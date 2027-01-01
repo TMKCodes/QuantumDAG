@@ -25,7 +25,7 @@ keep it short, but long enough for miners to download the release.
 | Decision | Recommendation | By |
 |---|---|---|
 | Starting difficulty | Match the hashrate expected in the first minutes, see below | 5 January |
-| Seed nodes | At least three, better five, nodes with fixed addresses, run by different people, in `SeedNodes`. The founder runs one; the others are open. **The list is empty now** | 5 January |
+| Seed nodes | `SeedNodes` has one, the founder's `hoosat.fi:44411`. While it is the only one, new nodes find nobody when it is down. More are welcome: nodes with fixed addresses, run by different people | 5 January |
 | DNS seeders | Decided: the project runs none, because of NIS2 (whitepaper, Appendix C.7). `DNSSeeds` stays empty | Done |
 | Who can publish the release | Two people, so that one can be away | 5 January |
 | MiCA and CRA | Go through the list in [Appendix C.9](whitepaper.md#c9-before-the-launch) of the whitepaper | 5 January |

@@ -279,6 +279,7 @@ var MainnetParams = Params{
 	RPCPort:     "44410",
 	DefaultPort: "44411",
 	DNSSeeds:    []string{},
+	SeedNodes:   []string{"hoosat.fi:44411"},
 
 	// DAG parameters
 	GenesisBlock:                    &genesisBlock,

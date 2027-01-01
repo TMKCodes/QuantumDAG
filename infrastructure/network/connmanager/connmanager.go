@@ -46,6 +46,9 @@ type ConnectionManager struct {
 
 	resetLoopChan chan struct{}
 	loopTicker    *time.Ticker
+
+	// nextNoPeersWarning is when to warn that the node has no peers. Zero while it has some.
+	nextNoPeersWarning time.Time
 }
 
 // New instantiates a new instance of a ConnectionManager
@@ -113,7 +116,13 @@ func (c *ConnectionManager) initiateConnection(address string) error {
 	return c.netAdapter.P2PConnect(address)
 }
 
-const connectionsLoopInterval = 30 * time.Second
+const (
+	connectionsLoopInterval = 30 * time.Second
+
+	// noPeersWarningDelay leaves time for the seed nodes, which are tried in the second iteration of the loop.
+	noPeersWarningDelay    = time.Minute
+	noPeersWarningInterval = 10 * time.Minute
+)
 
 func (c *ConnectionManager) connectionsLoop() {
 	for c.stop.Load() == 0 {
@@ -131,8 +140,31 @@ func (c *ConnectionManager) connectionsLoop() {
 
 		c.checkIncomingConnections(connSet)
 
+		if c.shouldWarnAboutNoPeers(time.Now(), c.ConnectionCount()) {
+			log.Warnf("This node has no peers, so it does not follow the network. Check the internet connection, " +
+				"or give it the address of another node with --addpeer")
+		}
+
 		c.waitTillNextIteration()
 	}
+}
+
+// shouldWarnAboutNoPeers returns whether the node has been without peers for noPeersWarningDelay, and then once every
+// noPeersWarningInterval until it has one.
+func (c *ConnectionManager) shouldWarnAboutNoPeers(now time.Time, connectionCount int) bool {
+	if connectionCount > 0 {
+		c.nextNoPeersWarning = time.Time{}
+		return false
+	}
+	if c.nextNoPeersWarning.IsZero() {
+		c.nextNoPeersWarning = now.Add(noPeersWarningDelay)
+		return false
+	}
+	if now.Before(c.nextNoPeersWarning) {
+		return false
+	}
+	c.nextNoPeersWarning = now.Add(noPeersWarningInterval)
+	return true
 }
 
 // ConnectionCount returns the count of the connected connections
