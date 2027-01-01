@@ -48,7 +48,12 @@ Nodes built before step 5 need `--autoupdate-public-key=<public key>`.
 ## Each release
 
 Publish the release. The build uploads the archives and `SHA512SUMS`, then signs the list and uploads
-`SHA512SUMS.sig` by itself. Check that the signature is on the release page. Until it is there, nodes refuse the release and try again at their next check.
+`SHA512SUMS.sig` by itself. Check that the signature is on the release page. Until it is there, nodes refuse the
+release and try again at their next check.
+
+This happens twice: first for Linux and Windows, and again with macOS in the list when its archive is ready. If GitHub
+has no macOS machine free, the build ends as failed, but the first list stays valid. Run the failed jobs again to add
+macOS.
 
 If the build runs again, its archives and list change, so the signing job has to run again too.
 

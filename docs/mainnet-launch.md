@@ -106,7 +106,8 @@ top of it if there is time; a replaced block would make the rule point at anothe
    `qdagctl GetBlockDagInfo` shows it as the only tip and the pruning point.
 7. Announce the genesis hash, the Bitcoin block and `SHA512SUMS`. The release build uploads that
    list after checking every archive against it. Then it signs the list: check that `SHA512SUMS.sig` is there
-   too ([release signing](release-signing.md)).
+   too ([release signing](release-signing.md)). Linux and Windows don't wait for macOS, which GitHub sometimes has no
+   machine for. When its archive is ready, the build replaces and signs the list again, with macOS in it.
 
 ## Running nodes and miners
 

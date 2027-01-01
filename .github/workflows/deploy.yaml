@@ -16,9 +16,8 @@ jobs:
           - ubuntu-latest          # linux/amd64
           - ubuntu-24.04-arm       # linux/arm64 (aarch64)
           - windows-latest
-          - macos-latest
     name: Building, ${{ matrix.os }}
-    steps:
+    steps: &build-steps
       - name: Fix CRLF on Windows
         if: runner.os == 'Windows'
         run: git config --global core.autocrlf false
@@ -103,15 +102,25 @@ jobs:
             ./${{ env.archive }}
             ./${{ env.archive }}.sha512sum
 
+  build-macos:
+    # Not part of the matrix, so that the other platforms don't wait for it: GitHub sometimes has no macOS machine
+    # free, and cancels the job after 15 minutes. Run the failed jobs again then. The jobs after it add macOS to
+    # the list.
+    runs-on: macos-latest
+    name: Building, macos-latest
+    steps: *build-steps
+
   checksums:
-    # One list of every archive, checked against what the release really serves. The auto-updater reads it
+    # One list of the archives, checked against what the release really serves. The auto-updater reads it
     # once it is signed, which the next job does.
     name: Publish SHA512SUMS
     needs: build
     runs-on: ubuntu-latest
+    env:
+      PLATFORMS: linux windows
     outputs:
       list: ${{ steps.list.outputs.list }}
-    steps:
+    steps: &checksums-steps
       - name: Check the uploaded archives and upload the list
         id: list
         env:
@@ -119,7 +128,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
           TAG: ${{ github.event.release.tag_name }}
         run: |
-          gh release download "${TAG}" --pattern 'QDAG-*.zip' --pattern 'QDAG-*.zip.sha512sum'
+          # Only the platforms that this job waited for: another archive may be half uploaded.
+          patterns=()
+          for platform in ${PLATFORMS}; do
+            patterns+=(--pattern "QDAG-*-${platform}*.zip" --pattern "QDAG-*-${platform}*.zip.sha512sum")
+          done
+          gh release download "${TAG}" "${patterns[@]}"
           cat QDAG-*.zip.sha512sum > SHA512SUMS
           sha512sum --check --strict SHA512SUMS
           test "$(wc -l < SHA512SUMS)" -eq "$(ls QDAG-*.zip | wc -l)"
@@ -131,12 +145,15 @@ jobs:
   sign:
     # Signs SHA512SUMS, which lets nodes with the release key install the archives. Whoever has the key can run
     # code on those nodes, so it is a secret of the release-signing environment, which only v* tags can use, and not
-    # of the repository. Only this job gets it. The job builds nothing and uses no third-party actions. docs/release-signing.md has the setup.
+    # of the repository. Only the two signing jobs get it. They build nothing and use no third-party actions.
+    # docs/release-signing.md has the setup.
     name: Sign SHA512SUMS
     needs: checksums
     runs-on: ubuntu-latest
     environment: release-signing
-    steps:
+    env:
+      LIST: ${{ needs.checksums.outputs.list }}
+    steps: &sign-steps
       - name: Check out code
         uses: actions/checkout@v4
         with:
@@ -145,7 +162,6 @@ jobs:
       # The list comes from the job that checked it, not from the release, where it could have been replaced.
       - name: Sign the list
         env:
-          LIST: ${{ needs.checksums.outputs.list }}
           RELEASE_SIGNING_KEY: ${{ secrets.RELEASE_SIGNING_KEY }}
         run: |
           test -n "${LIST}"
@@ -163,3 +179,24 @@ jobs:
           gh release download "${TAG}" --pattern SHA512SUMS --dir published
           cmp SHA512SUMS published/SHA512SUMS
           gh release upload "${TAG}" SHA512SUMS.sig --clobber
+
+  checksums-macos:
+    # Replaces the list with one that has macOS too. It waits for the first signature, so that two lists are never
+    # published at once. Nodes refuse the new list until it is signed, and try again later.
+    name: Add macOS to SHA512SUMS
+    needs: [ sign, build-macos ]
+    runs-on: ubuntu-latest
+    env:
+      PLATFORMS: linux windows osx
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps: *checksums-steps
+
+  sign-macos:
+    name: Sign SHA512SUMS with macOS
+    needs: checksums-macos
+    runs-on: ubuntu-latest
+    environment: release-signing
+    env:
+      LIST: ${{ needs.checksums-macos.outputs.list }}
+    steps: *sign-steps
