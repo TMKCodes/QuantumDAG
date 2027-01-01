@@ -5,6 +5,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -16,8 +17,8 @@ import (
 
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/externalapi"
+	"github.com/QuantumDAG/QDAG/v2/domain/consensus/model/testapi"
 	"github.com/QuantumDAG/QDAG/v2/domain/consensus/utils/testutils"
-	"github.com/QuantumDAG/QDAG/v2/domain/dagconfig"
 )
 
 type jsonBlock struct {
@@ -33,21 +34,6 @@ type testJSON struct {
 
 func TestPruning(t *testing.T) {
 	ci.SkipLongTest(t, "Skipping IBD test (Takes way too long to execute in CI)")
-	expectedPruningPointByNet := map[string]map[string]string{
-		"chain-for-test-pruning.json": {
-			dagconfig.MainnetParams.Name: "1582",
-			dagconfig.TestnetParams.Name: "1582",
-			dagconfig.DevnetParams.Name:  "1582",
-			dagconfig.SimnetParams.Name:  "1582",
-		},
-		"dag-for-test-pruning.json": {
-			dagconfig.MainnetParams.Name: "503",
-			dagconfig.TestnetParams.Name: "503",
-			dagconfig.DevnetParams.Name:  "502",
-			dagconfig.SimnetParams.Name:  "503",
-		},
-	}
-
 	testutils.ForAllNets(t, true, func(t *testing.T, consensusConfig *consensus.Config) {
 		// Improve the performance of the test a little
 		consensusConfig.DisableDifficultyAdjustment = true
@@ -117,6 +103,11 @@ func TestPruning(t *testing.T) {
 
 			stagingArea := model.NewStagingArea()
 
+			// Recorded as the blocks are added, because pruning deletes them from the stores.
+			daaScores := map[externalapi.DomainHash]uint64{*consensusConfig.GenesisHash: 0}
+			selectedParents := map[externalapi.DomainHash]*externalapi.DomainHash{}
+
+			previousPruningPoint, previousCandidate := consensusConfig.GenesisHash, consensusConfig.GenesisHash
 			for _, dagBlock := range test.Blocks {
 				if dagBlock.ID == "0" {
 					continue
@@ -145,14 +136,23 @@ func TestPruning(t *testing.T) {
 					return err
 				}
 
-				isValidPruningPoint, err := tc.IsValidPruningPoint(pruningPointCandidate)
+				daaScores[*blockHash], err = tc.DAABlocksStore().DAAScore(tc.DatabaseContext(), stagingArea, blockHash)
 				if err != nil {
-					return err
+					t.Fatalf("DAAScore: %+v", err)
 				}
+				ghostdagData, err := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), stagingArea, blockHash, false)
+				if err != nil {
+					t.Fatalf("GHOSTDAGDataStore.Get: %+v", err)
+				}
+				selectedParents[*blockHash] = ghostdagData.SelectedParent()
 
-				if !isValidPruningPoint {
-					t.Fatalf("isValidPruningPoint is %t while expected %t", isValidPruningPoint, true)
+				currentPruningPoint, err := tc.PruningPoint()
+				if err != nil {
+					t.Fatalf("PruningPoint: %+v", err)
 				}
+				checkPruningPointStep(t, tc, "pruning point", dagBlock.ID, previousPruningPoint, currentPruningPoint)
+				checkPruningPointStep(t, tc, "pruning point candidate", dagBlock.ID, previousCandidate, pruningPointCandidate)
+				previousPruningPoint, previousCandidate = currentPruningPoint, pruningPointCandidate
 			}
 
 			pruningPoint, err := tc.PruningPoint()
@@ -160,10 +160,24 @@ func TestPruning(t *testing.T) {
 				t.Fatalf("PruningPoint: %+v", err)
 			}
 
-			pruningPointID := blockHashToID[*pruningPoint]
-			expectedPruningPoint := expectedPruningPointByNet[info.Name()][consensusConfig.Name]
-			if expectedPruningPoint != pruningPointID {
-				t.Fatalf("%s: Expected pruning point to be %s but got %s", info.Name(), expectedPruningPoint, pruningPointID)
+			virtualGHOSTDAGData, err := tc.GHOSTDAGDataStore().Get(tc.DatabaseContext(), stagingArea, model.VirtualBlockHash, false)
+			if err != nil {
+				t.Fatalf("GHOSTDAGDataStore.Get of virtual: %+v", err)
+			}
+			expectedPruningPoint := pruningPointOfChain(virtualGHOSTDAGData.SelectedParent(), daaScores, selectedParents,
+				consensusConfig.PruningDepth(), consensusConfig.FinalityDepth())
+			if expectedPruningPoint.Equal(consensusConfig.GenesisHash) {
+				t.Fatalf("%s: the pruning point never moves, so this test checks nothing", info.Name())
+			}
+			if !expectedPruningPoint.Equal(pruningPoint) {
+				t.Fatalf("%s: Expected pruning point to be %s but got %s", info.Name(),
+					blockHashToID[*expectedPruningPoint], blockHashToID[*pruningPoint])
+			}
+			// A chain has no ties for block hashes to break, so its pruning point can be pinned.
+			const chainPruningPointID = "1582"
+			if info.Name() == "chain-for-test-pruning.json" && blockHashToID[*pruningPoint] != chainPruningPointID {
+				t.Fatalf("%s: Expected pruning point to be %s but got %s", info.Name(),
+					chainPruningPointID, blockHashToID[*pruningPoint])
 			}
 
 			// We expect blocks that are within the difficulty adjustment window size of
@@ -249,4 +263,62 @@ func TestPruning(t *testing.T) {
 			t.Fatalf("Walk: %+v", err)
 		}
 	})
+}
+
+// checkPruningPointStep checks a pruning point, or a candidate for one, after a block was added. It has to be on the
+// selected chain, and deep enough when it is chosen. One that was chosen earlier is kept when virtual moves to a tip
+// that has seen fewer blocks, and is then less deep for a while, which IsValidPruningPoint rightly refuses.
+func checkPruningPointStep(t *testing.T, tc testapi.TestConsensus, name, addedBlockID string,
+	previous, current *externalapi.DomainHash,
+) {
+	t.Helper()
+
+	stagingArea := model.NewStagingArea()
+	headersSelectedTip, err := tc.HeaderTipsStore().HeadersSelectedTip(tc.DatabaseContext(), stagingArea)
+	if err != nil {
+		t.Fatalf("HeadersSelectedTip: %+v", err)
+	}
+	isInSelectedChain, err := tc.DAGTopologyManager().IsInSelectedParentChainOf(stagingArea, current, headersSelectedTip)
+	if err != nil {
+		t.Fatalf("IsInSelectedParentChainOf: %+v", err)
+	}
+	if !isInSelectedChain {
+		t.Fatalf("after block %s the %s is not on the selected chain", addedBlockID, name)
+	}
+
+	if current.Equal(previous) {
+		return
+	}
+	isValid, err := tc.IsValidPruningPoint(current)
+	if err != nil {
+		t.Fatalf("IsValidPruningPoint: %+v", err)
+	}
+	if !isValid {
+		t.Fatalf("after block %s the new %s is not a valid pruning point", addedBlockID, name)
+	}
+}
+
+// pruningPointOfChain returns the pruning point that the selected chain of tip implies: from genesis up to the
+// pruning depth below the tip, the pruning point moves to the first block of every new finality interval. Which
+// blocks are on the chain can depend on block hashes, which change with the genesis and the coinbase rules, so the
+// expected pruning point of a DAG with ties is calculated instead of pinned.
+func pruningPointOfChain(tip *externalapi.DomainHash, daaScores map[externalapi.DomainHash]uint64,
+	selectedParents map[externalapi.DomainHash]*externalapi.DomainHash, pruningDepth, finalityDepth uint64,
+) *externalapi.DomainHash {
+	var chain []*externalapi.DomainHash
+	for block := tip; block != nil; block = selectedParents[*block] {
+		chain = append(chain, block)
+	}
+	slices.Reverse(chain)
+
+	pruningPoint := chain[0]
+	for _, block := range chain {
+		if daaScores[*block]+pruningDepth > daaScores[*tip] {
+			break
+		}
+		if daaScores[*block]/finalityDepth > daaScores[*pruningPoint]/finalityDepth {
+			pruningPoint = block
+		}
+	}
+	return pruningPoint
 }
