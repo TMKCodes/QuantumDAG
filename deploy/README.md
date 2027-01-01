@@ -54,9 +54,9 @@ Reduce them only if you know your node shuts down faster.
 ## Auto-update is off in these examples
 
 Both examples pass `--autoupdate=false`. If you turn it on, read QDAG-162 first: an update installs
-only when its checksum appears in a list signed by the key given in `--autoupdate-public-key`, and
-**no key ships in this repository**. Without one, auto-install refuses to run. Do not reach for
-`--autoupdate-allow-unverified` to get past that on a node holding value.
+only when its checksum appears in a list signed with the project's release key, which is built into the
+node, or with the key given in `--autoupdate-public-key`. Otherwise auto-install refuses it. Do not reach
+for `--autoupdate-allow-unverified` to get past that on a node holding value.
 
 ## RPC exposure
 

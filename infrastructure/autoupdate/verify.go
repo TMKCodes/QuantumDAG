@@ -23,14 +23,13 @@ import (
 // pinnedReleasePublicKey is the hex-encoded ed25519 public key that release checksum files are
 // signed with.
 //
-// It is deliberately EMPTY until the project has a release key: a key invented here would be worse than
-// none, because no release is signed with it. Setting it is a release-captain task, described in
-// docs/release-signing.md. Operators can pass --autoupdate-public-key instead. The release build
-// (.github/workflows/deploy.yaml) reads the line below with sed, and refuses to sign with another key.
+// Replacing it is described in docs/release-signing.md. Operators of other builds can pass
+// --autoupdate-public-key instead. The release build (.github/workflows/deploy.yaml) reads the line below
+// with sed, and refuses to sign with another key.
 //
-// With no key configured, automatic installation refuses to run at all unless the operator
+// If a build empties it and no key is configured, automatic installation refuses to run at all unless the operator
 // explicitly accepts unverified archives - see ReleaseVerifier.VerifyArchive.
-const pinnedReleasePublicKey = ""
+const pinnedReleasePublicKey = "3e5abeecc238bb9abf8ce8a2b119ef1d3f6971b80d4d9ce7b0bbcca0807aeb1b"
 
 // checksumAssetNames are the release asset names searched, in order and case-insensitively, for the
 // list of per-asset checksums. Releases publish SHA512SUMS; the SHA-256 names are for other builds.
@@ -59,15 +58,14 @@ type assetFetcher func(ctx context.Context, url, destPath string) (string, error
 // signature, a checksum that does not match, an asset name absent from the list - is a refusal.
 //
 // The single deliberate escape hatch is allowUnverified, which an operator must set explicitly. It
-// exists because this repository ships no key (see pinnedReleasePublicKey), so without it the
-// feature would be unusable for anyone running their own builds rather than the project's releases.
+// exists for builds with no key (see pinnedReleasePublicKey), which could not install anything without it.
 type ReleaseVerifier struct {
 	publicKey       ed25519.PublicKey
 	allowUnverified bool
 }
 
 // NewReleaseVerifier builds a verifier from a hex-encoded ed25519 public key. An empty publicKeyHex
-// falls back to pinnedReleasePublicKey, which is itself empty unless a release captain has set it.
+// falls back to pinnedReleasePublicKey, the key of the project's releases.
 func NewReleaseVerifier(publicKeyHex string, allowUnverified bool) (*ReleaseVerifier, error) {
 	if publicKeyHex == "" {
 		publicKeyHex = pinnedReleasePublicKey

@@ -1064,6 +1064,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2027-01-01 | 1.0.0 | The software is numbered 1.0.0, the first release of QuantumDAG, instead of 2.19.3, a number carried on from the chain its code was forked from. Nothing was released under the old number, so every row of this table has the new one. No rule changes. |
 | 2027-01-01 | 1.0.0 | The CIRCL version is pinned, and ML-DSA is tested with Wycheproof and CCTV vectors on every release platform and fuzzed against `crypto/mldsa`. The wallet verifies each ML-DSA signature it makes before using it. No rule changes (sections 7.1, 7.5). |
 | 2027-01-01 | 1.0.0 | The release build can sign `SHA512SUMS` with an ed25519 key, in the form that the updater verifies. No key exists yet, so releases stay unsigned until one is made. No rule changes (Appendix C). |
+| 2027-01-01 | 1.0.0 | The project has a release key. Its public half is built into the node, so the updater accepts only releases signed with it unless the operator sets another key. No rule changes (Appendix C). |
 
 ---
 
@@ -1185,7 +1186,7 @@ The project aims at the CRA's practices whichever role applies:
 |---|---|
 | Private channel for vulnerability reports | Done: [`SECURITY.md`](../.github/SECURITY.md) |
 | Secure defaults | RPC listens on loopback only; automatic updates and crash reports are off |
-| Signed updates | The updater installs only releases signed with a key the operator configures. The release build publishes SHA-512 checksums (`SHA512SUMS`), and signs them (`SHA512SUMS.sig`) once the project has a release key, which it does not have yet ([release signing](release-signing.md)) |
+| Signed updates | The updater installs only releases signed with the project's release key, whose public half is built into the node, or with another key the operator configures. The release build publishes SHA-512 checksums (`SHA512SUMS`) and signs them (`SHA512SUMS.sig`) ([release signing](release-signing.md)) |
 | Dependency updates | Dependabot, monthly. No automatic vulnerability scan |
 | Software bill of materials | Missing. `go.mod` lists the Go dependencies |
 | Support period | Not stated. Only the latest release and `master` receive fixes |
@@ -1268,7 +1269,7 @@ the value of a coin that has no market price yet.
 3. Agree that nobody speaking for the project announces or hints at a listing before the
    Title II duties are settled.
 4. Decide who handles a vulnerability or incident report, and practise the 24-hour path.
-5. Make the release key, so that the release build signs `SHA512SUMS`, and publish the public key
+5. Check that the first release has a valid `SHA512SUMS.sig`, and publish the public key
    ([release signing](release-signing.md)).
 6. Put a privacy notice on the public explorer.
 

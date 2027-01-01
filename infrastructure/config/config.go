@@ -234,7 +234,7 @@ type Flags struct {
 	RPCMaxMessageSize int  `long:"rpc-max-message-size" description:"Maximum RPC message size in bytes (0 = built-in default, 1GiB). Lower this when RPC is reachable beyond localhost"`
 	EnableRPCStats    bool `long:"enable-rpc-stats" description:"Log RPC request rates, top client addresses and top methods once a minute"`
 
-	AutoUpdatePublicKey       string `long:"autoupdate-public-key" description:"Hex-encoded ed25519 public key that release checksum lists are signed with. Required for automatic installs"`
+	AutoUpdatePublicKey       string `long:"autoupdate-public-key" description:"Hex-encoded ed25519 public key that release checksum lists are signed with (default: the key of the QuantumDAG releases)"`
 	AutoUpdateAllowUnverified Bool   `long:"autoupdate-allow-unverified" description:"Install updates without verifying their signature. Unsafe: anyone able to serve a release asset can then run code as this node's user"`
 
 	NetworkFlags

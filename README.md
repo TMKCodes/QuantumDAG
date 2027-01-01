@@ -222,7 +222,7 @@ sha512sum --check --ignore-missing SHA512SUMS
 
 On Windows, compare the output of `Get-FileHash -Algorithm SHA512 <file>` with the list. A checksum shows
 that the download is intact. It does not prove who made the file: that takes
-`SHA512SUMS.sig`, which releases have once the project has a
+`SHA512SUMS.sig`, the list's signature with the project's
 [release key](docs/release-signing.md).
 
 </details>

@@ -64,12 +64,12 @@ type Config struct {
 	AutoReportIssues bool
 
 	// ReleasePublicKey is the hex-encoded ed25519 public key that release checksum lists are
-	// signed with. Empty falls back to the build's pinnedReleasePublicKey, which is itself empty
-	// unless a release captain set it - see verify.go.
+	// signed with. Empty falls back to the build's pinnedReleasePublicKey, the key of
+	// the project's releases - see verify.go.
 	ReleasePublicKey string
 
 	// AllowUnverifiedInstall permits installing an archive whose authenticity was never
-	// established. It exists only because no signing key ships in this repository; it must never
+	// established. It exists only for builds with no signing key; it must never
 	// be on by default. See ReleaseVerifier.
 	AllowUnverifiedInstall bool
 }
@@ -90,7 +90,7 @@ func DefaultConfig() *Config {
 		GitHubToken:      "",
 		AutoReportIssues: false,
 
-		// No key ships here, and unverified installs are never a default (QDAG-162).
+		// Empty means the pinned key, and unverified installs are never a default (QDAG-162).
 		ReleasePublicKey:       "",
 		AllowUnverifiedInstall: false,
 	}
