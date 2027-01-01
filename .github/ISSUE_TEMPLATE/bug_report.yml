@@ -54,7 +54,7 @@ body:
     attributes:
       label: Version
       description: Output of `qdag --version`.
-      placeholder: "2.19.3-abc123def"
+      placeholder: "1.0.0-abc123def"
     validations:
       required: true
   - type: input

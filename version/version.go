@@ -10,9 +10,9 @@ import (
 const validCharacters = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz-"
 
 const (
-	appMajor uint = 2
-	appMinor uint = 19
-	appPatch uint = 3
+	appMajor uint = 1
+	appMinor uint = 0
+	appPatch uint = 0
 )
 
 // shortCommitLength is the number of hex digits kept from the full commit hash
@@ -21,7 +21,7 @@ const (
 const shortCommitLength = 9
 
 // appBuild is defined as a variable so it can be overridden during the build
-// process with '-ldflags "-X github.com/QuantumDAG/QDAG/v2/version.appBuild=foo"' if needed.
+// process with '-ldflags "-X github.com/QuantumDAG/QDAG/version.appBuild=foo"' if needed.
 // It MUST only contain characters from validCharacters.
 //
 // When it is left empty the build metadata falls back to the commit hash the Go

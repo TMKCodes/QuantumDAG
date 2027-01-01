@@ -6,7 +6,7 @@ authors:
   - name: "QuantumDAG Oy"
 repository-code: "https://github.com/TMKCodes/QuantumDAG"
 license: ISC
-version: "2.19.3"
+version: "1.0.0"
 keywords:
   - post-quantum cryptography
   - ML-DSA-44

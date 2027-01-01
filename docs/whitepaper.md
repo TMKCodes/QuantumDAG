@@ -1,6 +1,6 @@
 # QuantumDAG: a proof-of-work BlockDAG for the post-quantum era
 
-**Whitepaper · describes QDAG 2.19.3 on `master` · living document**
+**Whitepaper · describes QDAG 1.0.0 on `master` · living document**
 
 > [!NOTE]
 > This paper describes the code in this repository, not a plan. Each section names the
@@ -1051,6 +1051,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2026-12-31 | 2.19.3 | States how many coins one payment can spend with each signature type. No rule changes (section 7.4). |
 | 2026-12-31 | 2.19.3 | **Consensus change.** The difficulty window has 2,640 blocks (264 seconds) instead of 5,280 on mainnet, testnet, simnet and devnet, so a wrong starting difficulty and a change in hashrate are corrected in half the time. On every network the time span of the window counts as at least a quarter of the expected one, so no block is more than about four times harder than the average of its window. Before, a first window filled with timestamps milliseconds apart made the next block about 11,000 times harder. A node counts as nearly synced while its selected parent is younger than 264 seconds instead of 528. Nodes with and without this change refuse each other's blocks. Network definitions have format version 5, and files of version 4 are refused (sections 6.3 and 10, Appendix A). |
 | 2026-12-31 | 2.19.3 | **New testnet genesis**, dated 2026-12-31, with hash `7deeb412be6d47cbde7373019b09c8ef6cea01946c0b2ef21668fa7c65047c0f`, because the blocks of the old testnet chain have the difficulty of the old window. Every node has to start with an empty testnet data directory. The other testnet parameters and the mainnet genesis are unchanged. |
+| 2027-01-01 | 1.0.0 | Version numbers start again at 1.0.0. The 2.x numbers were carried on from the chain this code was forked from; rows above keep the number the software had then. No rule changes. |
 
 ---
 
