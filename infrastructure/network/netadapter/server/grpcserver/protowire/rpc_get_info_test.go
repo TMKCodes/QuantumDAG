@@ -23,9 +23,7 @@ func TestGetInfoResponseRoundTrip(t *testing.T) {
 			IsSynced:          true,
 			IsUtxoSetVerified: isUTXOSetVerified,
 
-			CirculatingSompiSupply:     830217308434142827,
-			ReferenceSompiSupply:       640111049839169443,
-			ReferenceSupplyDescription: "balances-20260801-00 (2026-08-01 00:00 UTC)",
+			CirculatingSompiSupply: 830217308434142827,
 		}
 
 		wire := &QDAGMessage_GetInfoResponse{}
@@ -37,9 +35,6 @@ func TestGetInfoResponseRoundTrip(t *testing.T) {
 		}
 		if wire.GetInfoResponse.CirculatingSompiSupply != original.CirculatingSompiSupply {
 			t.Error("circulatingSompiSupply was dropped on the way to the wire")
-		}
-		if wire.GetInfoResponse.ReferenceSompiSupply != original.ReferenceSompiSupply {
-			t.Error("referenceSompiSupply was dropped on the way to the wire")
 		}
 
 		converted, err := wire.toAppMessage()
@@ -73,39 +68,6 @@ func TestGetInfoUnverifiedIsTheDefault(t *testing.T) {
 	message := converted.(*appmessage.GetInfoResponseMessage)
 	if message.IsUtxoSetVerified {
 		t.Error("a response with the field unset must read as unverified")
-	}
-}
-
-// TestGetInfoSupplyIsSelfDescribing pins that a response carries the reference it was measured
-// against, not only the difference from it.
-//
-// The point of the figure is comparing nodes. If two nodes are built from revisions whose reference
-// snapshots differ, comparing their growth numbers is meaningless - and would look fine. Sending the
-// reference makes that mismatch visible instead of silent.
-func TestGetInfoSupplyIsSelfDescribing(t *testing.T) {
-	wire := &QDAGMessage_GetInfoResponse{}
-	err := wire.fromAppMessage(&appmessage.GetInfoResponseMessage{
-		P2PID:                      "p2p-id",
-		CirculatingSompiSupply:     830217308434142827,
-		ReferenceSompiSupply:       640111049839169443,
-		ReferenceSupplyDescription: "balances-20260801-00 (2026-08-01 00:00 UTC)",
-	})
-	if err != nil {
-		t.Fatalf("fromAppMessage: %+v", err)
-	}
-	converted, err := wire.toAppMessage()
-	if err != nil {
-		t.Fatalf("toAppMessage: %+v", err)
-	}
-	message := converted.(*appmessage.GetInfoResponseMessage)
-	if message.ReferenceSompiSupply == 0 {
-		t.Error("the reference must travel with the measurement")
-	}
-	if message.ReferenceSupplyDescription == "" {
-		t.Error("the reference should name the snapshot it came from")
-	}
-	if message.CirculatingSompiSupply <= message.ReferenceSompiSupply {
-		t.Error("test fixture no longer represents a node that has grown since the snapshot")
 	}
 }
 

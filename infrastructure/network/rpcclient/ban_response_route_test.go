@@ -29,7 +29,7 @@ func (s *banRPCServer) MessageStream(stream protowire.RPC_MessageStreamServer) e
 		var response appmessage.Message
 		switch appMessage.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.BanRequestMessage:
 			response = appmessage.NewBanResponseMessage()
 		case *appmessage.UnbanRequestMessage:

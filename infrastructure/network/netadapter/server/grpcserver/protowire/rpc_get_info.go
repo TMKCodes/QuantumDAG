@@ -34,9 +34,7 @@ func (x *QDAGMessage_GetInfoResponse) fromAppMessage(message *appmessage.GetInfo
 		IsSynced:          message.IsSynced,
 		IsUtxoSetVerified: message.IsUtxoSetVerified,
 
-		CirculatingSompiSupply:     message.CirculatingSompiSupply,
-		ReferenceSompiSupply:       message.ReferenceSompiSupply,
-		ReferenceSupplyDescription: message.ReferenceSupplyDescription,
+		CirculatingSompiSupply: message.CirculatingSompiSupply,
 
 		Error: err,
 	}
@@ -65,9 +63,7 @@ func (x *GetInfoResponseMessage) toAppMessage() (appmessage.Message, error) {
 		IsSynced:          x.IsSynced,
 		IsUtxoSetVerified: x.IsUtxoSetVerified,
 
-		CirculatingSompiSupply:     x.CirculatingSompiSupply,
-		ReferenceSompiSupply:       x.ReferenceSompiSupply,
-		ReferenceSupplyDescription: x.ReferenceSupplyDescription,
+		CirculatingSompiSupply: x.CirculatingSompiSupply,
 
 		Error: rpcErr,
 	}, nil

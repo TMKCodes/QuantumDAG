@@ -38,7 +38,7 @@ func (n *utxosByAddressesNode) MessageStream(stream protowire.RPC_MessageStreamS
 		var response appmessage.Message
 		switch message := appMessage.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.GetUTXOsByAddressesRequestMessage:
 			var entries []*appmessage.UTXOsByAddressesEntry
 			for _, address := range message.Addresses {

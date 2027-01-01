@@ -47,7 +47,7 @@ func (n *dagInfoNode) MessageStream(stream protowire.RPC_MessageStreamServer) er
 		var response appmessage.Message
 		switch appMessage.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.GetBlockDAGInfoRequestMessage:
 			info := &appmessage.GetBlockDAGInfoResponseMessage{VirtualDAAScore: n.virtualDAAScore.Load()}
 			if n.reportError.Load() {

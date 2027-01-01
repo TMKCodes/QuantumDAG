@@ -5,7 +5,6 @@ import (
 
 	"github.com/QuantumDAG/QDAG/app/appmessage"
 	"github.com/QuantumDAG/QDAG/app/rpc/rpccontext"
-	"github.com/QuantumDAG/QDAG/domain/consensus/utils/constants"
 	"github.com/QuantumDAG/QDAG/infrastructure/network/netadapter/router"
 	"github.com/QuantumDAG/QDAG/version"
 )
@@ -34,9 +33,8 @@ func HandleGetInfo(context *rpccontext.Context, _ *router.Router, _ appmessage.M
 		isUTXOSetVerified = health.BaselineVerified
 	}
 
-	// Reported so operators can compare nodes against one fixed, published point rather than against
-	// each other's moving tips. Zero when there is no index to ask, or while it is resyncing - both
-	// are "no answer", and neither is worth failing GetInfo over.
+	// Zero when there is no index to ask, or while it is resyncing - both are "no answer", and neither is
+	// worth failing GetInfo over.
 	var circulatingSompiSupply uint64
 	if context.Config.UTXOIndex && context.UTXOIndex != nil {
 		if supply, err := context.UTXOIndex.GetCirculatingSompiSupply(); err != nil {
@@ -54,8 +52,6 @@ func HandleGetInfo(context *rpccontext.Context, _ *router.Router, _ appmessage.M
 		context.ProtocolManager.Context().HasPeers() && isNearlySynced,
 		isUTXOSetVerified,
 		circulatingSompiSupply,
-		constants.ReferenceSupplySompi,
-		constants.ReferenceSupplyDescription,
 	)
 
 	return response, nil

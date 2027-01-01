@@ -40,7 +40,7 @@ func (n *noDAGInfoNode) MessageStream(stream protowire.RPC_MessageStreamServer) 
 		var response appmessage.Message
 		switch appMessage.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.GetBlockDAGInfoRequestMessage:
 			response = &appmessage.GetBlockDAGInfoResponseMessage{Error: appmessage.RPCErrorf("test failure")}
 		default:

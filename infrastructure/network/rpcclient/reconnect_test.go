@@ -32,7 +32,7 @@ func (s *getInfoRPCServer) MessageStream(stream protowire.RPC_MessageStreamServe
 			continue
 		}
 		response, err := protowire.FromAppMessage(appmessage.NewGetInfoResponseMessage(
-			"", 0, version.Version(), false, true, true, 0, 0, ""))
+			"", 0, version.Version(), false, true, true, 0))
 		if err != nil {
 			return err
 		}

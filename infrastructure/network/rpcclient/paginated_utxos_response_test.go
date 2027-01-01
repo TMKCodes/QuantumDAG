@@ -29,7 +29,7 @@ func (s *paginatedUTXOsRPCServer) MessageStream(stream protowire.RPC_MessageStre
 		var response appmessage.Message
 		switch appMessage.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.GetPaginatedUTXOsByAddressesRequestMessage:
 			response = appmessage.NewGetPaginatedUTXOsByAddressesResponseMessage([]*appmessage.UTXOsByAddressesEntry{{
 				Address:   "quantumdag:test",

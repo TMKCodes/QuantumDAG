@@ -72,7 +72,7 @@ func (s *notificationRPCServer) MessageStream(stream protowire.RPC_MessageStream
 			}
 			switch request.(type) {
 			case *appmessage.GetInfoRequestMessage:
-				response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+				response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 			case *appmessage.NotifyNewBlockTemplateRequestMessage:
 				response = appmessage.NewNotifyNewBlockTemplateResponseMessage()
 				isNotifyResponse = true

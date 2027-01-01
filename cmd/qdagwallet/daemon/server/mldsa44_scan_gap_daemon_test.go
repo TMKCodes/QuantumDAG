@@ -37,7 +37,7 @@ func (n *scanGapNode) MessageStream(stream protowire.RPC_MessageStreamServer) er
 		var response appmessage.Message
 		switch message.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.GetBlockDAGInfoRequestMessage:
 			n.dagRequests.Add(1)
 			response = &appmessage.GetBlockDAGInfoResponseMessage{VirtualDAAScore: scanGapAfterActivation}

@@ -97,7 +97,7 @@ func (n *usableAddressesNode) MessageStream(stream protowire.RPC_MessageStreamSe
 		var response appmessage.Message
 		switch message := appMessage.(type) {
 		case *appmessage.GetInfoRequestMessage:
-			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+			response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 		case *appmessage.GetBlockDAGInfoRequestMessage:
 			response = &appmessage.GetBlockDAGInfoResponseMessage{VirtualDAAScore: 40_000_000_000}
 		case *appmessage.GetBalancesByAddressesRequestMessage:

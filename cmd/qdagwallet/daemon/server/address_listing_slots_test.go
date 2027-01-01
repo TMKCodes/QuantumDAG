@@ -46,7 +46,7 @@ func TestShowAddressesWithOccupiedNodeSlots(t *testing.T) {
 				var response appmessage.Message
 				switch request.(type) {
 				case *appmessage.GetInfoRequestMessage:
-					response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0, 0, "")
+					response = appmessage.NewGetInfoResponseMessage("", 0, version.Version(), false, true, true, 0)
 				case *appmessage.GetBlockDAGInfoRequestMessage:
 					response = &appmessage.GetBlockDAGInfoResponseMessage{VirtualDAAScore: activation}
 				}
