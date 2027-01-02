@@ -103,7 +103,7 @@ genesis that holds a recent Bitcoin block hash and is dated at the start. `TestT
 things differ: names, ports and addresses, and that a testnet node stops when it finds a wrong UTXO commitment.
 
 Follow "Running nodes and miners" above, with `--testnet`. The new genesis is
-`06013643f095737ba86fed4218977e1274bbdfb8c97d5f72b053d598ec0343c2`. Every node needs the new version and an empty testnet
+`2712254611b78bd3c0c3e14b44a29099beca55ec2aa3be9c753ff4e9c82d1b86`. Every node needs the new version and an empty testnet
 data directory. Nodes of the old testnet can still connect, but not follow, so stop them. Watch for:
 
 - the first block about 13 seconds before the start, and none before

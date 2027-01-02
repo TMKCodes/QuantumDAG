@@ -1066,6 +1066,7 @@ Derived values: finality depth 36,000 blocks (1 h); pruning depth 97,682 blocks
 | 2027-01-01 | 1.0.0 | The release build can sign `SHA512SUMS` with an ed25519 key, in the form that the updater verifies. No key exists yet, so releases stay unsigned until one is made. No rule changes (Appendix C). |
 | 2027-01-01 | 1.0.0 | **New testnet genesis**, dated 2027-01-02 12:00 UTC, with hash `06013643f095737ba86fed4218977e1274bbdfb8c97d5f72b053d598ec0343c2`. Testnet restarts as the rehearsal of mainnet's launch: it has no launch phase any more, and mainnet's starting difficulty. Every node has to start with an empty testnet data directory. testnet-b5 and testnet-b10 share the genesis. Mainnet's starting difficulty is `0x1e0ccccc` instead of `0x1e7fffff`, which suits 13 MH/s instead of 1.3, so its genesis, which is still not the final one, is new too (sections 6.4, 9.2). |
 | 2027-01-01 | 1.0.0 | The project has a release key. Its public half is built into the node, so the updater accepts only releases signed with it unless the operator sets another key. No rule changes (Appendix C). |
+| 2027-01-02 | 1.0.0 | **New testnet genesis** with hash `2712254611b78bd3c0c3e14b44a29099beca55ec2aa3be9c753ff4e9c82d1b86`, which replaces the one of 2027-01-01 before its start. It holds the hash of Bitcoin block 982744, mined on 2027-01-02, so nobody can have mined on it longer in advance. Its start, 2027-01-02 12:00 UTC, and the other parameters are unchanged. Every node needs this version and an empty testnet data directory (section 9.2). |
 
 ---
 
